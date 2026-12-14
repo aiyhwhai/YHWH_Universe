@@ -16,7 +16,7 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=b82a8ae025bd";
-import { scoreboard } from "./court.js?v=aa832767cbdf";
+import { scoreboard } from "./court.js?v=662d48f886e9";
 import { roll, bank, crossed, hoops } from "./aerobatics.js?v=d5514b278624";
 import { airspace } from "./airspace.js?v=0d4c43fa429a";
 import {
@@ -30,7 +30,7 @@ import {
   ease,
   clamp,
 } from "./motion.js?v=3b74586b7f9c";
-import { districts } from "./districts.js?v=30d1158ea494";
+import { districts } from "./districts.js?v=0ec61bb1a809";
 import { raceStep, startRace } from "./aurora.js?v=79b82078d4b9";
 import { raceView } from "./race-view.js?v=8e6702e59e43";
 import { venues } from "./rules.js?v=6dd92c4c8a33";

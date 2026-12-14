@@ -99,13 +99,20 @@ with sync_playwright() as pw:
     btn('level-0')
     capture('Start','comet')
     page.keyboard.down('d')
-    page.wait_for_timeout(1050)
+    # Trigger the jump at the edge, independent of browser frame rate.
+    def reached(percent):
+        check("parseInt(document.querySelector('#score').textContent.split('·').pop()) >= "+str(percent))
+
+    reached(7)
     page.keyboard.down('Space')
-    page.wait_for_timeout(330)
+    check("document.querySelector('#jump').classList.contains('pack')")
+    reached(9)
     page.keyboard.up('Space')
     page.keyboard.press('Space')
-    capture('Jump','comet')
+    reached(12)
     page.keyboard.up("d")
+    capture('Jump','comet')
+    assert "♥ 3" in page.locator('#score').text_content()
     size(390,844)
     capture('CometPhone','comet')
     click('#exitRun')

@@ -218,3 +218,16 @@ test("Holding the shot and aiming early keeps the trainee planted for every feed
   assert.equal(event, "finish");
   assert.equal(s.score, 10);
 });
+import { courtCue } from "../src/court.js";
+test("Court cues replace duplicate rally counts with movement and timing hints", () => {
+  const s = returnBall();
+  s.ball.z = 1;
+  s.shot = "Drop";
+  assert.deepEqual(courtCue(s), ["Move in", "RALLY 2"]);
+  s.ball.z = s.z - 1;
+  assert.equal(courtCue(s)[0], "Hit!");
+  s.incoming = false;
+  assert.equal(courtCue(s)[0], "Recover");
+  assert.equal(courtCue(match(0, 4, 4))[1], "DECIDING POINT");
+  assert.equal(courtCue(match(0, 4, 0, 0, true))[1], "RIGHT · BACK + SLICE");
+});

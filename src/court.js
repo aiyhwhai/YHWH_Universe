@@ -194,6 +194,65 @@ export function court(scene) {
   };
 }
 
+// Keep the rally count in one place. The main call gives the player a
+// timely cue even after the initial contact announcement has faded.
+export function courtCue(s) {
+  const count = "RALLY " + s.rally;
+  const direction = s.target?.x > 0 ? "RIGHT" : "LEFT";
+  if (s.phase === "point") {
+    const deuce = s.stage && s.score === s.opponent && s.score >= 3;
+    return [
+      s.call,
+      s.drill
+        ? "BALL " + (s.score + s.opponent) + "/10"
+        : deuce
+          ? "DEUCE"
+          : count,
+    ];
+  }
+  if (s.phase === "serve" && !s.drill) {
+    const high = Math.max(s.score, s.opponent);
+    const decider = !s.stage && s.score === 4 && s.opponent === 4;
+    const matchPoint = high >= (s.stage ? 3 : 4) && s.score !== s.opponent;
+    return [
+      s.cpuServe ? "Receive" : "Serve",
+      decider
+        ? "DECIDING POINT"
+        : matchPoint
+          ? "MATCH POINT"
+          : s.cpuServe
+            ? "WATCH THE TOSS"
+            : "TAP TWICE",
+    ];
+  }
+  if (s.phase === "toss") {
+    if (s.cpuServe) return ["Ready", "WATCH THE BALL"];
+    return [Math.abs(s.timer - 0.39) < 0.115 ? "Now!" : "Toss", "TAP IN GREEN"];
+  }
+  const cue = s.incoming
+    ? s.ball.z > s.z - 2.1
+      ? "Hit!"
+      : s.shot === "Drop" && s.z > 3.4
+        ? "Move in"
+        : s.shot === "Lob" && s.z < 4
+          ? "Step back"
+          : "Get ready"
+    : "Recover";
+  const call = s.phase === "serve" ? "Receive" : s.callTime ? s.call : cue;
+  if (s.drill)
+    return [
+      call,
+      s.target.short ? direction + " · BACK + SLICE" : "AIM " + direction,
+    ];
+  if (s.saving) return [call, "RESCUE"];
+  if (s.armed) return [call, "DRIVE OR SAVE"];
+  if (s.combo) return [call, s.combo.toUpperCase()];
+  if (s.power === 3) return [call, "SMASH READY"];
+  if (s.charge > 0.12)
+    return [call, "CHARGE " + Math.floor(s.charge * 100) + "%"];
+  return [call, count];
+}
+
 export function scoreboard(s, $) {
   const [a, b] = points(s);
   const text = (id, v) => {
@@ -232,58 +291,9 @@ export function scoreboard(s, $) {
           ? "CUP " + s.stage + " / 3"
           : "QUICK PLAY",
   );
-  text(
-    "#courtCall",
-    s.phase === "serve"
-      ? s.cpuServe
-        ? "Receive"
-        : "Serve"
-      : s.phase === "toss"
-        ? s.cpuServe
-          ? "Ready"
-          : Math.abs(s.timer - 0.39) < 0.115
-            ? "Now!"
-            : "Toss"
-        : s.callTime
-          ? s.call
-          : s.incoming && s.ball.z > s.z - 2.1
-            ? "Hit!"
-            : "Rally " + s.rally,
-  );
-  text(
-    "#courtNote",
-    s.drill
-      ? s.target.short
-        ? "BACK + SLICE"
-        : s.target.x > 0
-          ? "AIM RIGHT"
-          : "AIM LEFT"
-      : s.phase === "toss" && !s.cpuServe
-        ? "TAP IN GREEN"
-        : s.saving
-          ? "RESCUE"
-          : s.armed
-            ? "DRIVE OR SAVE"
-            : s.combo
-              ? s.combo.toUpperCase()
-              : s.phase === "point" &&
-                  s.stage &&
-                  s.score === s.opponent &&
-                  s.score >= 3
-                ? "DEUCE"
-                : s.power === 3
-                  ? "SMASH READY"
-                  : s.charge > 0.12
-                    ? "CHARGE " + Math.floor(s.charge * 100) + "%"
-                    : s.phase === "serve" && !s.rally
-                      ? Math.max(s.score, s.opponent) >= (s.stage ? 3 : 4) &&
-                        s.score !== s.opponent
-                        ? "MATCH POINT"
-                        : s.cpuServe
-                          ? "RETURN"
-                          : "TAP TWICE"
-                      : "RALLY " + s.rally,
-  );
+  const [call, note] = courtCue(s);
+  text("#courtCall", call);
+  text("#courtNote", note);
   text(
     "#score",
     a +
