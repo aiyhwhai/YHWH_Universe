@@ -197,10 +197,10 @@ export function outerLands(g, obstacles, targets, candy, castle) {
         candy(land, u, 0, v, 0.96);
     }
     if (i) {
-      const palace = group(land, 0, 0, -2.6);
-      palace.scale.setScalar(0.91);
+      const palace = group(land, 2.12, 0, -2.6);
+      palace.scale.setScalar(0.73);
       castle(palace);
-      obstacles.push([x, z - 2.6, 1.84]);
+      obstacles.push([x + 2.12, z - 2.6, 1.57]);
       ring(land, gold, 0, 0.061, 0.9, 1.7, 0.063).rotation.x = Math.PI / 2;
     } else trampoline(land);
     const a = x + s * 2.78,

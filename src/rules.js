@@ -46,6 +46,7 @@ export function allowed(x, z, room, obstacles) {
   let inside = room
     ? Math.abs(x) < 6.45 && Math.abs(z) < 6.45
     : Math.hypot(x, z) < 11.6 ||
+      outsidePlaza(x, z) ||
       (Math.abs(x) > 10 && Math.abs(x) < 20 && Math.abs(z - 2) < 1.44) ||
       isles.some((i) => Math.hypot(x - i.x, z - i.z) < 4.73);
   return (
@@ -123,3 +124,32 @@ export const isles = [
   { x: 23, z: 2, style: "party", name: "Party Sheep", place: "Rainbow Palace" },
 ];
 export const onPad = (x, z) => Math.hypot(x + 23, z - 2) < 1.44;
+export const jupiterURL =
+  "https://jup.ag/swap?sell=So11111111111111111111111111111111111111112&buy=" +
+  mint;
+export const lands = [
+  { x: -23, z: -25, name: "Frost Forest", color: "#70deff" },
+  { x: 0, z: -25, name: "Crown Keep", color: "#ffaccf" },
+  { x: 23, z: -25, name: "Jupiter Station", color: "#38edd4" },
+  { x: -23, z: 25, name: "Candy Grove", color: "#b497ff" },
+  { x: 0, z: 25, name: "WallSheep", color: "#7b99ec" },
+  { x: 23, z: 25, name: "Crystal Mine", color: "#919bff" },
+];
+export function outsidePlaza(x, z) {
+  return (
+    lands.some((a) => Math.hypot(x - a.x, z - a.z) < 7.46) ||
+    (Math.abs(x) <= 23 && Math.abs(Math.abs(z) - 25) < 1.9) ||
+    (Math.abs(z) <= 25 &&
+      Math.min(Math.abs(x), Math.abs(Math.abs(x) - 23)) < 1.82)
+  );
+}
+export const items = ["Sugar rush", "Moon boots", "Star magnet"];
+export function region(x, z) {
+  const land = lands.find((a) => Math.hypot(x - a.x, z - a.z) < 8);
+  if (land) return land.name;
+  if (Math.hypot(x, z) < 11.6) return places[0].name;
+  return (
+    isles.find((i) => Math.hypot(x - i.x, z - i.z) < 5)?.place ||
+    "Rainbow Bridge"
+  );
+}

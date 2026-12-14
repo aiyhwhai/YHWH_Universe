@@ -1,3 +1,4 @@
+import { frontier } from "./frontier.js";
 import {
   roomTrim,
   cushions,
@@ -331,6 +332,7 @@ function roomSet(g, id, obstacles) {
 export function build(parent, id) {
   let exit,
     guests,
+    expand,
     g = group(parent),
     obstacles = [],
     targets = [],
@@ -342,7 +344,7 @@ export function build(parent, id) {
       let a = (i * Math.PI) / 12,
         x = Math.sin(a) * 11.88,
         z = Math.cos(a) * 11.88;
-      if (Math.abs(z - 2) < 2.57) continue;
+      if (Math.abs(z - 2) < 2.57 || Math.abs(x) < 2.1) continue;
       ball(g, i % 2 ? pink : "#fc94f2", x, -0.55, z, 1.72, 0.84, 1.72);
       if (i % 3 === 1) {
         candy(g, x, 0, z, 1.36);
@@ -360,19 +362,19 @@ export function build(parent, id) {
           0.16,
         );
     }
-    island(g, 0, 1.32, -25, 1.17);
-    island(g, -12, 0.47, 21, 1.73);
-    island(g, 13, 0.17, 26, 1.42, false);
-    rainbow(g, 0, -0.8, 29, 12);
+    island(g, 0, -1.32, -52, 1.9);
+    island(g, -15, 0.47, 42, 1.73);
+    island(g, 15, 0.17, 42, 1.42, false);
+    rainbow(g, 0, -0.8, 44, 12);
     for (let s of [-1, 1]) {
       const arch = group(g, 34 * s, -0.73, 2);
       arch.rotation.y = Math.PI / 2;
       rainbow(arch, 0, 0, 0, 11);
     }
-    island(g, -19, -1, -11, 1.32, false);
-    island(g, 19, -1, -11, 1.3);
-    rainbow(g, -10, -1, -15, 9);
-    rainbow(g, 11, -1, -16, 9);
+    island(g, -36, -1, -12, 1.32, false);
+    island(g, 36, -1, -12, 1.3);
+    rainbow(g, -11.5, -1, -15, 9);
+    rainbow(g, 11.5, -1, -16, 9);
     gates.forEach(([x, z], i) => {
       portal(g, x, z, places[i + 1].color, i + 1);
       targets.push({ x, z, name: places[i + 1].name, dest: i + 1, y: 3.98 });
@@ -393,12 +395,18 @@ export function build(parent, id) {
   }
   const x = id ? 3 : -2.57,
     z = id ? -2 : 0;
-  obstacles.push([x, z, 0.64]);
-  shadow(g, x, z, 0.88);
-  targets.push({ x, z, name: p.who, panel: "talk", y: 3.21 });
+  const block = [x, z, 0.64],
+    guide = { x, z, name: p.who, panel: "talk", y: 3.21 };
+  obstacles.push(block);
+  targets.push(guide);
+  const shade = group(g, x, 0, z);
+  shadow(shade, 0, 0, 0.88);
   batch(g);
   if (!id) guests = outerLands(g, obstacles, targets, candy, castle);
-  let npc = sheep(g, p.style);
+  if (!id) expand = frontier(g, obstacles, targets, castle, candy);
+  let npc = sheep(g, p.style, true);
+  let stride = 0,
+    phase = 0;
   npc.scale.setScalar(id ? 0.905 : 0.794);
   npc.position.set(x, id ? 0.773 : 0.689, z);
   let prize;
@@ -411,10 +419,44 @@ export function build(parent, id) {
     exit,
     obstacles,
     targets,
-    tick(t, player, collected) {
+    expand,
+    tick(t, player, collected, dt) {
       guests?.(t, player);
-      npc.animate(t, true);
-      npc.rotation.y = Math.atan2(player.x - x, player.z - z);
+      const near = Math.hypot(player.x - guide.x, player.z - guide.z) < 3.35;
+      const moving = !near && (phase + id) % 8 < 5;
+      phase += dt;
+      const lastX = guide.x,
+        lastZ = guide.z;
+      if (moving) {
+        stride += dt;
+        guide.x = block[0] = x + Math.sin(stride * 1.02) * (id ? 0.53 : 0.91);
+        guide.z = block[1] = z + Math.sin(stride * 1.63) * (id ? 0.4 : 0.74);
+      }
+      const facing = near
+        ? Math.atan2(player.x - guide.x, player.z - guide.z)
+        : moving
+          ? Math.atan2(guide.x - lastX, guide.z - lastZ)
+          : 0.49 * Math.sin(t);
+      npc.rotation.y +=
+        Math.atan2(
+          Math.sin(facing - npc.rotation.y),
+          Math.cos(facing - npc.rotation.y),
+        ) *
+        (1 - Math.exp(-dt * 7));
+      npc.position.x = shade.position.x = guide.x;
+      npc.position.z = shade.position.z = guide.z;
+      npc.position.y =
+        (id ? 0.773 : 0.689) +
+        (moving
+          ? 0.099 * Math.abs(Math.sin(stride * 7))
+          : 0.045 * Math.sin(t * 3));
+      npc.animate(t, near || !moving, moving ? stride * 7 : null);
+      npc.rotation.z = moving
+        ? 0.075 * Math.sin(stride * 7)
+        : 0.04 * Math.sin(t * 2);
+      guide.el.textContent = near
+        ? ["Race me!", "Movie time?", "Try a boost!", "Party time!"][id]
+        : p.who;
       if (prize) {
         prize.visible = !collected;
         prize.rotation.y = t * 1.8;

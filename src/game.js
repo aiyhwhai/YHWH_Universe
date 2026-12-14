@@ -1,7 +1,30 @@
+import {
+  fresh,
+  flightMove,
+  groundMove,
+  pads,
+  padX,
+  slalom,
+  ease,
+  clamp,
+} from "./motion.js";
+import { rocket, sparks, traffic, tracks } from "./skyways.js";
+import { region, lands, items } from "./rules.js";
 import { T, group, ball, pilot, sheep } from "./models.js";
 import { scenery, build } from "./world.js";
 import { allowed, onPad, isles } from "./rules.js";
-export function start({ $, visit, panel, tone, done, settings, initial }) {
+export function start({
+  $,
+  visit,
+  panel,
+  tone,
+  done,
+  settings,
+  initial,
+  save,
+  toast,
+  report,
+}) {
   const canvas = $("#view"),
     renderer = new T.WebGLRenderer({
       canvas,
@@ -54,7 +77,7 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
     player.removeFromParent();
     player = avatar(key, true);
     player.rotation.y = angle;
-    player.scale.setScalar(0.68);
+    player.scale.setScalar(airborne() ? 0.61 : 0.68);
     walker.add(player);
     dirty = true;
   }
@@ -90,8 +113,6 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
     dz = 0,
     target,
     time = 0,
-    height = 0,
-    vy = 0,
     baseY,
     elapsed = 0,
     slow = 0,
@@ -126,6 +147,7 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
   }
   function reset() {
     keys.clear();
+    touch.clear();
     joy = drag = null;
     dx = dz = 0;
     stick.firstElementChild.style.transform = "";
@@ -136,10 +158,17 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
   function enter(i, side) {
     reset();
     room = i;
+    mode = "walk";
+    run = null;
+    motion = fresh();
+    controls();
+    if (i === 0) flyers ??= traffic(currentSky);
+    currentSky.visible = i === 0;
+
     delete $("#mission").dataset.place;
     angle = 0;
     pitch = 0.195;
-    height = vy = 0;
+
     target = null;
     action.hidden = true;
     home.visible = i < 0;
@@ -157,10 +186,11 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
     current.g.visible = true;
     pos.set(0, 0, i ? 2.45 : 5);
     if (!i && side !== undefined) {
-      const { x, z } = isles[side];
-      pos.set(x, 0, z + 2.55);
+      const { x, z } = [...isles, ...lands][side];
+      pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
+      if (side === 6) angle = Math.PI;
     }
-    player.rotation.y = Math.PI;
+    player.rotation.y = Math.PI + angle;
     current.targets.forEach((item) => {
       let el = document.createElement("button");
       el.textContent = item.name;
@@ -182,29 +212,188 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
     });
     follow(1);
   }
-  function jump() {
-    if (height === 0 && room >= 0) {
-      vy = 5.8;
-      tone(530);
-    }
+  const currentSky = group(scene),
+    ship = rocket(walker),
+    fx = sparks(scene);
+  ship.visible = false;
+  const touch = new Set();
+  let mode = "walk",
+    motion = fresh(),
+    run,
+    course,
+    flyers,
+    heldItem = -1,
+    active = -1,
+    expires = 0,
+    clock = 0;
+  const airborne = () => mode === "fly" || mode === "race";
+  const inTrial = () => mode === "hop" || mode === "race";
+  const button = (id, key) => {
+    const el = $(id);
+    el.onpointerdown = (e) => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      touch.add(key);
+      if (key === " ") jump();
+    };
+    el.onlostpointercapture = el.onpointercancel = () => touch.delete(key);
+  };
+  button("#jump", " ");
+  button("#lower", "q");
+  button("#boost", "shift");
+  const down = (k) => keys.has(k) || touch.has(k);
+  function controls() {
+    $("#game").dataset.mode = mode;
+    $("#launch").hidden = room !== 0 || inTrial();
+    $("#launch").textContent = mode === "fly" ? "Land · F" : "Fly · F";
+    $("#lower").hidden = mode !== "fly";
+    $("#boost").textContent = airborne() ? "Boost" : "Run";
+    $("#jump").ariaLabel = airborne() ? "Climb" : "Jump";
+    $("#bag").hidden = room !== 0 || mode !== "walk";
+    $("#exitRun").hidden = !inTrial();
+    $("#score").hidden = !inTrial();
+    $("#mission").hidden = inTrial();
+    $("#labels").hidden = mode !== "walk";
+    action.hidden = true;
+    target = null;
+    if (mode !== "walk") player.rotation.y = Math.PI + angle;
+    if (!airborne()) player.rotation.z = 0;
+    ship.visible = airborne();
+    ship.rotation.set(0, angle + Math.PI, 0);
+    shadow.visible = mode === "walk" || mode === "hop";
+    ship.scale.setScalar(0.91);
+    player.scale.setScalar(airborne() ? 0.61 : 0.68);
+    player.position.y = airborne() ? 1.02 : 0.58;
+    if (course) course(mode, run, time);
   }
-  $("#jump").onclick = jump;
+  function changeFlight() {
+    if (room !== 0 || inTrial()) return;
+    if (mode === "walk") {
+      mode = "fly";
+      pos.y = Math.max(6, pos.y);
+      pitch = 0.31;
+      toast("Steer · Space rises · Q descends · Shift boosts");
+    } else {
+      const safe = (x, z) =>
+        allowed(x, z, 0, current.obstacles) &&
+        !current.targets.some(
+          (o) => o.dest !== undefined && Math.hypot(x - o.x, z - o.z) < 1.9,
+        );
+      if (!safe(pos.x, pos.z)) {
+        const choices = [{ x: 0, z: 5 }, ...isles, ...lands].map((a) => ({
+          x: a.x,
+          z: a.z + (a.z === 5 ? 0 : 2.55),
+        }));
+        const d = (o) => Math.hypot(o.x - pos.x, o.z - pos.z);
+        const place = choices
+          .filter((o) => safe(o.x, o.z))
+          .sort((a, b) => d(a) - d(b))[0];
+        pos.x = place.x;
+        pos.z = place.z;
+      }
+      mode = "walk";
+      pos.y = 0;
+      pitch = 0.235;
+      toast("Landed · " + region(pos.x, pos.z));
+    }
+    reset();
+    motion = fresh();
+    controls();
+    tone(690);
+    follow(1);
+  }
+  $("#launch").onclick = changeFlight;
+  $("#exitRun").onclick = () => visit(0);
+  function useItem() {
+    if (room !== 0 || mode !== "walk") return;
+    if (heldItem < 0) {
+      panel("gear");
+      return;
+    }
+    active = heldItem;
+    heldItem = -1;
+    expires = clock + 22;
+    tone(860);
+    toast(items[active] + " · 22s");
+    if (!settings().still) fx.fire(pos);
+  }
+  $("#bag").onclick = useItem;
+  function grab(kind, i, d) {
+    if (kind === "item") {
+      if (heldItem !== -1) return false;
+      heldItem = i;
+      toast(items[i] + " picked up · tap bag or B");
+      tone(735);
+      return true;
+    }
+    if (d > (active === 2 ? 7 : 1.45)) return;
+    done.add("relic" + i);
+    save();
+    tone(1040);
+    if (!settings().still) fx.fire(pos);
+    const total = lands.filter((_, k) => done.has("relic" + k)).length;
+    toast(
+      total === 6
+        ? "Island Collector unlocked!"
+        : "Sun crystal · " + total + "/6",
+    );
+  }
+  function trial(name) {
+    enter(0);
+    course ??= tracks(scene);
+    mode = name;
+    run = {
+      next: 0,
+      score: 0,
+      checkpoint: 0,
+      time: 0,
+      delay: 1.8,
+      penalty: 0,
+      standing: 0,
+    };
+    if (name === "race") {
+      pos.set(0, 17, 20);
+      pitch = 0.11;
+    } else {
+      pos.set(0, 15, 20);
+      pitch = 0.54;
+    }
+    controls();
+    follow(1);
+    $("#toast").textContent = "";
+  }
+  function finish() {
+    const result = { mode, score: run.score, seconds: run.time + run.penalty };
+    visit(0);
+    report(result);
+  }
+  function jump() {
+    if (room < 0 || airborne()) return;
+    motion.buffer = 0.17;
+  }
   action.onclick = () => target?.el.click();
   window.addEventListener("keydown", (e) => {
     if (room < 0 || $("dialog").open || e.altKey || e.ctrlKey || e.metaKey)
       return;
-    let k = e.key.toLowerCase();
+    const k = e.key.toLowerCase();
+    if (k === " " || k.startsWith("arrow")) e.preventDefault();
+    if (e.repeat) return;
     keys.add(k);
-    if (k === " ") {
-      e.preventDefault();
-      if (!e.repeat) jump();
-    }
-    if (k === "e" && !e.repeat && !action.hidden) action.click();
+    if (k === " ") jump();
+    if (k === "e" && !action.hidden) action.click();
     if (k === "m") panel("map");
+    if (k === "f") changeFlight();
+    if (k === "b") useItem();
+    if (k === "r" && inTrial()) trial(mode);
+    if (k === "c" && !inTrial()) {
+      angle = 0;
+      pitch = 0.24;
+    }
+    if (k === "escape" && inTrial()) visit(0);
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   canvas.onpointerdown = (e) => {
-    if (room < 0) return;
+    if (room < 0 || inTrial()) return;
     drag = e.pointerId;
     canvas.setPointerCapture(drag);
     canvas.style.cursor = "grabbing";
@@ -245,7 +434,7 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
   function follow(speed) {
     let x = Math.sin(angle) * Math.cos(pitch),
       z = Math.cos(angle) * Math.cos(pitch),
-      range = room ? 5.3 : 7;
+      range = room ? 5.3 : airborne() ? 8.8 : mode === "hop" ? 6.8 : 7;
     if (room)
       for (let [n, d] of [
         [pos.x, x],
@@ -255,11 +444,19 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
           range = Math.min(range, (6.78 - Math.sign(d) * n) / Math.abs(d));
     goal.set(
       pos.x + x * range,
-      1.56 + height * 0.38 + Math.sin(pitch) * range + Math.max(0, 3.8 - range),
+      pos.y +
+        (airborne() ? 2.44 : 1.56) +
+        Math.sin(pitch) * range +
+        Math.max(0, 3.8 - range),
       pos.z + z * range,
     );
     camera.position.lerp(goal, speed);
-    camera.lookAt(pos.x - x * 0.94, 1.65 + height * 0.49, pos.z - z * 0.94);
+    const ahead = airborne() ? 3.4 : mode === "hop" ? 2.24 : 0.94;
+    camera.lookAt(
+      pos.x - x * ahead,
+      pos.y + (airborne() ? 0.9 : mode === "hop" ? 0.48 : 1.65),
+      pos.z - z * ahead,
+    );
     camera.updateMatrixWorld();
     if (current.exit)
       current.exit.visible =
@@ -269,77 +466,237 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
     return Math.hypot(pos.x - item.x, pos.z - item.z);
   }
   function update(dt, t) {
-    const down = (a, b) => Number(keys.has(a) || keys.has(b));
-    let u = dx + down("d", "arrowright") - down("a", "arrowleft"),
-      w = dz + down("s", "arrowdown") - down("w", "arrowup");
-    let n = Math.hypot(u, w),
-      step = (dt * 4.85) / Math.max(1, n),
-      x = (u * Math.cos(angle) + w * Math.sin(angle)) * step,
-      z = (w * Math.cos(angle) - u * Math.sin(angle)) * step;
-    if (allowed(pos.x + x, pos.z, room, current.obstacles)) pos.x += x;
-    if (allowed(pos.x, pos.z + z, room, current.obstacles)) pos.z += z;
-    if (n > 0.01)
-      player.rotation.y +=
-        Math.atan2(
-          Math.sin(Math.atan2(x, z) - player.rotation.y),
-          Math.cos(Math.atan2(x, z) - player.rotation.y),
-        ) *
-        (1 - Math.exp(-dt * 17));
-    if (!room) {
-      const label =
-        Math.abs(pos.x) > 18
-          ? isles[pos.x < 0 ? 0 : 1].place
-          : Math.abs(pos.x) > 11
-            ? "Rainbow Bridge"
-            : "Candy Kingdom";
-      const mission = $("#mission");
-      if (mission.dataset.place !== label) {
-        mission.dataset.place = label;
-        mission.textContent =
-          mission.textContent.split(" · ")[0] + " · " + label;
+    clock += dt;
+    if (clock >= expires) active = -1;
+    let u =
+      dx +
+      Number(down("d") || down("arrowright")) -
+      Number(down("a") || down("arrowleft"));
+    let w =
+      dz +
+      Number(down("s") || down("arrowdown")) -
+      Number(down("w") || down("arrowup"));
+    if (Math.hypot(u, w) < 0.115) u = w = 0;
+    const air = airborne(),
+      hop = mode === "hop",
+      race = mode === "race";
+    if (!inTrial()) angle += (Number(down("z")) - Number(down("x"))) * dt * 2.3;
+    const input = {
+      x: race ? u : u * Math.cos(angle) + w * Math.sin(angle),
+      z: race ? w : w * Math.cos(angle) - u * Math.sin(angle),
+      held: down(" "),
+      fast: down("shift"),
+      lift: Number(down(" ")) - Number(down("q")),
+      angle: 0,
+    };
+    if (!room && !air && !hop && active === 0) input.fast = true;
+    const m = motion;
+    const wait = inTrial() && run.delay > 0;
+    if (wait) {
+      run.delay -= dt;
+      m.buffer = 0;
+    }
+    const parts = Math.ceil(dt * 90);
+    for (let i = 0; i < parts && !wait; i++) {
+      const h = dt / parts;
+      if (inTrial()) run.time += h;
+      if (air) {
+        const event = flightMove(m, pos, h, input, race ? run : null);
+        if (event) {
+          tone(event === "hit" ? 880 : 245);
+          if (event === "hit" && !settings().still) fx.fire(pos);
+          if (run.next === slalom.length) {
+            finish();
+            return;
+          }
+        }
+        if (!race) {
+          // Keep the rider above the skyline and solid arches.
+          let min = 4.2;
+          for (let l of lands)
+            min = Math.max(
+              min,
+              (l.name === "Crown Keep" ? 12 : 9) +
+                Math.min(0, 9 - Math.hypot(l.x - pos.x, l.z - pos.z)),
+            );
+          const ridge = Math.min(
+            Math.abs(pos.z + 15),
+            Math.abs(pos.z - 44),
+            Math.abs(Math.abs(pos.x) - 34),
+          );
+          min = Math.max(min, clamp(16 - ridge, 4.2, 13.2));
+          min = Math.max(
+            min,
+            Math.min(8.5, 14.5 - Math.hypot(pos.x - 23, pos.z)),
+          );
+          pos.y = Math.max(pos.y, min);
+        }
+      } else {
+        if (hop && m.ground && run.standing >= 0)
+          pos.x +=
+            padX(run.standing, run.time) - padX(run.standing, run.time - h);
+        if (!room && !hop && m.ground && onPad(pos.x, pos.z)) {
+          m.vy = 11.4;
+          m.ground = false;
+          m.spring = true;
+          m.grace = 0;
+          m.buffer = 0;
+          tone(820);
+        }
+        const event = groundMove(
+          m,
+          pos,
+          h,
+          input,
+          (x, z) => hop || allowed(x, z, room, current.obstacles),
+          hop ? run : null,
+        );
+        if (event.jump) {
+          if (!room && !hop && active === 1) {
+            m.vy = 13;
+            m.spring = true;
+          }
+          tone(530);
+        }
+        if (hop) {
+          run.standing = event.index;
+          if (event.index === run.score + 1) {
+            run.score++;
+            if (run.score === 3) run.checkpoint = 3;
+            if (!settings().still) fx.fire(pos);
+            tone(570 + run.score * 62);
+            if (run.score === pads.length - 1) {
+              finish();
+              return;
+            }
+          }
+          if (pos.y < 11) {
+            const a = pads[run.checkpoint];
+            pos.set(a.x, a.y, a.z);
+            motion = fresh();
+            run.penalty += 3;
+            run.standing = run.checkpoint;
+            run.score = run.checkpoint;
+            run.delay = 0.68;
+            toast("Checkpoint · +3 seconds");
+            follow(1);
+            return;
+          }
+        }
       }
     }
-    if (!room && onPad(pos.x, pos.z) && height === 0) {
-      vy = 10.4;
-      tone(820, -0.3);
+    const speed = Math.hypot(m.vx, m.vz);
+    if (air) {
+      const desired =
+        !race && speed > 1
+          ? Math.atan2(m.vx, m.vz)
+          : angle + Math.PI - clamp(u * 0.65, -0.65, 0.65);
+      const delta = desired - ship.rotation.y;
+      const yaw =
+        ship.rotation.y +
+        Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-11 * dt));
+      player.rotation.y = ship.rotation.y = yaw;
+      ship.rotation.z = player.rotation.z = ease(
+        ship.rotation.z,
+        -u * 0.35,
+        7,
+        dt,
+      );
+      ship.rotation.x = clamp(-m.vy * 0.039, -0.36, 0.36);
+      ship.burn(t, m.dash > 0);
+      player.position.y = 1.02 + 0.037 * Math.sin(t * 5);
+      player.animate(t, false);
+    } else {
+      if (speed > 0.14)
+        player.rotation.y +=
+          Math.atan2(
+            Math.sin(Math.atan2(m.vx, m.vz) - player.rotation.y),
+            Math.cos(Math.atan2(m.vx, m.vz) - player.rotation.y),
+          ) *
+          (1 - Math.exp(-dt * 17));
+      player.position.y =
+        0.588 + (m.ground ? 0.092 * Math.abs(Math.sin(m.steps)) : 0);
+      player.rotation.z = m.ground
+        ? 0.086 * Math.min(1, speed / 4) * Math.sin(m.steps)
+        : -0.09 * u;
+      player.animate(t, !m.ground, m.ground ? m.steps : 1.25);
     }
-    vy -= dt * 15;
-    height = Math.max(0, height + vy * dt);
-    player.position.y =
-      0.57 + height + (n ? Math.abs(Math.sin(elapsed * 11)) * 0.117 : 0);
-    player.rotation.z = n ? 0.11 * Math.sin(elapsed * 11) : 0;
-    player.animate(t, false, n ? elapsed * 11 : null);
-    shadow.position.set(pos.x, 0.07, pos.z);
+    let floor = 0;
+    if (hop) {
+      const beneath = pads.findIndex(
+        (a, i) =>
+          Math.hypot(pos.x - padX(i, run.time), pos.z - a.z) < a.r + 0.06 &&
+          pos.y >= a.y,
+      );
+      shadow.visible = beneath >= 0;
+      if (shadow.visible) floor = pads[beneath].y;
+    }
+    shadow.position.set(pos.x, floor + 0.068, pos.z);
+    shadow.material.opacity = 0.28 / (1 + Math.max(0, pos.y - floor) * 0.39);
     trails.forEach((o, i) => {
-      o.visible = n > 0.05 && !settings().still;
-      if (o.visible) {
-        let k = (i / 12 + elapsed * 1.6) % 1;
-        o.material.color.set(
-          ["#ff398e", "#00ffdc", "#ffdf36"][settings().trail],
-        );
-        o.position.set(
-          pos.x -
-            Math.sin(player.rotation.y) * k * 1.9 +
-            0.2 * Math.sin(i * 12),
-          0.23 + k * k,
-          pos.z - Math.cos(player.rotation.y) * k * 1.9,
-        );
-        o.scale.setScalar(0.146 * (1 - k));
-      }
+      o.visible = (speed > 0.55 || air) && !settings().still;
+      if (!o.visible) return;
+      const k = (i / 12 + elapsed * 1.6) % 1,
+        dist = air ? 2.1 + k * 2.7 : k * 1.85;
+      o.material.color.set(["#ff398e", "#00ffdc", "#ffdf36"][settings().trail]);
+      o.position.set(
+        pos.x - Math.sin(player.rotation.y) * dist + 0.143 * Math.sin(i * 12),
+        pos.y + (air ? 0.12 : 0.23) + k * k * 0.72,
+        pos.z - Math.cos(player.rotation.y) * dist,
+      );
+      o.scale.setScalar((air ? 0.188 : 0.132) * (1 - k));
     });
+    if (!room) {
+      flyers(t, pos, mode, run?.time || 0);
+      current.expand(clock, pos, mode === "walk", done, grab);
+      if (course) course(mode, run, t);
+      if (inTrial()) {
+        $("#score").textContent = wait
+          ? "Ready · " + Math.ceil(run.delay)
+          : (race ? "◯ " + run.score + "/10" : "★ " + run.score + "/7") +
+            "   ·   " +
+            (run.time + run.penalty).toFixed(1) +
+            "s";
+      } else {
+        const label = air
+          ? "Flying · " + Math.round(pos.y) + " m"
+          : region(pos.x, pos.z);
+        const title =
+          "★ " +
+          [1, 2, 3].filter((i) => done.has("star" + i)).length +
+          "/3 · " +
+          label;
+        if ($("#mission").textContent !== title)
+          $("#mission").textContent = title;
+        const bag =
+          (heldItem >= 0 ? "Use " + items[heldItem] : "Bag") +
+          (active >= 0 && heldItem < 0
+            ? " · " + Math.ceil(expires - clock) + "s"
+            : "");
+        if ($("#bag").textContent !== bag) $("#bag").textContent = bag;
+      }
+    }
+    fx.tick(dt);
     follow(1 - Math.exp(-dt * 12));
-    let got = done.has("star" + room);
-    current.tick(t, pos, got);
+    const got = done.has("star" + room);
+    current.tick(t, pos, got, settings().still ? 0 : dt);
+    if (mode !== "walk") return;
     target = null;
     const rects = [];
+    const reserve = innerHeight < 540 ? 125 : innerWidth < 660 ? 237 : 122;
     for (let item of current.targets) {
       let d = distance(item),
         el = item.el;
       el.hidden = true;
+      if (!room && d > 17) continue;
+      if (d < 2.64 && ["token", "jupiter"].includes(item.panel)) {
+        if (!target || d < distance(target)) target = item;
+        continue;
+      }
       if ((item.panel === "party" || item.panel === "crazy") && d > 11)
         continue;
       if (item.panel === "collect" && got) continue;
-      if (item.dest !== undefined && d < 1.26) {
+      if (item.dest !== undefined && pos.y < 1.7 && d < 1.26) {
         tone(865, item.x / 7);
         visit(item.dest);
         return;
@@ -369,7 +726,7 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
           ([left, right, y]) =>
             a + half > left && a - half < right && Math.abs(b - y) < 40,
         ) ||
-        b > innerHeight - 100
+        b > innerHeight - reserve
       )
         continue;
       rects.push([a - half, a + half, b]);
@@ -390,12 +747,15 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
   }
   let last = 0;
   function frame(now) {
-    if (document.hidden || $("dialog").open) return;
+    if (document.hidden || $("dialog").open) {
+      last = now;
+      return;
+    }
     let { still, eco } = settings();
     if (room < 0 && still && !dirty) return;
     if (now - last < (eco ? 32 : 15)) return;
     dirty = false;
-    let dt = Math.min(0.058, (now - last) / 1000);
+    let dt = Math.min(0.118, (now - last) / 1000);
     last = now;
     elapsed += dt;
     slow = dt > 0.045 ? slow + 1 : Math.max(0, slow - 1);
@@ -418,5 +778,5 @@ export function start({ $, visit, panel, tone, done, settings, initial }) {
   }
   enter(-1);
   renderer.setAnimationLoop(frame);
-  return { visit: enter, resize, equip };
+  return { visit: enter, resize, equip, trial, changeFlight };
 }

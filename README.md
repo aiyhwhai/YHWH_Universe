@@ -30,3 +30,18 @@ The built-in Pages workflow publishes main. A separate workflow checks syntax an
 Open Pilots or tap the pilot portrait to swap the active 3D model. The selection persists alongside your existing badges. The picker also opens the original artwork album. Sunny Sheep is the in-game name for the yellow-glasses character.
 
 Cross the rainbow roads on the east and west sides of the plaza, or use Map to visit Bounce Bay and Rainbow Palace. The trampoline launches you on contact. Speak to CrazySheep and Party Sheep to unlock Rainbow Explorer. The garden, bridges and room decorations live in src/kingdom.js. Island positions and their walkable boundaries live in src/rules.js.
+
+## Exploring the districts
+
+The map follows the world layout. Cross the south bridge for WallSheep or head northeast to Jupiter Station. The six outer islands each have a sun crystal. Walk into a can and use B or the bag for 22 seconds of sprint, stronger jumps or crystal attraction. Carry one can at a time. Badges, crystals and best times persist locally. Temporary powers expire during play.
+
+Hold Shift to sprint or boost. Hold Space for a higher jump. Z and X turn the camera, C recenters it. F launches and lands outdoors. Steer relative to the camera, rise with Space and descend with Q. Landing over a gap returns you to a safe island. Touch players can drag the sky, steer with the stick and use the on-screen flight buttons.
+
+Missions opens Ring Rally and Macaron Run. In the race forward motion is automatic and pushing forward climbs. Pass eight rings to win. In the platform course reach each macaron in order. The first flag is a checkpoint. R restarts and Escape exits.
+
+- src/frontier.js builds the districts, bridges, items and market display.
+- src/skyways.js builds rockets, NPC flights and courses. src/motion.js simulates running, jumping and flight.
+- src/market.js reads DEX Screener, formats the pool metrics and handles outages. The time shown is the retrieval time. The market panel refreshes every minute while visible. Jupiter opens separately with the official mint selected. The game never requests a wallet signature.
+- Run python3 tests/flight.py alongside the browser checks described above. No purchase takes place in testing.
+
+The pre-flight release is preserved at rollback/flock-c73a021.

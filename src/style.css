@@ -708,3 +708,203 @@ article strong {
     top: 13.6%;
   }
 }
+#deck {
+  display: flex;
+  gap: 6px;
+  bottom: var(--bottom);
+  left: var(--pad);
+}
+#deck button,
+#boost,
+#exitRun {
+  background: #1d124ee8;
+  min-height: 44px;
+  padding: 0 15px;
+}
+#deck #launch {
+  background: linear-gradient(#ff739d, #ec1872);
+  border: 2px solid white;
+  box-shadow: 0 4px #9f125b;
+  font: 19px Pop;
+}
+#deck #trials {
+  color: #ffdf60;
+}
+#lower,
+#boost,
+#jump,
+#stick {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#boost,
+#lower {
+  display: none;
+}
+#score,
+#exitRun {
+  top: calc(max(3.6vh, env(safe-area-inset-top), 12px) + 61px);
+  left: var(--pad);
+}
+#score {
+  left: 50%;
+  transform: translateX(-50%);
+  background: #24104bdd;
+  border: 1px solid #fffc;
+  border-radius: 22px;
+  padding: 10px 16px;
+  white-space: nowrap;
+  font: 20px Pop;
+  color: #ffe277;
+}
+#game:is([data-mode="race"], [data-mode="hop"]) #deck {
+  display: none;
+}
+#game[data-mode="fly"] #launch {
+  background: #116581;
+}
+#game[data-mode="fly"] #deck {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#stats div {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #120d3c8c;
+  color: #c3b9eb;
+  font-size: 13px;
+}
+#stats b {
+  font: 20px Pop;
+  display: block;
+  color: white;
+  overflow-wrap: anywhere;
+}
+#trade {
+  background: #50f6cb;
+  color: #141040;
+}
+#mapGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+#mapGrid button {
+  border-radius: 16px;
+  line-height: 1.15;
+  padding: 6px;
+  min-height: 62px;
+  font-size: 14px;
+}
+#mapGrid [data-panel="isle-4"] {
+  background: #136579;
+}
+#mapGrid [data-panel="isle-6"] {
+  background: #9e386f;
+}
+#game[data-mode="walk"] #action {
+  bottom: calc(var(--bottom) + 64px);
+}
+@media (pointer: coarse), (max-width: 900px) {
+  #boost,
+  #lower {
+    display: grid;
+    place-items: center;
+    right: var(--pad);
+    bottom: calc(var(--bottom) + 76px);
+    padding: 0 12px;
+    color: #ffef83;
+  }
+  #lower {
+    right: calc(var(--pad) + 74px);
+    bottom: var(--bottom);
+    font-size: 26px;
+    background: #281677bd;
+  }
+  #deck,
+  #game[data-mode="fly"] #deck {
+    bottom: calc(var(--bottom) + 130px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  #game[data-mode="walk"] #action {
+    bottom: calc(var(--bottom) + 187px);
+  }
+  #deck button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  #toast {
+    bottom: calc(var(--bottom) + 192px);
+  }
+  body:has(#action:not([hidden])) #toast {
+    display: none;
+  }
+  #score {
+    font-size: 16px;
+    padding: 11px 9px;
+  }
+}
+@media (max-height: 540px) {
+  #deck,
+  #game[data-mode="fly"] #deck {
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #game[data-mode="walk"] #action {
+    bottom: 70px;
+    font-size: 16px;
+  }
+  #toast {
+    bottom: 74px;
+  }
+  #score,
+  #exitRun {
+    top: 61px;
+  }
+}
+@media (max-width: 370px) {
+  #deck button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #deck #launch {
+    font-size: 16px;
+  }
+  #mission {
+    font-size: 12px;
+  }
+  #score {
+    font-size: 14px;
+  }
+}
+body:has(#action:not([hidden])) #toast {
+  display: none;
+}
+@media (min-width: 660px) and (min-height: 541px) {
+  #deck,
+  #game[data-mode="fly"] #deck {
+    bottom: var(--bottom);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  #game[data-mode="walk"] #action,
+  #toast {
+    bottom: calc(var(--bottom) + 60px);
+  }
+}
+@media (max-width: 380px) {
+  #deck #bag {
+    max-width: 128px;
+    white-space: normal;
+  }
+}

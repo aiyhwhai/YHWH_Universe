@@ -1,4 +1,6 @@
-import { isles, cast, places, mint, quote } from "./rules.js";
+import { renderMarket } from "./market.js";
+import { lands, jupiterURL } from "./rules.js";
+import { isles, cast, places, mint } from "./rules.js";
 import { paint } from "./sky.js";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -38,10 +40,14 @@ let sound,
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let still = reduced;
 let chosen = 0;
+let best = {},
+  result,
+  refresh;
 let done = new Set();
 try {
   const save = JSON.parse(localStorage.odyssey || "{}");
   done = new Set(save.done);
+  best = save.best || {};
   trail = Number(save.trail) || 0;
   eco = !!save.eco;
   chosen = Math.max(
@@ -52,6 +58,7 @@ try {
 function save() {
   try {
     localStorage.odyssey = JSON.stringify({
+      best,
       pilot: cast[chosen][0],
       done: [...done],
       trail,
@@ -113,7 +120,7 @@ function visit(i, side) {
   $("#game").hidden = i < 0;
   game.visit(i, side);
   if (side !== undefined) {
-    toast(isles[side].place);
+    toast(isles[side]?.place || lands[side - 2]?.name);
     return;
   }
   tone(440 + i * 90);
@@ -129,6 +136,7 @@ $("#brand").onclick = () => visit(-1);
 $("#play").onclick = () => visit(0);
 $("#close").onclick = () => modal.close();
 modal.onclose = () => {
+  if (!modal.open) clearInterval(refresh);
   if (!modal.open) article.replaceChildren();
 };
 modal.onclick = (e) => {
@@ -139,30 +147,44 @@ const b = (name, key) =>
 const go = (name, i) => '<button data-go="' + i + '">' + name + "</button>";
 const link = (text, url) =>
   '<a target="_blank" rel="noopener" href="' + url + '">' + text + "</a>";
-async function market() {
-  let el = $("#price"),
-    control = new AbortController(),
-    timeout = setTimeout(() => control.abort(), 8000);
-  try {
-    const res = await fetch(
-      "https://api.dexscreener.com/token-pairs/v1/solana/" + mint,
-      { signal: control.signal, cache: "no-store" },
-    );
-    if (!res.ok) throw Error();
-    let pair = quote(await res.json());
-    if (!pair) throw Error();
-    el.textContent =
-      "USD $" +
-      Number(pair.priceUsd).toLocaleString("en-US", {
-        maximumSignificantDigits: 5,
-      }) +
-      " · fetched " +
-      new Date().toLocaleTimeString();
-  } catch {
-    el.textContent = "Price unavailable · check the source below.";
-  } finally {
-    clearTimeout(timeout);
+function report(run) {
+  const { mode, seconds, score } = run;
+  const won = mode === "race" ? score >= 8 : score === 7;
+  if (won) {
+    done.add(mode);
+    best[mode] = Math.min(best[mode] || Infinity, seconds);
   }
+  if (mode === "race" && score === 10) done.add("perfect");
+  if (mode === "race" && won && seconds < 15.16) done.add("champion");
+  result = { ...run, won };
+  save();
+  tone(won ? 1060 : 280);
+  panel("finish");
+}
+const record = (key) =>
+  best[key] ? " · best " + Number(best[key]).toFixed(1) + "s" : "";
+const challengeList = () =>
+  b("Ring Rally" + record("race"), "play-race") +
+  "<p>Fly through 8 of 10 rings. Steer left and right, push up to climb and pull down to dive. Use Shift or Boost to beat Party Sheep in under 15.16 seconds.</p>" +
+  b("Macaron Run" + record("hop"), "play-hop") +
+  "<p>Land on all seven platforms in order. Hold jump for height and steer in the air. Mint platforms slide. The first flag saves a checkpoint. Falls cost three seconds.</p>";
+function mapGrid() {
+  return (
+    '<div id="mapGrid">' +
+    [2, 3, 4, 0, -1, 1, 5, 6, 7]
+      .map((i) =>
+        i === -1
+          ? go("Candy Kingdom", 0)
+          : b(
+              i < 2
+                ? isles[i].place
+                : lands[i - 2].name + (done.has("relic" + (i - 2)) ? " ✓" : ""),
+              "isle-" + i,
+            ),
+      )
+      .join("") +
+    "</div>"
+  );
 }
 function showPilot() {
   const [, name, art] = cast[chosen];
@@ -171,6 +193,18 @@ function showPilot() {
 }
 showPilot();
 function panel(key) {
+  if (key !== "copy") clearInterval(refresh);
+  if (key === "play-race" || key === "play-hop") {
+    if (!game) return panel("offline");
+    modal.close();
+    room = 0;
+    status();
+    $("#intro").hidden = $("footer").hidden = true;
+    $("#game").hidden = false;
+    game.trial(key.slice(5));
+    return;
+  }
+
   if (key === "collect") {
     done.add("star" + room);
     save();
@@ -206,7 +240,37 @@ function panel(key) {
     visit(0, +key.at(-1));
     return;
   }
-  if (key === "crazy" || key === "party") {
+  if (key === "finish") {
+    title = result.won ? "Mission complete!" : "So close!";
+    body =
+      "<strong>" +
+      result.score +
+      (result.mode === "race" ? " / 10 rings" : " / 7 platforms") +
+      " · " +
+      result.seconds.toFixed(1) +
+      "s</strong><p>" +
+      (result.mode === "race"
+        ? result.won
+          ? result.seconds < 15.16
+            ? "You beat Party Sheep!"
+            : "Boost on the straights to beat Party Sheep."
+          : "Catch at least eight rings to earn your badge."
+        : "You crossed the candy clouds!") +
+      "</p>" +
+      b("Try again", "play-" + result.mode) +
+      go("Back to the plaza", 0);
+  } else if (key === "gear") {
+    title = "Gear bag";
+    body =
+      "<p>Walk into a glowing can to pick it up. Tap Use or press B for a 22-second power.</p><strong>Pink · Sugar rush</strong><p>Sprint without holding Run.</p><strong>Mint · Moon boots</strong><p>Jump higher around the islands.</p><strong>Gold · Star magnet</strong><p>Pull sun crystals from seven metres away.</p>" +
+      b("Open map", "map");
+  } else if (key === "trials") {
+    title = "Missions";
+    body =
+      challengeList() +
+      b("Island quests & badges", "missions") +
+      b("How to play", "help");
+  } else if (key === "crazy" || key === "party") {
     const [id, name, art] = cast.find(([k]) => k === key);
     title = name;
     done.add(id);
@@ -219,6 +283,10 @@ function panel(key) {
         ? "Jump on the star in the middle of my trampoline. You can steer while you fly!"
         : "Welcome to Rainbow Palace. The star glasses and rainbow cap are yours to try on!") +
       "</p>" +
+      b(
+        key === "crazy" ? "Try Macaron Run" : "Race Party Sheep",
+        key === "crazy" ? "play-hop" : "play-race",
+      ) +
       b("Play as " + name, "select-" + cast.findIndex(([k]) => k === key)) +
       b("View missions", "missions");
   } else if (key === "talk") {
@@ -234,10 +302,27 @@ function panel(key) {
         ? "You lit up the whole Candy Cosmos! You earned the Star Keeper badge. Together we rise. Together we moon."
         : p.speech) +
       "</p>" +
+      b("Take a challenge", "trials") +
       b("View missions", "missions");
   } else if (key === "missions") {
     title = "Missions & badges";
     body =
+      b("Play challenges", "trials") +
+      "<strong>Sun crystals · " +
+      lands.filter((_, i) => done.has("relic" + i)).length +
+      "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
+      mapGrid() +
+      ["Ring Rally", "Macaron Run", "Perfect flight", "Beat Party Sheep"]
+        .map(
+          (name, i) =>
+            "<strong>" +
+            (done.has(["race", "hop", "perfect", "champion"][i])
+              ? "★ "
+              : "☆ ") +
+            name +
+            "</strong>",
+        )
+        .join("") +
       "<strong>★ Starlight rescue · " +
       count() +
       "/3</strong><p>Collect one star in each room. Return to GodSheep in Candy Kingdom to earn Star Keeper.</p>" +
@@ -262,23 +347,49 @@ function panel(key) {
   } else if (key === "map") {
     title = "Choose a destination";
     body =
+      mapGrid() +
+      "<strong>Indoor portals</strong>" +
       places
-        .map((v, i) => go(v.name + (i === room ? " · here" : ""), i))
-        .join("") + isles.map((v, i) => b(v.place, "isle-" + i)).join("");
+        .slice(1)
+        .map((v, i) => go(v.name, i + 1))
+        .join("") +
+      b("Play challenges", "trials");
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Jump with Space or the up button. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Land with F. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
-  } else if (key === "token") {
-    title = "$YHWH on Solana";
-    body =
+  } else if (key === "token" || key === "jupiter") {
+    title = key === "token" ? "WallSheep" : "Jupiter Station";
+    const trade =
+      '<a id="trade" target="_blank" rel="noopener noreferrer" href="' +
+      jupiterURL +
+      '">Review SOL → $YHWH on Jupiter ↗</a>';
+    const details =
+      '<strong id="price">Checking price…</strong><div id="stats"></div><p>DEX Screener · highest-liquidity matching Solana pool. Data can lag. FDV means fully diluted valuation.</p>' +
+      b("Refresh metrics", key) +
+      '<a id="pool" target="_blank" rel="noopener" href="https://dexscreener.com/solana/' +
+      mint +
+      '">View pool on DEX Screener ↗</a>';
+    const risk =
+      "<p>Jupiter flagged an unverified token, low organic activity and high single-wallet ownership during testing. Check current warnings, the mint, price impact and fees before approving any swap. You can lose your entire purchase. No purchase is required to play.</p>";
+    const address =
       "<code>" +
       mint +
-      '</code><button id="copy" data-panel="copy">Copy address</button><strong id="price">Checking price…</strong><p>Highest-liquidity matching pool reported by DEX Screener. Quotes may be delayed.</p>' +
-      b("Refresh quote", "token") +
-      link("DEX Screener", "https://dexscreener.com/solana/" + mint) +
-      link("Pump.fun", "https://pump.fun/coin/" + mint);
+      '</code><button id="copy" data-panel="copy">Copy address</button>';
+    body =
+      key === "token"
+        ? "<strong>$YHWH · Market hall</strong>" +
+          details +
+          b("Visit Jupiter Station", "isle-4") +
+          b("Swap details", "jupiter") +
+          address +
+          link("Pump.fun", "https://pump.fun/coin/" + mint)
+        : "<strong>Solana · external swap</strong>" +
+          address +
+          risk +
+          trade +
+          b("View WallSheep metrics", "token");
   } else if (key === "flock" || key.startsWith("look-")) {
     const i = key === "flock" ? chosen : Number(key.slice(5));
     const [, name, art, desc] = cast[i];
@@ -396,7 +507,12 @@ function panel(key) {
   article.innerHTML = "<h2>" + title + "</h2>" + body;
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
-  if (key === "token") market();
+  if (key === "token") {
+    renderMarket(true);
+    refresh = setInterval(() => {
+      if (!document.hidden) renderMarket(true);
+    }, 60000);
+  }
 }
 document.addEventListener("click", (e) => {
   let el = e.target.closest("button");
@@ -418,6 +534,9 @@ try {
     panel,
     tone,
     done,
+    save,
+    toast,
+    report,
     settings: () => ({ still, eco, trail }),
   });
   loading = false;
