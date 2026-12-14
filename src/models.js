@@ -134,171 +134,489 @@ export function batch(root) {
     root.add(m);
   }
 }
-export function sheep(p, style = "pilot") {
+// Fabric shading with a fine fibre grain and a soft rim on the curls.
+const fleece = new T.MeshStandardMaterial({ color: "#fff6e9", roughness: 1 });
+fleece.onBeforeCompile = (shader) => {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <opaque_fragment>",
+    `
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ float edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+ outgoingLight=outgoingLight*(.89+.13*grain)+vec3(.21,.125,.095)*edge;
+ #include <opaque_fragment>`,
+  );
+};
+const metal = new T.MeshStandardMaterial({
+  color: "#ffad14",
+  roughness: 0.245,
+  metalness: 0.27,
+});
+function curl(parent, s) {
+  // Taper the horn continuously along its spiral, with ridges across the grain.
+  const path = new T.CatmullRomCurve3(
+    Array.from({ length: 42 }, (_, i) => {
+      const t = i / 41,
+        a = 2.79 - t * 5.45;
+      return new T.Vector3(
+        s * (1.07 + (0.66 - 0.34 * t) * Math.cos(a)),
+        0.3 + (0.76 - 0.41 * t) * Math.sin(a),
+        0.24 + 0.65 * t,
+      );
+    }),
+  );
+  const geo = geometry("horn" + s, () => {
+    const tube = new T.TubeGeometry(path, 112, 1, 16),
+      pos = tube.attributes.position,
+      v = new T.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      const u = Math.floor(i / 17) / 112,
+        origin = path.getPointAt(u);
+      const r =
+        (0.305 - 0.265 * u ** 1.48) *
+        (1 - 0.105 * Math.pow(Math.sin(u * 19 * Math.PI), 10));
+      v.fromBufferAttribute(pos, i).sub(origin).multiplyScalar(r).add(origin);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    tube.computeVertexNormals();
+    return tube;
+  });
+  mesh(parent, geo, metal);
+}
+function bolt(arm) {
+  const shape = new T.Shape();
+  [
+    [-0.12, 0.08],
+    [0.22, 0.72],
+    [0.028, 0.72],
+    [0.26, 1.51],
+    [-0.37, 0.54],
+    [-0.13, 0.54],
+  ].forEach(([x, y], i) => shape[i ? "lineTo" : "moveTo"](x, y));
+  shape.closePath();
+  const zap = group(arm);
+  zap.rotation.z = -0.264;
+  zap.rotation.x = 0.52;
+  zap.scale.setScalar(1.09);
+  mesh(
+    zap,
+    geometry(
+      "zap",
+      () =>
+        new T.ExtrudeGeometry(shape, {
+          depth: 0.07,
+          bevelSegments: 2,
+          bevelSize: 0.034,
+          bevelThickness: 0.03,
+        }),
+    ),
+    "#008aff",
+    0,
+    0,
+    -0.12,
+  );
+  const core = mesh(
+    zap,
+    geometry("glowbolt", () => new T.ShapeGeometry(shape)),
+    "!#afffff",
+  );
+  core.position.z = 0.002;
+  return zap;
+}
+function frames(head, s, style) {
+  const lens = group(head, s * 0.385, 0.105, 1.11);
+  lens.rotation.y = s * 0.19;
+  const party = style === "party",
+    pixel = style === "god" || style === "club";
+  if (pixel) {
+    box(lens, "#100d21", 0, 0.055, 0, 0.774, 0.32, 0.115);
+    box(lens, "#100d21", 0, -0.127, 0, 0.595, 0.092, 0.113);
+    box(lens, "#100d21", 0, -0.192, 0, 0.404, 0.068, 0.11);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 2; j++)
+        box(
+          lens,
+          "!#fffafa",
+          -0.258 + i * 0.087 + j * 0.169,
+          0.132 - i * 0.087,
+          0.063,
+          0.087,
+          0.087,
+          0.017,
+        );
+  } else {
+    const frame = party ? "#00fbff" : "#ffce17";
+    const glass = geometry("glasses", () => {
+      let sh = new T.Shape();
+      sh.moveTo(-0.344, 0.185);
+      sh.quadraticCurveTo(-0.34, 0.29, 0, 0.29);
+      sh.quadraticCurveTo(0.34, 0.29, 0.344, 0.185);
+      sh.lineTo(0.298, -0.14);
+      sh.quadraticCurveTo(0.25, -0.3, 0, -0.293);
+      sh.quadraticCurveTo(-0.26, -0.3, -0.298, -0.14);
+      sh.closePath();
+      return new T.ExtrudeGeometry(sh, {
+        depth: 0.04,
+        bevelSegments: 3,
+        bevelSize: 0.034,
+        bevelThickness: 0.02,
+      });
+    });
+    mesh(lens, glass, frame);
+    mesh(lens, glass, "#251346", 0, 0, 0.06).scale.set(0.85, 0.81, 0.56);
+    box(lens, frame, -s * 0.345, 0.13, 0, 0.18, 0.124, 0.12);
+    if (party) star(lens, 0, 0, 0.108, 0.218, "#ff1591");
+    else
+      ball(
+        lens,
+        "#975eaa",
+        -0.126,
+        0.119,
+        0.108,
+        0.114,
+        0.023,
+        0.013,
+      ).rotation.z = 0.22;
+  }
+  box(
+    head,
+    pixel ? "#110e23" : party ? "#11dcee" : gold,
+    s * 0.834,
+    0.164,
+    0.66,
+    0.095,
+    0.105,
+    0.87,
+  );
+}
+function partyCap(head) {
+  for (let i = 0; i < 6; i++)
+    ball(
+      head,
+      ["#00e7f3", "#ff258d", "#ffbf22"][i % 3],
+      0.34 + i * 0.196,
+      1.176 + 0.29 * Math.sin(i * 0.72),
+      -0.12,
+      0.66 - i * 0.08,
+      0.37 - i * 0.032,
+      0.61 - i * 0.07,
+    );
+  for (let j = 0; j < 7; j++)
+    ball(
+      head,
+      fleece,
+      1.49 + 0.166 * Math.sin(j),
+      1.022 + 0.175 * Math.cos(j),
+      -0.079,
+      0.177,
+    );
+}
+function grin(head, crazy) {
+  const mouth = group(head, 0, -0.36, 1.11);
+  ball(mouth, "#421128", 0, 0, 0, 0.384, 0.31, 0.093);
+  ball(mouth, "#ff2467", 0, -0.155, 0.077, 0.222, 0.12, 0.038);
+  if (crazy)
+    ball(mouth, "#ff3e80", -0.08, -0.28, 0.157, 0.15, 0.25, 0.056).rotation.z =
+      -0.42;
+  for (let s of [-1, 1]) {
+    ball(mouth, "#fff7e2", s * 0.131, 0.148, 0.096, 0.145, 0.092, 0.047);
+    cyl(mouth, white, s * 0.265, 0.062, 0.105, 0.062, 0.154, 0.009);
+  }
+}
+export function sheep(p, style = "god", walking = false) {
   const g = group(p),
     body = group(g),
-    head = group(g, 0, 1.04, 0.08),
-    eyes = group(head),
-    wool = group(head);
-  const cream = style === "horns" ? "#ffde82" : white,
-    skin = "#ffa879";
-  ball(body, cream, 0, 0, 0, 0.81, 0.82, 0.71);
-  for (let i = 0; i < 14; i++) {
-    let a = (i * Math.PI) / 7;
+    head = group(g, 0, 1.045, 0.085),
+    eyes = group(head);
+  const god = style === "god",
+    crazy = style === "crazy",
+    astro = style === "astro",
+    lab = style === "lab",
+    coat = style === "coat",
+    party = style === "party";
+  const shades = god || party || style === "sunny" || style === "club";
+  const skin = crazy
+    ? "#31314b"
+    : coat
+      ? "#a95339"
+      : lab
+        ? "#fff5dc"
+        : party
+          ? "#fff2dc"
+          : "#ffab80";
+  const cream = fleece,
+    hoof = crazy ? "#191930" : "#481d28";
+  ball(body, cream, 0, 0, 0, 0.785, 0.825, 0.659);
+  for (let i = 0; i < 38; i++) {
+    let y = 1 - (2 * (i + 0.5)) / 38,
+      a = i * 2.4,
+      r = Math.sqrt(1 - y * y);
     ball(
       body,
       cream,
-      0.65 * Math.sin(a),
-      0.22 * Math.cos(3 * a),
-      0.53 * Math.cos(a),
-      0.26,
+      0.696 * r * Math.sin(a),
+      y * 0.694,
+      0.59 * r * Math.cos(a),
+      0.215 + 0.05 * Math.sin(i * 9),
     );
   }
-  ball(wool, cream, 0, 0.02, 0, 1.07, 1, 0.92);
-  for (let j = 0; j < 3; j++)
-    for (let i = 0; i < 15; i++) {
-      let a = ((i + j * 0.5) * Math.PI * 2) / 15,
-        r = 0.29 + 0.06 * Math.sin(17 * a + j);
+  ball(head, cream, 0, 0.05, 0, 1.025, 1, 0.902);
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 17; i++) {
+      let a = ((i + j * 0.48) * Math.PI * 2) / 17,
+        r = 0.238 + 0.048 * Math.sin(i * 31.7 + j * 3),
+        k = [0.81, 0.94, 0.88, 0.565][j];
       ball(
-        wool,
+        head,
         cream,
-        (j === 0 ? 0.81 : 0.91) * Math.sin(a),
-        0.87 * Math.cos(a),
-        0.48 - j * 0.47,
+        k * Math.sin(a),
+        0.048 + k * Math.cos(a),
+        0.59 - j * 0.431,
         r,
-        r * 1.08,
+        r * 1.14,
         r,
       );
     }
-  ball(head, skin, 0, -0.045, 0.64, 0.845, 0.76, 0.495);
-  for (let i = -2; i <= 2; i++)
+  ball(head, skin, 0, -0.01, 0.636, 0.823, 0.787, 0.472);
+  for (let i = -3; i <= 3; i++)
     ball(
-      wool,
+      head,
       cream,
-      i * 0.29,
-      0.67 - i * i * 0.033,
-      0.795 - Math.abs(i) * 0.055,
-      0.245 + 0.044 * Math.cos(i * 4),
+      i * 0.219,
+      0.746 - i * i * 0.021,
+      0.829 - Math.abs(i) * 0.041,
+      0.22 + 0.051 * Math.cos(i * 4),
     );
-  ball(wool, cream, -0.08, 0.82, 0.96, 0.29, 0.26, 0.23);
+  for (let i = -2; i <= 2; i++)
+    ball(head, cream, i * 0.258, 0.941 - i * i * 0.019, 0.61, 0.232);
+  if (god || crazy || party) grin(head, crazy);
   const arms = [],
     feet = [];
-  for (let s of [-1, 1]) {
-    const ear = group(head, s * 1.05, 0.05, 0.22);
-    ear.rotation.z = -s * 0.39;
-    ball(ear, skin, s * 0.22, 0, 0, 0.49, 0.246, 0.18);
-    ball(ear, "#ff647c", s * 0.26, 0.01, 0.095, 0.34, 0.155, 0.095);
-    const eye = group(eyes, s * 0.344, 0.015, 1.07);
-    eye.rotation.y = s * 0.23;
-    ball(eye, ink, 0, 0, 0, 0.145, 0.2, 0.087);
-    ball(eye, "#71352c", 0, -0.095, 0.045, 0.099, 0.085, 0.043);
-    ball(eye, "!#ffffff", -0.041, 0.076, 0.081, 0.053);
-    ball(eye, "!#ffffff", 0.052, -0.06, 0.084, 0.023);
+  for (const s of [-1, 1]) {
+    const ear = group(head, s * 1.01, 0.072, 0.317);
+    ear.rotation.z = s * (crazy || style === "sunny" ? 0.485 : -0.278);
+    ball(ear, skin, s * 0.205, 0, 0, 0.532, 0.225, 0.153);
     ball(
-      head,
-      "#ff6178",
-      s * 0.527,
-      -0.207,
-      1.002,
-      0.145,
-      0.079,
-      0.032,
-    ).rotation.y = s * 0.5;
-    line(
-      head,
-      ink,
-      [
-        [s * 0.21, 0.282, 1.085],
-        [s * 0.31, 0.33, 1.056],
-        [s * 0.41, 0.309, 1.02],
-      ],
-      0.025,
+      ear,
+      crazy ? "#7b2459" : "#eb5460",
+      s * 0.27,
+      0.013,
+      0.082,
+      0.362,
+      0.151,
+      0.093,
     );
-    const arm = group(g, s * 0.685, 0.08, 0.36);
-    arms.push(arm);
-    ball(arm, cream, 0, -0.18, 0.15, 0.235, 0.355, 0.24);
-    ball(arm, ink, 0, -0.394, 0.24, 0.18, 0.194, 0.18);
-    if (style === "walker") {
-      const foot = group(g, s * 0.34, -0.44, 0);
-      ball(foot, cream, 0, -0.045, 0, 0.225, 0.245, 0.21);
-      ball(foot, ink, 0, -0.247, 0.01, 0.216, 0.156, 0.246);
-      feet.push(foot);
-    } else ball(body, ink, s * 0.56, -0.52, 0.47, 0.216, 0.237, 0.242);
-    if (style === "horns") {
-      ring(head, gold, s * 1.02, 0.34, 0.59, 0.395, 0.158);
-      ball(head, gold, s * 0.98, 0.28, 0.59, 0.19);
+    if (shades) frames(head, s, style);
+    else if (!astro) {
+      let eye = group(eyes, s * 0.366, 0.091, 1.051);
+      eye.rotation.y = s * 0.235;
+      if (crazy) {
+        ball(eye, white, 0, 0, 0, 0.249);
+        ball(eye, s === 1 ? "#ff1174" : "#00e6ff", -0.021, 0.036, 0.181, 0.14);
+        ball(eye, ink, -0.027, 0.023, 0.257, 0.069);
+      } else {
+        ring(
+          head,
+          lab ? "#44353f" : "#0a94d8",
+          s * 0.366,
+          0.097,
+          1.096,
+          0.244,
+          0.041,
+        );
+        ball(eye, lab ? "#282636" : "#21eaff", 0, 0, 0, 0.232, 0.235, 0.103);
+        if (!lab) ball(eye, "#131430", 0, 0, 0.073, 0.175, 0.183, 0.091);
+      }
+      ball(eye, "!#ffffff", -0.058, 0.088, crazy ? 0.315 : 0.16, 0.051);
     }
-    if (style === "club") {
-      box(head, ink, s * 0.34, 0.02, 1.15, 0.62, 0.34, 0.102);
-      box(head, white, s * 0.34 - 0.1, 0.08, 1.21, 0.087, 0.089, 0.015);
-      box(head, white, s * 0.34, 0.0, 1.21, 0.087, 0.089, 0.015);
-      box(head, ink, 0, 0.06, 1.16, 0.19, 0.09, 0.08);
-    }
-    if (style === "cool") {
-      ring(head, gold, s * 0.34, 0.02, 1.155, 0.3, 0.04);
-      ball(head, "#262067", s * 0.34, 0.02, 1.15, 0.297, 0.29, 0.04);
+    if (god) curl(head, s);
+    if (god || party || lab) {
       ball(
         head,
-        "!#70edff",
-        s * 0.34 - 0.1,
-        0.1,
-        1.19,
-        0.084,
-        0.038,
-        0.02,
-      ).rotation.z = 0.6;
+        lab ? "#fff9e6" : "#ffe3bd",
+        s * 0.157,
+        -0.099,
+        1.129,
+        0.226,
+        0.139,
+        0.136,
+      );
     }
-  }
-  ball(head, "#622134", 0, -0.265, 1.112, 0.135, 0.122, 0.037);
-  ball(head, "#ff5577", 0, -0.315, 1.137, 0.085, 0.052, 0.022);
-  for (let s of [-1, 1])
-    line(
-      head,
-      "#561c2d",
-      [
-        [0, -0.14, 1.152],
-        [s * 0.092, -0.216, 1.143],
-        [s * 0.19, -0.18, 1.116],
-      ],
-      0.019,
+    if (god)
+      for (let i = 0; i < 5; i++)
+        ball(
+          head,
+          cream,
+          s * (0.554 - i * 0.124),
+          -0.38 - i * 0.092,
+          0.966 - i * 0.039,
+          0.139,
+          0.224,
+          0.16,
+        );
+    const arm = group(g, s * 0.714, 0.132, 0.423);
+    arms.push(arm);
+    ball(arm, coat ? "#574862" : cream, 0, -0.225, 0.143, 0.213, 0.416, 0.207);
+    ball(arm, cream, 0, -0.369, 0.196, 0.231, 0.155, 0.235);
+    ball(arm, hoof, 0, -0.539, 0.239, 0.181, 0.184, 0.198);
+    if (god && s === -1 && !walking) {
+      arm.scale.y = 1.56;
+      arm.rotation.x = -0.59;
+    }
+    const foot = group(
+      g,
+      s * (walking ? 0.34 : 0.577),
+      -0.42,
+      walking ? 0 : 0.47,
     );
-  ball(head, "#71283b", 0, -0.113, 1.146, 0.085, 0.053, 0.04);
-  ring(body, red, 0, 0.32, 0, 0.76, 0.122).rotation.x = Math.PI / 2;
-  star(body, 0, 0.179, 0.86, 0.161);
-  if (style === "lab") {
-    cyl(head, "#22e2ef", 0, 1.14, 0, 0.58, 0.21);
-    ball(head, gold, 0, 1.38, 0, 0.21);
+    ball(foot, cream, 0, -0.067, 0, 0.251, 0.235, 0.212);
+    ball(foot, hoof, 0, -0.277, 0.044, 0.208, 0.165, 0.249);
+    if (astro) box(foot, gold, 0, -0.238, 0.274, 0.215, 0.074, 0.043);
+    feet.push(foot);
   }
-  if (style === "walker") {
+  if (astro) {
+    // Curved, clipped visor and its silver rim.
+    const visor = mesh(
+      head,
+      geometry(
+        "visor",
+        () => new T.SphereGeometry(1, 40, 22, 0, Math.PI * 2, 0, 1.72),
+      ),
+      "#413c62",
+      0,
+      0.12,
+      0.717,
+    );
+    visor.scale.set(0.851, 0.671, 0.599);
+    const border = ring(head, "#e1cfbf", 0, -0.003, 0.934, 0.809, 0.048);
+    border.scale.y = 0.94;
+    ball(
+      head,
+      "!#e1eaff",
+      -0.306,
+      0.392,
+      1.241,
+      0.168,
+      0.069,
+      0.023,
+    ).rotation.z = 0.55;
+    for (let s of [-1, 1]) ball(head, "#fff6d8", s * 0.633, 0.092, 1.12, 0.042);
+  }
+  if (lab) {
+    cyl(head, "#13b375", 0, 1.123, 0.066, 0.505, 0.62, 0.94);
+    cyl(head, gold, 0, 0.902, 0.289, 0.961, 0.127);
+    ball(head, metal, 0, 1.476, 0, 0.114);
+  }
+  if (coat)
     for (let s of [-1, 1]) {
-      let pack = group(body, s * 0.3, -0.03, -0.657);
+      ball(body, "#4e455c", s * 0.532, -0.11, 0.397, 0.376, 0.608, 0.422);
+      for (let i = 0; i < 3; i++)
+        ball(body, metal, s * 0.36, 0.064 - i * 0.18, 0.795, 0.05);
+    }
+  if (party) partyCap(head);
+  if (!crazy && !god && !party) {
+    const smile = group(head, 0, astro ? -0.337 : -0.203, lab ? 1.269 : 1.101);
+    for (let s of [-1, 1])
+      line(
+        smile,
+        ink,
+        [
+          [0, 0, 0],
+          [s * 0.079, -0.083, 0],
+          [s * 0.173, -0.012, -0.021],
+        ],
+        0.018,
+      );
+    line(
+      smile,
+      ink,
+      [
+        [0, 0, 0],
+        [0, 0.05, 0.01],
+        [0, 0.111, 0],
+      ],
+      0.018,
+    );
+    ball(smile, "#5d2432", 0, 0.106, 0.017, 0.089, 0.057, 0.044);
+  } else
+    ball(
+      head,
+      crazy ? "#17142c" : "#682537",
+      0,
+      -0.031,
+      1.26,
+      0.115,
+      0.074,
+      0.056,
+    );
+  if (god || style === "club") {
+    for (let i = 0; i <= 16; i++) {
+      let a = (i * Math.PI) / 16;
+      let o = ring(
+        body,
+        metal,
+        0.815 * Math.cos(a),
+        0.319 - 0.387 * Math.sin(a),
+        0.968 * Math.sin(a),
+        0.115,
+        0.046,
+      );
+      o.rotation.y = a - Math.PI / 2;
+      o.rotation.x = i % 2 ? 0.97 : 0;
+      o.scale.x = 1.26;
+    }
+  } else if (!coat && !crazy)
+    ring(body, party ? "#00dfff" : red, 0, 0.255, 0, 0.797, 0.081).rotation.x =
+      Math.PI / 2;
+  if (walking)
+    for (let s of [-1, 1]) {
+      let pack = group(body, s * 0.307, -0.037, -0.724);
       cyl(pack, white, 0, 0, 0, 0.233, 0.68);
       cyl(pack, red, 0, 0.47, 0, 0.028, 0.33, 0.238);
-      cyl(pack, gold, 0, -0.31, 0, 0.263, 0.102);
+      cyl(pack, metal, 0, -0.31, 0, 0.263, 0.102);
       cyl(pack, ink, 0, -0.43, 0, 0.152, 0.151, 0.215);
     }
-    star(body, 0, -0.06, -0.856, 0.252);
+  if (walking) star(body, 0, -0.06, -0.924, 0.217);
+  if (crazy) {
+    body.scale.set(1.36, 1.18, 1.18);
+    head.scale.setScalar(0.85);
   }
-  if (style === "club") {
-    ring(body, gold, 0, 0.03, 0.87, 0.19, 0.052);
-    ball(body, gold, 0, 0.03, 0.87, 0.178, 0.178, 0.038);
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4,
+      r = Math.sqrt(i / 18) * 0.65;
+    ball(
+      head,
+      cream,
+      r * Math.cos(a),
+      r * Math.sin(a),
+      -0.84 + r * r * 0.48,
+      0.176 + 0.04 * Math.cos(i),
+    );
   }
+  eyes.removeFromParent();
   batch(body);
-  batch(wool);
+  batch(head);
+  head.add(eyes);
+  const lightning = god && !walking ? bolt(g) : null;
   g.animate = (t, wave, stride = null) => {
     feet.forEach((f, i) => {
       f.rotation.x =
         stride === null ? 0 : Math.sin(stride + i * Math.PI) * 0.82;
-      arms[i].rotation.x = -f.rotation.x * 0.66;
+      if (walking) arms[i].rotation.x = -f.rotation.x * 0.66;
     });
-    head.rotation.z = 0.075 * Math.sin(t * 1.5);
-    eyes.scale.y = 1 - 0.97 * Math.pow(Math.max(0, Math.cos(t * 2)), 140);
-    arms[0].rotation.z = wave ? -1.94 + 0.28 * Math.sin(t * 5) : -0.32;
+    head.rotation.z = 0.074 * Math.sin(t * 1.5);
+    eyes.scale.y = 1 - 0.96 * Math.pow(Math.max(0, Math.cos(t * 2 + 0.9)), 140);
+    arms[0].rotation.z = wave ? -1.94 + 0.155 * Math.sin(t * 5) : -0.32;
+    if (lightning) {
+      arms[0].updateMatrix();
+      lightning.position.set(0, -0.54, 0.284).applyMatrix4(arms[0].matrix);
+      lightning.position.z += 0.083;
+      lightning.rotation.z = -0.09 + 0.066 * Math.sin(t * 5);
+    }
     arms[1].rotation.z = 0.32 + 0.12 * Math.sin(t * 3);
   };
   return g;
 }
-export function pilot(p) {
+export function pilot(p, style) {
   let g = group(p),
     rocket = group(g, 0, -1.03, 0);
   const hull = group(rocket);
@@ -334,6 +652,31 @@ export function pilot(p) {
       0.81,
       0.022,
     );
+  const badge = new T.TextureLoader().load("img/god.gif");
+  badge.colorSpace = T.SRGBColorSpace;
+  mesh(
+    rocket,
+    new T.CircleGeometry(0.349, 48),
+    new T.MeshBasicMaterial({ map: badge }),
+    0.26,
+    0,
+    0.895,
+  );
+  const exhaust = group(rocket, -1.82, 0, -0.32);
+  for (let i = 0; i < 34; i++) {
+    let k = i / 34;
+    ball(
+      exhaust,
+      ["#ff5b2c", "#ff921a", "#ffe136", "#fff7a4"][i % 4],
+      -0.6 - k * 2.21,
+      Math.sin(i * 2.4) * (0.16 + 0.27 * k) - k * k * 0.155,
+      -k * 0.3,
+      0.185 + 0.19 * k,
+      0.135 + 0.16 * k,
+      0.18,
+    );
+  }
+  batch(exhaust);
   let flame = group(rocket, -1.74, 0, 0);
   for (let i = 0; i < 3; i++)
     ball(
@@ -346,9 +689,15 @@ export function pilot(p) {
       0.423 - i * 0.094,
       0.33 - i * 0.064,
     );
-  let rider = sheep(g);
-  rider.position.set(-0.27, -0.015, 0);
-  rider.rotation.y = 0.27;
+  let rider;
+  g.equip = (model) => {
+    rider?.removeFromParent();
+    rider = model;
+    g.add(rider);
+    rider.position.set(-0.27, -0.015, 0);
+    rider.rotation.y = 0.39;
+  };
+  g.equip(style);
   g.animate = (t) => {
     rider.animate(t, true);
     flame.scale.x = 1 + 0.1 * Math.sin(t * 22);

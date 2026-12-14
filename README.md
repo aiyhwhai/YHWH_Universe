@@ -24,3 +24,9 @@ The quote panel requests Solana pairs from DEX Screener on open or refresh. Only
 Run `npm test` with Node 22+. With a local server running, install Python Playwright and its Chromium browser, then run `python3 tests/browser.py`. Pass a Pages URL as the first argument to test production. CHROME optionally selects a browser executable and SHOTS sets the output directory.
 
 The built-in Pages workflow publishes main. A separate workflow checks syntax and unit tests on pull requests and main, and compares production files with the commit on main. Verification runs alongside deployment and cannot prevent a direct push from publishing. For rollback, revert the release commits on main in reverse order, or restore the tree of rollback/pre-odyssey-6d8f345 in a new commit. Check for newer changes first. No history rewrite is needed.
+
+## Pilots and rainbow bridges
+
+Open Pilots or tap the pilot portrait to swap the active 3D model. The selection persists alongside your existing badges. The picker also opens the original artwork album. Sunny Sheep is the in-game name for the yellow-glasses character.
+
+Cross the rainbow roads on the east and west sides of the plaza, or use Map to visit Bounce Bay and Rainbow Palace. The trampoline launches you on contact. Speak to CrazySheep and Party Sheep to unlock Rainbow Explorer. The garden, bridges and room decorations live in src/kingdom.js. Island positions and their walkable boundaries live in src/rules.js.

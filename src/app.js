@@ -1,4 +1,4 @@
-import { places, mint, quote } from "./rules.js";
+import { isles, cast, places, mint, quote } from "./rules.js";
 import { paint } from "./sky.js";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -37,16 +37,26 @@ let sound,
   eco = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let still = reduced;
+let chosen = 0;
 let done = new Set();
 try {
   const save = JSON.parse(localStorage.odyssey || "{}");
   done = new Set(save.done);
   trail = Number(save.trail) || 0;
   eco = !!save.eco;
+  chosen = Math.max(
+    0,
+    cast.findIndex(([id]) => id === save.pilot),
+  );
 } catch {}
 function save() {
   try {
-    localStorage.odyssey = JSON.stringify({ done: [...done], trail, eco });
+    localStorage.odyssey = JSON.stringify({
+      pilot: cast[chosen][0],
+      done: [...done],
+      trail,
+      eco,
+    });
   } catch {
     toast("Storage unavailable · progress lasts this visit");
   }
@@ -89,7 +99,7 @@ function status() {
 }
 let loading = true,
   pending;
-function visit(i) {
+function visit(i, side) {
   if (loading) {
     pending = i;
     toast("Loading the Candy Cosmos…");
@@ -101,7 +111,11 @@ function visit(i) {
   status();
   $("#intro").hidden = $("footer").hidden = i >= 0;
   $("#game").hidden = i < 0;
-  game.visit(i);
+  game.visit(i, side);
+  if (side !== undefined) {
+    toast(isles[side].place);
+    return;
+  }
   tone(440 + i * 90);
   toast(
     i === 0
@@ -150,6 +164,12 @@ async function market() {
     clearTimeout(timeout);
   }
 }
+function showPilot() {
+  const [, name, art] = cast[chosen];
+  $("#portrait").src = "img/" + art;
+  $("#pilotName").textContent = name;
+}
+showPilot();
 function panel(key) {
   if (key === "collect") {
     done.add("star" + room);
@@ -182,15 +202,34 @@ function panel(key) {
   }
   let title, body;
   const p = places[room];
-  if (key === "talk") {
+  if (key.startsWith("isle-")) {
+    visit(0, +key.at(-1));
+    return;
+  }
+  if (key === "crazy" || key === "party") {
+    const [id, name, art] = cast.find(([k]) => k === key);
+    title = name;
+    done.add(id);
+    save();
+    body =
+      '<img alt="" src="img/' +
+      art +
+      '"><p>' +
+      (key === "crazy"
+        ? "Jump on the star in the middle of my trampoline. You can steer while you fly!"
+        : "Welcome to Rainbow Palace. The star glasses and rainbow cap are yours to try on!") +
+      "</p>" +
+      b("Play as " + name, "select-" + cast.findIndex(([k]) => k === key)) +
+      b("View missions", "missions");
+  } else if (key === "talk") {
     done.add("talk" + room);
     if (!room && count() === 3) done.add("hero");
     save();
     title = p.who;
     body =
       '<img alt="" src="img/' +
-      p.picture +
-      '.webp"><p>' +
+      cast.find(([key]) => key === p.style)[2] +
+      '"><p>' +
       (done.has("hero") && !room
         ? "You lit up the whole Candy Cosmos! You earned the Star Keeper badge. Together we rise. Together we moon."
         : p.speech) +
@@ -215,16 +254,21 @@ function panel(key) {
       " Friend of the flock</strong><p>Talk to all four guides · " +
       places.filter((v, i) => done.has("talk" + i)).length +
       "/4</p>" +
-      go("Candy Kingdom", 0);
+      go("Candy Kingdom", 0) +
+      "<strong>" +
+      (done.has("party") && done.has("crazy") ? "★" : "☆") +
+      " Rainbow Explorer</strong><p>Meet both sheep across the two bridges. Walk east or west from the main plaza.</p>" +
+      isles.map((v, i) => b(v.place, "isle-" + i)).join("");
   } else if (key === "map") {
     title = "Choose a destination";
-    body = places
-      .map((v, i) => go(v.name + (i === room ? " · here" : ""), i))
-      .join("");
+    body =
+      places
+        .map((v, i) => go(v.name + (i === room ? " · here" : ""), i))
+        .join("") + isles.map((v, i) => b(v.place, "isle-" + i)).join("");
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Jump with Space or the up button.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Collect three starlights and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Jump with Space or the up button. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
   } else if (key === "token") {
     title = "$YHWH on Solana";
@@ -235,24 +279,75 @@ function panel(key) {
       b("Refresh quote", "token") +
       link("DEX Screener", "https://dexscreener.com/solana/" + mint) +
       link("Pump.fun", "https://pump.fun/coin/" + mint);
-  } else if (key === "flock") {
-    title = "The Flock";
+  } else if (key === "flock" || key.startsWith("look-")) {
+    const i = key === "flock" ? chosen : Number(key.slice(5));
+    const [, name, art, desc] = cast[i];
+    title = "Choose your pilot";
     body =
-      '<img id="photo" alt="RocketSheep" src="img/rocketsheep.webp"><div id="caption">RocketSheep</div>' +
-      b("Next photo →", "next");
-  } else if (key === "next") {
-    let photos = [
-      ["rocketsheep", "RocketSheep"],
-      ...places.map((v) => [v.picture, v.who]),
-      ["album-astronaut", "Astronaut"],
-      ["album-candy", "Candy Sheep"],
-      ["album-trampoline", "CrazySheep"],
-    ];
-    let i = (Number($("#photo").dataset.index || 0) + 1) % photos.length;
-    $("#photo").dataset.index = i;
-    $("#photo").src = "img/" + photos[i][0] + ".webp";
-    $("#caption").textContent = $("#photo").alt = photos[i][1];
+      '<img id="photo" alt="' +
+      name +
+      '" src="img/' +
+      art +
+      '"><div id="caption"><strong>' +
+      name +
+      "</strong><br>" +
+      desc +
+      '</div><div class="portraits">' +
+      cast
+        .map(
+          ([, label, file], n) =>
+            '<button aria-pressed="' +
+            (i === n) +
+            '" aria-label="' +
+            label +
+            '" data-panel="look-' +
+            n +
+            '"><img alt="" src="img/' +
+            file +
+            '"></button>',
+        )
+        .join("") +
+      "</div>" +
+      b("Fly with " + name, "select-" + i) +
+      b("See the artwork", "album");
+  } else if (key.startsWith("select-")) {
+    chosen = Number(key.slice(7));
+    game?.equip(cast[chosen][0]);
+    showPilot();
+    save();
+    tone(860);
+    modal.close();
     return;
+  } else if (key === "album" || key.startsWith("art-")) {
+    const photos = [
+      ["kingdom.jpg", "GodSheep over Candy Kingdom"],
+      ["party.webp", "Party Sheep"],
+      ["crest.gif", "GodSheep"],
+      ["candy.gif", "Candy Sheep"],
+      ["golden.gif", "Golden GodSheep"],
+      ["frost.gif", "Frost"],
+      ["bubble.gif", "Bubble flight"],
+      ["rocketsheep.webp", "RocketSheep"],
+      ...cast.map(([, n, img]) => [img, n]),
+    ];
+    const i = key === "album" ? 0 : Number(key.slice(4));
+    title = "Flock album";
+    body =
+      '<img id="art" alt="' +
+      photos[i][1] +
+      '" src="img/' +
+      photos[i][0] +
+      '"><div id="caption">' +
+      photos[i][1] +
+      " · " +
+      (i + 1) +
+      " / " +
+      photos.length +
+      '</div><div class="pair">' +
+      b("← Back", "art-" + ((i + photos.length - 1) % photos.length)) +
+      b("Next →", "art-" + ((i + 1) % photos.length)) +
+      "</div>" +
+      b("Choose pilot", "flock");
   } else if (key === "cinema") {
     title = "Sheepflix";
     body =
@@ -317,6 +412,7 @@ window.addEventListener("resize", resize);
 try {
   let { start } = await import("./game.js");
   game = start({
+    initial: cast[chosen][0],
     $,
     visit,
     panel,

@@ -51,3 +51,22 @@ test("published files and portraits exist", () => {
   for (let name of ["index.html", "universe.html", "src/app.js"])
     assert(!/airdrop/i.test(readFileSync(name, "utf8")));
 });
+
+import { cast, isles, onPad } from "../src/rules.js";
+test("each pilot has artwork and a unique key", () => {
+  assert.equal(new Set(cast.map((c) => c[0])).size, 8);
+  for (let [, name, file] of cast)
+    assert(statSync("img/" + file).size > 500, name);
+  for (let { style } of [...places, ...isles])
+    assert(cast.some(([k]) => k === style));
+});
+test("bridges connect the plaza and islands without opening the edges", () => {
+  for (let direction of [-1, 1]) {
+    for (let x = 0; x <= 23; x += 0.05)
+      assert(allowed(direction * x, 2, 0, []));
+    assert(!allowed(direction * 15, 4, 0, []));
+    assert(!allowed(direction * 28, 2, 0, []));
+  }
+  assert(onPad(-23, 2));
+  assert(!onPad(23, 2));
+});

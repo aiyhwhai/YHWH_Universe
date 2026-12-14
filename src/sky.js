@@ -29,11 +29,11 @@ export function paint(canvas, w, h) {
     0,
     0,
     h,
-    "#130e50",
-    "#372097",
-    "#8145dd",
-    "#fb84cc",
-    "#ffcc9e",
+    "#080934",
+    "#241675",
+    "#7133c8",
+    "#ff68bd",
+    "#ffc78b",
   );
   c.fillRect(0, 0, w, h);
   for (let i = 0; i < 220; i++) {
@@ -41,6 +41,30 @@ export function paint(canvas, w, h) {
       y = h * (0.81 - (0.72 * x) / w + rand() * 0.28 - 0.16);
     glow(x, y, h * (rand() * 0.21 + 0.025), i % 2 ? "#ff3fc124" : "#288aff23");
   }
+  c.globalCompositeOperation = "screen";
+  for (let i = 0; i < 1200; i++) {
+    const u = rand(),
+      x = w * u,
+      y =
+        h *
+        (0.66 -
+          0.51 * u +
+          0.157 * Math.sin(6 * u) +
+          0.26 * (rand() + rand() - 1));
+    glow(x, y, (0.011 + rand() * 0.081) * h, i % 2 ? "#a232fc11" : "#2454fc11");
+  }
+  for (let i = 0; i < (w * h) / 240; i++) {
+    const u = rand(),
+      x = w * u,
+      y =
+        h *
+        (0.66 -
+          0.51 * u +
+          0.157 * Math.sin(6 * u) +
+          0.5 * (rand() + rand() - 1));
+    disc(x, y, rand() * 0.95, "#ccf5ff77");
+  }
+  c.globalCompositeOperation = "source-over";
   glow(0.76 * w, 0.48 * h, 0.51 * h, "#33ddff92");
   for (let i = 0; i < (w * h) / 1150; i++) {
     let x = rand() * w,
@@ -141,9 +165,9 @@ export function paint(canvas, w, h) {
     c.restore();
   }
   planet(
-    w * (w / h <= 0.8 ? 0.874 : 0.558),
-    h * (w / h <= 0.8 ? 0.412 : 0.138),
-    Math.min(w * 0.076, h * 0.081),
+    w * (w / h <= 0.8 ? 0.883 : 0.572),
+    h * (w / h <= 0.8 ? 0.417 : 0.109),
+    Math.min(w * 0.076, h * 0.089),
     true,
   );
   planet(
@@ -152,21 +176,46 @@ export function paint(canvas, w, h) {
     Math.min(w * 0.059, h * 0.049),
     false,
   );
-  for (let layer = 0; layer < 3; layer++) {
-    for (let i = 0; i < 95; i++) {
-      let x = rand() * w,
-        y =
-          h *
-          (0.865 +
-            0.093 * layer +
-            0.084 * rand() -
-            0.195 * ((2 * x) / w - 1) ** 4),
-        r = (0.032 + 0.094 * rand()) * Math.min(h, w);
-      let g = c.createRadialGradient(x, y, r * 0.2, x, y, r);
-      g.addColorStop(0, ["#fca5e5", "#f87dce", "#8154dd"][layer]);
-      g.addColorStop(0.8, ["#ffd2ed", "#ffade9", "#c676ee"][layer]);
-      g.addColorStop(1, ["#fff4cd", "#ffebe9", "#ffb8ed"][layer]);
-      disc(x, y, r, g);
+  // Distant candy clouds with warm edges, scattered sugar and blue shadows.
+  for (let layer = 0; layer < 4; layer++) {
+    const size = Math.min(h, w) * 0.069;
+    const stops = [
+      ["#c34baf", "#ff8adc", "#fff8cf"],
+      ["#9b39a9", "#fd86c5", "#ffecca"],
+      ["#6346ae", "#c574e6", "#ffdbed"],
+      ["#34307c", "#6570e8", "#ffd6f9"],
+    ][layer];
+    for (let j = 0; j < w / size + 1; j++) {
+      let baseX = j * size,
+        baseY =
+          h * (0.9 + 0.069 * layer - 0.19 * Math.pow((2 * baseX) / w - 1, 4)) +
+          (rand() - 0.6) * size;
+      for (let k = 0; k < 8; k++) {
+        const r = (0.39 + rand() * 0.63) * size,
+          x = baseX + size * (rand() - 0.5),
+          y = baseY + size * (0.15 * Math.sin(j) + k * 0.13);
+        const g = c.createRadialGradient(
+          x + r * 0.16,
+          y + r * 0.48,
+          0,
+          x,
+          y,
+          r * 1.04,
+        );
+        g.addColorStop(0, stops[0]);
+        g.addColorStop(0.71, stops[1]);
+        g.addColorStop(0.96, stops[2]);
+        g.addColorStop(1, stops[1]);
+        disc(x, y, r, g);
+      }
     }
   }
+  const pixel = c.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixel.data.length; i += 4) {
+    const n = (rand() - 0.5) * 12;
+    pixel.data[i] += n;
+    pixel.data[i + 1] += n;
+    pixel.data[i + 2] += n;
+  }
+  c.putImageData(pixel, 0, 0);
 }

@@ -1,7 +1,7 @@
 import { T, group, ball, pilot, sheep } from "./models.js";
 import { scenery, build } from "./world.js";
-import { allowed } from "./rules.js";
-export function start({ $, visit, panel, tone, done, settings }) {
+import { allowed, onPad, isles } from "./rules.js";
+export function start({ $, visit, panel, tone, done, settings, initial }) {
   const canvas = $("#view"),
     renderer = new T.WebGLRenderer({
       canvas,
@@ -16,8 +16,14 @@ export function start({ $, visit, panel, tone, done, settings }) {
   const rim = new T.DirectionalLight("#9cfaff", 3.3);
   rim.position.set(3, 4, -4);
   scene.add(light, rim, new T.HemisphereLight("#fff6ff", "#ffadff", 1.8));
+  const cache = new Map();
+  function avatar(key, walking = false) {
+    const id = key + (walking ? "-walk" : "");
+    if (!cache.has(id)) cache.set(id, sheep(new T.Group(), key, walking));
+    return cache.get(id);
+  }
   const home = group(scene),
-    hero = pilot(home),
+    hero = pilot(home, avatar(initial)),
     decor = scenery(home);
   const dust = new T.BufferGeometry(),
     pts = [];
@@ -39,8 +45,19 @@ export function start({ $, visit, panel, tone, done, settings }) {
   );
   scene.add(particles);
   const walker = group(scene),
-    player = sheep(walker, "walker"),
     pos = walker.position;
+  let player = avatar(initial, true);
+  walker.add(player);
+  function equip(key) {
+    hero.equip(avatar(key));
+    const angle = player.rotation.y;
+    player.removeFromParent();
+    player = avatar(key, true);
+    player.rotation.y = angle;
+    player.scale.setScalar(0.68);
+    walker.add(player);
+    dirty = true;
+  }
   player.scale.setScalar(0.68);
   const shadow = ball(
     scene,
@@ -103,8 +120,8 @@ export function start({ $, visit, panel, tone, done, settings }) {
       W = H * a,
       k = m ? Math.min(W * 0.169, 0.526) : Math.min(1.13, W * 0.091);
     hero.scale.setScalar(k);
-    hero.position.set(m ? 0.24 : W * 0.221, (baseY = m ? -0.51 : -0.035), 0);
-    hero.rotation.set(0.035, -0.31, 0.275);
+    hero.position.set(m ? 0.24 : W * 0.232, (baseY = m ? -0.51 : -0.111), 0);
+    hero.rotation.set(0.035, -0.31, 0.315);
     decor.layout(W, H, m);
   }
   function reset() {
@@ -116,9 +133,10 @@ export function start({ $, visit, panel, tone, done, settings }) {
   }
   window.addEventListener("blur", reset);
   $("dialog").addEventListener("focusin", reset);
-  function enter(i) {
+  function enter(i, side) {
     reset();
     room = i;
+    delete $("#mission").dataset.place;
     angle = 0;
     pitch = 0.195;
     height = vy = 0;
@@ -138,6 +156,10 @@ export function start({ $, visit, panel, tone, done, settings }) {
     current = rooms[i] ??= build(scene, i);
     current.g.visible = true;
     pos.set(0, 0, i ? 2.45 : 5);
+    if (!i && side !== undefined) {
+      const { x, z } = isles[side];
+      pos.set(x, 0, z + 2.55);
+    }
     player.rotation.y = Math.PI;
     current.targets.forEach((item) => {
       let el = document.createElement("button");
@@ -233,11 +255,11 @@ export function start({ $, visit, panel, tone, done, settings }) {
           range = Math.min(range, (6.78 - Math.sign(d) * n) / Math.abs(d));
     goal.set(
       pos.x + x * range,
-      1.56 + Math.sin(pitch) * range + Math.max(0, 3.8 - range),
+      1.56 + height * 0.38 + Math.sin(pitch) * range + Math.max(0, 3.8 - range),
       pos.z + z * range,
     );
     camera.position.lerp(goal, speed);
-    camera.lookAt(pos.x - x * 0.94, 1.65 + height * 0.19, pos.z - z * 0.94);
+    camera.lookAt(pos.x - x * 0.94, 1.65 + height * 0.49, pos.z - z * 0.94);
     camera.updateMatrixWorld();
     if (current.exit)
       current.exit.visible =
@@ -263,6 +285,24 @@ export function start({ $, visit, panel, tone, done, settings }) {
           Math.cos(Math.atan2(x, z) - player.rotation.y),
         ) *
         (1 - Math.exp(-dt * 17));
+    if (!room) {
+      const label =
+        Math.abs(pos.x) > 18
+          ? isles[pos.x < 0 ? 0 : 1].place
+          : Math.abs(pos.x) > 11
+            ? "Rainbow Bridge"
+            : "Candy Kingdom";
+      const mission = $("#mission");
+      if (mission.dataset.place !== label) {
+        mission.dataset.place = label;
+        mission.textContent =
+          mission.textContent.split(" · ")[0] + " · " + label;
+      }
+    }
+    if (!room && onPad(pos.x, pos.z) && height === 0) {
+      vy = 10.4;
+      tone(820, -0.3);
+    }
     vy -= dt * 15;
     height = Math.max(0, height + vy * dt);
     player.position.y =
@@ -296,6 +336,8 @@ export function start({ $, visit, panel, tone, done, settings }) {
       let d = distance(item),
         el = item.el;
       el.hidden = true;
+      if ((item.panel === "party" || item.panel === "crazy") && d > 11)
+        continue;
       if (item.panel === "collect" && got) continue;
       if (item.dest !== undefined && d < 1.26) {
         tone(865, item.x / 7);
@@ -376,5 +418,5 @@ export function start({ $, visit, panel, tone, done, settings }) {
   }
   enter(-1);
   renderer.setAnimationLoop(frame);
-  return { visit: enter, resize };
+  return { visit: enter, resize, equip };
 }

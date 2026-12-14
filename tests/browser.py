@@ -77,4 +77,35 @@ with sync_playwright() as pw:
     assert '1/3' in page.locator('#mission').inner_text()
     print('persistence OK',errors)
     assert not errors
+    click('#brand')
+    # The artwork picker controls both the landing model and the player.
+    page.set_viewport_size(dict(width=700,height=490))
+    for i in range(8):
+        click('#pilot')
+        if i==0:shot('picker')
+        click('[data-panel="look-'+str(i)+'"]')
+        click('[data-panel="select-'+str(i)+'"]')
+        shot('pilot'+str(i))
+        print(i)
+    page.reload(wait_until='networkidle')
+    assert page.locator('#pilotName').inner_text()=='BeetjiceeSheep'
+    click('#play')
+    for j,style in enumerate(['crazy','party']):
+        click('#map')
+        click('[data-panel="isle-'+str(j)+'"]')
+        shot('island'+str(j))
+        print('island',j)
+        page.keyboard.down('w')
+        page.keyboard.down('a' if not j else 'd')
+        check("!document.querySelector('#action').hidden")
+        page.keyboard.up('w')
+        page.keyboard.up('a' if not j else 'd')
+        click('#action')
+        check("document.querySelector('dialog').open")
+        print(page.locator('article').inner_text())
+        click('#close')
+    click('#mission')
+    assert '★ Rainbow Explorer' in page.locator('article').inner_text()
+    click('#close')
+    assert not errors
     browser.close()

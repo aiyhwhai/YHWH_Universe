@@ -1,4 +1,11 @@
 import {
+  roomTrim,
+  cushions,
+  garden,
+  outerLands,
+  portalWindow,
+} from "./kingdom.js";
+import {
   T,
   group,
   ball,
@@ -59,7 +66,25 @@ function castle(g) {
     ball(p, gold, 0, 5, 0, 0.14);
     cyl(p, gold, 0, 5.26, 0, 0.028, 0.52);
     box(p, red, 0.24, 5.4, 0, 0.48, 0.27, 0.04);
-    ball(p, blue, 0, 2, 0.628, 0.19, 0.405, 0.055);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const window = group(p, 0.656 * Math.sin(a), 1.85, 0.656 * Math.cos(a));
+      window.rotation.y = a;
+      ball(window, blue, 0, 0, 0, 0.165, 0.374, 0.052);
+      ball(window, "!#fff08a", 0, 0, 0.036, 0.107, 0.301, 0.028);
+      box(
+        p,
+        white,
+        0.62 * Math.sin(a),
+        3.12,
+        0.62 * Math.cos(a),
+        0.18,
+        0.34,
+        0.19,
+      );
+    }
+    for (let i = 0; i < 3; i++)
+      cyl(p, gold, 0, 3.38 + i * 0.48, 0, 0.779 - i * 0.221, 0.065);
   }
   box(g, "#ffc6eb", 0, 1, 0.48, 3, 2, 1.05);
   ball(g, blue, 0, 0.47, 1.02, 0.58, 1.08, 0.06);
@@ -88,6 +113,17 @@ function island(parent, x, y, z, k, fort = true) {
       7.15,
       0.22,
     );
+  for (let i = 0; i < 27; i++) {
+    let a = i * 2.4;
+    ball(
+      g,
+      [pink, "#dd6bff", "#35f7dd"][i % 3],
+      3.18 * Math.sin(a),
+      0.23,
+      3.18 * Math.cos(a),
+      0.31 + 0.179 * Math.cos(i),
+    );
+  }
   if (fort) castle(g);
   candy(g, -2.62, 0.24, 1, 1.27);
   candy(g, 2.59, 0.22, 1.2, 0.9);
@@ -108,7 +144,7 @@ function rainbow(p, x, y, z, r) {
 export function scenery(parent) {
   let g = group(parent);
   const left = island(g, 0, 0, 0, 1),
-    right = island(g, 0, 0, 0, 1, false),
+    right = island(g, 0, 0, 0, 1, true),
     bridge = rainbow(g, 0, 0, 0, 3);
   const sparks = [
     [0.55, 0.31, 0.15],
@@ -126,10 +162,10 @@ export function scenery(parent) {
     g,
     layout(w, h, mobile) {
       let k = Math.min(w / 14, h / 8);
-      left.scale.setScalar(0.29 * k);
+      left.scale.setScalar(0.326 * k);
       left.position.set(-w * 0.428, -h * 0.371, -0.16);
-      right.scale.setScalar(0.32 * k);
-      right.position.set(w * 0.461, -h * 0.343, -0.37);
+      right.scale.setScalar(0.245 * k);
+      right.position.set(w * 0.461, -h * 0.402, -0.37);
       bridge.position.set(-w * 0.19, -h * 0.68, -0.6);
       bridge.scale.set(w * 0.118, h * 0.107, 1);
       bridge.rotation.z = -0.22;
@@ -160,7 +196,7 @@ function shadow(p, x, z, r) {
     r * 0.77,
   );
 }
-function portal(p, x, z, color) {
+function portal(p, x, z, color, id = 0) {
   let g = group(p, x, 1.72, z);
   ring(g, blue, 0, 0, 0, 1.69, 0.265);
   ring(g, "!" + color, 0, 0, 0.19, 1.58, 0.114);
@@ -180,16 +216,18 @@ function portal(p, x, z, color) {
     star(g, s * 1.61, 0, 0.34, 0.18);
   }
   star(g, 0, 1.75, 0.31, 0.376);
+  portalWindow(g, id);
   shadow(p, x, z, 2);
   batch(g);
   return g;
 }
 function roomSet(g, id, obstacles) {
+  roomTrim(g, id);
   let c = places[id].color;
-  cyl(g, "#8061cc", 0, -0.17, 0, 10, 0.32);
+  cyl(g, ["", "#401750", "#181959", "#8e467d"][id], 0, -0.17, 0, 10, 0.32);
   for (let i = -6; i <= 6; i++) {
-    box(g, "#a993ef", i, 0, 0, 0.018, 0.012, 14);
-    box(g, "#a993ef", 0, 0, i, 14, 0.012, 0.018);
+    box(g, id === 2 ? "#546fb3" : "#7f3685", i, 0, 0, 0.018, 0.012, 14);
+    box(g, id === 2 ? "#546fb3" : "#7f3685", 0, 0, i, 14, 0.012, 0.018);
   }
   for (let i = 0; i < 4; i++) {
     let side = group(g);
@@ -205,10 +243,10 @@ function roomSet(g, id, obstacles) {
   ring(g, gold, 0, 0.04, 0, 3.29, 0.063).rotation.x = Math.PI / 2;
   if (id === 1) {
     box(g, "#301049", 0, 3.33, -6.63, 7.3, 4.26, 0.32);
-    let tex = new T.TextureLoader().load("img/album-trampoline.webp");
+    let tex = new T.TextureLoader().load("img/kingdom.jpg");
     tex.colorSpace = T.SRGBColorSpace;
     tex.repeat.y = 0.55;
-    tex.offset.y = 0.23;
+    tex.offset.y = 0.36;
     mesh(
       g,
       new T.PlaneGeometry(6.91, 3.9),
@@ -219,9 +257,7 @@ function roomSet(g, id, obstacles) {
     );
     for (let x of [-3.6, -1.96, 1.96, 3.6])
       for (let z of [0, 2.1]) {
-        box(g, "#652568", x, 0.36, z, 1.28, 0.72, 1.04);
-        box(g, red, x, 0.96, z + 0.42, 1.31, 1.12, 0.34);
-        box(g, pink, x, 0.74, z, 1.23, 0.22, 0.93);
+        cushions(g, x, z);
         obstacles.push([x, z, 0.83]);
       }
     for (let s of [-1, 1])
@@ -294,18 +330,19 @@ function roomSet(g, id, obstacles) {
 }
 export function build(parent, id) {
   let exit,
+    guests,
     g = group(parent),
     obstacles = [],
     targets = [],
     p = places[id];
   if (!id) {
-    cyl(g, "#51bfab", 0, -0.39, 0, 12.21, 0.77);
-    cyl(g, "#d58fbc", 0, 0, 0, 4.4, 0.012);
-    ring(g, white, 0, 0.024, 0, 4.28, 0.08).rotation.x = Math.PI / 2;
+    cyl(g, "#7339ab", 0, -0.39, 0, 12.21, 0.77);
+    garden(g);
     for (let i = 0; i < 24; i++) {
       let a = (i * Math.PI) / 12,
         x = Math.sin(a) * 11.88,
         z = Math.cos(a) * 11.88;
+      if (Math.abs(z - 2) < 2.57) continue;
       ball(g, i % 2 ? pink : "#fc94f2", x, -0.55, z, 1.72, 0.84, 1.72);
       if (i % 3 === 1) {
         candy(g, x, 0, z, 1.36);
@@ -323,26 +360,21 @@ export function build(parent, id) {
           0.16,
         );
     }
-    island(g, 0, -0.74, -21, 1.46);
+    island(g, 0, 1.32, -25, 1.17);
+    island(g, -12, 0.47, 21, 1.73);
+    island(g, 13, 0.17, 26, 1.42, false);
+    rainbow(g, 0, -0.8, 29, 12);
+    for (let s of [-1, 1]) {
+      const arch = group(g, 34 * s, -0.73, 2);
+      arch.rotation.y = Math.PI / 2;
+      rainbow(arch, 0, 0, 0, 11);
+    }
     island(g, -19, -1, -11, 1.32, false);
     island(g, 19, -1, -11, 1.3);
     rainbow(g, -10, -1, -15, 9);
     rainbow(g, 11, -1, -16, 9);
     gates.forEach(([x, z], i) => {
-      let road = group(g);
-      road.rotation.y = Math.atan2(-x, -z);
-      for (let j = 0; j < 5; j++)
-        box(
-          road,
-          [pink, gold, white, aqua, "#998aff"][j],
-          (j - 2) * 0.41,
-          0.006,
-          -5.95,
-          0.42,
-          0.019,
-          4.42,
-        );
-      portal(g, x, z, places[i + 1].color);
+      portal(g, x, z, places[i + 1].color, i + 1);
       targets.push({ x, z, name: places[i + 1].name, dest: i + 1, y: 3.98 });
     });
   } else {
@@ -354,20 +386,21 @@ export function build(parent, id) {
         x: 0,
         z: -4.6,
         name: ["", "Watch episodes", "Rocket trails", "Photo album"][id],
-        panel: ["", "cinema", "lab", "flock"][id],
+        panel: ["", "cinema", "lab", "album"][id],
         y: 2.26,
       },
     );
   }
-  const x = id ? 3 : -3,
+  const x = id ? 3 : -2.57,
     z = id ? -2 : 0;
   obstacles.push([x, z, 0.64]);
   shadow(g, x, z, 0.88);
   targets.push({ x, z, name: p.who, panel: "talk", y: 3.21 });
   batch(g);
+  if (!id) guests = outerLands(g, obstacles, targets, candy, castle);
   let npc = sheep(g, p.style);
-  npc.scale.setScalar(0.905);
-  npc.position.set(x, 0.72, z);
+  npc.scale.setScalar(id ? 0.905 : 0.794);
+  npc.position.set(x, id ? 0.773 : 0.689, z);
   let prize;
   if (id) {
     prize = star(g, -3, -0.1, -3, 0.56);
@@ -379,6 +412,7 @@ export function build(parent, id) {
     obstacles,
     targets,
     tick(t, player, collected) {
+      guests?.(t, player);
       npc.animate(t, true);
       npc.rotation.y = Math.atan2(player.x - x, player.z - z);
       if (prize) {
