@@ -6,6 +6,7 @@ body:has(#game[data-mode="circuit"]) header,
   display: none;
 }
 #game[data-mode="circuit"] #exitRun {
+  transition: background-color 0.2s;
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
@@ -271,5 +272,19 @@ body:has(#game[data-mode="circuit"]) header,
   }
   #raceHUD .telemetry strong {
     font-size: 42px;
+  }
+}
+@media (max-height: 620px) and (min-width: 501px) {
+  #game[data-mode="circuit"] #exitRun {
+    left: var(--pad);
+    transform: none;
+    top: calc(max(13px, env(safe-area-inset-top)) + 74px);
+  }
+  #raceHUD .racePlace {
+    padding: 8px 14px;
+    min-width: 103px;
+  }
+  #raceHUD .racePlace strong {
+    font-size: 32px;
   }
 }
