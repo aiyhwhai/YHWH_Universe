@@ -1,0 +1,26 @@
+# RocketSheep Odyssey
+
+[Play on GitHub Pages](https://aiyhwhai.github.io/HWYH/)
+
+Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No build step or runtime CDN is required. The old universe.html entry launches play mode.
+
+## Controls
+
+Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Menu controls ambient motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.
+
+## Structure
+
+- src/app.js handles panels, progress, the quote request and optional stereo sound cues.
+- src/rules.js contains the mint, pool selection, cast, portal coordinates and collision rules.
+- src/game.js owns input, camera, interaction targets, the animation loop and adaptive resolution.
+- src/models.js builds articulated characters, props and local instancing batches.
+- src/world.js creates the landing set, kingdom and lazy room scenes. src/sky.js paints the distant background at bounded resolution.
+- assets contains the two subtitled originals encoded as H.264/AAC MP4, Three.js r169 and Latin subsets of Lilita One and Nunito with their licenses. The original source archive stays outside the Pages artifact.
+
+The quote panel requests Solana pairs from DEX Screener on open or refresh. Only the exact base mint with a positive USD price and liquidity qualifies. A failed request shows an unavailable state. There is no wallet connection.
+
+## Verification and release
+
+Run `npm test` with Node 22+. With a local server running, install Python Playwright and its Chromium browser, then run `python3 tests/browser.py`. Pass a Pages URL as the first argument to test production. CHROME optionally selects a browser executable and SHOTS sets the output directory.
+
+Pushes to main run syntax and unit checks before publishing index.html, universe.html, src, assets and img through Pages. For rollback, revert the release commits on main in reverse order, or restore the tree of rollback/pre-odyssey-6d8f345 in a new commit. Check for newer changes first. No history rewrite is needed.
