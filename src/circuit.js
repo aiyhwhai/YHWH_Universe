@@ -11,7 +11,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 // The open-world launch arena stays walkable. Aurora Rush loads only on entry.
 const radius = 13,
   lap = 2 * Math.PI * radius;

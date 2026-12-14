@@ -58,6 +58,7 @@ with sync_playwright() as pw:
     click('[data-panel="play-tennis"]')
     check("document.querySelector('#score').innerText.includes('0 – 0')")
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     for name in ['mail', 'dash', 'race']:
         click('#trials')
         click('[data-panel="play-' + name + '"]')
@@ -69,6 +70,7 @@ with sync_playwright() as pw:
             page.keyboard.up('a' if name == 'mail' else 'w')
             print('Collected first beacon', name)
         click('#exitRun')
+        click('article [data-panel=leave-game]')
     print('errors', errors)
     assert not errors
     browser.close()

@@ -8,10 +8,10 @@ import {
   box,
   batch,
   mesh,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 import { extent } from "./space.js?v=e1ace96ce950";
-import { hoops, bearing } from "./aerobatics.js?v=611d8e17d261";
-import { clamp } from "./motion.js?v=82cdf4d0c54b";
+import { hoops, bearing } from "./aerobatics.js?v=5bc6e66a7b40";
+import { clamp } from "./motion.js?v=bf834d1f79ae";
 // A tapered, time-based history for each jet. No trail survives a teleport.
 function contrails(root) {
   const geo = new T.BufferGeometry(),

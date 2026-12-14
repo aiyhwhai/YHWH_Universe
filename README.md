@@ -20,7 +20,7 @@ The account service exposes Google sign-in only when its `GOOGLE_CLIENT_ID` is c
 
 The world map mirrors the islands and rainbow bridges. The gold crystal symbol marks an uncollected crystal. The map shows your location and other visible pilots by island when you open it. Pick an island for instant travel. On the star chart, choose a numbered planet or search by name or activity. Fly guides your backpack to the landing pad. Steer to take control. Warp skips the flight.
 
-Open Missions from the star counter or the main menu. The nineteen quests use existing progress, including discoveries made before the update. Each completed quest grants one bonus of XP for the current pilot and shared in-game credits. A gold light on the star counter means there is a bonus to claim. Use a quest shortcut to follow the compass to a guide, room star, community star, crystal or hidden egg. Guides move, so their bearing updates while you walk.
+Open Missions from the star counter or the main menu. Filter by Ready, Started or New to find the next objective. Collect all pays the current pilot once for each unclaimed reward. The twenty-two quests use existing progress, including discoveries made before the update. Each completed quest grants one bonus of XP for the current pilot and shared in-game credits. A gold light on the star counter means there is a bonus to claim. Use a quest shortcut to follow the compass to a guide, room star, community star, crystal or hidden egg. Guides move, so their bearing updates while you walk.
 
 ## Structure
 
@@ -115,6 +115,22 @@ Open Games to play directly. Map → Star chart also flies you to the sixteen or
 | Ember Lagoon | Nova Bounce | Gather stars and dodge expanding waves |
 | Mirrorpeak | Comet Capers | Unlock three more stages after Nightfall Summit |
 | Sunbreak Atoll | Sunbreak Surf | Collect pearls and keep your balance |
+
+### Starwing Cup and companions
+
+[Fly the Starwing Cup](https://aiyhwhai.github.io/HWYH/?starwing=1) or open Games → Starwing Cup. Steer with the stick, arrows or WASD. Follow the aiming dot until it turns green. Hold Shift to boost when charged or Space to brake. Centre hits restore extra boost. Your pilot’s Speed affects cruising, Accuracy increases the catch radius and Boost shortens recharge time.
+
+| Course | Gates to clear | Gold with every gate |
+| --- | --- | --- |
+| Marshmallow Mile | 7 of 10 | 23.5 s |
+| Aurora Narrows | 10 of 13 | 24 s |
+| Solar Tempest | 13 of 16 | 25.5 s |
+
+Misses add two seconds. A clear earns one star, hitting every gate earns two and reaching the gold time as well earns three. Each course remembers its fastest clear and highest star count separately. With Show best flight enabled, setting a new best also saves a local position trace at ten samples per second. A mint marker shows a faster previous run ahead of you. Solo games can be paused with Escape or P and pause automatically when the tab is hidden. Live duels continue in real time.
+
+Open Menu → Companion to pick a second unlocked sheep. Your companion follows you around the overworld and extends sun crystal pickup range to three metres. Choose Fly solo to dismiss them. Companions and flight replays stay on this device.
+
+Run `python3 tests/starwing.py` against a local server for the full keyboard flight, replay, mobile layouts, reward and companion checks. The release before these changes is preserved at `rollback/before-expeditions-8b782a4`.
 
 ### Star Festival
 

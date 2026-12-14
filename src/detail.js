@@ -1,16 +1,19 @@
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 // Shared unit spheres keep the same bounds, materials and animation at each detail level.
-// Use the closest edge of a cluster and its largest member to protect nearby faces.
-const tiny = new T.SphereGeometry(1, 7, 5),
+// Compute the largest on-screen radius of a real instance. Mixing a distant
+// tower's radius with a nearby flower's distance over-tessellated whole islands.
+const speck = new T.SphereGeometry(1, 5, 4),
+  tiny = new T.SphereGeometry(1, 7, 5),
   low = new T.SphereGeometry(1, 10, 7),
   mid = new T.SphereGeometry(1, 15, 11);
 export const small = new T.SphereGeometry(1, 12, 9),
   sphere = new T.SphereGeometry(1, 22, 16);
 const original = new WeakMap();
-const reduced = new Set([tiny, low, mid]);
+const reduced = new Set([speck, tiny, low, mid]);
 export function levelFor(pixels, base) {
-  if (pixels < 4) return tiny;
-  if (pixels < 11) return low;
+  if (pixels < 2.25) return speck;
+  if (pixels < 5.4) return tiny;
+  if (pixels < 12) return low;
   if (pixels < 25 && base === sphere) return mid;
   return base;
 }
@@ -40,18 +43,25 @@ export function sceneryDetail(scene, context) {
         return;
       }
       const scale = o.matrixWorld.getMaxScaleOnAxis();
-      let edge = 0;
+      let pixels = 0;
       if (o.isInstancedMesh) {
-        if (!o.userData.unitRadius) return;
-        if (!o.boundingSphere) o.computeBoundingSphere();
-        center.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld);
-        edge = o.boundingSphere.radius * scale;
-      } else center.setFromMatrixPosition(o.matrixWorld);
-      const distance = Math.max(0.01, center.distanceTo(eye) - edge);
-      o.geometry = levelFor(
-        (factor * scale * (o.userData.unitRadius || 1)) / distance,
-        base,
-      );
+        const sizes = o.userData.radii;
+        if (!sizes) return;
+        const matrices = o.instanceMatrix.array;
+        for (let i = 0; i < o.count; i++) {
+          center.fromArray(matrices, 16 * i + 12).applyMatrix4(o.matrixWorld);
+          const distance = center.distanceTo(eye);
+          pixels = Math.max(
+            pixels,
+            (factor * scale * sizes[i]) / Math.max(0.01, distance),
+          );
+          if (pixels > 25) break;
+        }
+      } else {
+        center.setFromMatrixPosition(o.matrixWorld);
+        pixels = (factor * scale) / Math.max(0.01, center.distanceTo(eye));
+      }
+      o.geometry = levelFor(pixels, base);
     });
   };
 }

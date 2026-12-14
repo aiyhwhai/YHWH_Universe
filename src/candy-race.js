@@ -1,4 +1,4 @@
-import { clamp } from "./motion.js?v=82cdf4d0c54b";
+import { clamp } from "./motion.js?v=bf834d1f79ae";
 // Gates respawn independently per pilot. The order varies by lap and grid slot.
 export const gifts = [
   [82, 2],

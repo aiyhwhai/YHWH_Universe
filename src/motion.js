@@ -2,6 +2,14 @@ import { extent, avoidBody } from "./space.js?v=e1ace96ce950";
 // Inputs are normalized axes. Speeds are in world units per second.
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+// Radial shaping keeps diagonal and straight movement equally responsive.
+export function stickAxes(x, z, radius, dead = 0.115) {
+  const d = Math.hypot(x, z);
+  if (!(radius > 0) || d <= radius * dead) return [0, 0];
+  const n = clamp((d / radius - dead) / (1 - dead), 0, 1);
+  const gain = (n * (0.72 + 0.28 * n)) / d;
+  return [x * gain, z * gain];
+}
 export const slalom = [
   [0, 0],
   [-3, 1],

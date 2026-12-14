@@ -2,7 +2,7 @@ import { events } from "./festival.js?v=24e2eb3bf0ba";
 import { award } from "./progression.js?v=e096080afb0d";
 import { lands, places, venues } from "./rules.js?v=abaecb75b776";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { hoops } from "./aerobatics.js?v=611d8e17d261";
+import { hoops } from "./aerobatics.js?v=5bc6e66a7b40";
 import { badge, charm } from "./charms.js?v=ebaf7e697195";
 
 // Objectives read the same persistent flags as pickups and badges. A returning
@@ -104,6 +104,45 @@ export function quests(done, bag) {
       24,
     ),
 
+    goal(
+      "wing-cup",
+      "Earn your wings",
+      "warp",
+      "ice",
+      3 - first("wing", 3).length,
+      3,
+      "Clear every Starwing course. Brake into sharp turns and boost on the straights.",
+      "starwing",
+      "Fly the cup",
+      60,
+      40,
+    ),
+    goal(
+      "wing-gold",
+      "Golden pilot",
+      "cup",
+      "sun",
+      3 - first("goldwing", 3).length,
+      3,
+      "Hit every gate within the gold target on each Starwing course.",
+      "starwing",
+      "Chase gold",
+      85,
+      60,
+    ),
+    goal(
+      "board-duo",
+      "Snow to surf",
+      "star",
+      "rose",
+      Number(done.has("snow0")) + Number(done.has("surf0")),
+      2,
+      "Clear the first downhill run and the first surf break.",
+      done.has("snow0") ? "event-surf" : "event-snow",
+      done.has("snow0") ? "Surf" : "Snowboard",
+      30,
+      20,
+    ),
     ...events
       .filter((e) => e.levels)
       .map((e) =>
@@ -283,13 +322,33 @@ export function redeem(id, done, bag, pilot) {
   award(bag, pilot, q.xp, q.credits, 0, 0);
   return true;
 }
+export function claimReady(done, bag, pilot) {
+  let n = 0;
+  for (const q of quests(done, bag))
+    if (q.ready && !q.claimed && redeem(q.id, done, bag, pilot)) n++;
+  return n;
+}
+export function missionFilters(article) {
+  const tabs = article.querySelector(".missionTabs");
+  if (!tabs) return;
+  tabs.onclick = (e) => {
+    const button = e.target.closest("[data-group]");
+    if (!button) return;
+    for (const tab of tabs.children)
+      tab.setAttribute("aria-pressed", String(tab === button));
+    for (const row of article.querySelectorAll("[data-progress]"))
+      row.hidden =
+        button.dataset.group !== "all" &&
+        row.dataset.progress !== button.dataset.group;
+  };
+}
 function card(q) {
   const route =
     typeof q.link === "number"
       ? `data-go="${q.link}"`
       : `data-panel="${q.link}"`;
   const reward = `+${q.xp} XP · ${q.credits} credits`;
-  return `<section class="questCard ${q.ready ? "ready" : ""}">
+  return `<section class="questCard ${q.ready ? "ready" : ""}" data-progress="${q.claimed ? "claimed" : q.ready ? "ready" : q.n ? "active" : "new"}">
  <div class="qHead">${badge(q.mark, q.color)}<div>${q.title}<div class="qBar"><i style="width:${(100 * q.n) / q.total}%"></i></div></div><b>${q.n}/${q.total}</b></div>
  <p>${q.ready ? (q.claimed ? "Mission complete. You collected " + reward + "." : "Mission complete! Collect your pilot’s reward.") : q.hint}</p>
  ${q.claimed ? "" : `<div class="qFoot"><span>${reward}</span>${q.ready ? `<button data-panel="claim-${q.id}">Claim</button>` : `<button ${route} data-track="${q.id}">${q.label} ${charm("next")}</button>`}</div>`}</section>`;
@@ -297,6 +356,8 @@ function card(q) {
 export function missionLog(done, bag) {
   const list = quests(done, bag);
   const badges = [
+    ["wing0 wing1 wing2", "Flight school"],
+    ["goldwing0 goldwing1 goldwing2", "Golden pilot"],
     ["circuit", "Circuit champion"],
     ["turbo", "Six speed pads"],
     ["tennis", "Sky Tennis"],
@@ -313,11 +374,24 @@ export function missionLog(done, bag) {
     ["party crazy", "Rainbow Explorer"],
   ];
   const count = list.filter((q) => q.ready).length;
+  const open = list.filter((q) => !q.claimed);
+  const ready = open.filter((q) => q.ready).length;
+  const active = open.filter((q) => !q.ready && q.n > 0).length;
+  const filters = [
+    ["all", "All", open.length],
+    ["ready", "Ready", ready],
+    ["active", "Started", active],
+    ["new", "New", open.length - active - ready],
+  ];
   return `<section class="atlasUI">
  <div class="mapTop"><div role="status">${charm("cup")}${count}/${list.length} complete</div><button class="chartLink" data-panel="map">${charm("map")}World map</button></div>
- <div class="questList">${list
-   .filter((q) => !q.claimed)
-   .sort((a, b) => Number(b.ready) - Number(a.ready))
+ ${open.length ? `<div role="group" aria-label="Filter missions" class="missionTabs">${filters.map(([id, label, n]) => `<button data-group="${id}" aria-pressed="${id === "all"}" ${n ? "" : "disabled"}>${label}<span>${n}</span></button>`).join("")}</div>` : "<p>Every mission complete. All rewards collected!</p>"}
+ ${ready > 1 ? `<button class="primary" data-panel="claim-all">Collect all ${ready} rewards</button>` : ""}
+ <div class="questList">${open
+   .sort(
+     (a, b) =>
+       Number(b.ready) - Number(a.ready) || b.n / b.total - a.n / a.total,
+   )
    .map(card)
    .join("")}</div>
  ${

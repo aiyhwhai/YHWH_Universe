@@ -1,12 +1,12 @@
-import { waterfall, islandAir, currents } from "./atmosphere.js?v=ab1b8cfc716b";
-import { frontier } from "./frontier.js?v=ee0d1ab97c13";
+import { waterfall, islandAir, currents } from "./atmosphere.js?v=28d9315ed06f";
+import { frontier } from "./frontier.js?v=bbf72014b560";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=f14f443d7836";
+} from "./kingdom.js?v=f8d647737a4c";
 import {
   T,
   group,
@@ -22,7 +22,7 @@ import {
   white,
   gold,
   red,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 import { places, gates } from "./rules.js?v=abaecb75b776";
 const pink = "#ff54a8",
   blue = "#6642db",
@@ -449,9 +449,10 @@ export function build(parent, id) {
       npc.rotation.z = moving
         ? 0.075 * Math.sin(stride * 7)
         : 0.04 * Math.sin(t * 2);
-      guide.el.textContent = near
+      const greeting = near
         ? ["Race me!", "Movie time?", "Try a boost!", "Party time!"][id]
         : p.who;
+      if (guide.el.textContent !== greeting) guide.el.textContent = greeting;
       if (prize) {
         prize.visible = !collected;
         prize.rotation.y = t * 1.8;

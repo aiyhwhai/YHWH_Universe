@@ -8,8 +8,8 @@ const describe = [
 ];
 import { cast, places, region } from "./rules.js?v=abaecb75b776";
 import { createRoom, alias, hex } from "./room.js?v=b26712d6a018";
-import { greetings, visitors } from "./visitors.js?v=7a0d969667d6";
-import { friendly, packet } from "./friendly.js?v=b9a21388e0c5";
+import { greetings, visitors } from "./visitors.js?v=605ed009c9d3";
+import { friendly, packet } from "./friendly.js?v=115f6d1684ef";
 
 const nearest = (p) =>
   p.zone === 4

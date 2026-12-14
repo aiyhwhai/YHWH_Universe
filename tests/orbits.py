@@ -73,6 +73,7 @@ with sync_playwright() as pw:
     size(844,390)
     capture("TennisW","tennis")
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     size(1060,706)
     capture('Outpost','walk')
     assert 'Luna Bowl' in page.locator('#action').inner_text()
@@ -90,6 +91,7 @@ with sync_playwright() as pw:
             page.locator('#jump').tap()
             check('document.querySelector("#drive").innerText!=="Drive 0%"')
         click('#exitRun')
+        click('article [data-panel=leave-game]')
         size(1060,706)
         click('#trials')
         if num<4:
@@ -116,6 +118,7 @@ with sync_playwright() as pw:
     size(390,844)
     capture('CometPhone','comet')
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     size(1100,700)
     click('#trials')
     btn('races')

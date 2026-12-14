@@ -8,8 +8,8 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=bf818d05c6b1";
-import { plant } from "./festival-islands.js?v=55d117c2b026";
+} from "./models.js?v=9f4f2f7f9211";
+import { plant } from "./festival-islands.js?v=3d4720c14ca6";
 import { lineAt } from "./festival.js?v=24e2eb3bf0ba";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.

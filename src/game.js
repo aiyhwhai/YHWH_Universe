@@ -1,3 +1,6 @@
+import { formation } from "./formation.js?v=7bc572470a05";
+import { wingView } from "./starwing-view.js?v=9552b59fa69a";
+import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
   medals,
@@ -5,28 +8,28 @@ import {
   guideAt,
   guides,
 } from "./festival.js?v=24e2eb3bf0ba";
-import { eventView } from "./festival-view.js?v=c78ff9e11408";
+import { eventView } from "./festival-view.js?v=192bc58b0b96";
 import { objective } from "./objectives.js?v=4e74c1c5eb37";
-import { sceneryDetail } from "./detail.js?v=55911eea2b7b";
+import { sceneryDetail } from "./detail.js?v=83c97febf6b2";
 import { computer } from "./computer.js?v=e873c3f85228";
 import { concert } from "./concert.js?v=7b4022a23515";
 import { viewport } from "./music.js?v=0a293b50edf7";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=dc5c6c034108";
-import { habitats } from "./habitats.js?v=0f55f8e866d8";
-import { wildBattle } from "./wild-battle.js?v=cd3fb201671d";
-import { lyra } from "./lyra.js?v=a58e22155903";
-import { flock } from "./flock.js?v=76a61e0d5477";
-import { friendlyStep } from "./friendly.js?v=b9a21388e0c5";
+import { habitats } from "./habitats.js?v=96edea634e35";
+import { wildBattle } from "./wild-battle.js?v=5aa8e68ca42f";
+import { lyra } from "./lyra.js?v=6ece08bfdb59";
+import { flock } from "./flock.js?v=6f44adbc0842";
+import { friendlyStep } from "./friendly.js?v=115f6d1684ef";
 import { cast } from "./rules.js?v=abaecb75b776";
-import { adventure, capersStep, chapters } from "./capers.js?v=1b16c2c3ab68";
-import { capersView } from "./capers-view.js?v=7c65e3d03b1e";
+import { adventure, capersStep, chapters } from "./capers.js?v=f6bf28979ab5";
+import { capersView } from "./capers-view.js?v=b6565bdc660c";
 import {
   tracks as circuits,
   courts,
   portGames,
 } from "./galaxy.js?v=339847a104e1";
-import { useCandy } from "./candy-race.js?v=5555fdfaed04";
-import { cosmos } from "./cosmos.js?v=f0e24ccb13e7";
+import { useCandy } from "./candy-race.js?v=581af2449739";
+import { cosmos } from "./cosmos.js?v=28ab4afb9c6f";
 import {
   worlds,
   approachVelocity,
@@ -37,15 +40,15 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=e1ace96ce950";
-import { scoreboard } from "./court.js?v=0244ce6d1146";
+import { scoreboard } from "./court.js?v=71b0d443357f";
 import {
   bearing,
   roll,
   bank,
   crossed,
   hoops,
-} from "./aerobatics.js?v=611d8e17d261";
-import { airspace } from "./airspace.js?v=141a29e09ec5";
+} from "./aerobatics.js?v=5bc6e66a7b40";
+import { airspace } from "./airspace.js?v=15b2bdbdc456";
 import {
   fresh,
   approach,
@@ -55,19 +58,20 @@ import {
   pads,
   padX,
   slalom,
+  stickAxes,
   ease,
   clamp,
-} from "./motion.js?v=82cdf4d0c54b";
-import { districts } from "./districts.js?v=adee2215ea9a";
-import { raceStep, startRace } from "./aurora.js?v=c6a44b3acff2";
-import { raceView } from "./race-view.js?v=6da32035b025";
+} from "./motion.js?v=bf834d1f79ae";
+import { districts } from "./districts.js?v=c74a6e2c557b";
+import { raceStep, startRace } from "./aurora.js?v=558b1c41977c";
+import { raceView } from "./race-view.js?v=f7d8d86d3a74";
 import { venues } from "./rules.js?v=abaecb75b776";
-import { armDrive, match, tennisStep } from "./tennis.js?v=24b88d3408ae";
-import { routes, beacon, direction } from "./routes.js?v=dbb1d4e78e75";
-import { sparks, traffic, tracks } from "./skyways.js?v=6be1431017b9";
+import { armDrive, match, tennisStep } from "./tennis.js?v=2053d1ecbddf";
+import { routes, beacon, direction } from "./routes.js?v=4b715761c3a0";
+import { sparks, traffic, tracks } from "./skyways.js?v=5684dcf96f4c";
 import { region, lands, items } from "./rules.js?v=abaecb75b776";
-import { T, group, ball, pilot, sheep } from "./models.js?v=bf818d05c6b1";
-import { scenery, build } from "./world.js?v=f70ef8671cb8";
+import { T, group, ball, pilot, sheep } from "./models.js?v=9f4f2f7f9211";
+import { scenery, build } from "./world.js?v=9f9bddd4afb7";
 import { allowed, onPad, isles } from "./rules.js?v=abaecb75b776";
 export function start({
   gl,
@@ -133,6 +137,7 @@ export function start({
     }),
   );
   scene.add(particles);
+  const companion = formation(scene);
   const walker = group(scene),
     pos = walker.position;
   let player = avatar(initial, true),
@@ -601,6 +606,7 @@ export function start({
     field,
     capers,
     festival,
+    wings,
     marker,
     swing = false,
     stadium,
@@ -769,7 +775,11 @@ export function start({
       light.position.set(-5, 9, 6);
       rim.color.set("#9cfaff");
     }
-    particles.visible = !gameAt(mode) && mode !== "circuit" && mode !== "comet";
+    particles.visible =
+      mode !== "wing" &&
+      !gameAt(mode) &&
+      mode !== "circuit" &&
+      mode !== "comet";
     capers?.toggle(mode === "comet" ? run : null);
     $("#drive").hidden = mode !== "tennis" || !!run?.drill;
     $("#game").dataset.venue = run?.venue || 0;
@@ -802,7 +812,7 @@ export function start({
             : "Jump";
     $("#bag").hidden = room !== 0 || mode !== "walk";
     $("#exitRun").hidden = !inTrial();
-    $("#exitRun").textContent = mode === "circuit" ? "Pause" : "Exit";
+    $("#exitRun").textContent = run?.duel ? "Leave" : "Pause";
     $("#score").hidden = !inTrial() || mode === "circuit";
     $("#mission").hidden = inTrial();
     $("#labels").hidden = mode !== "walk";
@@ -815,6 +825,13 @@ export function start({
     player.scale.setScalar(0.68);
     player.position.y = 0.588;
     festival?.toggle(gameAt(mode) ? run : null);
+    wings?.toggle(mode === "wing" ? run : null);
+    if (mode === "wing") {
+      $("#jump").textContent = "Brake";
+      $("#jump").ariaLabel = "Air brake";
+      $("#score").hidden = true;
+      $("#boost").textContent = "Boost";
+    }
     if (gameAt(mode)) {
       $("#exitRun").textContent = "Pause";
       $("#score").hidden = true;
@@ -925,7 +942,7 @@ export function start({
   };
   $("#launch").onclick = () => changeFlight();
   const port = () =>
-    gameAt(mode)?.host ??
+    (mode === "wing" ? courses[run.stage].world : gameAt(mode)?.host) ??
     (mode === "circuit"
       ? circuits[run.venue].port
       : mode === "tennis"
@@ -935,12 +952,28 @@ export function start({
           : -1);
   const exitTrial = () => visit(0, port() >= 0 ? 10 + port() : undefined);
 
-  $("#exitRun").onclick = () =>
-    gameAt(mode)
-      ? panel("eventpause")
-      : mode === "circuit"
-        ? panel("race-pause")
-        : exitTrial();
+  function pauseTrial() {
+    if (
+      !inTrial() ||
+      room < 0 ||
+      run?.duel ||
+      $("dialog").open ||
+      watching ||
+      extra
+    )
+      return;
+    panel(
+      gameAt(mode)
+        ? "eventpause"
+        : mode === "circuit"
+          ? "race-pause"
+          : "solo-pause",
+    );
+  }
+  $("#exitRun").onclick = () => (run?.duel ? exitTrial() : pauseTrial());
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseTrial();
+  });
   function useItem() {
     if (room !== 0 || mode !== "walk") return;
     if (heldItem < 0) {
@@ -963,7 +996,7 @@ export function start({
       tone(735);
       return true;
     }
-    if (d > (active === 2 ? 7 : 1.45)) return;
+    if (d > (active === 2 ? 7 : settings().buddy != null ? 3 : 1.45)) return;
     done.add("relic" + i);
     if (i === 5) bag.blades[1] = Math.max(bag.blades[1], 1);
     earn(20, 12, 2, 2);
@@ -995,7 +1028,15 @@ export function start({
       standing: 0,
     };
     ability = skills();
-    if (gameAt(name)) {
+    if (name === "wing") {
+      wings ??= wingView(scene, camera, walker, $("#wingHUD"), tone);
+      run = beginFlight(stage, ability);
+      if (settings().ghost)
+        run.ghost = replay(stage, settings().flightRecord(stage));
+      current.g.visible = currentSky.visible = false;
+      pos.set(0, 0, 0);
+      fx.tick(1);
+    } else if (gameAt(name)) {
       festival ??= eventView(scene, camera, walker, $("#eventHUD"), tone);
       run = startEvent(
         name,
@@ -1035,6 +1076,7 @@ export function start({
     }
     controls();
     if (
+      name !== "wing" &&
       !gameAt(name) &&
       name !== "tennis" &&
       name !== "circuit" &&
@@ -1049,7 +1091,9 @@ export function start({
       score: run.score,
       goal: run.goal,
       style: run.style,
-      stars: gameAt(mode) ? medals(run) : 0,
+      stars: mode === "wing" ? run.stars : gameAt(mode) ? medals(run) : 0,
+      trace: run.trace,
+      penalty: run.penalty || 0,
       venue: run.venue,
       drill: run.drill,
       drives: run.drives,
@@ -1122,7 +1166,10 @@ export function start({
       angle = 0;
       pitch = 0.24;
     }
-    if (k === "escape" && inTrial()) $("#exitRun").click();
+    if ((k === "escape" || k === "p") && inTrial() && !run?.duel) {
+      e.preventDefault();
+      pauseTrial();
+    }
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   let tap;
@@ -1170,8 +1217,8 @@ export function start({
   };
   canvas.onpointermove = (e) => {
     if (e.pointerId === drag) {
-      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8)
-        tap = null;
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) return;
+      tap = null;
       nav = null;
       angle -= e.movementX * 0.006 * settings().sensitivity;
       pitch = T.MathUtils.clamp(
@@ -1200,10 +1247,9 @@ export function start({
       z = e.clientY - r.top - r.height / 2,
       span = Math.min(33, r.width * 0.29),
       k = Math.max(span + 3, Math.hypot(x, z));
-    dx = x / k;
-    dz = z / k;
+    [dx, dz] = stickAxes(x, z, span + 3);
     stick.firstElementChild.style.transform =
-      "translate(" + dx * span + "px," + dz * span + "px)";
+      "translate(" + (x / k) * span + "px," + (z / k) * span + "px)";
   };
   stick.onlostpointercapture = stick.onpointercancel = (e) => {
     if (joy !== e.pointerId) return;
@@ -1309,7 +1355,24 @@ export function start({
       dz +
       Number(down("s") || down("arrowdown")) -
       Number(down("w") || down("arrowup"));
-    if (Math.hypot(u, w) < 0.115) u = w = 0;
+    if (mode === "wing") {
+      if (
+        wings.frame(
+          run,
+          player,
+          dt,
+          t,
+          u,
+          -w,
+          down("shift"),
+          down(" "),
+          settings().still,
+          settings().trail,
+        )
+      )
+        finish();
+      return;
+    }
     if (gameAt(mode)) {
       const complete = festival.frame(
         run,
@@ -1921,9 +1984,9 @@ export function start({
     const reserve =
       viewport.height < 540 ? 125 : viewport.width < 660 ? 237 : 122;
     for (let item of current.targets) {
+      item.displayed = false;
       let d = distance(item),
         el = item.el;
-      el.hidden = true;
       if (item.gone || (!room && d > 17)) continue;
       if (
         d < 2.64 &&
@@ -1965,15 +2028,21 @@ export function start({
         b > viewport.height - 115
       )
         continue;
+      const half = Math.min(
+        viewport.width * 0.5 - 5,
+        Math.max(item.name.length, el.textContent.length) * 5.35 + 19,
+      );
+      // Label anchors sit at the bottom of the tag. Reserve both top HUD rows.
+      const narrow = viewport.width < 681;
+      const underHud = a - half < 166 || a + half > viewport.width - 159;
       b = Math.max(
-        viewport.height < 500
+        viewport.height <= 520
           ? 136
-          : viewport.width <= 485 && a > viewport.width - 145
-            ? 203
-            : 164,
+          : underHud
+            ? Math.max(201, viewport.height * 0.036 + (narrow ? 179 : 195))
+            : 160,
         b,
       );
-      let half = item.name.length * 5.25 + 18;
       a = Math.max(half + 4, Math.min(viewport.width - half - 4, a));
       for (let [left, right, y] of rects)
         if (a + half > left && a - half < right && Math.abs(b - y) < 40)
@@ -1987,13 +2056,18 @@ export function start({
       )
         continue;
       rects.push([a - half, a + half, b]);
-      el.style.left = a + "px";
-      el.style.top = b + "px";
-      el.hidden = false;
+      const left = Math.round(a) + "px",
+        top = Math.round(b) + "px";
+      if (el.style.left !== left) el.style.left = left;
+      if (el.style.top !== top) el.style.top = top;
+      item.displayed = true;
+    }
+    if (target?.panel?.startsWith("port-")) target.displayed = false;
+    for (const item of current.targets) {
+      if (item.el.hidden === item.displayed) item.el.hidden = !item.displayed;
     }
     action.hidden = !target;
     if (target) {
-      if (target.panel?.startsWith("port-")) target.el.hidden = true;
       let title =
         target.dest !== undefined
           ? "Enter " + target.name
@@ -2078,6 +2152,17 @@ export function start({
       },
       port(),
     );
+    companion(
+      room === 0 && !watching && !inTrial() ? settings().buddy : null,
+      pos,
+      motion,
+      angle,
+      mode === "fly",
+      time,
+      dt,
+      settings(),
+      current?.obstacles,
+    );
     social.draw(dt, time, still, player, mode === "walk" ? labels : []);
     renderer.render(scene, camera);
   }
@@ -2116,6 +2201,12 @@ export function start({
     navigate,
     encounter,
     refreshKit,
+    leaveTrial: () => {
+      if (inTrial() && !run?.duel) exitTrial();
+    },
+    restartTrial: () => {
+      if (inTrial() && !run?.duel) trial(mode, run.stage, run.venue, run.drill);
+    },
     track,
     where: () => pos,
   };

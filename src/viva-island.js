@@ -10,7 +10,7 @@ import {
   batch,
   sheep,
   star,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 const teal = "#13c8b3",
   ink = "#122857",
   white = "#e4faff",

@@ -72,6 +72,7 @@ with sync_playwright() as pw:
     panel('capers');panel('level-3')
     shot('Mirror')
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     shot('islandmirror')
     click('#trials')
     panel('craft')

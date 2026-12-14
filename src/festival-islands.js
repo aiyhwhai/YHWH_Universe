@@ -9,7 +9,7 @@ import {
   box,
   batch,
   white,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 import { events, guideAt } from "./festival.js?v=24e2eb3bf0ba";
 const tau = Math.PI * 2;
 const ground = ["#6b48b2", "#9bd6ff", "#ab355d", "#6645ae", "#28cbce"];

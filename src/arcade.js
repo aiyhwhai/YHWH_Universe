@@ -1,3 +1,4 @@
+import { cupLink } from "./hangar.js?v=728d53fd70e8";
 import {
   events,
   entry,
@@ -44,6 +45,7 @@ export function arcade(done, best) {
  <div class="gameTop"><b>${charm("star")} Star Festival</b><span>${order.reduce((n, k) => n + chapterCount(events[k], done), 0)}/12 clears</span></div>
  <div class="eventRow">${order.map((k) => card(events[k], done)).join("")}</div>
  <div class="gameShort"><button data-panel="atlas">${charm("orbit")} Star chart</button><button data-panel="craft">${charm("bag")} Craft gear</button><button data-panel="activity">${charm("heart")} Activity</button></div>
+ ${cupLink(best)}
  <div class="gameTop"><b>More adventures</b><button data-panel="missions">Missions ${charm("next")}</button></div>
  <div class="classicGames">${list
    .map(([key, icon, title, description], i) => {

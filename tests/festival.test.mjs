@@ -152,7 +152,7 @@ test("all eight new missions can be claimed once without invalidating the old vo
     assert(redeem(id, done, bag, 0));
     assert(!redeem(id, done, bag, 0));
   }
-  assert.equal(quests(done, bag).length, 19);
+  assert.equal(quests(done, bag).length, 22);
 });
 test("motion sensor requires sustained steps, filters duplicate peaks and caps bonuses", () => {
   const tick = stepCounter();

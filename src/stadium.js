@@ -8,8 +8,8 @@ import {
   ring,
   batch,
   white,
-} from "./models.js?v=bf818d05c6b1";
-import { opponentFor, points } from "./tennis.js?v=24b88d3408ae";
+} from "./models.js?v=9f4f2f7f9211";
+import { opponentFor, points } from "./tennis.js?v=2053d1ecbddf";
 
 const midnight = "#19194d",
   steel = "#515780",

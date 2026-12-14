@@ -59,6 +59,7 @@ with sync_playwright() as pw:
     page.keyboard.press('Space')
     check("document.querySelector('#score').innerText.includes('Rally')")
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     print('Sky Cup and keyboard serve passed')
     click('#trials')
     click('[data-panel="grid"]')

@@ -2,7 +2,15 @@ import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
 import { creature } from "./wild.js?v=dc5c6c034108";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
-import { small, sphere } from "./detail.js?v=55911eea2b7b";
+import { small, sphere } from "./detail.js?v=83c97febf6b2";
+// Plain colour materials can share a draw call via linear instance colours.
+// Bespoke shaders, animated uniforms and mapped surfaces keep their own material.
+const plain = new WeakSet();
+const whitePaint = new T.MeshStandardMaterial({
+  color: 0xffffff,
+  roughness: 0.36,
+});
+const whiteGlow = new T.MeshBasicMaterial({ color: 0xffffff });
 const cube = new T.BoxGeometry(),
   mats = new Map();
 export function group(p, x = 0, y = 0, z = 0) {
@@ -21,6 +29,7 @@ export function mesh(p, geo, c, x = 0, y = 0, z = 0) {
           : new T.MeshStandardMaterial({ color: c, roughness: 0.36 }),
       );
     c = mats.get(c);
+    plain.add(c);
   }
   let m = new T.Mesh(geo, c);
   p.add(m);
@@ -130,27 +139,43 @@ export function batch(root) {
     sets = new Map();
   root.traverse((o) => {
     if (!o.isMesh || o.material.transparent || o.isInstancedMesh) return;
-    let id = o.geometry.uuid + o.material.uuid;
+    const paint = plain.has(o.material)
+      ? o.material.isMeshBasicMaterial
+        ? whiteGlow
+        : whitePaint
+      : o.material;
+    let id = o.geometry.uuid + paint.uuid;
+    // Keep far islands out of the plaza's instance bounds.
+    if (o.geometry === small || o.geometry === sphere) {
+      const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const cell = (n) => Math.round(n / 22);
+      id += "/" + cell(local.elements[12]) + "/" + cell(local.elements[14]);
+    }
     if (!sets.has(id)) sets.set(id, []);
     sets.get(id).push(o);
   });
   for (let list of sets.values()) {
     if (list.length < 2) continue;
-    let m = new T.InstancedMesh(
-      list[0].geometry,
-      list[0].material,
-      list.length,
-    );
+    const base = list[0].material;
+    const painted = plain.has(base);
+    const material = painted
+      ? base.isMeshBasicMaterial
+        ? whiteGlow
+        : whitePaint
+      : base;
+    let m = new T.InstancedMesh(list[0].geometry, material, list.length);
+    const sizes =
+      m.geometry === sphere || m.geometry === small
+        ? new Float32Array(list.length)
+        : null;
     list.forEach((o, i) => {
       const transform = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      if (o.geometry === small || o.geometry === sphere)
-        m.userData.unitRadius = Math.max(
-          m.userData.unitRadius || 0,
-          transform.getMaxScaleOnAxis(),
-        );
+      if (sizes) sizes[i] = transform.getMaxScaleOnAxis();
+      if (painted) m.setColorAt(i, o.material.color);
       m.setMatrixAt(i, transform);
       o.removeFromParent();
     });
+    if (sizes) m.userData.radii = sizes;
     root.add(m);
   }
 }

@@ -11,7 +11,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=bf818d05c6b1";
+} from "./models.js?v=9f4f2f7f9211";
 import { lands, items } from "./rules.js?v=abaecb75b776";
 const mint = "#37ffe2",
   pink = "#ff4d9d",

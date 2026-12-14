@@ -1,3 +1,4 @@
+import { cupLink } from "./hangar.js?v=728d53fd70e8";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=ebaf7e697195";
 import { cast } from "./rules.js?v=abaecb75b776";
@@ -9,15 +10,17 @@ const row = (key, name, mark, color, caption = "", attrs = "") =>
 const feature = (key, name, caption, art, style) =>
   `<button class="feature ${style}" data-panel="${key}">${art ? `<img src="img/${art}" alt="">` : '<span class="aquaPlanet"></span>'}<span><small>${caption}</small>${name}</span></button>`;
 
-export function dashboard(bag, i, room, online) {
+export function dashboard(bag, i, room, online, best = {}, buddy = null) {
   const p = bag.pilots[i],
     { level } = stats(bag, i);
   const next = wild.find((w) => !bag.caught.includes(w.key)) || wild[0];
   return `<button class="identity" data-panel="flock"><img src="img/${cast[i][2]}" alt=""><span><b>${cast[i][1]}</b><small>Level ${level} · ${level === 10 ? "Max level" : (p.xp % 60) + " / 60 XP"}</small><span class="progress"><span style="width:${level === 10 ? 100 : ((p.xp % 60) / 60) * 100}%"></span></span></span><span class="bank">${charm("coin")} ${bag.credits}<small>Credits</small></span></button>
+ ${cupLink(best)}
  <button class="festivalLink" data-panel="trials"><img alt="" src="img/sleet.webp"><span>Star Festival<small>Snowboard, surf & play</small></span>${charm("next")}</button>
  <div class="features">${feature("guide", "Wild Flock", bag.caught.length + " / 12 caught", next.key + ".webp", "candy")}${feature("shrine", "Lyra", bag.temple.won ? bag.temple.stages.filter((s) => s.won).length + " / 4 cleared" : bag.temple.keys.length + " / 3 seals", "", "water")}</div>
  <button class="projectLane" data-panel="island-viva"><img src="img/mahdiya.png" alt=""><span><small>Community projects</small>VivaPath Island</span>${charm("next")}</button>
  <div class="lanes">
+ ${row("buddies", "Companion", "herd", "mint", buddy === null ? "Choose a sheep" : cast[buddy][1])}
  ${row("activity", "My activity", "heart", "rose")}
  ${row("account", "Pilot account", "guard", "mint")}
  ${row("map", "World map", "map", "ice")}
@@ -127,7 +130,9 @@ export function controls() {
       "cup",
       "sun",
       [
+        ["Esc / P", "Pause a solo game. Resume, retry or leave from the menu."],
         ["R", "Retry a challenge"],
+        ["Starwing", "Steer towards the dot. Shift boosts and Space brakes."],
         ["Tennis", "Space to hit, X to slice and Shift to dash"],
         ["Circuit", "Steer with A and D. E activates an item"],
       ],
@@ -151,6 +156,9 @@ const categories = {
   "viva-join": ["herd", "rose"],
   music: ["radio", "rose"],
   forge: ["blade", "rose"],
+  starwing: ["warp", "ice"],
+  buddies: ["herd", "rose"],
+  "solo-pause": ["play", "mint"],
   menu: ["star", "sun"],
   settings: ["settings", "ice"],
   gear: ["bag", "rose"],

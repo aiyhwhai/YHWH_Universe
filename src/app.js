@@ -1,3 +1,11 @@
+import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
+import {
+  companionChoice,
+  wingPage,
+  wingFinish,
+  buddyPage,
+  soloPause,
+} from "./hangar.js?v=728d53fd70e8";
 import { training, mountTraining } from "./activity.js?v=bba53591caa6";
 import {
   gameAt,
@@ -11,14 +19,20 @@ import {
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=41fbc745a20a";
+} from "./arcade.js?v=16b2b0954094";
 import { accounts } from "./accounts.js?v=c4c94343e03b";
 import {
   starChart,
   worldMap,
   chartControls,
 } from "./navigation.js?v=6e2fa49e3ce9";
-import { missionLog, redeem, quests } from "./quests.js?v=709e9715dd56";
+import {
+  missionLog,
+  missionFilters,
+  claimReady,
+  redeem,
+  quests,
+} from "./quests.js?v=b41ac22a431f";
 import { createProjects } from "./projects.js?v=59b1a72a635d";
 import {
   forge,
@@ -33,7 +47,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=03d412669aab";
+} from "./panels.js?v=6daeacf921c2";
 import {
   wildLink,
   guide,
@@ -48,17 +62,17 @@ import {
   shrine,
   ballMax,
 } from "./wild.js?v=dc5c6c034108";
-import { choice, eventMenu } from "./leagues.js?v=d44efcd60961";
+import { choice, eventMenu } from "./leagues.js?v=f0ea052fbb09";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
 } from "./galaxy.js?v=339847a104e1";
-import { chapters } from "./capers.js?v=1b16c2c3ab68";
+import { chapters } from "./capers.js?v=f6bf28979ab5";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { tour } from "./tennis.js?v=24b88d3408ae";
+import { tour } from "./tennis.js?v=2053d1ecbddf";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -121,7 +135,9 @@ const projects = createProjects({
   getGame: () => game,
 });
 
-let chosen = 0;
+let chosen = 0,
+  buddy = null,
+  ghost = true;
 let best = {},
   result,
   refresh;
@@ -149,6 +165,8 @@ try {
     cast.findIndex(([id]) => id === save.pilot),
   );
   if (!canPilot(bag, chosen)) chosen = 0;
+  buddy = companionChoice(bag, chosen, save.buddy);
+  ghost = save.ghost !== false;
 } catch {}
 function checkRewards() {
   const n = quests(done, bag).filter((q) => q.ready && !q.claimed).length;
@@ -163,6 +181,8 @@ function snapshot() {
     best,
     bag,
     pilot: cast[chosen][0],
+    buddy,
+    ghost,
     done: [...done],
     trail,
     eco,
@@ -341,6 +361,7 @@ function fail(stage, error) {
     pending !== undefined ||
     playing ||
     params.has("festival") ||
+    params.has("starwing") ||
     params.has("play")
   )
     panel("offline");
@@ -430,26 +451,34 @@ const link = (text, url) =>
 function report(run) {
   const { mode, seconds, score } = run;
   const festival = gameAt(mode);
-  const won = festival
-    ? run.cleared
-    : run.drill
-      ? score >= 3
-      : mode === "comet"
-        ? run.cleared
-        : mode === "circuit"
-          ? run.place === 1 && run.life > 0
-          : mode === "tennis"
-            ? score > run.opponent
-            : mode === "mail"
-              ? score === 4
-              : mode === "dash"
-                ? score === 7
-                : mode === "race"
-                  ? score >= 8
-                  : score === 7;
+  const won =
+    festival || mode === "wing"
+      ? run.cleared
+      : run.drill
+        ? score >= 3
+        : mode === "comet"
+          ? run.cleared
+          : mode === "circuit"
+            ? run.place === 1 && run.life > 0
+            : mode === "tennis"
+              ? score > run.opponent
+              : mode === "mail"
+                ? score === 4
+                : mode === "dash"
+                  ? score === 7
+                  : mode === "race"
+                    ? score >= 8
+                    : score === 7;
   if (mode === "tennis") {
     recordTennis(bag.pilots[chosen].academy, run, won);
     if (run.venue && won) done.add("tour" + run.venue);
+  }
+  if (mode === "wing") {
+    if (won) done.add("wing" + run.stage);
+    run.pb = flightResult(best, run);
+    if (run.stars === 3) done.add("goldwing" + run.stage);
+    if (run.pb && ghost) rememberFlight(run.stage, seconds, run.trace);
+    delete run.trace;
   }
   if (festival && won) {
     const key = mode + run.stage;
@@ -470,7 +499,7 @@ function report(run) {
     done.add(mode);
     // The race calendar already uses "pulse" for its faster racing class.
     // Festival records are scoped to a stage, including Nova Bounce.
-    if (mode !== "circuit" && !festival)
+    if (mode !== "circuit" && mode !== "wing" && !festival)
       best[mode] = Math.min(best[mode] || Infinity, seconds);
   }
   if (mode === "race" && score === 10) done.add("perfect");
@@ -483,13 +512,14 @@ function report(run) {
       best[key] = Math.min(best[key] || Infinity, seconds);
     }
   }
-  const payout = festival
-    ? won
-      ? [35 + 5 * run.stars, 18 + 4 * run.stars, 3, 2]
-      : [5, 2, 0, 0]
-    : won
-      ? [45, 24, 3, 2]
-      : [15, 8, 1, 1];
+  const payout =
+    festival || mode === "wing"
+      ? won
+        ? [35 + 5 * run.stars, 18 + 4 * run.stars, 3, 2]
+        : [5, 2, 0, 0]
+      : won
+        ? [45, 24, 3, 2]
+        : [15, 8, 1, 1];
   earn(...payout);
   result = { ...run, won, payout };
   save();
@@ -596,8 +626,41 @@ function panel(key) {
   }
   if (key === "retry" || key === "safe") return retry(key === "safe");
   if (key === "resume") return modal.close();
+  if (key === "leave-game" || key === "retry-game") {
+    modal.close();
+    if (key === "leave-game") game?.leaveTrial();
+    else game?.restartTrial();
+    return;
+  }
+  if (key === "wing-home") {
+    if (room === 0 && ["walk", "fly"].includes($("#game").dataset.mode))
+      modal.close();
+    else visit(0);
+    return;
+  }
+  if (key === "ghost") {
+    ghost = !ghost;
+    save();
+    key = "starwing";
+  }
+  if (key.startsWith("pal-")) {
+    const id = key.slice(4);
+    if (id === "none") buddy = null;
+    else {
+      const n = companionChoice(bag, chosen, Number(id));
+      if (n === null) return;
+      buddy = n;
+    }
+    save();
+    tone(920);
+    key = "buddies";
+  }
   if (key.startsWith("claim-")) {
-    if (redeem(key.slice(6), done, bag, chosen)) {
+    if (
+      key === "claim-all"
+        ? claimReady(done, bag, chosen)
+        : redeem(key.slice(6), done, bag, chosen)
+    ) {
       save();
       tone(1080);
     }
@@ -635,7 +698,9 @@ function panel(key) {
     }
     key = "coach";
   }
-  const action = choice(key, done);
+  const action = /^wing-[0-2]$/.test(key)
+    ? ["wing", Number(key.at(-1))]
+    : choice(key, done);
   if (key.startsWith("upgrade-")) {
     const [, tab, id] = key.split("-");
     if (upgrade(bag, Number(id))) {
@@ -735,7 +800,15 @@ function panel(key) {
     return;
   }
   const league = eventMenu(key, b, student, cast[chosen][1], record, done);
-  if (key.startsWith("mentor-") && guides[Number(key.slice(7))]) {
+  if (key === "starwing") {
+    title = "Starwing Cup";
+    body = wingPage(best, ghost, b);
+  } else if (key === "buddies") {
+    title = "Flight companions";
+    body = buddyPage(chosen, buddy, bag, b);
+  } else if (key === "solo-pause") {
+    [title, body] = soloPause($("#game").dataset.mode, b);
+  } else if (key.startsWith("mentor-") && guides[Number(key.slice(7))]) {
     const i = Number(key.slice(7)),
       e = events[i],
       [name, tip, later] = guides[i],
@@ -848,7 +921,10 @@ function panel(key) {
       b("Visit the court", "isle-8");
   } else if (key === "finish") {
     title = result.won ? "Mission complete!" : "So close!";
-    if (gameAt(result.mode)) {
+    if (result.mode === "wing") {
+      title = result.won ? "Course cleared!" : "Try another flight";
+      body = wingFinish(result, b, best);
+    } else if (gameAt(result.mode)) {
       title = result.won ? "Stage cleared!" : "Try another run";
       body = eventSummary(result, b, best);
     } else if (result.mode === "comet") {
@@ -1151,6 +1227,7 @@ function panel(key) {
       (canPilot(bag, i)
         ? b("Fly with " + name, "select-" + i)
         : b("Find " + name + " · Wild Flock", "field-" + (i - 8))) +
+      b("Flight companions", "buddies") +
       wildLink(bag) +
       b("Weapons & utilities", "carry") +
       statPanel(bag, i) +
@@ -1159,6 +1236,7 @@ function panel(key) {
   } else if (key.startsWith("select-")) {
     if (!canPilot(bag, Number(key.slice(7)))) return panel("guide");
     chosen = Number(key.slice(7));
+    buddy = companionChoice(bag, chosen, buddy);
     game?.equip(cast[chosen][0]);
     showPilot();
     save();
@@ -1239,9 +1317,10 @@ function panel(key) {
       b("The Flock", "flock");
   } else {
     title = "RocketSheep";
-    body = dashboard(bag, chosen, room, game);
+    body = dashboard(bag, chosen, room, game, best, buddy);
   }
   dialogs.show(key, title, body);
+  if (key === "missions") missionFilters(article);
   if (key === "activity") mountTraining(article, cast[chosen][0]);
   if (key === "atlas") chartControls(article, mapState());
   if (key === "music") music.refresh();
@@ -1284,7 +1363,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=b309e9a60a3a");
+    const { start } = await import("./game.js?v=b0f2224772ae");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1309,6 +1388,9 @@ async function boot() {
       showPanel: dialogs.show,
       settings: () => ({
         still,
+        buddy,
+        ghost,
+        flightRecord: (i) => best["wing" + i],
         eco: eco || lightMode,
         trail,
         sensitivity: opts.sensitivity / 100,
@@ -1322,7 +1404,10 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
-  else if (params.has("festival") && !modal.open) {
+  else if (params.has("starwing") && !modal.open) {
+    visit(0);
+    panel("starwing");
+  } else if (params.has("festival") && !modal.open) {
     visit(0);
     panel("trials");
   } else if (params.get("project") === "vivapath" && !modal.open)

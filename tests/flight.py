@@ -71,6 +71,7 @@ with sync_playwright() as pw:
     page.keyboard.up('w')
     print('hop', page.locator('#score').inner_text())
     click('#exitRun')
+    click('article [data-panel=leave-game]')
     page.set_viewport_size(dict(width=390, height=844))
     shot('Phone')
     click('#trials')
