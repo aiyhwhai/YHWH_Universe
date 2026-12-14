@@ -5,7 +5,7 @@ import {
   wingFinish,
   buddyPage,
   soloPause,
-} from "./hangar.js?v=728d53fd70e8";
+} from "./hangar.js?v=328133428f4e";
 import { training, mountTraining } from "./activity.js?v=bba53591caa6";
 import {
   gameAt,
@@ -19,7 +19,7 @@ import {
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=16b2b0954094";
+} from "./arcade.js?v=0706019628f4";
 import { accounts } from "./accounts.js?v=c4c94343e03b";
 import {
   starChart,
@@ -47,7 +47,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=6daeacf921c2";
+} from "./panels.js?v=25fbdfb72946";
 import {
   wildLink,
   guide,
@@ -1363,7 +1363,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=b0f2224772ae");
+    const { start } = await import("./game.js?v=aaea21511287");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

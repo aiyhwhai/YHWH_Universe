@@ -1,4 +1,4 @@
-import { cupLink } from "./hangar.js?v=728d53fd70e8";
+import { cupLink } from "./hangar.js?v=328133428f4e";
 import {
   events,
   entry,

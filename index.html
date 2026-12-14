@@ -16,8 +16,8 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=119be4eb0d80" />
-    <link rel="modulepreload" href="src/game.js?v=b0f2224772ae" />
+    <link rel="modulepreload" href="src/app.js?v=e0bbe1e9d7b8" />
+    <link rel="modulepreload" href="src/game.js?v=aaea21511287" />
     <link rel="modulepreload" href="src/models.js?v=9f4f2f7f9211" />
     <link rel="modulepreload" href="src/world.js?v=9f9bddd4afb7" />
     <link rel="modulepreload" href="src/rules.js?v=abaecb75b776" />
@@ -211,7 +211,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=119be4eb0d80")
+      import("./src/app.js?v=e0bbe1e9d7b8")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

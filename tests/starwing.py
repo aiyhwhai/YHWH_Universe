@@ -87,6 +87,7 @@ with sync_playwright() as pw:
             p.wait_for_selector('.wingMeter')
             p.wait_for_function("parseFloat(document.querySelector('.wingMeter strong').textContent)>0.3")
             shot(name)
+            assert '/'+str(10+3*i)+' gates' in p.locator('.wingMeter b').inner_text()
             size(390,844)
             shot(name+'Mobile')
             assert p.evaluate("""() => {

@@ -1,5 +1,5 @@
 import { formation } from "./formation.js?v=7bc572470a05";
-import { wingView } from "./starwing-view.js?v=9552b59fa69a";
+import { wingView } from "./starwing-view.js?v=eb20e57a2b1d";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,

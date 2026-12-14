@@ -11,7 +11,7 @@ function courseCard(c, i, best) {
   const key = "wing" + i,
     record = best[key];
   return `<button class="wingCard" data-panel="wing-${i}" style="--floor:${c.band};--accent:${c.hue}">
- <span class="ribbons"></span><img src="img/${c.art}.webp" alt=""><span><small>${c.className} · ${c.gates.length} gates</small><b>${c.name}</b>
+ <span class="ribbons"></span><img src="img/${c.art}.webp" alt=""><span><small>${c.className} · Hit ${c.goal} of ${c.gates.length}</small><b>${c.name}</b>
  <span class="wingGrade">${medalBar(best["stars" + key] || 0)}${record ? record.toFixed(2) + "s" : "Gold · " + c.par + "s"}</span></span>
  </button>`;
 }
@@ -19,8 +19,8 @@ export function wingPage(best, ghost, b) {
   const available = courses.some((_, i) => replay(i, best["wing" + i]));
   return `<section class="hangar"><div class="wingTop"><span>${charm("bolt")} Choose a course</span><button data-panel="profile">Pilot skills</button></div>
  ${courses.map((c, i) => courseCard(c, i, best)).join("")}
- <p>Fly forward automatically. Steer with the stick, arrows or WASD. Hold Shift to boost and Space to brake. Steer towards the dot until it turns green. Centre hits recharge boost faster.</p>
- <p>Missing a gate costs two seconds. Hit every gate for silver and beat the target time for gold.</p>
+ <p>Use the stick, arrows or WASD to steer towards the dot until it turns green. Hold Shift to boost and Space to brake. Centre hits recharge boost faster.</p>
+ <p>Hit the course goal for bronze. Hit every gate for silver and finish within the target time for gold. Each miss adds two seconds.</p>
  <button role="switch" aria-checked="${ghost}" data-panel="ghost">${charm("orbit")} Show best flight · ${ghost ? "On" : "Off"}</button>
  <small>${!ghost ? "Your best time still saves. Flight replays are off." : available ? "Follow the mint marker when your best flight pulls ahead." : "Set a personal best to save a replay on this device."}</small>
  <div class="gameShort">${b("All games", "trials")}${b("Workshop", "craft")}</div></section>`;

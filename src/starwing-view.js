@@ -313,20 +313,24 @@ export function wingView(scene, camera, walker, hud, tone) {
       if (el.textContent !== text) el.textContent = text;
     }
     say(clock, (s.time + s.penalty).toFixed(1) + "s");
-    say(score, s.score + " / " + s.goal + " gates");
+    say(score, s.score + "/" + s.gates.length + " gates");
     say(pace, Math.round(s.speed * 3.6) + " km/h");
     say(
       record,
       ghostPos
         ? Math.abs(Math.round(delta)) + "m " + (delta > 0 ? "back" : "ahead")
-        : "×" + s.combo + " streak",
+        : s.next === 0
+          ? "Goal · " + s.goal
+          : "×" + s.combo + " streak",
     );
     const txt = s.delay
       ? "Ready · " + Math.ceil(s.delay)
       : s.flash
-        ? { miss: "Miss · +2s", perfect: "Bullseye!", hit: "Gate clear" }[
-            s.last
-          ]
+        ? s.score === s.goal && s.last !== "miss"
+          ? "Goal reached!"
+          : { miss: "Miss · +2s", perfect: "Bullseye!", hit: "Gate clear" }[
+              s.last
+            ]
         : s.next === 0
           ? "Steer through the stars"
           : s.burst
