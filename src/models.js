@@ -567,15 +567,19 @@ export function sheep(p, style = "god", walking = false) {
   } else if (!coat && !crazy)
     ring(body, party ? "#00dfff" : red, 0, 0.255, 0, 0.797, 0.081).rotation.x =
       Math.PI / 2;
-  if (walking)
-    for (let s of [-1, 1]) {
-      let pack = group(body, s * 0.307, -0.037, -0.724);
-      cyl(pack, white, 0, 0, 0, 0.233, 0.68);
-      cyl(pack, red, 0, 0.47, 0, 0.028, 0.33, 0.238);
-      cyl(pack, metal, 0, -0.31, 0, 0.263, 0.102);
-      cyl(pack, ink, 0, -0.43, 0, 0.152, 0.151, 0.215);
+  if (walking) {
+    box(body, ink, 0, -0.02, -0.75, 0.91, 0.67, 0.38);
+    for (const side of [-1, 1]) {
+      const pack = group(body, side * 0.37, 0, -0.86);
+      cyl(pack, white, 0, 0, 0, 0.261, 0.76);
+      cyl(pack, red, 0, 0.52, 0, 0.028, 0.37, 0.266);
+      for (const y of [-0.32, 0.318]) cyl(pack, metal, 0, y, 0, 0.279, 0.081);
+      cyl(pack, ink, 0, -0.441, 0, 0.16, 0.19, 0.238);
+      cyl(pack, metal, 0, -0.54, 0, 0.242, 0.062);
+      box(pack, red, 0, 0.016, -0.247, 0.082, 0.393, 0.031);
     }
-  if (walking) star(body, 0, -0.06, -0.924, 0.217);
+    star(body, 0, 0.012, -1.11, 0.206);
+  }
   if (crazy) {
     body.scale.set(1.36, 1.18, 1.18);
     head.scale.setScalar(0.85);
@@ -596,8 +600,60 @@ export function sheep(p, style = "god", walking = false) {
   batch(body);
   batch(head);
   head.add(eyes);
+  // Keep the two exhausts outside the static instance batch, in tank coordinates.
+  const jets = walking
+    ? [-1, 1].map((side) => {
+        const jet = group(body, side * 0.37, -0.575, -0.86);
+        cyl(jet, "!#87fcff", 0, 0, 0, 0.201, 0.066);
+        const flame = group(jet);
+        for (const [color, y, w, h] of [
+          ["!#ff5d43", -0.64, 0.137, 0.74],
+          ["!#ffc548", -0.39, 0.175, 0.55],
+          ["!#fffbd9", -0.21, 0.19, 0.35],
+        ]) {
+          ball(flame, color, 0, y, 0, w, h, w);
+        }
+        const sparks = Array.from({ length: 5 }, () =>
+          ball(flame, new T.MeshBasicMaterial(), 0, 0, 0, 0.07),
+        );
+        jet.visible = false;
+        return { jet, flame, sparks };
+      })
+    : [];
+  g.fly = (t, power, bank, trail = 0) => {
+    g.animate(t, false);
+    jets.forEach(({ jet, flame, sparks }, i) => {
+      const side = i * 2 - 1;
+      jet.visible = true;
+      jet.rotation.x = 0.16 + power * 0.18;
+      flame.scale.y =
+        power * (1 + 0.085 * Math.sin(32 * t + i) + side * bank * 0.23);
+      sparks.forEach((spark, j) => {
+        const k = (j / 5 + t * 2.7 + 0.23 * i) % 1;
+        spark.position.set(
+          0.085 * Math.sin(j * 5 + t * 16),
+          -1.11 - k * 1.12,
+          0.064 * Math.cos(j + t * 8),
+        );
+        spark.scale.setScalar(0.078 * (1 - k));
+        spark.material.color.set(["#ff76aa", "#36fff2", "#ffdc34"][trail]);
+      });
+      feet[i].rotation.x = 0.67 + power * 0.19 + side * 0.14 * Math.sin(5 * t);
+      arms[i].rotation.z = side * (1.11 + 0.12 * Math.sin(3 * t)) + bank * 0.5;
+      arms[i].rotation.x = 0.53;
+    });
+    head.rotation.x = -g.rotation.x * 0.73;
+  };
+  g.swing = (t, amount) => {
+    g.animate(t, false);
+    arms[0].rotation.z = -1.05;
+    arms[0].rotation.x = -amount * 1.8;
+    arms[1].rotation.z = 0.82;
+  };
   const lightning = god && !walking ? bolt(g) : null;
   g.animate = (t, wave, stride = null) => {
+    jets.forEach(({ jet }) => (jet.visible = false));
+    head.rotation.x = 0;
     feet.forEach((f, i) => {
       f.rotation.x =
         stride === null ? 0 : Math.sin(stride + i * Math.PI) * 0.82;

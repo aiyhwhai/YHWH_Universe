@@ -47,6 +47,8 @@ export function allowed(x, z, room, obstacles) {
     ? Math.abs(x) < 6.45 && Math.abs(z) < 6.45
     : Math.hypot(x, z) < 11.6 ||
       outsidePlaza(x, z) ||
+      venues.some((a) => Math.hypot(x - a.x, z - a.z) < a.r) ||
+      (Math.abs(x) > 26 && Math.abs(x) < 36 && Math.abs(z - 2) < 1.76) ||
       (Math.abs(x) > 10 && Math.abs(x) < 20 && Math.abs(z - 2) < 1.44) ||
       isles.some((i) => Math.hypot(x - i.x, z - i.z) < 4.73);
   return (
@@ -145,6 +147,8 @@ export function outsidePlaza(x, z) {
 }
 export const items = ["Sugar rush", "Moon boots", "Star magnet"];
 export function region(x, z) {
+  const arena = venues.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 0.6);
+  if (arena) return arena.name;
   const land = lands.find((a) => Math.hypot(x - a.x, z - a.z) < 8);
   if (land) return land.name;
   if (Math.hypot(x, z) < 11.6) return places[0].name;
@@ -153,3 +157,7 @@ export function region(x, z) {
     "Rainbow Bridge"
   );
 }
+export const venues = [
+  { name: "Sky Tennis", x: -48, z: 2, r: 13.6 },
+  { name: "Rocket Circuit", x: 53, z: 2, r: 19.1 },
+];

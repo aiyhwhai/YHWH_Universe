@@ -1,3 +1,13 @@
+import {
+  inventory,
+  acquire,
+  award,
+  stats,
+  statPanel,
+  kitPanel,
+} from "./progression.js";
+import { venues } from "./rules.js";
+let bag = inventory();
 import { renderMarket } from "./market.js";
 import { lands, jupiterURL } from "./rules.js";
 import { isles, cast, places, mint } from "./rules.js";
@@ -47,6 +57,7 @@ let done = new Set();
 try {
   const save = JSON.parse(localStorage.odyssey || "{}");
   done = new Set(save.done);
+  bag = inventory(save.bag);
   best = save.best || {};
   trail = Number(save.trail) || 0;
   eco = !!save.eco;
@@ -59,6 +70,7 @@ function save() {
   try {
     localStorage.odyssey = JSON.stringify({
       best,
+      bag,
       pilot: cast[chosen][0],
       done: [...done],
       trail,
@@ -67,6 +79,10 @@ function save() {
   } catch {
     toast("Storage unavailable · progress lasts this visit");
   }
+}
+function earn(xp, credits, fibre, ore) {
+  award(bag, chosen, xp, credits, fibre, ore);
+  save();
 }
 function tone(f = 660, pan = 0) {
   if (!enabled) return;
@@ -120,7 +136,9 @@ function visit(i, side) {
   $("#game").hidden = i < 0;
   game.visit(i, side);
   if (side !== undefined) {
-    toast(isles[side]?.place || lands[side - 2]?.name);
+    toast(
+      isles[side]?.place || lands[side - 2]?.name || venues[side - 8]?.name,
+    );
     return;
   }
   tone(440 + i * 90);
@@ -149,14 +167,30 @@ const link = (text, url) =>
   '<a target="_blank" rel="noopener" href="' + url + '">' + text + "</a>";
 function report(run) {
   const { mode, seconds, score } = run;
-  const won = mode === "race" ? score >= 8 : score === 7;
+  const won =
+    mode === "circuit"
+      ? run.place === 1 && run.life > 0
+      : mode === "tennis"
+        ? score === 5
+        : mode === "mail"
+          ? score === 4
+          : mode === "dash"
+            ? score === 7
+            : mode === "race"
+              ? score >= 8
+              : score === 7;
+  if (mode === "tennis" && run.longest >= 8) done.add("rally");
+  if (mode === "tennis" && won && run.opponent === 0) done.add("ace");
   if (won) {
     done.add(mode);
     best[mode] = Math.min(best[mode] || Infinity, seconds);
   }
   if (mode === "race" && score === 10) done.add("perfect");
   if (mode === "race" && won && seconds < 15.16) done.add("champion");
-  result = { ...run, won };
+  if (mode === "circuit" && run.pads >= 6) done.add("turbo");
+  const payout = won ? [45, 24, 3, 2] : [15, 8, 1, 1];
+  earn(...payout);
+  result = { ...run, won, payout };
   save();
   tone(won ? 1060 : 280);
   panel("finish");
@@ -164,6 +198,13 @@ function report(run) {
 const record = (key) =>
   best[key] ? " · best " + Number(best[key]).toFixed(1) + "s" : "";
 const challengeList = () =>
+  b("Rocket Circuit" + record("circuit"), "grid") +
+  b("Sky Tennis" + (done.has("tennis") ? " ★" : ""), "serve") +
+  "<p>Race two pilots on the candy circuit or challenge Sunny Sheep to a match.</p>" +
+  b("Sky Mail" + record("mail"), "play-mail") +
+  "<p>Deliver four stars in 48 seconds. Follow the compass to each golden beacon. North is forward. Your backpack holds altitude when you release the controls.</p>" +
+  b("Comet Chase" + record("dash"), "play-dash") +
+  "<p>Catch seven beacons in 40 seconds. UP and DN tell you to climb or dive. Space rises, Q descends. Use Shift or Boost on long crossings.</p>" +
   b("Ring Rally" + record("race"), "play-race") +
   "<p>Fly through 8 of 10 rings. Steer left and right, push up to climb and pull down to dive. Use Shift or Boost to beat Party Sheep in under 15.16 seconds.</p>" +
   b("Macaron Run" + record("hop"), "play-hop") +
@@ -194,7 +235,24 @@ function showPilot() {
 showPilot();
 function panel(key) {
   if (key !== "copy") clearInterval(refresh);
-  if (key === "play-race" || key === "play-hop") {
+  if (key.startsWith("kit-")) {
+    const [, tab, id] = key.split("-");
+    if (acquire(bag, chosen, Number(id))) {
+      save();
+      tone(860);
+    }
+    key = tab;
+  }
+  if (
+    [
+      "play-circuit",
+      "play-tennis",
+      "play-mail",
+      "play-dash",
+      "play-race",
+      "play-hop",
+    ].includes(key)
+  ) {
     if (!game) return panel("offline");
     modal.close();
     room = 0;
@@ -206,6 +264,7 @@ function panel(key) {
   }
 
   if (key === "collect") {
+    if (!done.has("star" + room)) earn(15, 8, 1, 1);
     done.add("star" + room);
     save();
     status();
@@ -240,34 +299,123 @@ function panel(key) {
     visit(0, +key.at(-1));
     return;
   }
-  if (key === "finish") {
-    title = result.won ? "Mission complete!" : "So close!";
+  if (["profile", "shop", "craft"].includes(key)) {
+    title = { profile: "Pilot skills", shop: "Candy Store", craft: "Workshop" }[
+      key
+    ];
+    body = kitPanel(bag, chosen, key);
+  } else if (key === "grid") {
+    title = "Rocket Circuit";
     body =
-      "<strong>" +
-      result.score +
-      (result.mode === "race" ? " / 10 rings" : " / 7 platforms") +
-      " · " +
-      result.seconds.toFixed(1) +
-      "s</strong><p>" +
-      (result.mode === "race"
-        ? result.won
-          ? result.seconds < 15.16
-            ? "You beat Party Sheep!"
-            : "Boost on the straights to beat Party Sheep."
-          : "Catch at least eight rings to earn your badge."
-        : "You crossed the candy clouds!") +
-      "</p>" +
-      b("Try again", "play-" + result.mode) +
-      go("Back to the plaza", 0);
+      "<strong>2 laps · 3 racers" +
+      record("circuit") +
+      "</strong><p>Beat Party Sheep and Engineer Sheep. Your pack accelerates automatically. Move left and right to steer. Ride mint arrows for speed and avoid red bumpers. Each impact costs one life.</p><p>Hold Shift or Boost for a burst. Space or Brake slows you down.</p>" +
+      b("Start race", "play-circuit") +
+      b("Check equipment", "profile") +
+      b("Visit the track", "isle-9");
+  } else if (key === "serve") {
+    title = "Sky Tennis";
+    body =
+      "<strong>First to five · Sunny Sheep</strong><p>Move sideways to the yellow marker. Tap Hit or Space to serve, then swing after the bounce. Hold early to charge. Steer left or right to aim.</p><p>Push forward for topspin or pull back for a lob. Tap for a slice. Shift or Dash helps you reach wide shots. Three returns charge an automatic Star Smash.</p>" +
+      b("Play match", "play-tennis") +
+      b("Check equipment", "profile") +
+      b("Visit the court", "isle-8");
+  } else if (key === "finish") {
+    title = result.won ? "Mission complete!" : "So close!";
+    if (result.mode === "circuit") {
+      title =
+        result.life === 0
+          ? "Out of lives"
+          : result.won
+            ? "Circuit champion!"
+            : "Finish line";
+      body =
+        "<strong>" +
+        ["", "1st", "2nd", "3rd"][result.place] +
+        " · " +
+        result.seconds.toFixed(2) +
+        "s</strong><p>" +
+        result.pads +
+        " speed pads · " +
+        result.life +
+        " life left</p>" +
+        b("Race again", "play-circuit") +
+        b("More missions", "trials") +
+        go("Back to the plaza", 0);
+    } else if (result.mode === "tennis") {
+      title = result.won ? "Match won!" : "Sunny wins!";
+      body =
+        "<strong>You " +
+        result.score +
+        " – " +
+        result.opponent +
+        " Sunny</strong><p>Longest rally · " +
+        result.longest +
+        " shots</p>" +
+        b("Rematch", "play-tennis") +
+        b("More missions", "trials") +
+        go("Back to the plaza", 0);
+    } else if (result.mode === "mail" || result.mode === "dash") {
+      body =
+        "<strong>" +
+        result.score +
+        " / " +
+        (result.mode === "mail" ? 4 : 7) +
+        " beacons · " +
+        result.seconds.toFixed(1) +
+        "s</strong>" +
+        b("Try again", "play-" + result.mode) +
+        b("More missions", "trials") +
+        go("Back to the plaza", 0);
+    } else
+      body =
+        "<strong>" +
+        result.score +
+        (result.mode === "race" ? " / 10 rings" : " / 7 platforms") +
+        " · " +
+        result.seconds.toFixed(1) +
+        "s</strong><p>" +
+        (result.mode === "race"
+          ? result.won
+            ? result.seconds < 15.16
+              ? "You beat Party Sheep!"
+              : "Boost on the straights to beat Party Sheep."
+            : "Catch at least eight rings to earn your badge."
+          : "You crossed the candy clouds!") +
+        "</p>" +
+        b("Try again", "play-" + result.mode) +
+        go("Back to the plaza", 0);
+    const [xp, credits, wool, ore] = result.payout;
+    body =
+      '<p class="wallet">+' +
+      xp +
+      " XP · +" +
+      credits +
+      " credits · +" +
+      wool +
+      " wool · +" +
+      ore +
+      " ore</p>" +
+      body +
+      b("Skills & gear", "profile");
   } else if (key === "gear") {
     title = "Gear bag";
     body =
+      b("Skills & equipment", "profile") +
+      b("Candy Store", "shop") +
+      b("Workshop", "craft") +
       "<p>Walk into a glowing can to pick it up. Tap Use or press B for a 22-second power.</p><strong>Pink · Sugar rush</strong><p>Sprint without holding Run.</p><strong>Mint · Moon boots</strong><p>Jump higher around the islands.</p><strong>Gold · Star magnet</strong><p>Pull sun crystals from seven metres away.</p>" +
       b("Open map", "map");
   } else if (key === "trials") {
     title = "Missions";
     body =
+      '<div class="challengeList">' +
+      b(
+        "Skills · " + cast[chosen][1] + " · Lv " + stats(bag, chosen).level,
+        "profile",
+      ) +
       challengeList() +
+      "</div>" +
       b("Island quests & badges", "missions") +
       b("How to play", "help");
   } else if (key === "crazy" || key === "party") {
@@ -312,17 +460,46 @@ function panel(key) {
       lands.filter((_, i) => done.has("relic" + i)).length +
       "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
       mapGrid() +
-      ["Ring Rally", "Macaron Run", "Perfect flight", "Beat Party Sheep"]
+      [
+        "Circuit champion",
+        "Six speed pads",
+        "Sky Tennis",
+        "Rally · 8 shots",
+        "Win 5–0",
+        "Sky Mail",
+        "Comet Chase",
+        "Ring Rally",
+        "Macaron Run",
+        "Perfect flight",
+        "Beat Party Sheep",
+      ]
         .map(
           (name, i) =>
             "<strong>" +
-            (done.has(["race", "hop", "perfect", "champion"][i])
+            (done.has(
+              [
+                "circuit",
+                "turbo",
+                "tennis",
+                "rally",
+                "ace",
+                "mail",
+                "dash",
+                "race",
+                "hop",
+                "perfect",
+                "champion",
+              ][i],
+            )
               ? "★ "
               : "☆ ") +
             name +
             "</strong>",
         )
         .join("") +
+      "<strong>Hidden eggs · " +
+      Array.from(done).filter((id) => String(id).startsWith("egg")).length +
+      "/8</strong><p>Look behind the stands and in the six outer districts. Eggs give wool, ore, credits and XP.</p>" +
       "<strong>★ Starlight rescue · " +
       count() +
       "/3</strong><p>Collect one star in each room. Return to GodSheep in Candy Kingdom to earn Star Keeper.</p>" +
@@ -348,6 +525,13 @@ function panel(key) {
     title = "Choose a destination";
     body =
       mapGrid() +
+      '<div class="kitnav">' +
+      b("Sky Tennis", "isle-8") +
+      b("Rocket Circuit", "isle-9") +
+      '</div><div class="kitnav">' +
+      b("Candy Store", "isle-5") +
+      b("Workshop", "isle-7") +
+      "</div>" +
       "<strong>Indoor portals</strong>" +
       places
         .slice(1)
@@ -357,7 +541,7 @@ function panel(key) {
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Land with F. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to brake and hover. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
   } else if (key === "token" || key === "jupiter") {
     title = key === "token" ? "WallSheep" : "Jupiter Station";
@@ -420,6 +604,8 @@ function panel(key) {
         .join("") +
       "</div>" +
       b("Fly with " + name, "select-" + i) +
+      statPanel(bag, i) +
+      b("Active pilot gear", "profile") +
       b("See the artwork", "album");
   } else if (key.startsWith("select-")) {
     chosen = Number(key.slice(7));
@@ -495,6 +681,7 @@ function panel(key) {
       (room >= 0
         ? go("Home", -1) + b("Map", "map") + b("Missions", "missions")
         : "") +
+      b("Skills, crafting & store", "profile") +
       b("How to play", "help") +
       b("The Flock", "flock") +
       b("Watch episodes", "cinema") +
@@ -537,6 +724,8 @@ try {
     save,
     toast,
     report,
+    earn,
+    skills: () => stats(bag, chosen),
     settings: () => ({ still, eco, trail }),
   });
   loading = false;

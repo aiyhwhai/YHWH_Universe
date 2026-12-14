@@ -1,5 +1,6 @@
 import {
   fresh,
+  approach,
   flightMove,
   groundMove,
   pads,
@@ -8,7 +9,12 @@ import {
   ease,
   clamp,
 } from "./motion.js";
-import { rocket, sparks, traffic, tracks } from "./skyways.js";
+import { districts } from "./districts.js";
+import { raceStep, startRace, renderRace, lapNumber } from "./circuit.js";
+import { venues } from "./rules.js";
+import { match, tennisStep } from "./tennis.js";
+import { routes, beacon, direction } from "./routes.js";
+import { sparks, traffic, tracks } from "./skyways.js";
 import { region, lands, items } from "./rules.js";
 import { T, group, ball, pilot, sheep } from "./models.js";
 import { scenery, build } from "./world.js";
@@ -24,6 +30,8 @@ export function start({
   save,
   toast,
   report,
+  skills,
+  earn,
 }) {
   const canvas = $("#view"),
     renderer = new T.WebGLRenderer({
@@ -73,11 +81,14 @@ export function start({
   walker.add(player);
   function equip(key) {
     hero.equip(avatar(key));
+    ability = skills();
     const angle = player.rotation.y;
     player.removeFromParent();
     player = avatar(key, true);
     player.rotation.y = angle;
-    player.scale.setScalar(airborne() ? 0.61 : 0.68);
+    player.rotation.order = "YXZ";
+    player.rotation.x = player.rotation.z = 0;
+    player.scale.setScalar(0.68);
     walker.add(player);
     dirty = true;
   }
@@ -146,6 +157,7 @@ export function start({
     decor.layout(W, H, m);
   }
   function reset() {
+    swing = false;
     keys.clear();
     touch.clear();
     joy = drag = null;
@@ -155,12 +167,15 @@ export function start({
   }
   window.addEventListener("blur", reset);
   $("dialog").addEventListener("focusin", reset);
+  $("dialog").addEventListener("close", () => (ability = skills()));
   function enter(i, side) {
     reset();
     room = i;
     mode = "walk";
     run = null;
     motion = fresh();
+    landing = null;
+    swing = false;
     controls();
     if (i === 0) flyers ??= traffic(currentSky);
     currentSky.visible = i === 0;
@@ -184,11 +199,19 @@ export function start({
     }
     current = rooms[i] ??= build(scene, i);
     current.g.visible = true;
+    if (!i && !stadium) {
+      stadium = districts(scene, current.g, current.targets, current.obstacles);
+      field = stadium.field;
+      stadium.display("walk");
+    }
     pos.set(0, 0, i ? 2.45 : 5);
     if (!i && side !== undefined) {
-      const { x, z } = [...isles, ...lands][side];
+      const { x, z } = [...isles, ...lands, ...venues][side];
       pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
       if (side === 6) angle = Math.PI;
+      if (side === 8) pos.set(-48, 0, 11.3);
+      if (side === 9) pos.set(66, 0, 1.58);
+      if (side === 5 || side === 7) pos.set(x, 0, z + 1.35);
     }
     player.rotation.y = Math.PI + angle;
     current.targets.forEach((item) => {
@@ -213,9 +236,13 @@ export function start({
     follow(1);
   }
   const currentSky = group(scene),
-    ship = rocket(walker),
     fx = sparks(scene);
-  ship.visible = false;
+  let landing,
+    field,
+    marker,
+    swing = false,
+    stadium,
+    ability = skills();
   const touch = new Set();
   let mode = "walk",
     motion = fresh(),
@@ -226,8 +253,8 @@ export function start({
     active = -1,
     expires = 0,
     clock = 0;
-  const airborne = () => mode === "fly" || mode === "race";
-  const inTrial = () => mode === "hop" || mode === "race";
+  const airborne = () => mode === "fly" || mode === "race" || !!routes[mode];
+  const inTrial = () => mode !== "walk" && mode !== "fly";
   const button = (id, key) => {
     const el = $(id);
     el.onpointerdown = (e) => {
@@ -242,13 +269,33 @@ export function start({
   button("#lower", "q");
   button("#boost", "shift");
   const down = (k) => keys.has(k) || touch.has(k);
+  const jumpIcon = $("#jump").innerHTML;
   function controls() {
+    stadium?.display(mode);
+    if (marker) marker.visible = !!routes[mode];
+    $("#jump").innerHTML =
+      mode === "tennis" ? "Hit" : mode === "circuit" ? "Brake" : jumpIcon;
+    $("#boost").hidden = false;
+    $("#game").style.removeProperty("--charge");
+
     $("#game").dataset.mode = mode;
     $("#launch").hidden = room !== 0 || inTrial();
     $("#launch").textContent = mode === "fly" ? "Land · F" : "Fly · F";
-    $("#lower").hidden = mode !== "fly";
-    $("#boost").textContent = airborne() ? "Boost" : "Run";
-    $("#jump").ariaLabel = airborne() ? "Climb" : "Jump";
+    $("#lower").hidden = mode !== "fly" && !routes[mode];
+    $("#boost").textContent =
+      mode === "tennis"
+        ? "Dash"
+        : airborne() || mode === "circuit"
+          ? "Boost"
+          : "Run";
+    $("#jump").ariaLabel =
+      mode === "tennis"
+        ? "Swing"
+        : mode === "circuit"
+          ? "Brake"
+          : airborne()
+            ? "Climb"
+            : "Jump";
     $("#bag").hidden = room !== 0 || mode !== "walk";
     $("#exitRun").hidden = !inTrial();
     $("#score").hidden = !inTrial();
@@ -257,50 +304,64 @@ export function start({
     action.hidden = true;
     target = null;
     if (mode !== "walk") player.rotation.y = Math.PI + angle;
-    if (!airborne()) player.rotation.z = 0;
-    ship.visible = airborne();
-    ship.rotation.set(0, angle + Math.PI, 0);
+    player.rotation.order = "YXZ";
+    player.rotation.x = player.rotation.z = 0;
     shadow.visible = mode === "walk" || mode === "hop";
-    ship.scale.setScalar(0.91);
-    player.scale.setScalar(airborne() ? 0.61 : 0.68);
-    player.position.y = airborne() ? 1.02 : 0.58;
+    player.scale.setScalar(0.68);
+    player.position.y = 0.588;
     if (course) course(mode, run, time);
   }
   function changeFlight() {
     if (room !== 0 || inTrial()) return;
     if (mode === "walk") {
       mode = "fly";
-      pos.y = Math.max(6, pos.y);
-      pitch = 0.31;
-      toast("Steer · Space rises · Q descends · Shift boosts");
+      motion.altitude = Math.max(6, pos.y);
+      motion.vy = Math.max(0, motion.vy);
+      pitch = 0.26;
+      controls();
+      toast("Jetpack · climb, descend or boost");
+    } else if (landing) {
+      landing = null;
+      motion.altitude = Math.max(pos.y, 5);
+      controls();
+      toast("Landing cancelled");
     } else {
       const safe = (x, z) =>
         allowed(x, z, 0, current.obstacles) &&
+        !onPad(x, z) &&
         !current.targets.some(
           (o) => o.dest !== undefined && Math.hypot(x - o.x, z - o.z) < 1.9,
         );
-      if (!safe(pos.x, pos.z)) {
-        const choices = [{ x: 0, z: 5 }, ...isles, ...lands].map((a) => ({
-          x: a.x,
-          z: a.z + (a.z === 5 ? 0 : 2.55),
-        }));
-        const d = (o) => Math.hypot(o.x - pos.x, o.z - pos.z);
-        const place = choices
-          .filter((o) => safe(o.x, o.z))
-          .sort((a, b) => d(a) - d(b))[0];
-        pos.x = place.x;
-        pos.z = place.z;
+      const choices = [
+        { x: 0, z: 5 },
+        ...isles,
+        ...lands,
+        { x: -48, z: 8.75 },
+        { x: 66, z: -1 },
+      ].map((a) => ({ x: a.x, z: a.z + (a.z === 5 ? 0 : 2.55) }));
+      search: for (let radius = 0; radius <= 8; radius += 0.65) {
+        for (let i = 0; i < 24; i++) {
+          const x = pos.x + radius * Math.cos((i * Math.PI) / 12),
+            z = pos.z + radius * Math.sin((i * Math.PI) / 12);
+          if (safe(x, z)) {
+            choices.push({ x, z });
+            break search;
+          }
+        }
       }
-      mode = "walk";
-      pos.y = 0;
-      pitch = 0.235;
-      toast("Landed · " + region(pos.x, pos.z));
+      const d = (o) => Math.hypot(o.x - pos.x, o.z - pos.z);
+      const pad = choices
+        .filter((o) => safe(o.x, o.z))
+        .sort((a, b) => d(a) - d(b))[0];
+      landing = {
+        ...pad,
+        clearance: d(pad) > 3 ? Math.max(14, pos.y) : Math.max(2, pos.y),
+      };
+      motion.dash = 0;
+      $("#launch").textContent = "Cancel · F";
+      toast("Landing · " + region(pad.x, pad.z));
     }
-    reset();
-    motion = fresh();
-    controls();
     tone(690);
-    follow(1);
   }
   $("#launch").onclick = changeFlight;
   $("#exitRun").onclick = () => visit(0);
@@ -328,6 +389,8 @@ export function start({
     }
     if (d > (active === 2 ? 7 : 1.45)) return;
     done.add("relic" + i);
+    earn(20, 12, 2, 2);
+    ability = skills();
     save();
     tone(1040);
     if (!settings().still) fx.fire(pos);
@@ -340,7 +403,7 @@ export function start({
   }
   function trial(name) {
     enter(0);
-    course ??= tracks(scene);
+    if (name === "race" || name === "hop") course ??= tracks(scene);
     mode = name;
     run = {
       next: 0,
@@ -351,7 +414,21 @@ export function start({
       penalty: 0,
       standing: 0,
     };
-    if (name === "race") {
+    ability = skills();
+    if (name === "circuit") {
+      run = startRace(ability);
+      current.g.visible = currentSky.visible = false;
+      pos.set(13, 31.72, 0);
+    } else if (name === "tennis") {
+      run = match();
+      current.g.visible = currentSky.visible = false;
+      pos.set(0, 30, 5.8);
+    } else if (routes[name]) {
+      marker ??= beacon(scene);
+      pos.set(0, 15, 3);
+      motion.altitude = 15;
+      pitch = 0.29;
+    } else if (name === "race") {
       pos.set(0, 17, 20);
       pitch = 0.11;
     } else {
@@ -359,15 +436,29 @@ export function start({
       pitch = 0.54;
     }
     controls();
-    follow(1);
+    if (name !== "tennis" && name !== "circuit") follow(1);
     $("#toast").textContent = "";
   }
   function finish() {
-    const result = { mode, score: run.score, seconds: run.time + run.penalty };
+    const result = {
+      mode,
+      score: run.score,
+      life: run.life,
+      place: run.place,
+      pads: run.pads,
+      opponent: run.opponent,
+      longest: run.longest,
+      seconds: run.time + (run.penalty || 0),
+    };
     visit(0);
     report(result);
   }
   function jump() {
+    if (mode === "tennis") {
+      swing = true;
+      return;
+    }
+    if (mode === "circuit") return;
     if (room < 0 || airborne()) return;
     motion.buffer = 0.17;
   }
@@ -434,7 +525,7 @@ export function start({
   function follow(speed) {
     let x = Math.sin(angle) * Math.cos(pitch),
       z = Math.cos(angle) * Math.cos(pitch),
-      range = room ? 5.3 : airborne() ? 8.8 : mode === "hop" ? 6.8 : 7;
+      range = room ? 5.3 : airborne() ? 7.55 : mode === "hop" ? 6.8 : 7;
     if (room)
       for (let [n, d] of [
         [pos.x, x],
@@ -445,16 +536,16 @@ export function start({
     goal.set(
       pos.x + x * range,
       pos.y +
-        (airborne() ? 2.44 : 1.56) +
+        (airborne() ? 1.84 : 1.56) +
         Math.sin(pitch) * range +
         Math.max(0, 3.8 - range),
       pos.z + z * range,
     );
     camera.position.lerp(goal, speed);
-    const ahead = airborne() ? 3.4 : mode === "hop" ? 2.24 : 0.94;
+    const ahead = airborne() ? 2.8 : mode === "hop" ? 2.24 : 0.94;
     camera.lookAt(
       pos.x - x * ahead,
-      pos.y + (airborne() ? 0.9 : mode === "hop" ? 0.48 : 1.65),
+      pos.y + (airborne() ? 0.72 : mode === "hop" ? 0.48 : 1.65),
       pos.z - z * ahead,
     );
     camera.updateMatrixWorld();
@@ -477,6 +568,91 @@ export function start({
       Number(down("s") || down("arrowdown")) -
       Number(down("w") || down("arrowup"));
     if (Math.hypot(u, w) < 0.115) u = w = 0;
+    if (mode === "circuit") {
+      const steps = Math.ceil(dt * 120);
+      for (let j = 0; j < steps; j++) {
+        const event = raceStep(
+          run,
+          dt / steps,
+          clamp(-u, -1, 1),
+          down("shift"),
+          down(" "),
+        );
+        if (event === "finish") {
+          finish();
+          return;
+        }
+        if (event) tone(event === "pad" ? 1030 : 175);
+      }
+      stadium.circuit.draw(run, t);
+      renderRace(run, pos, player, camera, t, settings().trail);
+      $("#game").style.setProperty(
+        "--charge",
+        100 * (1 - run.cool / (3.45 - 0.105 * ability.Boost)) + "%",
+      );
+      $("#score").textContent =
+        run.delay > 0
+          ? "Ready · " + Math.ceil(run.delay)
+          : ["", "1st", "2nd", "3rd"][run.place] +
+            " · " +
+            lapNumber(run) +
+            "/2 · ♥ " +
+            run.life;
+      return;
+    }
+    if (mode === "tennis") {
+      const steps = Math.ceil(dt * 120);
+      for (let j = 0; j < steps; j++) {
+        const event = tennisStep(run, dt / steps, clamp(u, -1, 1), swing, {
+          held: down(" "),
+          dash: down("shift"),
+          spin: w,
+          ability,
+        });
+        swing = false;
+        if (event === "finish") {
+          finish();
+          return;
+        }
+        if (event) tone({ hit: 720, bounce: 415, won: 988, lost: 230 }[event]);
+      }
+      pos.x = run.x;
+      field.draw(run, player, t);
+      camera.position.set(0, 30 + 10.7, 14.4);
+      camera.lookAt(0, 30, 1.2);
+      const fov = Math.max(
+        innerHeight < 490 ? 68 : 57,
+        (2 * Math.atan(5.85 / (camera.aspect * 13)) * 180) / Math.PI,
+      );
+      if (camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      $("#game").style.setProperty("--charge", (100 * run.power) / 3 + "%");
+      const dashLabel = run.cool > 0 ? run.cool.toFixed(1) : "Dash";
+      if ($("#boost").textContent !== dashLabel)
+        $("#boost").textContent = dashLabel;
+      const hitLabel =
+        run.phase === "serve" ? "Serve" : run.power === 3 ? "Smash" : "Hit";
+      if ($("#jump").textContent !== hitLabel)
+        $("#jump").textContent = hitLabel;
+      $("#score").textContent =
+        run.score +
+        " – " +
+        run.opponent +
+        "  ·  " +
+        (run.phase === "serve"
+          ? "Serve"
+          : run.phase === "point"
+            ? run.incoming
+              ? "Sunny"
+              : "You!"
+            : run.incoming && run.ball.z > 3
+              ? "Hit!"
+              : run.shot || "Rally " + run.rally);
+      return;
+    }
+    const route = routes[mode];
     const air = airborne(),
       hop = mode === "hop",
       race = mode === "race";
@@ -488,6 +664,10 @@ export function start({
       fast: down("shift"),
       lift: Number(down(" ")) - Number(down("q")),
       angle: 0,
+      pace: 1 + 0.018 * (ability.Speed - 5),
+      aim: (ability.Accuracy - 4) * 0.06,
+      recharge: 2.8 - 0.083 * (ability.Boost - 5),
+      jumpBonus: (ability.Jump - 3) * 0.07,
     };
     if (!room && !air && !hop && active === 0) input.fast = true;
     const m = motion;
@@ -501,7 +681,64 @@ export function start({
       const h = dt / parts;
       if (inTrial()) run.time += h;
       if (air) {
+        if (landing) {
+          if (approach(m, pos, landing, h)) {
+            if (!allowed(pos.x, pos.z, 0, current.obstacles)) {
+              landing = null;
+              changeFlight();
+              return;
+            }
+            landing = null;
+            mode = "walk";
+            pitch = 0.235;
+            motion = fresh();
+            motion.impact = 0.85;
+            controls();
+            tone(370);
+            return;
+          }
+          continue;
+        }
+        if (!race) {
+          // Raise the target before crossing the skyline instead of snapping the pilot up.
+          const x = pos.x + m.vx * 0.48,
+            z = pos.z + m.vz * 0.48;
+          let floor = 4.2;
+          for (const l of lands)
+            floor = Math.max(
+              floor,
+              (l.name === "Crown Keep" ? 12 : 9) +
+                Math.min(0, 9 - Math.hypot(l.x - x, l.z - z)),
+            );
+          const ridge = Math.min(
+            Math.abs(z + 15),
+            Math.abs(z - 44),
+            Math.abs(Math.abs(x) - 34),
+          );
+          input.floor = Math.max(
+            floor,
+            Math.min(8, 27 - Math.hypot(x - 53, z - 2)),
+            clamp(16 - ridge, 4.2, 13.2),
+            Math.min(8.5, 14.5 - Math.hypot(x - 25, z)),
+          );
+        }
+        if (!race && pos.y < 2) {
+          // Hold a vertical launch until the pilot clears nearby obstacles.
+          input.x = input.z = 0;
+        }
         const event = flightMove(m, pos, h, input, race ? run : null);
+        if (route) {
+          const [x, z, y] = route.points[run.score];
+          if (Math.hypot(x - pos.x, z - pos.z, y - pos.y) < 2.65) {
+            run.score++;
+            tone(990);
+            if (!settings().still) fx.fire(pos);
+          }
+          if (run.score === route.points.length || run.time >= route.limit) {
+            finish();
+            return;
+          }
+        }
         if (event) {
           tone(event === "hit" ? 880 : 245);
           if (event === "hit" && !settings().still) fx.fire(pos);
@@ -509,27 +746,6 @@ export function start({
             finish();
             return;
           }
-        }
-        if (!race) {
-          // Keep the rider above the skyline and solid arches.
-          let min = 4.2;
-          for (let l of lands)
-            min = Math.max(
-              min,
-              (l.name === "Crown Keep" ? 12 : 9) +
-                Math.min(0, 9 - Math.hypot(l.x - pos.x, l.z - pos.z)),
-            );
-          const ridge = Math.min(
-            Math.abs(pos.z + 15),
-            Math.abs(pos.z - 44),
-            Math.abs(Math.abs(pos.x) - 34),
-          );
-          min = Math.max(min, clamp(16 - ridge, 4.2, 13.2));
-          min = Math.max(
-            min,
-            Math.min(8.5, 14.5 - Math.hypot(pos.x - 23, pos.z)),
-          );
-          pos.y = Math.max(pos.y, min);
         }
       } else {
         if (hop && m.ground && run.standing >= 0)
@@ -591,21 +807,34 @@ export function start({
         !race && speed > 1
           ? Math.atan2(m.vx, m.vz)
           : angle + Math.PI - clamp(u * 0.65, -0.65, 0.65);
-      const delta = desired - ship.rotation.y;
-      const yaw =
-        ship.rotation.y +
-        Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-11 * dt));
-      player.rotation.y = ship.rotation.y = yaw;
-      ship.rotation.z = player.rotation.z = ease(
-        ship.rotation.z,
-        -u * 0.35,
-        7,
+      const delta = desired - player.rotation.y;
+      player.rotation.y +=
+        Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-9 * dt));
+      player.rotation.z = ease(
+        player.rotation.z,
+        clamp(0.37 * Math.sin(delta) + 0.27 * u, -0.56, 0.56),
+        8,
         dt,
       );
-      ship.rotation.x = clamp(-m.vy * 0.039, -0.36, 0.36);
-      ship.burn(t, m.dash > 0);
-      player.position.y = 1.02 + 0.037 * Math.sin(t * 5);
-      player.animate(t, false);
+      player.rotation.x = ease(
+        player.rotation.x,
+        clamp(speed * 0.043 - m.vy * 0.012, 0.025, 0.79),
+        8,
+        dt,
+      );
+      player.position.y = 0.588 + 0.036 * Math.sin(t * 5);
+      const power = clamp(
+        (0.59 * m.thrust + 0.39 + speed * 0.024 + (m.dash ? 0.48 : 0)) *
+          Math.min(1, 0.12 + pos.y),
+        0.1,
+        2.15,
+      );
+      player.fly(t, power, player.rotation.z, settings().trail);
+      $("#game").style.setProperty(
+        "--charge",
+        100 * (1 - m.cool / input.recharge) + "%",
+      );
+      if (!race) shadow.visible = pos.y < 8 && allowed(pos.x, pos.z, 0, []);
     } else {
       if (speed > 0.14)
         player.rotation.y +=
@@ -615,11 +844,19 @@ export function start({
           ) *
           (1 - Math.exp(-dt * 17));
       player.position.y =
-        0.588 + (m.ground ? 0.092 * Math.abs(Math.sin(m.steps)) : 0);
+        0.588 -
+        m.impact * 0.116 +
+        (m.ground
+          ? 0.075 * Math.min(1, speed / 3) * Math.abs(Math.sin(m.steps))
+          : 0);
       player.rotation.z = m.ground
         ? 0.086 * Math.min(1, speed / 4) * Math.sin(m.steps)
         : -0.09 * u;
-      player.animate(t, !m.ground, m.ground ? m.steps : 1.25);
+      player.animate(
+        t,
+        !m.ground,
+        m.ground ? (speed < 0.1 ? 0 : m.steps) : 1.25,
+      );
     }
     let floor = 0;
     if (hop) {
@@ -634,23 +871,45 @@ export function start({
     shadow.position.set(pos.x, floor + 0.068, pos.z);
     shadow.material.opacity = 0.28 / (1 + Math.max(0, pos.y - floor) * 0.39);
     trails.forEach((o, i) => {
-      o.visible = (speed > 0.55 || air) && !settings().still;
+      o.visible = speed > 0.55 && !air && !settings().still;
       if (!o.visible) return;
       const k = (i / 12 + elapsed * 1.6) % 1,
-        dist = air ? 2.1 + k * 2.7 : k * 1.85;
+        dist = k * 1.85;
       o.material.color.set(["#ff398e", "#00ffdc", "#ffdf36"][settings().trail]);
       o.position.set(
         pos.x - Math.sin(player.rotation.y) * dist + 0.143 * Math.sin(i * 12),
-        pos.y + (air ? 0.12 : 0.23) + k * k * 0.72,
+        pos.y + 0.23 + k * k * 0.72,
         pos.z - Math.cos(player.rotation.y) * dist,
       );
-      o.scale.setScalar((air ? 0.188 : 0.132) * (1 - k));
+      o.scale.setScalar(0.132 * (1 - k));
     });
     if (!room) {
+      stadium.tick(pos, t, done, mode === "walk", (id) => {
+        done.add("egg" + id);
+        earn(25, 15, 2, 2);
+        ability = skills();
+        tone(1100);
+        fx.fire(pos);
+        toast("Secret egg · +25 XP · +15 credits · +2 wool & ore");
+      });
       flyers(t, pos, mode, run?.time || 0);
       current.expand(clock, pos, mode === "walk", done, grab);
       if (course) course(mode, run, t);
-      if (inTrial()) {
+      if (route) {
+        const point = route.points[run.score];
+        marker.position.set(point[0], point[2], point[1]);
+        marker.rotation.y = t * 1.7;
+        $("#score").textContent = wait
+          ? "Ready · " + Math.ceil(run.delay)
+          : run.score +
+            "/" +
+            route.points.length +
+            " · " +
+            direction(pos, point) +
+            " · " +
+            Math.ceil(route.limit - run.time) +
+            "s";
+      } else if (inTrial()) {
         $("#score").textContent = wait
           ? "Ready · " + Math.ceil(run.delay)
           : (race ? "◯ " + run.score + "/10" : "★ " + run.score + "/7") +
@@ -689,7 +948,12 @@ export function start({
         el = item.el;
       el.hidden = true;
       if (!room && d > 17) continue;
-      if (d < 2.64 && ["token", "jupiter"].includes(item.panel)) {
+      if (
+        d < 2.64 &&
+        ["token", "jupiter", "grid", "serve", "shop", "craft"].includes(
+          item.panel,
+        )
+      ) {
         if (!target || d < distance(target)) target = item;
         continue;
       }

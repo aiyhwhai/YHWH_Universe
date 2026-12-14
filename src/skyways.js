@@ -14,54 +14,18 @@ import {
 } from "./models.js";
 import { slalom, pads, padX } from "./motion.js";
 const pink = "#ff2073",
-  mint = "#15f7eb",
-  navy = "#30157f";
-export function rocket(parent, color = pink) {
-  const g = group(parent),
-    body = group(g);
-  body.rotation.x = Math.PI / 2;
-  ball(body, white, 0, 0, 0, 0.62, 1.65, 0.62);
-  cyl(body, color, 0, 1.32, 0, 0.03, 1, 0.54);
-  cyl(body, gold, 0, 0.84, 0, 0.56, 0.1);
-  cyl(body, navy, 0, -1.34, 0, 0.4, 0.45, 0.54);
-  for (let s of [-1, 1]) {
-    const wing = ball(body, color, s * 0.65, -1.04, 0, 0.225, 0.77, 0.145);
-    wing.rotation.z = s * 0.74;
-    ball(body, gold, s * 0.613, 0.08, 0, 0.063, 0.316, 0.316);
-    ball(body, "#2681ff", s * 0.647, 0.08, 0, 0.068, 0.25, 0.25);
-  }
-  ball(body, color, 0, -1.13, -0.488, 0.127, 0.6, 0.35);
-  ring(g, gold, 0, 0, -1.57, 0.496, 0.073);
-  ring(g, "!#70fbff", 0, 0, -1.601, 0.408, 0.046);
-  batch(body);
-  const flame = group(g, 0, 0, -1.55);
-  for (let i = 0; i < 3; i++)
-    ball(
-      flame,
-      ["!#ff5a37", "!#ffb20e", "!#fffca4"][i],
-      0,
-      0,
-      -0.25 - i * 0.34,
-      0.371 - 0.082 * i,
-      0.371 - 0.082 * i,
-      0.474 + i * 0.095,
-    );
-  g.burn = (t, fast) =>
-    (flame.scale.z = (fast ? 1.42 : 0.63) + 0.105 * Math.sin(t * 29));
-  return g;
-}
+  mint = "#15f7eb";
 export function traffic(parent) {
   const racers = ["party", "astro"].map((style, i) => {
     const g = group(parent),
-      ship = rocket(g, i ? mint : pink),
-      rider = sheep(g, style);
-    rider.position.y = 1.09;
+      rider = sheep(g, style, true);
+    rider.position.y = 0.55;
     rider.scale.setScalar(0.78);
     g.scale.setScalar(0.82);
-    return { g, rider, ship };
+    return { g, rider };
   });
   return (t, p, mode, seconds) => {
-    racers.forEach(({ g, rider, ship }, i) => {
+    racers.forEach(({ g, rider }, i) => {
       const a = t * (i ? -0.37 : 0.41) + i * 2.65;
       const race = mode === "race";
       g.visible = mode !== "hop" && (!race || !i);
@@ -84,8 +48,8 @@ export function traffic(parent) {
           Math.atan2(Math.cos(a), -0.75 * Math.sin(a)) + (i ? Math.PI : 0);
       }
       g.rotation.z = 0.16 * Math.sin(a * 2);
-      rider.animate(t, g.position.distanceTo(p) < 10);
-      ship.burn(t, race);
+      rider.rotation.x = 0.45 + 0.075 * Math.cos(a * 3);
+      rider.fly(t, race ? 1.26 : 0.96, g.rotation.z, i);
     });
   };
 }

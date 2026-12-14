@@ -1,0 +1,74 @@
+"""Run against a served checkout or a deployed Pages URL with Playwright."""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+url = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8021/'
+out = Path(os.environ.get('SHOTS', '/tmp'))
+out.mkdir(exist_ok=True, parents=True)
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'], proxy={'server': os.environ['HTTPS_PROXY'], 'bypass': 'localhost,127.0.0.1'} if os.environ.get('TEST_PROXY') else None)
+    page = browser.new_page(ignore_https_errors=bool(os.environ.get('TEST_PROXY')), viewport={'width': 780, 'height': 540}, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('response', lambda r: errors.append(r.url) if r.url.startswith(url) and r.status >= 400 else None)
+    page.set_default_timeout(60000)
+    page.goto(url, wait_until='networkidle')
+
+    def click(selector):
+        page.locator(selector).first.click()
+
+    def check(expression):
+        page.wait_for_function(expression, polling=100)
+
+    def shot(name):
+        page.wait_for_timeout(900)
+        page.screenshot(path=out / (name + '.png'))
+    check("document.querySelector('#view').width>300 && !document.querySelector('#view').hidden")
+    page.set_viewport_size(dict(width=1000, height=700))
+    click('#play')
+    page.keyboard.press('f')
+    check("document.querySelector('#mission').innerText.includes('6 m')")
+    shot('Backpack')
+    page.keyboard.down('w')
+    page.keyboard.down('Shift')
+    shot('Boost')
+    page.keyboard.up('Shift')
+    page.keyboard.up('w')
+    click('#launch')
+    check("document.querySelector('#game').dataset.mode==='walk'")
+    print('Flight and landing passed')
+    click('#trials')
+    click('[data-panel="serve"]')
+    click('[data-panel="play-tennis"]')
+    shot('Tennis')
+    page.keyboard.press('Space')
+    check("document.querySelector('#score').innerText.includes('Rally')")
+    shot('Rally')
+    page.set_viewport_size(dict(width=390, height=844))
+    check("document.querySelector('#score').innerText.includes('Serve')")
+    shot('TennisMobile')
+    for point in range(1, 5):
+        check("document.querySelector('#score').innerText.includes('Serve')")
+        page.locator('#jump').tap()
+        check("!document.querySelector('#score').innerText.includes('Serve')")
+    check("document.querySelector('dialog').open")
+    assert 'Sunny wins!' in page.locator('article').inner_text()
+    print('Five points and touch serve passed')
+    click('[data-panel="play-tennis"]')
+    check("document.querySelector('#score').innerText.includes('0 – 0')")
+    click('#exitRun')
+    for name in ['mail', 'dash', 'race']:
+        click('#trials')
+        click('[data-panel="play-' + name + '"]')
+        check("document.querySelector('#score').innerText.includes('/')")
+        shot(name)
+        if name != 'race':
+            page.keyboard.down('a' if name == 'mail' else 'w')
+            check("document.querySelector('#score').innerText.includes('1/')")
+            page.keyboard.up('a' if name == 'mail' else 'w')
+            print('Collected first beacon', name)
+        click('#exitRun')
+    print('errors', errors)
+    assert not errors
+    browser.close()

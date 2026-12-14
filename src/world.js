@@ -371,8 +371,8 @@ export function build(parent, id) {
       arch.rotation.y = Math.PI / 2;
       rainbow(arch, 0, 0, 0, 11);
     }
-    island(g, -36, -1, -12, 1.32, false);
-    island(g, 36, -1, -12, 1.3);
+    island(g, -35, -1, -39, 1.32, false);
+    island(g, 35, -1, -39, 1.3);
     rainbow(g, -11.5, -1, -15, 9);
     rainbow(g, 11.5, -1, -16, 9);
     gates.forEach(([x, z], i) => {

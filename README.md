@@ -45,3 +45,15 @@ Missions opens Ring Rally and Macaron Run. In the race forward motion is automat
 - Run python3 tests/flight.py alongside the browser checks described above. No purchase takes place in testing.
 
 The pre-flight release is preserved at rollback/flock-c73a021.
+
+## Jetpacks and sports districts
+
+Fly with the twin pack on the active pilot. Release movement to brake, use Space/Q to change altitude and F to request or cancel a guided landing. Follow the compass in Sky Mail and Comet Chase. North is forward. UP and DN show altitude corrections.
+
+Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also links to the Candy Store in Candy Grove and the Workshop in Crystal Mine. Find eight eggs around the districts. Open Missions for the challenges and current pilot skills.
+
+- Sky Tennis is a first-to-five singles game against Sunny Sheep. Steer sideways, serve and swing with Space or Hit. A tap slices, a hold charges, forward adds topspin and back lobs. Three successful returns ready Star Smash for the next shot. Shift or Dash covers the sidelines.
+- Rocket Circuit accelerates automatically for two laps. Steer, brake with Space and boost with Shift. Red bumpers remove life. Mint pads grant extra bursts. Finish first to earn Circuit Champion.
+- Each pilot gains XP separately. Level increases every 60 XP up to level 10. The shared inventory starts with 30 candy credits, two wool and one ore. Credits are fictional game points. No wallet, purchase with real money or token ownership is required. Finishing challenges and collecting crystals, starlights or hidden eggs earns supplies. Equipment applies to one slot per pilot. The localStorage.odyssey save includes profiles and equipment.
+- src/tennis.js and src/court.js handle match rules and visuals. src/circuit.js handles racing. src/progression.js manages stats and inventory. src/districts.js connects stadiums and shops to the world.
+- Additional Playwright checks are in tests/jetpack.py and tests/league.py. The release before these changes is rollback/pre-jetpack-37dbb05.

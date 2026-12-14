@@ -908,3 +908,198 @@ body:has(#action:not([hidden])) #toast {
     white-space: normal;
   }
 }
+#game:is([data-mode="tennis"], [data-mode="mail"], [data-mode="dash"]) #deck {
+  display: none;
+}
+#game[data-mode="tennis"] #jump {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#ff739d, #ec1872);
+  font: 19px Pop;
+  padding: 0;
+  border: 2px solid white;
+  box-shadow: 0 4px #9f125b;
+}
+#game[data-mode="fly"] #launch {
+  position: relative;
+}
+
+#game[data-mode="fly"] #launch::after,
+#game:is([data-mode="race"], [data-mode="mail"], [data-mode="dash"])
+  #score::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 15%;
+  width: 70%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #2cfff4 var(--charge, 100%),
+    #0a1e45 var(--charge, 100%)
+  );
+}
+@media (max-width: 420px) {
+  #game:is([data-mode="mail"], [data-mode="dash"]) #score {
+    font-size: 14px;
+    padding-inline: 6px;
+    left: 47%;
+  }
+}
+
+#game #stick {
+  background: #200e5699;
+  border-color: white;
+  box-shadow: 0 2px 9px #2b125678;
+}
+#game[data-mode="tennis"] #score {
+  background: #25104afa;
+}
+#game[data-mode="tennis"] #jump {
+  width: 76px;
+  height: 76px;
+}
+@media (max-width: 365px) {
+  #game:is([data-mode="mail"], [data-mode="dash"]) #score {
+    font-size: 12px;
+    padding: 12px 4px;
+    left: 46%;
+  }
+}
+.pilotCard,
+.wallet,
+.kitnav,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pilotCard img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #ffc539;
+}
+.wallet {
+  justify-content: center;
+  text-align: center;
+  border-radius: 12px;
+  padding: 10px 6px;
+  background: #120d3c;
+  color: #ffe079;
+  font-size: 14px;
+}
+.kitnav button {
+  flex: 1;
+  padding-inline: 5px;
+}
+.kitnav button[aria-pressed="true"],
+.item button:not(:disabled) {
+  background: #ff367b;
+  border: 1px solid #ff9fd3;
+}
+.item {
+  border-radius: 16px;
+  background: #13093c99;
+  justify-content: space-between;
+  font-size: 14px;
+  padding: 12px;
+}
+.item button {
+  padding-inline: 13px;
+  font-size: 14px;
+}
+.item button:disabled {
+  opacity: 0.52;
+}
+.traits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 18px;
+  font-size: 14px;
+}
+.traits b {
+  float: right;
+  color: #ffd870;
+}
+.traits meter {
+  width: 100%;
+  height: 13px;
+  display: block;
+}
+.traits meter::-webkit-meter-optimum-value {
+  background: linear-gradient(90deg, #00cde6, #56ffdc);
+}
+#game[data-mode="circuit"] #deck {
+  display: none;
+}
+#game[data-mode="circuit"] #jump {
+  padding: 0;
+  font: 17px Pop;
+  background: #70206ee8;
+}
+#game:is([data-mode="circuit"], [data-mode="tennis"]) #score::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 15%;
+  width: 70%;
+  height: 4px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #2cfff4 var(--charge, 0%),
+    #0a1e45 var(--charge, 0%)
+  );
+}
+@media (max-width: 390px) {
+  #game:is([data-mode="tennis"], [data-mode="circuit"]) #score {
+    font-size: 14px;
+    left: 46%;
+  }
+}
+
+.challengeList {
+  display: grid;
+  gap: 12px;
+}
+.challengeList button[data-panel="grid"],
+.challengeList button[data-panel="serve"] {
+  min-height: 62px;
+  border: 2px solid #fff9;
+  border-radius: 20px;
+  font: 24px Pop;
+  text-shadow: 0 2px 3px #241761b0;
+  background: linear-gradient(110deg, #be207a, #fd526b);
+}
+.challengeList button[data-panel="serve"] {
+  background: linear-gradient(110deg, #0871a7, #00af91);
+}
+.challengeList button[data-panel^="play"] {
+  background: linear-gradient(110deg, #5431a7, #37247b);
+  font: 20px Pop;
+}
+#mapGrid button[data-panel="isle-0"],
+#mapGrid button[data-panel="isle-1"] {
+  background: #4b288a;
+}
+#mapGrid button[data-go="0"] {
+  background: #c6246b;
+}
+#game[data-mode="tennis"] #boost {
+  min-width: 64px;
+}
+@media (max-width: 365px) {
+  #game[data-mode="tennis"] #score {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .kitnav {
+    gap: 4px;
+  }
+  .kitnav button {
+    font-size: 14px;
+  }
+}

@@ -65,7 +65,8 @@ test("bridges connect the plaza and islands without opening the edges", () => {
     for (let x = 0; x <= 23; x += 0.05)
       assert(allowed(direction * x, 2, 0, []));
     assert(!allowed(direction * 15, 4, 0, []));
-    assert(!allowed(direction * 28, 2, 0, []));
+    assert(allowed(direction * 28, 2, 0, []));
+    assert(!allowed(direction * 28, 5, 0, []));
   }
   assert(onPad(-23, 2));
   assert(!onPad(23, 2));

@@ -104,7 +104,7 @@ test("boosted flight can win all ten rings, misses do not score", () => {
   const miss = { next: 0, score: 0 };
   flightMove(
     fresh(),
-    { x: 7, y: 17, z: 4.01 },
+    { x: 7, y: 17, z: 4.001 },
     dt,
     { x: 0, z: 0, lift: 0 },
     miss,

@@ -30,7 +30,8 @@ export const pads = [
   drift: i === 4 || i === 6 ? 0.87 : 0,
 }));
 export const padX = (i, t) => pads[i].x + pads[i].drift * Math.sin(t * 1.6);
-export const gateHit = (p, g) => Math.hypot(p.x - g.x, p.y - g.y) <= 2.15;
+export const gateHit = (p, g, bonus = 0) =>
+  Math.hypot(p.x - g.x, p.y - g.y) <= 2.15 + bonus;
 export function fresh() {
   return {
     vx: 0,
@@ -42,16 +43,19 @@ export function fresh() {
     dash: 0,
     cool: 0,
     steps: 0,
+    thrust: 1,
+    altitude: 6,
+    impact: 0,
   };
 }
 export function groundMove(m, p, dt, input, canWalk, course = false) {
   const { x, z, fast, held } = input;
   const mag = Math.hypot(x, z),
-    speed = (fast ? 8.6 : 6.25) / Math.max(1, mag);
+    speed = ((fast ? 8.6 : 6.25) * (input.pace || 1)) / Math.max(1, mag);
   if (m.ground) m.grace = 0.115;
   const jump = m.buffer > 0 && m.grace > 0;
   if (jump) {
-    m.vy = 8.4;
+    m.vy = 8.4 + (input.jumpBonus || 0);
     m.buffer = m.grace = 0;
     m.ground = false;
   }
@@ -66,6 +70,7 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
   else m.vz = 0;
   m.steps += Math.hypot(m.vx, m.vz) * dt * 2.39;
   if (!held && m.vy > 4.6 && !m.spring) m.vy = Math.max(4.6, m.vy - 32 * dt);
+  m.impact = ease(m.impact, 0, 13, dt);
   const wasGround = m.ground;
   m.vy -= 20 * dt;
   const previous = p.y;
@@ -85,49 +90,93 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
     }
   m.ground = p.y <= floor && m.vy <= 0;
   if (m.ground) {
+    if (!wasGround) m.impact = Math.min(1, -m.vy / 10);
     p.y = floor;
     m.vy = 0;
     m.spring = false;
   }
   return { jump, land: m.ground && !wasGround, index: m.ground ? index : -1 };
 }
+// The flight controller requests lift against gravity. The pack brakes before
+// reaching a target height, with a limited rate of climb and a softer flare.
+function liftTo(m, p, dt, target, landing) {
+  const gravity = 20;
+  const requested = clamp((target - p.y) * 3.2, landing ? -8 : -7.5, 10);
+  const lift = clamp(gravity + 8 * (requested - m.vy), 0, 49);
+  m.thrust = ease(m.thrust, lift / gravity, 13, dt);
+  m.vy += (lift - gravity) * dt;
+  p.y = Math.max(0, p.y + m.vy * dt);
+}
+export function approach(m, p, target, dt) {
+  const dx = target.x - p.x,
+    dz = target.z - p.z;
+  const d = Math.hypot(dx, dz);
+  const rate = Math.min(4, 14 / Math.max(0.01, d));
+  m.vx = ease(m.vx, dx * rate, 10, dt);
+  m.vz = ease(m.vz, dz * rate, 10, dt);
+  p.x += m.vx * dt;
+  p.z += m.vz * dt;
+  liftTo(m, p, dt, d > 0.32 ? target.clearance : 0, true);
+  if (p.y < 0.045 && d < 0.06) {
+    p.y = 0;
+    m.vx = m.vz = m.vy = 0;
+    return true;
+  }
+  return false;
+}
 export function flightMove(m, p, dt, input, racing) {
-  const { x, z, lift, fast, angle } = input;
+  const { x, z, lift, fast, angle = 0, floor = 4 } = input;
   m.cool = Math.max(0, m.cool - dt);
   m.dash = Math.max(0, m.dash - dt);
-  if (fast && !m.cool) {
+  if (fast && !m.cool && (racing || Math.hypot(x, z) > 0.1)) {
     m.dash = 0.78;
-    m.cool = 2.8;
+    m.cool = input.recharge || 2.8;
   }
-  const speed = m.dash ? 22 : 11;
+  const speed = (m.dash ? 22 : 11) * (input.pace || 1);
   if (racing) {
     m.vx = ease(m.vx, x * 8.6, 12, dt);
-    m.vz = -(m.dash ? 14 : 8.4);
+    m.vz = ease(m.vz, -(m.dash ? 14 : 8.4), 10, dt);
+    const prevVy = m.vy;
     m.vy = ease(m.vy, clamp(-z + lift, -1, 1) * 7, 12, dt);
+    m.thrust = ease(
+      m.thrust,
+      clamp(1 + (m.vy - prevVy) / (20 * dt), 0.3, 2),
+      9,
+      dt,
+    );
+    p.y = clamp(p.y + m.vy * dt, 12, 22);
   } else {
     const scale = speed / Math.max(1, Math.hypot(x, z));
-    m.vx = ease(
-      m.vx,
-      (x * Math.cos(angle) + z * Math.sin(angle)) * scale,
-      6,
-      dt,
+    const dx = (x * Math.cos(angle) + z * Math.sin(angle)) * scale - m.vx;
+    const dz = (z * Math.cos(angle) - x * Math.sin(angle)) * scale - m.vz;
+    const accel = m.dash ? 49 : 35;
+    const factor = Math.min(
+      1 - Math.exp(-7 * dt),
+      (dt * accel) / Math.max(0.001, Math.hypot(dx, dz)),
     );
-    m.vz = ease(
-      m.vz,
-      (z * Math.cos(angle) - x * Math.sin(angle)) * scale,
-      6,
-      dt,
-    );
-    m.vy = ease(m.vy, lift * 7.5, 7, dt);
+    m.vx += dx * factor;
+    m.vz += dz * factor;
+    m.altitude = clamp(m.altitude + lift * dt * 8, floor, 25);
+    liftTo(m, p, dt, m.altitude, false);
   }
-  const prev = p.z;
-  p.x = clamp(p.x + m.vx * dt, racing ? -8 : -44, racing ? 8 : 44);
-  p.z = clamp(p.z + m.vz * dt, racing ? -150 : -43, 43);
-  p.y = clamp(p.y + m.vy * dt, racing ? 12 : 4, racing ? 22 : 25);
+  const prev = p.z,
+    oldX = p.x,
+    oldY = p.y - m.vy * dt;
+  const nextX = p.x + m.vx * dt,
+    nextZ = p.z + m.vz * dt;
+  p.x = clamp(nextX, racing ? -8 : -64, racing ? 8 : 75);
+  p.z = clamp(nextZ, racing ? -150 : -43, 43);
+  if (nextX !== p.x) m.vx = 0;
+  if (nextZ !== p.z) m.vz = 0;
   if (racing) {
     const gate = slalom[racing.next];
     if (gate && prev > gate.z && p.z <= gate.z) {
-      const hit = gateHit(p, gate);
+      const f = (prev - gate.z) / (prev - p.z);
+      const hit = gateHit(
+        { x: oldX + (p.x - oldX) * f, y: oldY + (p.y - oldY) * f },
+        gate,
+        input.aim,
+      );
       racing.next++;
       if (hit) racing.score++;
       return hit ? "hit" : "miss";
