@@ -638,7 +638,6 @@ html{scroll-padding-top:90px}.portal{position:relative;padding:90px clamp(16px,6
     ], 0.03);
     bodyG.add(new T.Mesh(blob(torsoS, 18, 14), M.wool));
     // legs: the near one hangs down the hull, the far one rests a knee on top
-    // (named so the airdrop page, which reuses this section, can swap them for dangling legs)
     var rideLegs = new T.Mesh(blob(fluff([[-0.6, 0.45, 0.55, 0.55], [-0.8, 0.15, 0.9, 0.48], [-0.85, -0.25, 1.0, 0.4], [0.6, 0.5, 0.5, 0.55], [0.95, 0.6, 0.75, 0.48], [1.3, 0.3, 0.3, 0.4]], 0.02), 16, 12), M.wool);
     var rideHooves = new T.Mesh(mergeGeoms([hoof(-0.85, -0.72, 1.05, 0.4), hoof(1.55, -0.05, -0.2, 0.38)]), M.hoof);
     ram.add(rideLegs); ram.add(rideHooves);
