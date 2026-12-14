@@ -19,6 +19,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, subprocess
+          for name in ('index.html', 'universe.html'):
+              html = pathlib.Path(name).read_text()
+              for i, (attrs, code) in enumerate(re.findall(r'<script\b([^>]*)>(.*?)</script>', html, re.S|re.I)):
+                  if 'src=' in attrs or not code.strip():
+                      continue
+                  p = pathlib.Path('/tmp') / (name + str(i) + '.mjs')
+                  p.write_text(code)
+                  subprocess.run(['node', '--check', str(p)], check=True)
+          PY
       - name: Validate release files
         run: |
           test -s index.html
