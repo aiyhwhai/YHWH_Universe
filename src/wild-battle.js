@@ -1,3 +1,7 @@
+import { power } from "./wild.js?v=4f457b9dee82";
+import { charm, element } from "./charms.js?v=bc5a0aabf563";
+import { bench, duel, preview } from "./arena.js?v=ceff910d8d03";
+import { viewport } from "./music.js?v=4de22e999b3b";
 import {
   T,
   ball,
@@ -9,9 +13,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=4aa1b6a19dae";
-import { rocketBall, landmark } from "./habitats.js?v=829213b9be9e";
-import { cast } from "./rules.js?v=25031d1589b5";
+} from "./models.js?v=46664d1ef16b";
+import { rocketBall, landmark } from "./habitats.js?v=c4856358fb3e";
+import { cast } from "./rules.js?v=579086497c27";
 import {
   battle,
   turn,
@@ -23,7 +27,7 @@ import {
   effects,
   intent,
   advantage,
-} from "./wild.js?v=05e3235bd6a3";
+} from "./wild.js?v=4f457b9dee82";
 
 export function stage() {
   const scene = new T.Scene();
@@ -34,29 +38,31 @@ export function stage() {
   scene.add(sun, rim, new T.HemisphereLight("#fff8ff", "#e8aaef", 1.77));
   return scene;
 }
-const hp = (name, type, n, max) =>
-  '<div class="hpCard"><b>' +
-  name +
-  "</b><small>" +
-  elements[type] +
-  '</small><meter min="0" max="' +
-  max +
-  '" value="' +
-  n +
-  '" low="' +
-  max * 0.31 +
-  '" high="' +
-  max * 0.56 +
-  '" optimum="' +
-  max +
-  '"></meter><span>' +
-  n +
-  " / " +
-  max +
-  " HP</span></div>";
 export function wildBattle(ctx) {
-  const { w, index, skills, bag, ui, close, tone, earn, save, still } = ctx;
-  const s = battle(index, skills, w, bag.pilots[index].carry, bag.balls);
+  const {
+    session,
+    hints,
+    fast,
+    index,
+    skills,
+    bag,
+    ui,
+    close,
+    tone,
+    earn,
+    save,
+    still,
+  } = ctx;
+  const pvp = !!session,
+    match = pvp
+      ? duel(session, { p: index, gear: bag.pilots[index].carry })
+      : null;
+  const s = pvp
+    ? match.s
+    : battle(index, skills, ctx.w, bag.pilots[index].carry, bag.balls);
+  const w = s.w,
+    team = pvp ? null : bench(s, bag);
+  const models = new Map();
   const scene = stage(),
     cam = new T.OrthographicCamera(-6, 6, 4, -4, 0.1, 80);
   const actors = [index, w.index].map((id, i) => {
@@ -82,7 +88,10 @@ export function wildBattle(ctx) {
     );
     const model = sheep(m, cast[id][0], true);
     model.rotation.y = i ? -0.56 : 0.56;
-    if (!i) model.carry(s.gear);
+    if (!i) {
+      model.carry(s.gear);
+      models.set(index, model);
+    } else if (pvp) model.carry(session.peer.gear);
     batch(pad);
     return { m, model };
   });
@@ -111,130 +120,254 @@ export function wildBattle(ctx) {
   let elapsed = 0,
     action = null,
     since = 0,
-    message = "Weaken " + w.name + " to " + catchLine(s) + " HP or less.",
+    message = pvp
+      ? "Same level · No captures"
+      : "Weaken " + w.name + " to " + catchLine(s) + " HP or less.",
     finished = false;
   ui.innerHTML =
-    '<div class="duelTop"><button data-act="leave">‹ Exit</button><span>Wild encounter · ' +
-    w.place +
-    '</span></div><div class="hpPair"></div><div class="duelDeck"><div role="status" id="battleText"></div><div class="moveList"></div></div>';
+    '<div class="duelTop"></div><div class="hpPair"></div><div class="floatPair"></div><div class="duelDeck"><button data-act="tag" class="tagBtn" hidden></button><div role="status" id="battleText"></div><div class="moveList"></div></div><div class="battleSheet" hidden></div>';
   const list = ui.querySelector(".moveList"),
     status = ui.querySelector("#battleText");
-  function button(act, title, hint = "", disabled = false) {
-    return (
-      "<button " +
-      (disabled ? "disabled" : "") +
-      ' data-act="' +
-      act +
-      '">' +
-      title +
-      (hint ? "<small>" + hint + "</small>" : "") +
-      "</button>"
-    );
-  }
+  const head = ui.querySelector(".duelTop"),
+    bars = ui.querySelector(".hpPair");
+  const bar = (i, value, max, rival = false) => {
+    const spec = power(i),
+      palette = ["sun", "ice", "mint"][spec.type];
+    return `<div class="vital ${palette}"><img alt="" src="img/${cast[i][2]}"><div><div class="hpName"><b>${cast[i][1]}</b><span>${element(spec.type)}${elements[spec.type]}</span></div>
+   <div class="lifeRail" role="meter" aria-label="${cast[i][1]} HP" aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="${max}"><span style="width:${(100 * value) / max}%;--life:${value <= 0.3 * max ? "#ff6794" : value <= 0.55 * max ? "#ffc448" : "#43f3ba"}"></span>${rival && !pvp ? "<em></em>" : ""}</div>
+   <div class="healthNotes"><span>${value} / ${max} HP</span><span>${pvp ? "" : rival ? (chance(s) ? "Catch now" : "Catch ≤ " + catchLine(s)) : "Lv " + s.stats.level}</span></div></div></div>`;
+  };
+  const powerEffects = {
+    stun: "Daze",
+    drain: "Drain",
+    shield: "Guard",
+    echo: "Charge",
+    slow: "Weaken",
+    burst: "Burst",
+  };
+  const activity = () => (pvp ? "Duel · " + session.name : w.place);
+  const hasBackup = !!team?.slots.size;
+  const actionIcon = {
+    tag: "turn",
+    tap: "spark",
+    power: ["bolt", "mist", "leaf"][s.special.type],
+    rest: "guard",
+    catch: "ball",
+    play: "play",
+    guide: "guide",
+    leave: "back",
+    retry: "turn",
+    refill: "ball",
+  };
+  const move = (act, name, hint, disabled = false) => {
+    const key = { tap: 1, power: 2, rest: 3, catch: 4 }[act];
+    return `<button ${disabled ? "disabled" : ""} data-act="${act}">${charm(act === "power" ? ["bolt", "mist", "leaf"][s.special.type] : actionIcon[act])}<span>${name}${hint ? `<small>${hint}</small>` : ""}</span>${key ? `<kbd>${key}</kbd>` : ""}</button>`;
+  };
   function render() {
-    ui.querySelector(".hpPair").innerHTML =
-      hp(cast[index][1], s.special.type, s.hp, s.max) +
-      hp(w.name, w.type, s.foe, w.health);
+    head.innerHTML = `<button data-act="leave">${charm("back")}Exit</button><span>${activity()}</span><button aria-label="Battle guide" data-act="info">${charm("guide")}</button>`;
+    bars.innerHTML =
+      bar(s.i, s.hp, s.max) +
+      '<span class="versus">VS</span>' +
+      bar(w.index, s.foe, w.health, true);
     if (finished) {
+      const label = {
+        caught: w.name + " joined your flock!",
+        win: "Victory!",
+        draw: "Draw!",
+        lost: pvp
+          ? session.name + " wins!"
+          : "Out of HP. Your pilot has recovered.",
+        fainted: w.name + " fainted. Try Soft bop next time.",
+      };
       status.innerHTML =
         "<strong>" +
-        (s.result === "caught"
-          ? w.name + " joined your flock!"
-          : s.result === "fainted"
-            ? w.name + " fainted. Try Soft bop next time."
-            : "Out of HP. Your pilot has recovered.") +
-        "</strong>";
+        label[s.result] +
+        "</strong>" +
+        (pvp ? "<span>Friendly duel · " + (s.turn - 1) + " turns</span>" : "");
       list.innerHTML =
-        (s.result === "caught"
-          ? button("play", "Play as " + w.name, "+35 XP · +12 credits")
-          : button("retry", "Try again")) +
-        button("guide", "Field guide") +
-        button("leave", "Explore");
+        (pvp
+          ? ""
+          : s.result === "caught"
+            ? move("play", "Play as " + w.name, "+35 XP · +12 credits")
+            : move("retry", "Try again")) +
+        (pvp ? "" : move("guide", "Field guide")) +
+        move("leave", pvp ? "Return to world" : "Explore");
       return;
     }
-    const attack = intent(s),
-      rate = chance(s);
-    status.innerHTML =
-      "<b>Turn " +
-      s.turn +
-      " · " +
-      (attack.big ? "★ " : "") +
-      attack.name +
-      " next</b><span>" +
-      message +
-      "</span>";
+    const rival = pvp ? null : intent(s),
+      rate = pvp ? 0 : chance(s);
+    const powerHit = !pvp && hints && preview(s, "power");
+    const soft = !pvp && hints && preview(s, "tap");
+    const flags = [
+      s.bonus ? "Charged" : null,
+      s.weak ? "Rival weakened" : null,
+      s.armour ? "Rival guarded" : null,
+      s.fury ? "Rival charged" : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    const turnText = pvp
+      ? match.waiting()
+        ? "Waiting for " + session.name
+        : "Pick your move"
+      : (rival.big ? "★ " : "") + rival.name + " next";
+    status.innerHTML = `<b>Turn ${s.turn} · ${turnText}</b><span>${flags || message}</span>`;
+    const cool = (n) => "Ready in " + n + (n === 1 ? " turn" : " turns");
     const sp = s.special;
+    const powerText = powerHit?.ko
+      ? "Knockout!"
+      : (powerHit ? powerHit.damage + " HP · " : "") +
+        (advantage(sp.type, w.type) ? "Strong" : powerEffects[sp.effect]);
     list.innerHTML =
-      button("tap", "Soft bop", "Leaves at least 1 HP") +
-      button(
-        "power",
-        sp.move,
-        s.cool
-          ? "Ready in " + s.cool + (s.cool === 1 ? " turn" : " turns")
-          : (advantage(sp.type, w.type) ? "Strong · " : "") +
-              ["Stun", "Drain", "Guard", "Burst", "Power up", "Weaken"][
-                ["stun", "drain", "shield", "burst", "echo", "slow"].indexOf(
-                  sp.effect,
-                )
-              ],
-        s.cool,
+      move(
+        "tap",
+        pvp ? "Star bop" : "Soft bop",
+        pvp
+          ? "Steady attack"
+          : soft
+            ? soft.damage + " HP · Safe"
+            : "Leaves 1 HP",
       ) +
-      button(
+      move("power", sp.move, s.cool ? cool(s.cool) : powerText, s.cool) +
+      move(
         "rest",
         "Brace & heal",
         s.rest
-          ? "Ready in " + s.rest + " turns"
-          : "Block · +" + (s.gear[1] === 0 ? 28 : 18) + " HP",
+          ? cool(s.rest)
+          : "Block · +" +
+              (pvp
+                ? [0, 3].includes(s.gear[1])
+                  ? 18
+                  : 13
+                : s.gear[1] === 3
+                  ? 32
+                  : s.gear[1]
+                    ? 18
+                    : 28) +
+              " HP",
         s.rest,
       ) +
-      (s.balls
-        ? button(
-            "catch",
-            "Rocket Ball ×" + s.balls,
-            rate ? rate + "% chance" : "Needs ≤ " + catchLine(s) + " HP",
-            !rate,
-          )
-        : button("refill", "Refill balls", "End this battle"));
+      (pvp
+        ? ""
+        : s.balls
+          ? move(
+              "catch",
+              "Rocket Ball ×" + s.balls,
+              rate ? rate + "% chance" : "Needs ≤ " + catchLine(s) + " HP",
+              !rate,
+            )
+          : move("refill", "Refill balls", "End battle"));
     list.querySelector("[data-act=power]").title = effects[sp.effect];
+    if (hasBackup) {
+      const swap = ui.querySelector(".tagBtn");
+      swap.hidden = false;
+      swap.disabled = !!s.swapWait;
+      swap.innerHTML =
+        charm("turn") + (s.swapWait ? "Tag in " + s.swapWait : "Switch");
+    }
+    if (pvp && match.waiting())
+      list.querySelectorAll("button").forEach((el) => (el.disabled = true));
+  }
+  const sheet = ui.querySelector(".battleSheet");
+  function hideSheet() {
+    sheet.hidden = true;
+    sheet.replaceChildren();
+    delete ui.dataset.sheet;
+  }
+  function popup(what) {
+    if (action || finished) return;
+    if (!sheet.hidden) {
+      hideSheet();
+      return;
+    }
+    const info = what === "info";
+    sheet.innerHTML = `<section><button class="dismiss" data-act="dismiss" aria-label="Close">${charm("close")}</button><h2>${info ? "Battle guide" : "Switch pilot"}</h2>${info ? `<p><b>${s.special.move}</b> · ${pvp ? "Your signature has a two-turn cooldown." : effects[s.special.effect]}</p><p><b>${w.name}</b> · ${w.move}</p><p>Spark beats Mist, Mist beats Bloom and Bloom beats Spark.</p><p>${pvp ? "Choose at the same time. Moves resolve together. Each pilot starts at 100 HP. Highest HP wins after 24 turns. No captures." : "Soft bop leaves at least 1 HP. The mark on the rival’s health bar shows when to throw. At 10% or less you always catch it. Brace before a strong hit."}</p>` : `<p>Bring up to two reserves. Switching takes a turn and blocks most of the next hit.</p>${[...team.slots].map(([i, v]) => `<button data-act="swap-${i}" ${team.allowed(i) ? "" : "disabled"}><img src="img/${cast[i][2]}" alt=""><span>${cast[i][1]} · ${v.hp} HP<small>${elements[v.special.type]} · ${v.special.move}</small></span></button>`).join("")}`}</section>`;
+    sheet.hidden = false;
+    ui.dataset.sheet = what;
+  }
+  function animate(event) {
+    action = event;
+    since = performance.now();
+    const change = event.act === "tag";
+    if (change) {
+      const a = actors[0];
+      a.model.visible = false;
+      if (!models.has(s.i)) {
+        const m = sheep(a.m, cast[s.i][0], true);
+        m.rotation.y = 0.56;
+        m.carry(s.gear);
+        models.set(s.i, m);
+      }
+      a.model = models.get(s.i);
+      a.model.visible = true;
+    }
+    hideSheet();
+    if (event.act === "catch") {
+      bag.balls = s.balls;
+      save();
+    }
+    if (!pvp && recordCatch(bag, s)) earn(35, 12, 1, 1, s.i);
+    list.querySelectorAll("button").forEach((el) => (el.disabled = true));
+    ui.querySelector(".tagBtn").hidden = true;
+    status.textContent = change
+      ? cast[s.i][1] + " takes the lead!"
+      : event.act === "catch"
+        ? "Rocket Ball away!"
+        : event.act === "rest"
+          ? "Brace & heal!"
+          : event.act === "power"
+            ? s.special.move + "!"
+            : pvp
+              ? "Star bop!"
+              : "Soft bop!";
+    tone(event.act === "catch" ? 950 : event.act === "rest" ? 680 : 490);
+    const float = ui.querySelector(".floatPair");
+    float.innerHTML = still
+      ? ""
+      : `<b>${event.heal ? "+" + event.heal : ""}${event.loss ? " −" + event.loss : ""}</b><b>${event.damage ? "−" + event.damage : event.stun ? "Dazed" : ""}</b>`;
   }
   function choose(act) {
+    if (!act) return;
+    if (act === "dismiss" || (!sheet.hidden && act === "leave"))
+      return hideSheet();
     if (act === "leave") {
       close();
       return;
     }
     if (action) return;
-    if (act === "refill") return close("refill-" + (w.index - 8));
     if (finished) {
       if (act === "play") close("select-" + w.index);
-      else if (act === "guide") close("guide");
-      else if (act === "retry") close("wild-" + (w.index - 8));
+      if (act === "guide") close("guide");
+      if (act === "retry") close("wild-" + (w.index - 8));
       return;
     }
-    if (!ready(s, act)) return;
-    action = turn(s, act);
-    since = performance.now();
-    if (act === "catch") {
-      bag.balls = s.balls;
-      save();
+    if (act === "info") return popup(act);
+    if (act === "tag") {
+      if (hasBackup && !s.swapWait) popup(act);
+      return;
     }
-    if (recordCatch(bag, s)) earn(35, 12, 1, 1);
-    list.querySelectorAll("button").forEach((el) => (el.disabled = true));
-    status.textContent =
-      act === "catch"
-        ? "Rocket Ball away!"
-        : act === "rest"
-          ? "Brace & heal!"
-          : act === "power"
-            ? s.special.move + "!"
-            : "Soft bop!";
-    tone(act === "catch" ? 950 : act === "rest" ? 680 : 490);
+    if (act.startsWith("swap-") && team) {
+      const event = team.swap(+act.slice(5));
+      if (event) animate(event);
+      return;
+    }
+    if (!sheet.hidden) return;
+    if (pvp) {
+      match.submit(act);
+      render();
+      return;
+    }
+    if (act === "refill") return close("refill-" + (w.index - 8));
+    if (ready(s, act)) animate(turn(s, act));
   }
   ui.onclick = (e) => {
-    const a = e.target.closest("[data-act]");
-    if (a) choose(a.dataset.act);
+    const btn = e.target.closest("[data-act]");
+    if (btn) choose(btn.dataset.act);
+    else if (e.target === sheet) hideSheet();
   };
   render();
   return {
+    finished: () => finished || !!s.result,
     dispose() {
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
@@ -242,14 +375,32 @@ export function wildBattle(ctx) {
     },
     key(k) {
       choose(
-        { 1: "tap", 2: "power", 3: "rest", 4: "catch", escape: "leave" }[k],
+        {
+          1: "tap",
+          2: "power",
+          3: "rest",
+          4: "catch",
+          t: "tag",
+          escape: "leave",
+        }[k],
       );
     },
     draw(renderer, dt, t) {
       elapsed += dt;
-      const aspect = innerWidth / innerHeight;
+      if (pvp && !action && !finished) {
+        const event = match.read();
+        if (event) animate(event);
+      }
+      const aspect = viewport.width / viewport.height;
       const distance = aspect < 0.75 ? 1.98 : 2.99;
-      const height = Math.max(7.7, (distance * 2 + 4.4) / aspect);
+      const top = ui.querySelector(".hpPair").getBoundingClientRect().bottom;
+      const deck = ui.querySelector(".duelDeck").offsetHeight;
+      const room = Math.max(100, viewport.height - top - deck - 14);
+      const height = Math.max(
+        7.6,
+        (distance * 2 + 4.4) / aspect,
+        (5.15 * viewport.height) / room,
+      );
       cam.top = height / 2;
       cam.bottom = -height / 2;
       cam.left = -cam.top * aspect;
@@ -259,7 +410,7 @@ export function wildBattle(ctx) {
         (0.5 *
           (ui.querySelector(".duelDeck").offsetHeight -
             ui.querySelector(".hpPair").getBoundingClientRect().bottom)) /
-        innerHeight;
+        viewport.height;
       const y = 1.6 - height * bias;
       cam.position.set(0, y + 4.7, 18);
       cam.lookAt(0, y, 0);
@@ -267,13 +418,16 @@ export function wildBattle(ctx) {
         ? Math.min(
             1,
             (performance.now() - since) /
-              (still ? 160 : action.act === "catch" ? 1550 : 1040),
+              (still
+                ? 130
+                : (action.act === "catch" ? 1450 : 960) * (fast ? 0.52 : 1)),
           )
         : 0;
       const throwing = action?.act === "catch",
         swing = Math.sin(Math.PI * Math.min(1, k * 2)),
         counter = Math.sin(Math.PI * Math.max(0, k * 2 - 1));
       const cp = s.result === "caught" && (!action || k > 0.48);
+      const escaped = throwing && s.result !== "caught" && k > 0.43 && k < 0.75;
       actors.forEach(({ m, model }, i) => {
         m.position.set(
           i ? distance : -distance,
@@ -285,7 +439,11 @@ export function wildBattle(ctx) {
         model.rotation.z = still ? 0 : i ? -0.14 * swing : 0.18 * counter;
         model.animate(t, !!(i ? counter : swing));
         model.scale.setScalar(
-          i && cp ? Math.max(0, 1 - (action ? k - 0.48 : 1) * 6) : 1,
+          i && cp
+            ? Math.max(0, 1 - (action ? k - 0.48 : 1) * 6)
+            : i && escaped
+              ? Math.abs(Math.cos(((k - 0.43) * Math.PI) / 0.32))
+              : 1,
         );
       });
       rocket.visible = throwing || cp;
@@ -308,6 +466,9 @@ export function wildBattle(ctx) {
         !(k < 0.5 && action.act === "rest") &&
         !(k >= 0.5 && (action.stun || s.result));
       if (orb.visible) {
+        const strong = k < 0.5 ? action.act === "power" : action.rival.big;
+        orb.scale.setScalar(strong ? 1.38 : 0.85);
+        orb.rotation.y = t * 3;
         orb.position.lerpVectors(
           actors[0].m.position,
           actors[1].m.position,
@@ -317,15 +478,25 @@ export function wildBattle(ctx) {
         orb.rotation.z = k * 9;
       }
       sparkles.forEach((star, i) => {
-        star.visible = cp || (!!action && !still && k > 0.31 && k < 0.54);
+        star.visible =
+          cp ||
+          (!still &&
+            !!action &&
+            ((k > 0.32 && k < 0.53 && action.damage > 0) ||
+              (k > 0.79 && k < 0.99 && action.loss > 0) ||
+              (action.heal && k < 0.45)));
+        const source = (action?.heal && k < 0.45) || (!cp && k > 0.79) ? 0 : 1;
         const a = i * 2.4 + t;
-        star.position.copy(actors[1].m.position);
+        star.position.copy(actors[source].m.position);
         star.position.x += 1.67 * Math.sin(a);
         star.position.y = 1.73 + 1.53 * Math.cos(a);
         star.rotation.z = t + i;
       });
       if (action && k === 1) {
+        ui.querySelector(".floatPair").replaceChildren();
+        s.result = s.result || action.result || "";
         message = [
+          pvp ? action.rival.name : "",
           action.damage ? "−" + action.damage + " rival HP" : "",
           action.heal ? "+" + action.heal + " HP" : "",
           action.stun
@@ -338,7 +509,7 @@ export function wildBattle(ctx) {
           .filter(Boolean)
           .join(" · ");
         finished = !!s.result;
-        if (!finished && chance(s)) message += " · Catch now!";
+        if (!pvp && !finished && chance(s)) message += " · Catch now!";
         tone(s.result === "caught" ? 1330 : 330);
         action = null;
         render();

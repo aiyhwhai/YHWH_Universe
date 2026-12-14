@@ -1,4 +1,4 @@
-import { creature } from "./wild.js?v=05e3235bd6a3";
+import { creature } from "./wild.js?v=4f457b9dee82";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 const small = new T.SphereGeometry(1, 12, 9),
@@ -543,7 +543,32 @@ function ornaments(head, body, w) {
 function relic(arm, slot, k) {
   const s = slot ? 1 : -1;
   const o = group(arm, s * 0.2, -0.55, 0.29);
-  if (!slot) {
+  if (!slot && k >= 3) {
+    const sw = group(o, -0.16, 0.06, 0.12);
+    sw.rotation.z = 0.49;
+    const gem = ["!#ff649c", "!#68f3ff", "!#bc8aff"][k - 3];
+    cyl(sw, metal, 0, 0, 0, 0.071, 0.7);
+    ball(sw, gold, 0, 0.27, 0, 0.41, 0.09, 0.11);
+    ball(sw, gem, 0, 0.26, 0.09, 0.129);
+    const prism = mesh(sw, new T.OctahedronGeometry(1), gem, 0, 1.05, 0);
+    prism.scale.set(0.225, 0.84, 0.105);
+    ball(sw, white, 0, 1.04, 0.082, 0.038, 0.58, 0.032);
+    star(sw, 0, -0.3, 0, 0.165, gold);
+    for (const j of [-1, 1])
+      star(sw, j * 0.32, 0.355, 0, 0.13, k === 5 ? gem : gold);
+  } else if (slot && k >= 3) {
+    ring(o, gold, 0, 0.03, 0.13, 0.286, 0.054);
+    star(o, 0, 0.03, 0.17, 0.27, k === 3 ? "!#ff7548" : "!#64fff3");
+    for (let i = 0; i < 5; i++)
+      ball(
+        o,
+        k === 3 ? "#ff568b" : gold,
+        0.3 * Math.sin(i * 1.257),
+        0.03 + 0.3 * Math.cos(i * 1.257),
+        0.12,
+        0.071,
+      );
+  } else if (!slot) {
     const wand = group(o, -0.18, 0.16, 0.06);
     wand.rotation.z = 0.45;
     cyl(wand, metal, 0, 0.34, 0, 0.063, 1.38);
@@ -883,7 +908,7 @@ export function sheep(p, style = "god", walking = false) {
   g.carry = (kit) => {
     for (const obj of props.values()) obj.visible = false;
     kit?.forEach((k, i) => {
-      const key = i * 3 + k;
+      const key = i * 10 + k;
       if (!props.has(key)) props.set(key, relic(arms[i], i, k));
       props.get(key).visible = true;
     });

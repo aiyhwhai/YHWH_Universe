@@ -1,3 +1,5 @@
+import { gearBadge } from "./charms.js?v=bc5a0aabf563";
+import { realms, checkpoint, unlocked } from "./campaign.js?v=8502511ddb53";
 import {
   wild,
   tools,
@@ -7,8 +9,8 @@ import {
   elements,
   power,
   ballMax,
-} from "./wild.js?v=05e3235bd6a3";
-import { cast } from "./rules.js?v=25031d1589b5";
+} from "./wild.js?v=4f457b9dee82";
+import { cast } from "./rules.js?v=579086497c27";
 export const stars = (bag) =>
   "Wild Flock · " + bag.caught.length + "/" + wild.length;
 const link = (text, id, css = "") =>
@@ -29,6 +31,7 @@ export function kit(bag, i) {
     "<br>" +
     effects[p.effect] +
     "</div></div>" +
+    link("Star forge · Craft & upgrade swords", "forge", "wildLink") +
     tools
       .map(
         (set, j) =>
@@ -48,8 +51,13 @@ export function kit(bag, i) {
                 eq +
                 '" ' +
                 (unlocked ? "" : "disabled") +
-                "><span><b>" +
+                ">" +
+                gearBadge(g.id) +
+                "<span><b>" +
                 g.name +
+                (g.blade !== undefined && unlocked
+                  ? " · Rank " + bag.blades[g.blade]
+                  : "") +
                 "</b><small>" +
                 g.text +
                 "</small></span><i>" +
@@ -58,8 +66,8 @@ export function kit(bag, i) {
                   : unlocked
                     ? "Equip"
                     : g.shrine
-                      ? "Beat Lyra"
-                      : "Catch " + g.need) +
+                      ? "Clear Sunken Shrine"
+                      : g.source || "Catch " + g.need) +
                 "</i></button>"
               );
             })
@@ -71,13 +79,51 @@ export function kit(bag, i) {
   );
 }
 export function lyraCard(bag) {
+  const t = bag.temple,
+    i = t.selected,
+    stage = realms[i],
+    progress = checkpoint(t, i);
   return (
-    '<div class="lyraTitle">LYRA <span>✦</span></div><strong>Sunken Shrine · ' +
-    bag.temple.keys.length +
-    "/3 seals</strong><p>Cross the tide hall, light the crystal chimes in order, and clear the orchard. Three seals open the guardian’s room. Win the Sun sceptre for your flock.</p><p>Tap the gate and tile names to move or use the stick or WASD. Hold Cast or Space to aim at the nearest guardian. Roll with Shift and use your utility with E.</p>" +
+    '<div class="lyraTitle">LYRA <span>✦</span></div>' +
+    '<div class="realms">' +
+    realms
+      .map(
+        (r, j) =>
+          '<button data-panel="realm-' +
+          j +
+          '" aria-pressed="' +
+          (i === j) +
+          '" ' +
+          (unlocked(t, j) ? "" : "disabled") +
+          '><span style="color:' +
+          r.color +
+          '">0' +
+          (j + 1) +
+          "</span>" +
+          r.name +
+          "<small>" +
+          (checkpoint(t, j).won
+            ? "Cleared"
+            : unlocked(t, j)
+              ? checkpoint(t, j).keys.length + "/3 seals"
+              : "Locked") +
+          "</small></button>",
+      )
+      .join("") +
+    "</div>" +
+    "<strong>" +
+    stage.boss +
+    " · " +
+    progress.keys.length +
+    "/3 seals</strong><p>" +
+    stage.hint +
+    " Reward · " +
+    stage.reward +
+    ".</p>" +
     link("Warp to Lyra", "warp-12", "wildLink") +
     link("Fly to Lyra", "route-12") +
-    link("Weapons & utilities", "carry") +
+    link("Gear & forge", "carry") +
+    "<p>Tap gate and tile names to move or use WASD. Hold Space to cast, Shift to roll, E for a utility and Q for Nova. Invite a partner through Live Flock. The host chooses the chapter. Both pilots start with fresh seals and keep progress for chapters they have unlocked.</p>" +
     wildLink(bag)
   );
 }
@@ -164,7 +210,7 @@ export function guide(bag, selected, pos) {
     "</div>" +
     '<p class="guideTip">Choose a portrait to locate a sheep. Meet it on foot and tap Battle or press E. Use Soft bop to reach 30% HP, then throw a Rocket Ball. At 10% HP the catch is certain. The green dot marks your nearest habitat. Spark beats Mist, Mist beats Bloom and Bloom beats Spark.</p>' +
     link("Refill Rocket Balls · Free", "refill-" + selected) +
-    link("Lyra · Sunken Shrine", "shrine") +
+    link("Lyra · Chapters", "shrine") +
     link("Weapons & utilities", "carry") +
     '<h3>Field journal</h3><div class="journal">' +
     wild

@@ -1,3 +1,4 @@
+import { blades } from "./campaign.js?v=8502511ddb53";
 import { worlds } from "./space.js?v=b82a8ae025bd";
 // Stable keys back the collection. Keep the starter and guest indices in order.
 export const islands = [
@@ -35,7 +36,7 @@ export const islands = [
   },
 ];
 export const shrine = {
-  name: "Lyra · Sunken Shrine",
+  name: "Lyra · Chapters",
   x: 0,
   z: 286,
   tint: "#6de6cf",
@@ -315,6 +316,7 @@ export const tools = [
       id: "sun",
       shrine: true,
     },
+    ...blades,
   ],
   [
     {
@@ -334,10 +336,30 @@ export const tools = [
       id: "ward",
       need: 4,
     },
+    {
+      name: "Phoenix charm",
+      id: "charm",
+      text: "Recover 3 hearts and gain a short shield. Rest restores 32 HP in wild battles.",
+      realm: 1,
+      source: "Clear Ember Vault",
+    },
+    {
+      name: "Eclipse compass",
+      id: "compass",
+      text: "Freeze the room and recharge Nova. +16% wild catch chance.",
+      realm: 3,
+      source: "Clear Eclipse Spire",
+    },
   ],
 ];
 export const availableTool = (bag, g) =>
-  g.shrine ? bag.temple.won : bag.caught.length >= (g.need || 0);
+  g.blade !== undefined
+    ? bag.blades[g.blade] > 0
+    : g.realm
+      ? bag.temple.stages[g.realm].won
+      : g.shrine
+        ? bag.temple.won
+        : bag.caught.length >= (g.need || 0);
 export const ballMax = 5;
 export const advantage = (a, b) => (a + 1) % 3 === b;
 export function battle(i, stats, w, gear, balls) {
@@ -370,7 +392,10 @@ export function chance(s) {
   return Math.min(
     98,
     Math.round(
-      98 - ratio * 120 + s.stats.Accuracy * 2 + (s.gear[1] === 1 ? 12 : 0),
+      98 -
+        ratio * 120 +
+        s.stats.Accuracy * 2 +
+        (s.gear[1] === 1 ? 12 : s.gear[1] === 4 ? 16 : 0),
     ),
   );
 }
@@ -387,6 +412,7 @@ export function ready(s, act) {
   if (s.result) return false;
   return (
     act === "tap" ||
+    act === "tag" ||
     (act === "power" && !s.cool) ||
     (act === "rest" && !s.rest) ||
     (act === "catch" && s.balls > 0 && chance(s) > 0)
@@ -407,7 +433,8 @@ export function turn(s, act, random = Math.random) {
     stun: false,
     note: "",
   };
-  const block = act === "rest";
+  const block = act === "rest" || act === "tag";
+  s.swapWait = Math.max(0, (s.swapWait || 0) - 1);
   s.cool = Math.max(0, s.cool - 1);
   s.rest = Math.max(0, s.rest - 1);
   if (act === "catch") {
@@ -418,14 +445,21 @@ export function turn(s, act, random = Math.random) {
     }
     s.misses++;
     out.note = "Broke free! Next throw is certain.";
-  } else if (block) {
+  } else if (act === "rest") {
     s.rest = 2;
-    s.hp = Math.min(s.max, s.hp + 18 + (s.gear[1] === 0 ? 10 : 0));
-  } else {
+    s.hp = Math.min(
+      s.max,
+      s.hp + 18 + (s.gear[1] === 0 ? 10 : s.gear[1] === 3 ? 14 : 0),
+    );
+  } else if (act !== "tag") {
     let damage = 12 + Math.floor(s.stats.Speed / 3) + s.bonus;
     s.bonus = 0;
     if (act === "power") {
-      damage += 9 + s.stats.level + [0, 4, 7][s.gear[0]];
+      damage +=
+        9 +
+        s.stats.level +
+        [0, 4, 7, 3, 5, 7][s.gear[0]] +
+        2 * (s.stats.sword || 0);
       s.cool = 2;
       if (advantage(sp.type, s.w.type)) {
         damage += 6;

@@ -1,4 +1,4 @@
-import { mint, quote } from "./rules.js?v=25031d1589b5";
+import { mint, quote } from "./rules.js?v=579086497c27";
 let snapshot, request;
 const value = (n) => typeof n === "number" && Number.isFinite(n);
 const usd = (n) =>

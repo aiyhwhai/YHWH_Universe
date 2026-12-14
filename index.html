@@ -22,151 +22,159 @@
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
+    <link rel="stylesheet" href="src/panels.css?v=3db102f915f1" />
+    <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
   </head>
   <body>
-    <canvas id="sky"></canvas
-    ><canvas id="view" aria-label="RocketSheep 3D universe"></canvas>
-    <header>
-      <button id="brand" aria-label="RocketSheep home">
-        <img alt="" src="img/god.gif" />RocketSheep
-      </button>
-      <nav>
-        <button data-panel="token"><i data-icon="coin"></i>$YHWH</button>
-        <button data-panel="flock" id="crew">Pilots</button>
-        <button id="audio" aria-label="Enable sound" class="circle"></button>
-        <button data-panel="menu" aria-label="Menu" class="circle">
-          <i data-icon="menu"></i>
+    <div id="stage">
+      <canvas id="sky"></canvas
+      ><canvas id="view" aria-label="RocketSheep 3D universe"></canvas>
+      <header>
+        <button id="brand" aria-label="RocketSheep home">
+          <img alt="" src="img/god.gif" />RocketSheep
         </button>
-      </nav>
-    </header>
-    <main id="intro">
-      <h1>RocketSheep<span>ODYSSEY</span></h1>
-      <p>Together we rise. Together we moon.</p>
-      <button id="play" class="primary">
-        <i data-icon="play"></i>Play now
-      </button>
-      <button id="help" data-panel="help">
-        <i data-icon="help"></i>How to play
-      </button>
-    </main>
-    <footer>
-      <button id="pilot" data-panel="flock">
-        <img id="portrait" alt="" /><span id="pilotName"></span
-        ><span aria-hidden="true">⌄</span>
-      </button>
-      <a
-        href="https://x.com/aiyhwhai"
-        aria-label="X"
-        class="circle"
-        target="_blank"
-        rel="noopener"
-        ><i data-icon="x"></i
-      ></a>
-      <a
-        href="https://t.me/+bZVNKXLy4b8zNzI0"
-        aria-label="Telegram"
-        class="circle"
-        target="_blank"
-        rel="noopener"
-        ><i data-icon="telegram"></i
-      ></a>
-      <button id="cinema" data-panel="cinema">
-        <i data-icon="film"></i>Watch episodes
-      </button>
-    </footer>
-    <section id="game" hidden>
-      <button id="raceItem" title="Use item (E)">Taffy</button>
-      <div id="raceHUD">
-        <div id="raceTip"></div>
-        <div class="racePlace">
-          <small>POSITION</small><strong id="raceRank">5</strong
-          ><span> / 5</span>
-        </div>
-        <div class="raceClock">
-          <small>LAP <b id="raceLap">1</b> / 2</small
-          ><strong id="raceTimer">0.00</strong>
-        </div>
-        <svg
-          id="courseMap"
-          aria-label="Circuit map"
-          viewBox="-163 -207 348 475"
-        ></svg>
-        <div id="raceInfo"></div>
-        <div class="telemetry">
-          <small id="raceSector">Prism Heights</small>
-          <strong id="raceSpeed">0</strong><span> KM/H</span>
-          <div class="bar power"></div>
-          <div class="bar shield"></div>
-          <div class="readout">
-            <span>BOOST</span><span>SHIELD <b id="raceLife"></b></span>
+        <nav>
+          <button data-panel="token"><i data-icon="coin"></i>$YHWH</button>
+          <button data-panel="flock" id="crew">Pilots</button>
+          <button id="audio" aria-label="Enable sound" class="circle"></button>
+          <button data-panel="menu" aria-label="Menu" class="circle">
+            <i data-icon="menu"></i>
+          </button>
+        </nav>
+      </header>
+      <main id="intro">
+        <h1>RocketSheep<span>ODYSSEY</span></h1>
+        <p>Together we rise. Together we moon.</p>
+        <button id="play" class="primary">
+          <i data-icon="play"></i>Play now
+        </button>
+        <button id="help" data-panel="help">
+          <i data-icon="help"></i>How to play
+        </button>
+      </main>
+      <footer>
+        <button id="pilot" data-panel="flock">
+          <img id="portrait" alt="" /><span id="pilotName"></span
+          ><span aria-hidden="true">⌄</span>
+        </button>
+        <a
+          href="https://x.com/aiyhwhai"
+          aria-label="X"
+          class="circle"
+          target="_blank"
+          rel="noopener"
+          ><i data-icon="x"></i
+        ></a>
+        <a
+          href="https://t.me/+bZVNKXLy4b8zNzI0"
+          aria-label="Telegram"
+          class="circle"
+          target="_blank"
+          rel="noopener"
+          ><i data-icon="telegram"></i
+        ></a>
+        <button id="cinema" data-panel="cinema">
+          <i data-icon="film"></i>Watch episodes
+        </button>
+      </footer>
+      <section id="game" hidden>
+        <button id="raceItem" title="Use item (E)">Taffy</button>
+        <div id="raceHUD">
+          <div id="raceTip"></div>
+          <div class="racePlace">
+            <small>POSITION</small><strong id="raceRank">5</strong
+            ><span> / 5</span>
+          </div>
+          <div class="raceClock">
+            <small>LAP <b id="raceLap">1</b> / 2</small
+            ><strong id="raceTimer">0.00</strong>
+          </div>
+          <svg
+            id="courseMap"
+            aria-label="Circuit map"
+            viewBox="-163 -207 348 475"
+          ></svg>
+          <div id="raceInfo"></div>
+          <div class="telemetry">
+            <small id="raceSector">Prism Heights</small>
+            <strong id="raceSpeed">0</strong><span> KM/H</span>
+            <div class="bar power"></div>
+            <div class="bar shield"></div>
+            <div class="readout">
+              <span>BOOST</span><span>SHIELD <b id="raceLife"></b></span>
+            </div>
           </div>
         </div>
-      </div>
-      <div id="tennisHUD">
-        <div class="pointBar">
-          <span id="homeLabel">You</span><strong id="homePoints"></strong
-          ><small id="leagueName"></small><strong id="awayPoints"></strong
-          ><span id="opponent"></span>
+        <div id="tennisHUD">
+          <div class="pointBar">
+            <span id="homeLabel">You</span><strong id="homePoints"></strong
+            ><small id="leagueName"></small><strong id="awayPoints"></strong
+            ><span id="opponent"></span>
+          </div>
+          <div class="shotBar">
+            <b id="courtCall"></b><span id="courtNote"></span>
+            <span id="timing" aria-hidden="true" hidden></span>
+          </div>
         </div>
-        <div class="shotBar">
-          <b id="courtCall"></b><span id="courtNote"></span>
-          <span id="timing" aria-hidden="true" hidden></span>
+        <button id="drive" hidden>Drive</button>
+        <button id="slice" hidden>Slice</button>
+        <div id="airReadout">
+          <b id="airSpeed"></b><span id="airGuide"></span>
         </div>
-      </div>
-      <button id="drive" hidden>Drive</button>
-      <button id="slice" hidden>Slice</button>
-      <div id="airReadout">
-        <b id="airSpeed"></b><span id="airGuide"></span>
-      </div>
-      <div id="skyKeys">
-        <button id="cruise" title="Toggle automatic forward thrust (G)">
-          Cruise
+        <div id="skyKeys">
+          <button id="cruise" title="Toggle automatic forward thrust (G)">
+            Cruise
+          </button>
+          <button id="viewMode" title="Change camera (V)">View</button>
+          <button id="roll" title="Steer and roll (E)">Roll</button>
+          <button id="brake" title="Brake to hover (B)">Brake</button>
+        </div>
+        <div id="labels"></div>
+        <div id="guestTags"></div>
+        <button id="live" title="Live Flock (L)">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="9" cy="8" r="3.5" />
+            <path
+              d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"
+            /></svg
+          ><span id="liveTitle">Live</span>
         </button>
-        <button id="viewMode" title="Change camera (V)">View</button>
-        <button id="roll" title="Steer and roll (E)">Roll</button>
-        <button id="brake" title="Brake to hover (B)">Brake</button>
-      </div>
-      <div id="labels"></div>
-      <div id="guestTags"></div>
-      <button id="live" title="Live Flock (L)">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="9" cy="8" r="3.5" />
-          <path
-            d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"
-          /></svg
-        ><span id="liveTitle">Live</span>
-      </button>
-      <div id="deck">
-        <button id="launch">Fly · F</button
-        ><button data-panel="trials" id="trials">Missions</button
-        ><button id="bag">Bag</button>
-      </div>
-      <button id="exitRun" hidden>Exit</button
-      ><strong id="score" hidden></strong>
-      <button id="lower" class="circle" aria-label="Descend" hidden>↓</button>
-      <button id="boost">Run</button>
-      <button id="guide" data-panel="guide" title="Field guide (H)">
-        ✦ Wild Flock
-      </button>
-      <button id="mission" data-panel="missions"></button>
-      <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
-      <button id="action" class="primary" hidden></button>
-      <div id="stick" aria-label="Move"><div></div></div>
-      <button id="jump" class="circle" aria-label="Jump">
-        <i data-icon="up"></i>
-      </button>
-    </section>
-    <section id="expedition" hidden></section>
-    <div id="toast" role="status"></div>
+        <div id="deck">
+          <button id="launch">Fly · F</button
+          ><button data-panel="trials" id="trials">Missions</button
+          ><button id="bag">Bag</button>
+        </div>
+        <button id="exitRun" hidden>Exit</button
+        ><strong id="score" hidden></strong>
+        <button id="lower" class="circle" aria-label="Descend" hidden>↓</button>
+        <button id="boost">Run</button>
+        <button id="guide" data-panel="guide" title="Field guide (H)">
+          ✦ Wild Flock
+        </button>
+        <button id="mission" data-panel="missions"></button>
+        <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
+        <button id="action" class="primary" hidden></button>
+        <div id="stick" aria-label="Move"><div></div></div>
+        <button id="jump" class="circle" aria-label="Jump">
+          <i data-icon="up"></i>
+        </button>
+      </section>
+      <section id="expedition" hidden></section>
+      <div id="toast" role="status"></div>
+    </div>
+    <aside id="radio" hidden aria-label="Music"></aside>
     <dialog>
-      <button id="close" class="circle" aria-label="Close">×</button>
+      <div class="panelNav">
+        <button id="panelBack" hidden aria-label="Back"></button
+        ><button id="close" aria-label="Close">×</button>
+      </div>
       <article></article>
     </dialog>
     <script>
@@ -178,7 +186,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=201019cc8eca")
+      import("./src/app.js?v=68d5c0e3eabb")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

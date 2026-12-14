@@ -1,3 +1,4 @@
+import { realms } from "./campaign.js?v=8502511ddb53";
 const clamp = (v, n) => Math.max(-n, Math.min(v, n));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const chambers = [
@@ -19,11 +20,36 @@ export const runes = [
   { x: 0, z: -2, color: "#ffdb46", name: "Gold" },
   { x: 3, z: 0, color: "#49f3ff", name: "Blue" },
 ];
+export function chimes(s) {
+  const layout = [
+    null,
+    [
+      [-4, 1.1],
+      [0, -2.8],
+      [3.6, 0.6],
+    ],
+    [
+      [-3.4, -2.3],
+      [0, 1.7],
+      [3.4, -2.3],
+    ],
+    [
+      [0, -2.6],
+      [4, 0.3],
+      [-4, 0.3],
+    ],
+  ][s.level];
+  return layout
+    ? runes.map((r, i) => ({ ...r, x: layout[i][0], z: layout[i][1] }))
+    : runes;
+}
 export const melody = [2, 0, 1];
 export function enterRoom(s, n) {
   if (n === 4 && s.seals.length < 3) return false;
   Object.assign(s, {
     room: n,
+    rev: (s.rev || 0) + 1,
+    nova: 0,
     shield: 0,
     last: null,
     x: 0,
@@ -45,10 +71,29 @@ export function enterRoom(s, n) {
     clock: 0,
     charge: 0,
   });
+  if (s.partner) {
+    s.x = -0.9;
+    Object.assign(s.partner, {
+      x: 0.9,
+      z: s.z,
+      dx: 0,
+      dz: -1,
+      roll: 0,
+      tool: 0,
+      cool: 0,
+      dash: 0,
+      nova: 0,
+      goal: null,
+      pending: null,
+      stride: 0,
+    });
+  }
   const count = n === 3 && !s.seals.includes(3) ? 4 : n === 4 ? 1 : 0;
   for (let i = 0; i < count; i++) {
     const boss = n === 4,
-      hp = boss ? 18 : 3;
+      hp = boss
+        ? 18 + 6 * s.level + (s.partner ? 6 : 0)
+        : 3 + s.level + (i === 0 && s.level ? 4 : 0);
     s.enemies.push({
       x: boss ? 0 : (i % 2 ? 1 : -1) * 4,
       z: boss ? -2 : i < 2 ? -2 : 1.6,
@@ -61,13 +106,15 @@ export function enterRoom(s, n) {
   }
   return true;
 }
-export function expedition(temple, skills, gear) {
-  const max = 4 + Math.floor(skills.Life / 2);
+export function expedition(temple, skills, gear, level = 0, partner = null) {
+  const max = 4 + Math.floor(skills.Life / 2) + (partner ? 5 : 0) + level;
   const s = {
     max,
     hp: max,
     gear,
     skills,
+    level,
+    partner: partner ? { gear: partner, skills: { Speed: 6, sword: 1 } } : null,
     seals: [...temple.keys],
     result: "",
     stride: 0,
@@ -85,6 +132,7 @@ export const stones = [
   { x: -3, z: -1.3 },
   { x: 3, z: -1.3 },
 ];
+export const pads = (s) => realms[s.level].tiles.map(([x, z]) => ({ x, z }));
 export function use(s, what) {
   if (s.result) return;
   if (what === "roll" && !s.roll) {
@@ -93,11 +141,38 @@ export function use(s, what) {
     s.immune = Math.max(s.immune, 0.325);
     return "roll";
   }
+  if (what === "nova" && s.nova === 0) {
+    s.nova = 7;
+    s.immune = Math.max(s.immune, 1.2);
+    s.shots = s.shots.filter((o) => !o.bad);
+    if (!s.shield)
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        s.shots.push({
+          x: s.x,
+          z: s.z,
+          vx: Math.cos(a) * 10,
+          vz: Math.sin(a) * 10,
+          age: 0,
+          seen: new Set(),
+          pulse: true,
+        });
+      }
+    return "nova";
+  }
   if (what === "tool" && s.tool === 0) {
     if (s.gear[1] === 0) {
       if (s.hp === s.max) return;
       s.hp = Math.min(s.max, s.hp + 2);
       s.tool = Infinity;
+    } else if (s.gear[1] === 3) {
+      s.hp = Math.min(s.max, s.hp + 3);
+      s.immune = 2;
+      s.tool = 9;
+    } else if (s.gear[1] === 4) {
+      s.nova = 0;
+      s.wait = 3.5;
+      s.tool = 11;
     } else if (s.gear[1] === 1) {
       s.tool = 6;
       s.wait = 2.8;
@@ -108,21 +183,25 @@ export function use(s, what) {
     return "tool";
   }
   if (what !== "fire" || s.cool > 0 || s.shield) return;
-  s.cool = 0.39;
+  s.cool = s.gear[0] >= 3 ? 0.43 - 0.042 * (s.skills.sword || 1) : 0.39;
   if (s.room === 2 && !s.seals.includes(2)) {
-    const n = runes.findIndex((r) => dist(r, s) < 1.76);
+    const n = chimes(s).findIndex((r) => dist(r, s) < 1.76);
     if (n < 0) return "near";
-    if (n !== melody[s.played.length]) {
+    if (n !== realms[s.level].song[s.played.length]) {
       s.played = [];
       return "wrong";
     }
     s.played.push(n);
-    if (s.played.length === 3) seal(s);
+    if (s.played.length === realms[s.level].song.length) seal(s);
     return "bell" + n;
   }
   const e = s.enemies.slice().sort((a, b) => dist(a, s) - dist(b, s))[0];
   const angle = e ? Math.atan2(e.x - s.x, e.z - s.z) : Math.atan2(s.dx, s.dz);
-  for (const d of s.gear[0] === 2 ? [-0.236, 0, 0.236] : [0]) {
+  for (const d of [2, 5].includes(s.gear[0])
+    ? [-0.236, 0, 0.236]
+    : s.gear[0] === 3
+      ? [-0.078, 0.078]
+      : [0]) {
     s.shots.push({
       x: s.x,
       z: s.z,
@@ -130,6 +209,9 @@ export function use(s, what) {
       vz: Math.cos(angle + d) * 13,
       age: 0,
       arc: s.gear[0] === 1,
+      pierce: s.gear[0] === 4,
+      damage: s.gear[0] === 4 ? 2 : 1,
+      friend: s.asGuest,
       seen: new Set(),
     });
   }
@@ -146,15 +228,18 @@ function sentry(s, e, dt) {
   e.hit = Math.max(0, e.hit - dt);
   if (s.wait || s.shield) return;
   e.cool -= dt;
-  const d = dist(s, e);
-  const dir = Math.atan2(s.x - e.x, s.z - e.z);
+  const prey = s.partner && dist(s.partner, e) < dist(s, e) ? s.partner : s;
+  const d = dist(prey, e);
+  const dir = Math.atan2(prey.x - e.x, prey.z - e.z);
   if (e.boss) {
-    e.x = 3.31 * Math.sin(s.clock * 0.86);
+    e.x =
+      (3.31 + 0.28 * s.level) * Math.sin(s.clock * (0.86 + 0.065 * s.level));
     e.z = -1.85 + 1.06 * Math.sin(s.clock * 1.67);
     if (e.cool < 0) {
-      const size = e.hp < 9 ? 12 : 8;
+      const size = (e.hp < e.max / 2 ? 12 : 8) + s.level;
       for (let j = 0; j < size; j++) {
-        const t = dir + (j * Math.PI * 2) / size;
+        const t =
+          dir + (j * Math.PI * 2) / size + (s.level === 3 ? s.clock : 0);
         s.shots.push({
           x: e.x,
           z: e.z,
@@ -162,9 +247,20 @@ function sentry(s, e, dt) {
           vz: Math.cos(t) * 4.7,
           age: 0,
           bad: true,
+          twist: s.level === 3 ? 0.6 : 0,
         });
       }
-      e.cool = e.hp < 9 ? 1.54 : 2.16;
+      e.cool = (e.hp < e.max / 2 ? 1.54 : 2.16) - 0.1 * s.level;
+      if (s.level === 2)
+        for (let k = -2; k <= 2; k++)
+          s.shots.push({
+            x: k * 2.35,
+            z: -5.2,
+            vx: 0,
+            vz: 3,
+            age: 0,
+            bad: true,
+          });
     }
   } else {
     if (d > 0.88) {
@@ -172,24 +268,24 @@ function sentry(s, e, dt) {
       e.z += Math.cos(dir) * dt * 1.42;
     }
     if (e.cool < 0) {
-      s.shots.push({
-        x: e.x,
-        z: e.z,
-        vx: Math.sin(dir) * 3.66,
-        vz: Math.cos(dir) * 3.66,
-        age: 0,
-        bad: true,
-      });
+      // The lead sentry borrows its realm's attack before the boss fight.
+      const fan = e.max > 6 ? [-0.33, 0, 0.33] : [0];
+      for (const offset of fan)
+        s.shots.push({
+          x: e.x,
+          z: e.z,
+          vx: Math.sin(dir + offset) * 3.66,
+          vz: Math.cos(dir + offset) * 3.66,
+          twist: s.level === 3 ? 0.42 : 0,
+          age: 0,
+          bad: true,
+        });
       e.cool = 3.36;
     }
   }
   if (d < (e.boss ? 1.47 : 0.91)) hurt(s);
 }
-export function stepShrine(s, dt, x, z) {
-  if (s.result) return;
-  s.clock += dt;
-  for (const k of ["cool", "roll", "dash", "immune", "tool", "wait"])
-    s[k] = Math.max(0, s[k] - dt);
+function motion(s, dt, x, z) {
   if (x || z) s.goal = null;
   if (s.goal) {
     x = s.goal.x - s.x;
@@ -209,32 +305,90 @@ export function stepShrine(s, dt, x, z) {
   s.x = clamp(s.x + f * s.dx, 6.11);
   s.z = clamp(s.z + f * s.dz, 5.08);
   s.stride += f * 2.15;
+}
+// The host simulates both pilots. They share room, hazards, hearts and rewards,
+// while skills, movement, gear and action timers belong to each pilot.
+export function partnerUse(s, what) {
+  const p = s.partner;
+  if (!p) return;
+  const fields = [
+    "x",
+    "z",
+    "dx",
+    "dz",
+    "cool",
+    "roll",
+    "dash",
+    "tool",
+    "nova",
+    "gear",
+    "skills",
+  ];
+  const swap = () => {
+    for (const k of fields) [p[k], s[k]] = [s[k], p[k]];
+  };
+  swap();
+  s.asGuest = true;
+  try {
+    return use(s, what);
+  } finally {
+    swap();
+    s.asGuest = false;
+  }
+}
+export function stepShrine(s, dt, x, z) {
+  if (s.result) return;
+  s.clock += dt;
+  for (const k of ["cool", "roll", "dash", "immune", "tool", "wait", "nova"])
+    s[k] = Math.max(0, s[k] - dt);
+  motion(s, dt, x, z);
+  const actors = s.partner ? [s, s.partner] : [s];
+  if (s.partner) {
+    const p = s.partner;
+    for (const k of ["cool", "roll", "dash", "tool", "nova"])
+      p[k] = Math.max(0, p[k] - dt);
+    motion(p, dt, p.mx || 0, p.mz || 0);
+    if (((p.fire && s.room !== 2) || (!p.goal && p.pending)) && !p.cool) {
+      p.pending = false;
+      partnerUse(s, "fire");
+    }
+  }
   if (s.clock > 0.36) {
-    const door = (s.room ? [back] : doors).find((d) => dist(s, d) < 1.11);
+    const door = (s.room ? [back] : doors).find((d) =>
+      actors.some((actor) => dist(actor, d) < 1.11),
+    );
     if (door) {
       if (enterRoom(s, door.to)) return "room";
-      s.z = -3.45;
-      s.goal = null;
+      for (const actor of actors)
+        if (dist(door, actor) < 1.11) {
+          actor.z = -3.45;
+          actor.goal = null;
+        }
       return "locked";
     }
   }
   if (s.room === 1 && !s.seals.includes(1)) {
     // Both pressure tiles must be lit before the tide turns.
-    if (s.charge > 0) {
+    // Timing starts when the last pilot steps off the charged tile.
+    // Touch, keyboard and co-op players get the same crossing window.
+    const active = pads(s)[s.tiles - 1];
+    if (s.charge > 0 && active && !actors.some((a) => dist(a, active) < 1.02)) {
       s.charge = Math.max(0, s.charge - dt);
       if (!s.charge) s.tiles = 0;
     }
-    const n = stones.findIndex((p) => dist(s, p) < 1.02);
+    const n = pads(s).findIndex(
+      (p, i) => !(s.tiles & (1 << i)) && actors.some((a) => dist(a, p) < 1.02),
+    );
     if (n >= 0 && !(s.tiles & (1 << n))) {
       s.tiles |= 1 << n;
       if (s.tiles === 3) seal(s);
       else {
-        s.charge = 1.6;
+        s.charge = realms[s.level].timer;
         s.last = "tide";
       }
     }
   }
-  if (s.shield && dist(s, stones[s.shield - 1]) < 0.98) {
+  if (s.shield && actors.some((a) => dist(a, pads(s)[s.shield - 1]) < 0.98)) {
     s.shield = 0;
     s.last = "open";
     s.immune = 1.6;
@@ -250,15 +404,22 @@ export function stepShrine(s, dt, x, z) {
       orb.seen.clear();
     }
     if (orb.back) {
-      const a = Math.atan2(s.x - orb.x, s.z - orb.z);
+      const parent = orb.friend ? s.partner : s;
+      const a = Math.atan2(parent.x - orb.x, parent.z - orb.z);
       orb.vx = Math.sin(a) * 13;
       orb.vz = Math.cos(a) * 13;
-      if (dist(s, orb) < 0.46) orb.used = true;
+      if (dist(parent, orb) < 0.46) orb.used = true;
+    }
+    if (orb.twist) {
+      const theta = orb.twist * dt;
+      const x = orb.vx;
+      orb.vx = x * Math.cos(theta) - orb.vz * Math.sin(theta);
+      orb.vz = x * Math.sin(theta) + orb.vz * Math.cos(theta);
     }
     orb.x += orb.vx * dt;
     orb.z += orb.vz * dt;
     if (orb.bad) {
-      if (dist(orb, s) < 0.53) {
+      if (actors.some((a) => dist(orb, a) < 0.53)) {
         hurt(s);
         orb.used = true;
       }
@@ -266,10 +427,15 @@ export function stepShrine(s, dt, x, z) {
       for (const e of s.enemies) {
         if (!orb.seen.has(e) && dist(e, orb) < (e.boss ? 1.2 : 0.81)) {
           orb.seen.add(e);
-          e.hp--;
+          const was = e.hp;
+          e.hp -= orb.damage || 1;
+          const line = [(2 * e.max) / 3, e.max / 3].find(
+            (v) => was > v && e.hp <= v,
+          );
           e.hit = 0.21;
-          if (e.boss && (e.hp === 12 || e.hp === 6)) {
-            s.shield = e.hp === 12 ? 1 : 2;
+          if (e.boss && line) {
+            e.hp = line;
+            s.shield = e.hp > e.max / 2 ? 1 : 2;
             e.x = 0;
             e.z = -2.5;
             e.cool = 1;
@@ -278,7 +444,7 @@ export function stepShrine(s, dt, x, z) {
             s.last = "shield";
             break;
           }
-          if (!orb.arc) {
+          if (!orb.arc && !orb.pierce) {
             orb.used = true;
             break;
           }

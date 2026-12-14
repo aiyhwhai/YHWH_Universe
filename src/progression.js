@@ -1,6 +1,7 @@
-import { wild, tools, availableTool, ballMax } from "./wild.js?v=05e3235bd6a3";
+import { campaign } from "./campaign.js?v=8502511ddb53";
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=4f457b9dee82";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=25031d1589b5";
+import { cast } from "./rules.js?v=579086497c27";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],
@@ -54,10 +55,10 @@ export function inventory(data = {}) {
       .filter((w) => Array.isArray(data.caught) && data.caught.includes(w.key))
       .map((w) => w.key),
     balls: safe(data.balls) ? Math.min(ballMax, data.balls) : ballMax,
-    temple: {
-      won: data.temple?.won === true,
-      keys: [1, 2, 3].filter((n) => data.temple?.keys?.includes?.(n)),
-    },
+    temple: campaign(data.temple),
+    blades: [0, 1, 2].map((i) =>
+      safe(data.blades?.[i]) ? Math.min(data.blades[i], 3) : 0,
+    ),
     credits: safe(data.credits) ? data.credits : 30,
     parts: [0, 1].map((i) =>
       safe(data.parts?.[i]) ? data.parts[i] : [2, 1][i],
@@ -81,6 +82,7 @@ export function inventory(data = {}) {
       };
     }),
   };
+  if (bag.temple.stages[2].won) bag.blades[2] = Math.max(1, bag.blades[2]);
   for (const p of bag.pilots)
     p.carry = p.carry.map((k, j) => (availableTool(bag, tools[j][k]) ? k : 0));
   return bag;
@@ -88,7 +90,11 @@ export function inventory(data = {}) {
 export function stats(bag, index) {
   const p = bag.pilots[index],
     level = Math.min(10, 1 + Math.floor(p.xp / 60));
-  const out = { level, training: p.academy.ranks };
+  const out = {
+    level,
+    sword: bag.blades[p.carry[0] - 3] || 0,
+    training: p.academy.ranks,
+  };
   traits.forEach((name, i) => {
     const trained = Math.floor((level - 1 + (i % 3)) / 3);
     const bonus = Object.values(p.slots).reduce(

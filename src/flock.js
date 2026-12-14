@@ -1,7 +1,14 @@
-import { cast, places, region } from "./rules.js?v=25031d1589b5";
-import { createRoom, alias, hex } from "./room.js?v=fc3207e247e0";
-import { greetings, visitors } from "./visitors.js?v=ff579567ea42";
-import { friendly, packet } from "./friendly.js?v=16c9d43fcba2";
+import { tools, power } from "./wild.js?v=4f457b9dee82";
+const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
+const describe = [
+  "First to 3",
+  "Choose moves together · No captures",
+  "Two pilots · Shared hearts and bosses",
+];
+import { cast, places, region } from "./rules.js?v=579086497c27";
+import { createRoom, alias, hex } from "./room.js?v=710a14411d89";
+import { greetings, visitors } from "./visitors.js?v=01811d0bac3e";
+import { friendly, packet } from "./friendly.js?v=b1c9d110b991";
 
 const nearest = (p) =>
   p.zone === 4
@@ -28,8 +35,16 @@ const who = (p) =>
   cast[p.p][1] +
   " · " +
   nearest(p) +
+  (p.gear
+    ? "</span><span class=guestGear>" +
+      tools[0][p.gear[0]].name +
+      " · " +
+      tools[1][p.gear[1]].name
+    : "") +
   "</span></div></div>";
 export function flock({
+  showPanel,
+  pair,
   $,
   scene,
   camera,
@@ -52,6 +67,7 @@ export function flock({
     link = null,
     deadline = 0,
     duel = null,
+    session = null,
     enabled = false,
     received = "",
     lastG = 0,
@@ -76,6 +92,7 @@ export function flock({
     const state = read();
     if (!state) return null;
     if (duel && link) link.play = packet(duel);
+    if (session && link) link.d = session.data;
     return { ...state, g: current(), link: activeLink() ? link : undefined };
   }, refresh);
   const draw = visitors(scene, camera, open);
@@ -108,7 +125,14 @@ export function flock({
     const now = Date.now(),
       me = read(),
       guests = peers();
-    if (link && now >= deadline && !duel) {
+    if (
+      session &&
+      (!find(link.to) || net.status !== "online" || now > deadline)
+    ) {
+      if (!endAt) endAt = now + 6500;
+      if (now > endAt || now > deadline) leavePair();
+    } else if (!duel) endAt = 0;
+    if (link && now >= deadline && !duel && !session) {
       if (link.phase <= 2) toast("Invitation expired");
       link = null;
     }
@@ -120,7 +144,7 @@ export function flock({
       if (!endAt) endAt = now + 3500;
       if (now >= endAt || net.status === "offline" || now > deadline)
         end("Connection lost");
-    } else endAt = 0;
+    } else if (!session) endAt = 0;
     for (const p of guests) {
       if (me && p.g && p.g[2] === net.id && !seen.has(p.g[1])) {
         seen.add(p.g[1]);
@@ -148,12 +172,41 @@ export function flock({
         const guest = link.phase === 2;
         link.phase = 3;
         startedAt = now;
-        deadline = now + 12 * 60 * 1000;
-        duel = friendly(p, guest);
+        deadline = now + (link.mode ? 40 : 12) * 60 * 1000;
         dialog.close();
-        start(duel);
+        if (link.mode) {
+          if (!p.gear || other.mode !== link.mode) {
+            cancel();
+            continue;
+          }
+          session = {
+            peer: p,
+            name: alias(p),
+            mode: link.mode,
+            guest,
+            data: [],
+            remote: other.d || [],
+            wake: net.wake,
+          };
+          pair(session);
+        } else {
+          duel = friendly(p, guest);
+          start(duel);
+        }
         tone(1030);
         net.wake();
+      }
+      if (session && link) {
+        if (other?.phase === 4 || (!other && now > startedAt + 3500)) {
+          leavePair();
+          continue;
+        }
+        if (
+          (other?.phase === 3 || other?.phase === 5) &&
+          Array.isArray(other.d) &&
+          other.d.length
+        )
+          session.remote = other.d;
       }
       if (duel && link) {
         if (other?.play) duel.duel.remote = other.play;
@@ -163,21 +216,31 @@ export function flock({
       }
     }
     const pending = incoming();
-    if (pending && !link && pending.link.key !== reminded && me?.zone !== 4) {
+    if (
+      pending &&
+      (!link || link.phase >= 4) &&
+      pending.link.key !== reminded &&
+      me?.zone !== 4
+    ) {
       reminded = pending.link.key;
-      toast(alias(p) + " invited you to tennis · Open Live");
+      toast(
+        alias(p) +
+          " invited you to " +
+          activities[pending.link.mode || 0] +
+          " · Open Live",
+      );
       tone(1180);
     }
     button.dataset.status = net.status;
     button.dataset.count = guests.length;
-    button.classList.toggle("invite", !!pending && !link);
+    button.classList.toggle("invite", !!pending && (!link || link.phase >= 4));
     const label = !online
       ? "Solo"
       : net.status === "connecting"
         ? "Joining"
         : net.status !== "online"
           ? "Retrying"
-          : pending && !link
+          : pending && (!link || link.phase >= 4)
             ? "Invite"
             : "Live " + (guests.length + 1);
     $("#liveTitle").textContent = label;
@@ -186,7 +249,7 @@ export function flock({
   }
   function open(id = "") {
     selected = id;
-    article.innerHTML = '<div id="livePanel"></div>';
+    showPanel("live", "Live Flock", '<div id="livePanel"></div>');
     received = "";
     render();
     if (!dialog.open) dialog.showModal();
@@ -204,21 +267,26 @@ export function flock({
           : net.status === "connecting"
             ? "Finding your flock…"
             : "Reconnecting · Keep playing";
-    let html =
-      '<h2>Live Flock</h2><div class="liveStatus">' + status + "</div>";
+    let html = '<div class="liveStatus">' + status + "</div>";
     if (net.id) html += "<p>You fly as <strong>" + alias(net) + "</strong></p>";
     if (activeLink() && link.phase <= 2) {
       const rival = find(link.to);
       html +=
         "<p>Waiting for " +
         (rival ? alias(rival) : "a reply") +
-        " · First to 3</p>" +
+        " · " +
+        activities[link.mode || 0] +
+        "</p>" +
         action("Cancel invitation", "cancel");
     } else if (p) {
       html += who(p);
       if (invite(p))
         html +=
-          '<p>Play a friendly tennis match? First to three points wins.</p><div class="liveActions">' +
+          "<p><strong>" +
+          activities[p.link.mode || 0] +
+          "</strong> · " +
+          describe[p.link.mode || 0] +
+          '</p><div class="liveActions">' +
           action("Accept", "accept", p.id) +
           action("Decline", "decline", p.id) +
           "</div>";
@@ -228,7 +296,18 @@ export function flock({
           greetings.map((g, i) => action(g, "g" + i, p.id)).join("") +
           "</div>" +
           action("Meet " + alias(p), "meet", p.id);
-        if (!invite(p)) html += action("Challenge to tennis", "ask", p.id);
+        if (!invite(p)) {
+          if (p.gear)
+            html +=
+              '<p class="pairPick">Your pilot · ' +
+              cast[read().p][1] +
+              " · " +
+              power(read().p).move +
+              "</p>" +
+              action("Flock Duel · Battle " + cast[p.p][1], "duel", p.id) +
+              action("Explore Lyra together", "coop", p.id);
+          html += action("Challenge to tennis", "ask", p.id);
+        }
       }
       html +=
         action("Hide this guest", "mute", p.id) + action("All players", "all");
@@ -244,7 +323,8 @@ export function flock({
         (a, b) => Number(invite(b)) - Number(invite(a)),
       )) {
         html += action(
-          who(g) + (invite(g) ? "<b>Play tennis?</b>" : ""),
+          who(g) +
+            (invite(g) ? "<b>" + activities[g.link.mode || 0] + "?</b>" : ""),
           "guest",
           g.id,
         );
@@ -256,7 +336,7 @@ export function flock({
         ? action("Join Live Flock", "online")
         : '<p>Live Flock is available on the <a href="https://aiyhwhai.github.io/HWYH/?play">public game</a>.</p>';
     html +=
-      '<p class="liveInfo">Live play shares a temporary nickname, your character, in-game location and actions with your room. Tap a name above a sheep to interact. High five each other up close for a shower of stars. Friendly matches are unranked.</p>';
+      '<p class="liveInfo">Live play shares a temporary nickname, your pilot, equipped items, location and actions with your room. Tap a name above a sheep to interact. High five each other up close for a shower of stars. Friendly matches are unranked.</p>';
     if (html !== received) {
       const focus = document.activeElement,
         was = focus?.dataset;
@@ -271,9 +351,11 @@ export function flock({
           ?.focus({ preventScroll: true });
     }
   }
-  function inviteTo(p, phase) {
+  function inviteTo(p, phase, mode = 0) {
     link = { to: p.id, key: phase === 1 ? hex(8) : p.link.key, phase };
-    deadline = Date.now() + (phase === 4 ? 8000 : 40000);
+    const type = phase === 1 ? mode : p.link.mode;
+    if (type) link.mode = type;
+    deadline = Date.now() + (phase === 4 ? 6000 : 75000);
     refresh();
     net.wake();
   }
@@ -319,6 +401,8 @@ export function flock({
       return refresh();
     }
     if (cmd === "guest") return open(p.id);
+    if ((cmd === "coop" || cmd === "duel") && p.zone !== 4 && p.gear)
+      return inviteTo(p, 1, cmd === "duel" ? 1 : 2);
     if (cmd === "ask" && p.zone !== 4) return inviteTo(p, 1);
     if (cmd === "accept" && invite(p)) return inviteTo(p, 2);
     if (cmd === "decline" && invite(p)) {
@@ -338,7 +422,25 @@ export function flock({
       net.wake();
     }
   });
-  function cancel() {
+  function leavePair() {
+    const previous = session;
+    cancel();
+    previous?.left?.();
+  }
+  function cancel(finished = false) {
+    // Let a slower peer collect the final turn or the guardian reward.
+    if (finished && link && session) {
+      link.d = session.data;
+      link.phase = 5;
+      deadline = Date.now() + 9500;
+      session = null;
+      endAt = 0;
+      net.wake();
+      return;
+    }
+    session = null;
+    endAt = 0;
+    if (link && link.phase !== 5) delete link.d;
     if (link && link.phase !== 5 && link.phase !== 4) {
       link.phase = 4;
       deadline = Date.now() + 7500;
@@ -372,11 +474,12 @@ export function flock({
     }
   }
   document.addEventListener("visibilitychange", () => {
-    if (!duel) toggle(enabled);
+    if (!duel && !session) toggle(enabled);
   });
   window.addEventListener("pagehide", () => net.stop());
   window.addEventListener("pageshow", () => {
     active = false;
+    if (session) leavePair();
     toggle(enabled);
   });
   window.addEventListener("keydown", (event) => {

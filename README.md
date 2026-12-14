@@ -6,7 +6,7 @@ Serve the repository root with `python3 -m http.server 8021` and open http://loc
 
 ## Controls
 
-Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Menu controls ambient motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.
+Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Settings controls sound effects, music, camera speed, motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.
 
 ## Structure
 
@@ -110,7 +110,7 @@ Use Live or press L in the kingdom. Tap a name above a sheep to wave, dance, che
 
 Sky Tennis friendlies are first to three. Every pilot plays from the near baseline. The receiver simulates the incoming shot and calls the point. Unranked friendlies give no credits or XP. The first player can cancel an invitation and the other can decline. Leaving a match returns the other player to the plaza. Racing, training and story challenges remain single-player.
 
-Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. It uses no wallet, player-supplied names, free text, chat or direct network connections between players. Local saves, equipment and currency stay on your device.
+Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. It uses no wallet, player-supplied names, free text, chat or direct network connections between players. The two visible equipment IDs travel with each pilot. Inventory ownership, credits and saves stay on your device.
 
 ### Hosting and tests
 
@@ -134,14 +134,41 @@ Open **Wild Flock** with H while exploring. Pick a portrait, warp nearby or take
 - **2** activates the current pilot’s signature power. Spark beats Mist, Mist beats Bloom and Bloom beats Spark.
 - **3** braces and heals. Watch the rival’s next move before choosing.
 - **4** throws a Rocket Ball once the rival has 30% HP or less. At 10% or less the catch is guaranteed. Refill all five balls for free in the field guide.
-- Select a captured pilot right after a catch, from the field guide or from Pilots. Each pilot remembers a magic weapon and utility item. Open Menu → Weapons & utilities to equip them. Catching one, two and four sheep unlocks the Firefly lantern, Moon crescent and Prism ward respectively.
+- Select a captured pilot right after a catch, from the field guide or from Pilots. Each pilot remembers a magic weapon and utility item. Open Menu → Gear & forge to equip them. Catching one, two and four sheep unlocks the Firefly lantern, Moon crescent and Prism ward respectively.
 
-Visit **Map → Lyra · Sunken Shrine**. Travel to the island, then enter the shrine on foot. Move with WASD, arrows or the stick, or tap gate names and tiles. Hold Space or Cast for the equipped attack, Shift to roll and E to use a utility. Solve Tide Hall and Crystal Chimes and clear the orchard. The Crown guardian shields twice. Reach the lit tile each time to break the shield. The first victory earns the Sun sceptre, 120 XP and 60 candy credits.
+Visit **Menu → Lyra**. Travel to the island, then enter the shrine on foot. Move with WASD, arrows or the stick, or tap gate names and tiles. Hold Space or Cast for the equipped attack, Shift to roll and E to use a utility. Solve Tide Hall and Crystal Chimes and clear the orchard. The Crown guardian shields twice. Reach the lit tile each time to break the shield. The first victory earns the Sun sceptre, 120 XP and 60 candy credits.
 
-The shrine and wild encounters are solo. The Live Flock relay accepts all twenty pilot IDs. Captures, gear, room seals and rewards stay in the local browser save. Keep pilot indices stable in the client and relay. Existing saves gain the eight starter pilots and free starter gear.
+Wild capture is solo. Lyra supports solo and two-player expeditions. The Live Flock relay accepts all twenty pilot IDs. Captures, gear, room seals and rewards stay in the local browser save. Keep pilot indices stable in the client and relay. Existing saves gain the eight starter pilots and free starter gear.
 
 ### Verification and rollback
 
 Run `npm test` for the game simulations and asset checks. Serve this directory with `python3 -m http.server 8021`. With Playwright and Chromium available run `python3 tests/wild.py` and `python3 tests/lyra.py` to play both adventures. Run `python3 tests/habitats.py` to check the arrival action at every wild habitat. All three scripts accept an optional base URL and use fresh saves. Set `SHOTS` to choose a screenshot directory. After changes to the static modules run `node tests/versions.test.mjs --write` to update cache keys.
 
 The rollback branch for this release is `rollback/pre-wild-flock-e20d6a6`. Reverting the Wild Flock commit on main redeploys the previous game. The updated relay also accepts the previous client.
+
+## Lyra chapters and gear
+
+Open Menu → Lyra. Select a chapter, warp to the island and use Enter Lyra Shrine. Each of four chapters has a court, two puzzle rooms, an orchard and a guardian. The next chapter opens on the first clear. Old Sunken Shrine saves carry forward. The tide countdown starts when the last pilot steps off the first tile. Read the chime order at the top. Q or Nova clears hostile stars, grants brief immunity and sends a ring of light when the guardian is vulnerable.
+
+| Chapter | Guardian | First clear |
+| --- | --- | --- |
+| Sunken Shrine | Crown of Lyra | Sun sceptre |
+| Ember Vault | Cinder Regent | Phoenix charm for healing and a shield |
+| Glacier Keep | Rimewing | Aurora sword with a three-way cast |
+| Eclipse Spire | The Night Weaver | Eclipse compass to freeze enemies and reset Nova |
+
+Menu → Gear & forge opens the current pilot’s loadout. Start with two wool and one ore to forge a Comet sword. Find the gold sun crystal at Crystal Mine for the Crystal sword. The Star forge upgrades all three swords to rank 3. Materials and ranks are shared across your pilots. Forging equips the sword on the active pilot. Wild battles let you press T to switch to a reserve pilot. Switching costs a turn and preserves individual HP and cooldowns. Up to three pilots can participate in one encounter.
+
+### Pair play
+
+Select a pilot, then open Live and choose a guest in the same room. Flock Duel resolves simultaneous moves with 100 HP each. After 24 turns the higher HP wins, with a draw on a tie. Duels are friendly and award no currency or captures. Explore Lyra together starts the host’s selected chapter with fresh seals and a shared heart pool. Both pilots can move, use items, solve puzzles and fight. Each keeps progress for chapters already unlocked on their own device. Leaving ends the session. Pair snapshots are routed to the chosen guest. The inviter runs the co-op simulation.
+
+### Music
+
+In Settings turn on Music to load the YouTube Mix. The player stays visible alongside the game until you stop it or reload. If browser playback needs a tap, press play. Open Mix opens the original radio link if YouTube restricts embedding. The effects slider is independent of YouTube’s volume.
+
+### Additional checks
+
+Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for player loading, layout and removal. The music test reports playback separately because YouTube controls media availability. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
+
+Restore the tree at rollback/pre-starlight-3bb4903 in a new commit to roll this client back. The relay continues to support pre-update pilots.

@@ -1,6 +1,7 @@
-import { T, group, ring, sheep } from "./models.js?v=4aa1b6a19dae";
-import { cast } from "./rules.js?v=25031d1589b5";
-import { alias } from "./room.js?v=fc3207e247e0";
+import { viewport } from "./music.js?v=4de22e999b3b";
+import { T, group, ring, sheep } from "./models.js?v=46664d1ef16b";
+import { cast } from "./rules.js?v=579086497c27";
+import { alias } from "./room.js?v=710a14411d89";
 export const greetings = ["Wave", "Dance", "Cheer", "High five"];
 // Keep a small pool of articulated pilots and draw a single selectable tag
 // for each nearby guest. Distant players remain accessible from the roster.
@@ -74,6 +75,11 @@ export function visitors(scene, camera, open) {
         bodies.set(p.id, b);
       }
       const { root: g, model, mark, tag } = b;
+      const equipment = p.gear?.join("-") || "";
+      if (b.gear !== equipment) {
+        model.carry(p.gear);
+        b.gear = equipment;
+      }
       if (b.seq !== p.seq) {
         const seconds = (performance.now() - (b.lastAt || 0)) / 1000;
         b.velocity ??= new T.Vector3();
@@ -132,29 +138,30 @@ export function visitors(scene, camera, open) {
       cursor.copy(g.position);
       cursor.y += 2.34;
       cursor.project(camera);
-      let x = ((1 + cursor.x) * innerWidth) / 2,
-        y = ((1 - cursor.y) * innerHeight) / 2;
+      let x = ((1 + cursor.x) * viewport.width) / 2,
+        y = ((1 - cursor.y) * viewport.height) / 2;
       const w = gesture === undefined ? 58 : 93;
       if (
         cursor.z < 0 ||
         cursor.z > 1 ||
         x < 0 ||
-        x > innerWidth ||
+        x > viewport.width ||
         y < 85 ||
-        y > innerHeight - 115
+        y > viewport.height - 115
       ) {
         tag.hidden = true;
         continue;
       }
-      x = Math.max(w + 6, Math.min(innerWidth - w - 6, x));
-      const lower = innerHeight < 501 ? 130 : innerWidth <= 485 ? 191 : 160;
+      x = Math.max(w + 6, Math.min(viewport.width - w - 6, x));
+      const lower =
+        viewport.height < 501 ? 130 : viewport.width <= 485 ? 191 : 160;
       const top = Math.max(lower, y);
       y = [0, -40, 40, -80, 80]
         .map((d) => top + d)
         .find(
           (value) =>
             value >= lower &&
-            value < innerHeight - 110 &&
+            value < viewport.height - 110 &&
             !reserved.some(
               ([a, b, h]) => a < x + w && b > x - w && Math.abs(value - h) < 39,
             ) &&

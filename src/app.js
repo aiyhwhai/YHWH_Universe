@@ -1,9 +1,23 @@
 import {
+  forge,
+  forgeMenu,
+  realms,
+  unlocked,
+} from "./campaign.js?v=8502511ddb53";
+import { viewport, radio, measure } from "./music.js?v=4de22e999b3b";
+import {
+  panels,
+  dashboard,
+  preferences,
+  controls,
+  readOptions,
+} from "./panels.js?v=26ecc3ba353c";
+import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=6c735b8a4d37";
+} from "./field-guide.js?v=3cf4f19b895d";
 import {
   wild,
   availableTool,
@@ -11,8 +25,8 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=05e3235bd6a3";
-import { choice, eventMenu } from "./leagues.js?v=1edc01ae29ee";
+} from "./wild.js?v=4f457b9dee82";
+import { choice, eventMenu } from "./leagues.js?v=8e85dfc16b67";
 import {
   portGames,
   tracks,
@@ -32,12 +46,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=f834ee135bb2";
-import { venues } from "./rules.js?v=25031d1589b5";
+} from "./progression.js?v=af360f375035";
+import { venues } from "./rules.js?v=579086497c27";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=cb04d634b75b";
-import { lands, jupiterURL } from "./rules.js?v=25031d1589b5";
-import { isles, cast, places, mint } from "./rules.js?v=25031d1589b5";
+import { renderMarket } from "./market.js?v=26ff5d8f257f";
+import { lands, jupiterURL } from "./rules.js?v=579086497c27";
+import { isles, cast, places, mint } from "./rules.js?v=579086497c27";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -75,7 +89,10 @@ let sound,
   trail = 0,
   eco = false;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let still = reduced;
+let still = reduced,
+  opts = readOptions();
+const dialogs = panels(modal, article, panel);
+
 let chosen = 0;
 let best = {},
   result,
@@ -85,9 +102,12 @@ try {
   const save = JSON.parse(localStorage.odyssey || "{}");
   done = new Set(save.done);
   bag = inventory(save.bag);
+  if (done.has("relic5")) bag.blades[1] = Math.max(1, bag.blades[1]);
   best = save.best || {};
   trail = Number(save.trail) || 0;
   eco = !!save.eco;
+  opts = readOptions(save.options);
+  if (typeof save.still === "boolean") still = save.still;
   chosen = Math.max(
     0,
     cast.findIndex(([id]) => id === save.pilot),
@@ -103,23 +123,25 @@ function save() {
       done: [...done],
       trail,
       eco,
+      still,
+      options: opts,
     });
   } catch {
     toast("Storage unavailable · progress lasts this visit");
   }
 }
-function earn(xp, credits, fibre, ore) {
-  award(bag, chosen, xp, credits, fibre, ore);
+function earn(xp, credits, fibre, ore, i = chosen) {
+  award(bag, i, xp, credits, fibre, ore);
   save();
 }
 function tone(f = 660, pan = 0) {
-  if (!enabled) return;
+  if (!enabled || !opts.volume) return;
   let o = sound.createOscillator(),
     gain = sound.createGain(),
     p = sound.createStereoPanner();
   p.pan.value = Math.min(1, Math.max(-1, pan));
   o.frequency.value = f;
-  gain.gain.setValueAtTime(0.065, sound.currentTime);
+  gain.gain.setValueAtTime((0.065 * opts.volume) / 80, sound.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.0001, sound.currentTime + 0.55);
   o.connect(gain).connect(p).connect(sound.destination);
   o.start();
@@ -159,7 +181,7 @@ function motor(run) {
     0.08,
   );
   engines.gain.gain.setTargetAtTime(
-    run.boost ? 0.031 : run.speed ? 0.019 : 0.009,
+    ((run.boost ? 0.031 : run.speed ? 0.019 : 0.009) * opts.volume) / 80,
     at,
     0.08,
   );
@@ -168,12 +190,15 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) motor();
 });
 modal.addEventListener("focusin", () => motor());
-$("#audio").innerHTML = icon("off");
-$("#audio").onclick = () => {
+$("#audio").innerHTML = icon(opts.enabled ? "on" : "off");
+$("#audio").ariaLabel = opts.enabled ? "Mute sound" : "Enable sound";
+function enable(value) {
   try {
     sound ??= new AudioContext();
     sound.resume();
-    enabled = !enabled;
+    enabled = value;
+    opts.enabled = enabled;
+    save();
     if (!enabled) motor();
     $("#audio").innerHTML = icon(enabled ? "on" : "off");
     $("#audio").ariaLabel = enabled ? "Mute sound" : "Enable sound";
@@ -181,7 +206,37 @@ $("#audio").onclick = () => {
   } catch {
     toast("Audio unavailable");
   }
-};
+}
+$("#audio").onclick = () => enable(!opts.enabled);
+for (const event of ["pointerdown", "keydown"])
+  document.addEventListener(
+    event,
+    (e) => {
+      if (opts.enabled && !enabled && !e.target.closest("#audio")) enable(true);
+    },
+    { once: true, capture: true },
+  );
+function reducedEffects() {
+  document.body.classList.toggle("limitedMotion", still);
+}
+reducedEffects();
+article.addEventListener("input", (e) => {
+  const slider = e.target,
+    key = slider.dataset.range;
+  if (!["volume", "sensitivity"].includes(key)) return;
+  opts[key] = slider.valueAsNumber;
+  slider.style.setProperty(
+    "--pct",
+    (100 * (opts[key] - Number(slider.min))) /
+      (Number(slider.max) - Number(slider.min)) +
+      "%",
+  );
+  slider.nextElementSibling.textContent = slider.value + "%";
+  save();
+});
+article.addEventListener("change", (e) => {
+  if (e.target.dataset.range === "volume") tone(745);
+});
 function toast(msg) {
   clearTimeout(timer);
   $("#toast").textContent = msg;
@@ -274,6 +329,19 @@ function visit(i, side) {
       : "",
   );
 }
+window.addEventListener("keydown", (e) => {
+  if (
+    e.key === "Escape" &&
+    !modal.open &&
+    !e.repeat &&
+    !document.body.dataset.extra &&
+    ["walk", "fly"].includes($("#game").dataset.mode) &&
+    room >= 0
+  ) {
+    e.preventDefault();
+    panel("menu");
+  }
+});
 $("#brand").onclick = () => visit(-1);
 $("#play").onclick = () => visit(0);
 $("#close").onclick = () => modal.close();
@@ -282,7 +350,16 @@ modal.onclose = () => {
   if (!modal.open) article.replaceChildren();
 };
 modal.onclick = (e) => {
-  if (e.target === modal) modal.close();
+  if (e.target === modal) {
+    const r = modal.getBoundingClientRect();
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      modal.close();
+  }
 };
 const b = (name, key) =>
   '<button data-panel="' + key + '">' + name + "</button>";
@@ -396,6 +473,23 @@ function panel(key) {
     else game.navigate(100 + i);
     return;
   }
+  if (key.startsWith("realm-")) {
+    const i = +key.slice(6);
+    if (unlocked(bag.temple, i)) {
+      bag.temple.selected = i;
+      save();
+      tone(860);
+    }
+    key = "shrine";
+  }
+  if (key.startsWith("forge-")) {
+    if (forge(bag, +key.slice(6), chosen)) {
+      save();
+      game?.refreshKit();
+      tone(1000);
+    }
+    key = "forge";
+  }
   if (key.startsWith("hold-")) {
     const [, j, k] = key.split("-").map(Number),
       tool = tools[j]?.[k];
@@ -421,6 +515,7 @@ function panel(key) {
     game.navigate(Number(key.slice(4)));
     return;
   }
+  if (key === "live") return $("#live").click();
   if (key === "race-audio") {
     $("#audio").click();
     key = "race-pause";
@@ -495,12 +590,28 @@ function panel(key) {
     lightMode = false;
     save();
     resize();
-    key = "menu";
+    key = "settings";
   }
   if (key === "live-settings" && game) return $("#live").click();
   if (key === "motion") {
     still = !still;
-    key = "menu";
+    reducedEffects();
+    save();
+    key = "settings";
+  }
+  if (key === "music") {
+    modal.close();
+    music.toggle();
+    return;
+  }
+  if (key === "sound") {
+    $("#audio").click();
+    key = "settings";
+  }
+  if (key === "fast" || key === "hints") {
+    opts[key] = !opts[key];
+    save();
+    key = "settings";
   }
   if (key === "copy") {
     navigator.clipboard?.writeText(mint).then(
@@ -528,16 +639,22 @@ function panel(key) {
         : Number(key.slice(6));
     body = guide(bag, n, game?.where());
   } else if (key === "carry") {
-    title = "Carried gear";
+    title = "Gear";
     body = kit(bag, chosen);
+  } else if (key === "forge") {
+    title = "Star forge";
+    body = forgeMenu(bag);
   } else if (key === "shrine") {
-    title = "Sunken Shrine";
+    title = "Lyra";
     body = lyraCard(bag);
   } else if (["profile", "shop", "craft"].includes(key)) {
     title = { profile: "Pilot skills", shop: "Candy Store", craft: "Workshop" }[
       key
     ];
-    body = kitPanel(bag, chosen, key) + b("Magic weapons & utilities", "carry");
+    body =
+      kitPanel(bag, chosen, key) +
+      b("Gear", "carry") +
+      b("Star forge", "forge");
   } else if (key === "grid") {
     title = "Aurora Rush";
     body =
@@ -827,7 +944,7 @@ function panel(key) {
     title = "Missions & badges";
     body =
       wildLink(bag) +
-      b("Lyra · Sunken Shrine", "shrine") +
+      b("Lyra · Chapters", "shrine") +
       b("Play challenges", "trials") +
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
@@ -902,7 +1019,7 @@ function panel(key) {
     title = "Star chart";
     body =
       wildLink(bag) +
-      b("Lyra · Sunken Shrine", "shrine") +
+      b("Lyra · Chapters", "shrine") +
       "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Tap Play or press E at the landing pad to start a local event. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
       worlds.filter((_, i) => done.has("moon" + i)).length +
       "/8</strong>" +
@@ -926,10 +1043,10 @@ function panel(key) {
         .join("") +
       go("Return to Candy Kingdom", 0);
   } else if (key === "map") {
-    title = "Choose a destination";
+    title = "World map";
     body =
       wildLink(bag) +
-      b("Lyra · Sunken Shrine", "shrine") +
+      b("Lyra · Chapters", "shrine") +
       b("Star chart · Explore eight outposts", "atlas") +
       mapGrid() +
       '<div class="kitnav">' +
@@ -947,9 +1064,10 @@ function panel(key) {
       b("Play challenges", "trials");
   } else if (key === "help") {
     title = "How to play";
-    body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Outdoors, tap again in midair for a jet jump. Landing recharges the pack. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Tap Wild Flock or press H to travel to wild sheep. Battle with the on-screen moves or keys 1–4. Collect new pilots and gear and visit Lyra on the map.</p><p>Open Live or press L to meet another player, send a wave, challenge them to tennis or play solo. Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
-      (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
+    body = controls();
+  } else if (key === "settings") {
+    title = "Settings";
+    body = preferences(opts, eco || lightMode, still, enabled, music.active);
   } else if (key === "token" || key === "jupiter") {
     title = key === "token" ? "WallSheep" : "Jupiter Station";
     const trade =
@@ -1102,27 +1220,9 @@ function panel(key) {
       b("The Flock", "flock");
   } else {
     title = "RocketSheep";
-    body =
-      (room >= 0
-        ? go("Home", -1) + b("Map", "map") + b("Missions", "missions")
-        : "") +
-      (game ? b("Live Flock · Multiplayer", "live-settings") : "") +
-      wildLink(bag) +
-      b("Weapons & utilities", "carry") +
-      b("Lyra · Sunken Shrine", "shrine") +
-      b("Skills, crafting & store", "profile") +
-      b("How to play", "help") +
-      b("The Flock", "flock") +
-      b("Watch episodes", "cinema") +
-      b("Graphics · " + (eco || lightMode ? "Eco" : "Standard"), "eco") +
-      b("Ambient motion · " + (still ? "Off" : "On"), "motion") +
-      link("Telegram", "https://t.me/+bZVNKXLy4b8zNzI0") +
-      link("X · @aiyhwhai", "https://x.com/aiyhwhai") +
-      "<p>ai.yh.wh.ai · Never let hard times humble us!</p>";
+    body = dashboard(bag, chosen, room, game);
   }
-  article.innerHTML = "<h2>" + title + "</h2>" + body;
-  if (!modal.open) modal.showModal();
-  modal.scrollTop = 0;
+  dialogs.show(key, title, body);
   if (key === "token") {
     renderMarket(true);
     refresh = setInterval(() => {
@@ -1135,8 +1235,10 @@ document.addEventListener("click", (e) => {
   if (el?.dataset.panel) panel(el.dataset.panel);
   if (el?.dataset.go) visit(+el.dataset.go);
 });
+const music = radio(resize);
 function resize() {
-  paint($("#sky"), Math.max(1, innerWidth), Math.max(1, innerHeight));
+  measure();
+  paint($("#sky"), Math.max(1, viewport.width), Math.max(1, viewport.height));
   game?.resize();
 }
 resize();
@@ -1158,7 +1260,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=3c16a3f43797");
+    const { start } = await import("./game.js?v=54a95b33180d");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1180,7 +1282,15 @@ async function boot() {
       report,
       earn,
       skills: () => stats(bag, chosen),
-      settings: () => ({ still, eco: eco || lightMode, trail }),
+      showPanel: dialogs.show,
+      settings: () => ({
+        still,
+        eco: eco || lightMode,
+        trail,
+        sensitivity: opts.sensitivity / 100,
+        fast: opts.fast,
+        hints: opts.hints,
+      }),
     });
   } catch (error) {
     fail(stage, error);

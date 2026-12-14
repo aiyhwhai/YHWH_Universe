@@ -1,0 +1,482 @@
+body[data-extra="wild"] #expedition {
+  isolation: isolate;
+  background: linear-gradient(
+    #130a437a,
+    transparent 28%,
+    transparent 70%,
+    #1b0e4650
+  );
+}
+#expedition .duelTop,
+#expedition .hpPair,
+#expedition .duelDeck {
+  width: min(94%, 940px);
+}
+#expedition .duelTop {
+  justify-content: space-between;
+  font: 18px Pop;
+}
+.duelTop button {
+  min-height: 36px;
+  font: 16px Pop;
+  padding: 0 12px;
+  gap: 4px;
+  background: #1a1455de;
+  border: 1px solid #aea4ffd9;
+}
+.duelTop span {
+  text-align: center;
+}
+.versus {
+  font: italic 27px Pop;
+  color: #ffe471;
+  filter: drop-shadow(0 3px #8b245f);
+  text-shadow: 0 1px 5px #342575;
+}
+.vital {
+  width: 44%;
+  border-radius: 23px;
+  background: linear-gradient(125deg, #2c2263f7, #160e46f5);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  box-shadow:
+    0 4px #180c4fa8,
+    inset 0 2px #fff2;
+  border: 2px solid #62eafd;
+}
+.vital:last-child {
+  border-color: #ff9bd0;
+  flex-direction: row-reverse;
+}
+.vital img {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  background: #3e2568;
+  border-radius: 50%;
+  border: 2px solid var(--glow);
+}
+.vital > div {
+  flex: 1;
+  min-width: 0;
+}
+.hpName,
+.healthNotes {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  align-items: center;
+}
+.hpName b {
+  font: 22px/1 Pop;
+}
+.hpName span,
+.healthNotes {
+  font: 14px Round;
+  color: var(--glow);
+}
+.healthNotes {
+  color: #d8e7ff;
+  font-size: 13px;
+}
+.healthNotes span + span {
+  color: #ffe49e;
+}
+.hpName .charm {
+  width: 16px;
+  height: 16px;
+  margin-right: 3px;
+}
+.lifeRail {
+  position: relative;
+  background: #09042f;
+  border-radius: 18px;
+  margin: 6px 0 4px;
+  height: 13px;
+  overflow: hidden;
+  padding: 2px;
+  box-shadow: 0 1px 0 #fff2;
+}
+.lifeRail span {
+  display: block;
+  background: linear-gradient(#fff5, transparent 45%), var(--life);
+  border-radius: 18px;
+  height: 100%;
+}
+.lifeRail em {
+  position: absolute;
+  top: 0;
+  left: 30%;
+  height: 100%;
+  width: 2px;
+  background: #fff7c5;
+  box-shadow: 0 0 4px #1c1029;
+}
+#expedition .duelDeck {
+  padding: 12px 15px 15px;
+  border-color: #bcacff;
+  background: linear-gradient(140deg, #34256af7, #140d42f7);
+  box-shadow:
+    0 4px 0 #1a114d,
+    0 6px 20px #0004;
+}
+.moveList button[data-act] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 12px 9px;
+  border-width: 1px;
+  border-color: #f8ccff77;
+  box-shadow:
+    inset 0 2px #fff2,
+    0 3px #0e083e;
+  line-height: 1.04;
+}
+.moveList button .charm {
+  width: 27px;
+  height: 27px;
+  filter: drop-shadow(0 2px 2px #1b075959);
+}
+.moveList button small {
+  display: block;
+  margin-top: 5px;
+  color: #fffbff;
+}
+.moveList button kbd {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  font: 12px Round;
+  opacity: 0.65;
+}
+.moveList button[data-act="catch"]:enabled {
+  background: linear-gradient(#ff698d, #e4266a);
+  box-shadow:
+    0 0 20px #fc659575,
+    inset 0 2px #ffded4,
+    0 4px #890449;
+}
+#expedition .moveList button:disabled {
+  opacity: 0.68;
+  background: linear-gradient(#51457b, #392e63);
+}
+#expedition .moveList:has(> button:only-child) {
+  display: flex;
+}
+#expedition .moveList button:only-child {
+  justify-content: center;
+}
+#expedition .moveList button[data-act="play"] {
+  grid-column: span 2;
+  justify-content: center;
+}
+#expedition .tagBtn {
+  position: absolute;
+  top: -42px;
+  left: 0;
+  min-height: 34px;
+  background: #352572;
+  border-color: #a1ecfa;
+  font-size: 15px;
+  gap: 5px;
+  padding: 4px 12px;
+}
+#expedition .tagBtn:disabled {
+  opacity: 0.78;
+}
+.floatPair {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: min(48%, 60dvh);
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: space-between;
+  font: 26px Pop;
+  color: #fff4ab;
+  text-shadow:
+    0 3px #79194d,
+    0 0 6px #700647;
+}
+.floatPair b {
+  animation: points 0.8s both;
+}
+.floatPair b:first-child {
+  animation-delay: 0.21s;
+}
+@keyframes points {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  25%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px);
+  }
+}
+.battleSheet {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+  pointer-events: auto;
+  background: #0b083d99;
+  backdrop-filter: blur(7px);
+}
+.battleSheet section {
+  position: relative;
+  width: min(92%, 484px);
+  max-height: 88%;
+  overflow: auto;
+  background: linear-gradient(145deg, #462d90, #191144);
+  border: 2px solid #d5a8ff;
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 14px 60px #08052da1;
+}
+.battleSheet p {
+  font: 16px/1.45 Round;
+}
+.battleSheet b {
+  color: #ffe780;
+}
+.battleSheet .dismiss {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  padding: 8px;
+  min-height: 38px;
+}
+.battleSheet [data-act^="swap"] {
+  display: flex;
+  justify-content: flex-start;
+  background: #534195;
+  width: 100%;
+  margin-top: 7px;
+  border-radius: 16px;
+  padding: 8px 14px;
+  text-align: left;
+}
+.battleSheet [data-act^="swap"]:disabled {
+  opacity: 0.5;
+}
+.battleSheet img {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.battleSheet small {
+  display: block;
+  color: #9ffbff;
+  font: 14px Round;
+}
+#livePanel [data-live="duel"],
+#livePanel [data-live="coop"] {
+  background: linear-gradient(125deg, #c83298, #7840ce);
+  border-color: #ffb6f4a8;
+}
+#livePanel [data-live="coop"] {
+  background: linear-gradient(135deg, #068b95, #3150a6);
+  border-color: #94fff6aa;
+}
+#livePanel .guestGear,
+#livePanel .pairPick {
+  color: #9eebff;
+}
+#livePanel .pairPick {
+  font-size: 14px;
+  margin: 6px 0 0;
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .moveList button kbd {
+    display: none;
+  }
+  .moveList button[data-act] {
+    gap: 6px;
+    font-size: 16px;
+    padding: 9px 5px;
+  }
+  .moveList button .charm {
+    width: 21px;
+    height: 21px;
+  }
+  .hpName b {
+    font-size: 18px;
+  }
+  .vital {
+    padding: 10px;
+    gap: 7px;
+  }
+  .vital img {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 680px) {
+  #expedition .hpPair {
+    gap: 4px;
+  }
+  .versus,
+  .vital img {
+    display: none;
+  }
+  .vital {
+    width: 49%;
+    padding: 9px;
+    border-radius: 17px;
+  }
+  .hpName b {
+    font-size: 16px;
+  }
+  .hpName span {
+    font-size: 12px;
+  }
+  .hpName .charm {
+    display: none;
+  }
+  .healthNotes {
+    font-size: 11px;
+  }
+  #expedition .duelDeck {
+    padding: 9px;
+    gap: 7px;
+  }
+  #expedition .duelTop {
+    font-size: 15px;
+  }
+  .moveList button[data-act] {
+    gap: 7px;
+    min-height: 53px;
+    padding: 7px;
+  }
+  .moveList button small {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  #battleText {
+    gap: 2px 5px;
+  }
+  #battleText span,
+  #battleText b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 374px), (max-height: 480px) {
+  .moveList button .charm {
+    display: none;
+  }
+  .moveList button[data-act] {
+    min-height: 41px;
+    padding: 6px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .moveList button small {
+    font-size: 11px;
+  }
+  .hpName span,
+  .healthNotes span + span {
+    display: none;
+  }
+  #expedition .duelTop button {
+    min-height: 28px;
+  }
+  #expedition .duelTop {
+    top: 4px;
+  }
+  #expedition .hpPair {
+    top: 37px;
+  }
+  .vital {
+    padding: 6px 10px;
+  }
+  .lifeRail {
+    height: 9px;
+    margin: 3px 0;
+  }
+  #expedition .duelDeck {
+    padding: 6px;
+    bottom: 5px;
+    gap: 5px;
+  }
+}
+@media (max-height: 480px) {
+  .versus,
+  .vital img {
+    display: none;
+  }
+  #expedition .duelTop {
+    width: 96%;
+    top: 6px;
+  }
+  .duelTop span {
+    display: none;
+  }
+  #expedition .hpPair {
+    top: 6px;
+    width: 62%;
+  }
+  .vital {
+    width: 49%;
+  }
+  #expedition .tagBtn {
+    top: -34px;
+    min-height: 27px;
+  }
+}
+
+.realms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+dialog .realms button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.04;
+  font-size: 17px;
+}
+.realms button[aria-pressed="true"] {
+  border: 2px solid #6afff4;
+  background: linear-gradient(145deg, #266295, #36469d);
+}
+.realms button:disabled {
+  opacity: 0.66;
+}
+.templeControls [data-cmd="nova"] {
+  background: linear-gradient(#feaf29, #c94086);
+  border-color: #ffefa3;
+}
+@media (max-width: 440px) {
+  .templeControls button {
+    width: clamp(42px, 13vw, 54px);
+    height: clamp(42px, 13vw, 54px);
+    font-size: 14px;
+    padding: 0;
+  }
+  .templeBar b {
+    font-size: 17px;
+  }
+  .templeBar small {
+    font-size: 12px;
+  }
+  .templeBar {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+  .templeBar button {
+    padding: 3px 9px;
+  }
+}

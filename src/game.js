@@ -1,19 +1,20 @@
-import { wild, shrine, havens, havenAt } from "./wild.js?v=05e3235bd6a3";
-import { habitats } from "./habitats.js?v=829213b9be9e";
-import { wildBattle } from "./wild-battle.js?v=d3e69d2d3027";
-import { lyra } from "./lyra.js?v=202de7a889b0";
-import { flock } from "./flock.js?v=e1576df8f8c3";
-import { friendlyStep } from "./friendly.js?v=16c9d43fcba2";
-import { cast } from "./rules.js?v=25031d1589b5";
+import { viewport } from "./music.js?v=4de22e999b3b";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=4f457b9dee82";
+import { habitats } from "./habitats.js?v=c4856358fb3e";
+import { wildBattle } from "./wild-battle.js?v=c781ed75af60";
+import { lyra } from "./lyra.js?v=136e6d9d78b7";
+import { flock } from "./flock.js?v=ab9d14248d1a";
+import { friendlyStep } from "./friendly.js?v=b1c9d110b991";
+import { cast } from "./rules.js?v=579086497c27";
 import { adventure, capersStep } from "./capers.js?v=f5b68a3f0d43";
-import { capersView } from "./capers-view.js?v=8e1d5bc41199";
+import { capersView } from "./capers-view.js?v=fd50e263c933";
 import {
   tracks as circuits,
   courts,
   portGames,
 } from "./galaxy.js?v=0bb0faf2cd3b";
 import { useCandy } from "./candy-race.js?v=d032eed1eac6";
-import { cosmos } from "./cosmos.js?v=0f56ada55bf0";
+import { cosmos } from "./cosmos.js?v=17edbf8e631d";
 import {
   worlds,
   approachVelocity,
@@ -23,9 +24,9 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=b82a8ae025bd";
-import { scoreboard } from "./court.js?v=77887cc83a51";
+import { scoreboard } from "./court.js?v=2efc4a501025";
 import { roll, bank, crossed, hoops } from "./aerobatics.js?v=4ebb7eff662f";
-import { airspace } from "./airspace.js?v=517d8bd59caa";
+import { airspace } from "./airspace.js?v=48544db51a7d";
 import {
   fresh,
   approach,
@@ -38,17 +39,17 @@ import {
   ease,
   clamp,
 } from "./motion.js?v=6ae531ba42e9";
-import { districts } from "./districts.js?v=9a72a23e2835";
-import { raceStep, startRace } from "./aurora.js?v=388ec0c9947f";
-import { raceView } from "./race-view.js?v=8557ad47e263";
-import { venues } from "./rules.js?v=25031d1589b5";
+import { districts } from "./districts.js?v=012359578707";
+import { raceStep, startRace } from "./aurora.js?v=8c4495e14420";
+import { raceView } from "./race-view.js?v=d032f03909d7";
+import { venues } from "./rules.js?v=579086497c27";
 import { armDrive, match, tennisStep } from "./tennis.js?v=4e3369b7f103";
-import { routes, beacon, direction } from "./routes.js?v=7e99cafc5a0d";
-import { sparks, traffic, tracks } from "./skyways.js?v=a44183815d66";
-import { region, lands, items } from "./rules.js?v=25031d1589b5";
-import { T, group, ball, pilot, sheep } from "./models.js?v=4aa1b6a19dae";
-import { scenery, build } from "./world.js?v=65890419f2fd";
-import { allowed, onPad, isles } from "./rules.js?v=25031d1589b5";
+import { routes, beacon, direction } from "./routes.js?v=c0f28c534b0c";
+import { sparks, traffic, tracks } from "./skyways.js?v=beb8e94127bf";
+import { region, lands, items } from "./rules.js?v=579086497c27";
+import { T, group, ball, pilot, sheep } from "./models.js?v=46664d1ef16b";
+import { scenery, build } from "./world.js?v=26c1150b9a6a";
+import { allowed, onPad, isles } from "./rules.js?v=579086497c27";
 export function start({
   gl,
   bag,
@@ -61,6 +62,7 @@ export function start({
   tone,
   done,
   settings,
+  showPanel,
   initial,
   save,
   toast,
@@ -172,8 +174,8 @@ export function start({
   let dirty = true;
   function resize() {
     dirty = true;
-    let w = Math.max(1, innerWidth),
-      h = Math.max(1, innerHeight),
+    let w = Math.max(1, viewport.width),
+      h = Math.max(1, viewport.height),
       a = w / h,
       m = a <= 0.8;
     renderer.setPixelRatio(
@@ -225,26 +227,30 @@ export function start({
       : t.panel?.startsWith("port-")
         ? 10.5
         : 2.65;
-  function encounter(i) {
+  function encounter(i, session = null) {
     const place = current?.targets.find(
       (t) => t.panel === (i === 12 ? "lyra" : "wild-" + i),
     );
     if (
       extra ||
-      room !== 0 ||
-      mode !== "walk" ||
-      !place ||
-      distance(place) > radius(place) ||
-      (i !== 12 && bag.caught.includes(wild[i].key))
+      (!session &&
+        (room !== 0 ||
+          mode !== "walk" ||
+          !place ||
+          distance(place) > radius(place) ||
+          (i !== 12 && bag.caught.includes(wild[i].key))))
     )
       return;
     const ui = $("#expedition");
     reset();
     motor();
-    social.cancel();
+    if (!session) social.cancel();
     ui.hidden = false;
     document.body.dataset.extra = i === 12 ? "shrine" : "wild";
     function close(next) {
+      if (session) social.cancel(!!extra?.finished?.());
+      delete ui.dataset.live;
+      delete ui.dataset.sheet;
       extra?.dispose?.();
       extra = null;
       delete document.body.dataset.extra;
@@ -258,7 +264,9 @@ export function start({
       action.hidden = true;
       if (next) panel(next);
     }
+    if (session) ui.dataset.live = session.mode === 1 ? "battle" : "shrine";
     const ctx = {
+      session,
       ui,
       w: wild[i],
       bag,
@@ -269,6 +277,8 @@ export function start({
       earn,
       save,
       still: settings().still,
+      fast: settings().fast,
+      hints: settings().hints,
       axes: () => [
         dx +
           Number(down("d") || down("arrowright")) -
@@ -280,6 +290,12 @@ export function start({
       ],
     };
     extra = (i === 12 ? lyra : wildBattle)(ctx);
+    if (session)
+      session.left = () => {
+        if (!extra || extra.finished?.()) return;
+        close();
+        toast("Partner left · Back to exploring");
+      };
     social.wake();
   }
   function enter(i, side) {
@@ -418,11 +434,16 @@ export function start({
   const round = (n) => Math.round(n * 100) / 100;
   const labels = [];
   const social = flock({
+    showPanel,
     $,
     scene,
     camera,
     toast,
     tone,
+    pair(session) {
+      if (session.mode === 2) visit(0, 112);
+      encounter(session.mode === 2 ? 12 : 0, session);
+    },
     celebrate() {
       if (!settings().still) fx.fire(pos);
     },
@@ -431,6 +452,7 @@ export function start({
       const busy = inTrial() || !!extra;
       return {
         p: cast.findIndex(([id]) => id === pilotKey),
+        gear: bag.pilots[chosen()].carry,
         zone: busy ? 4 : room,
         x: busy ? 0 : round(pos.x),
         y: busy ? 0 : round(pos.y),
@@ -501,22 +523,22 @@ export function start({
       const title =
         reason ||
         (s.score > s.opponent ? "You won!" : s.duel.plan.name + " won!");
-      $("article").innerHTML =
-        "<h2>" +
-        title +
-        "</h2><strong>You " +
-        s.score +
-        " – " +
-        s.opponent +
-        " " +
-        s.duel.plan.name +
-        "</strong><p>Live friendly · Longest rally " +
-        s.longest +
-        "</p>" +
-        '<button id="returnPlayers">Live Flock</button><button id="backHome">Back to the plaza</button>';
+      showPanel(
+        "finish",
+        title,
+        "<strong>You " +
+          s.score +
+          " – " +
+          s.opponent +
+          " " +
+          s.duel.plan.name +
+          "</strong><p>Live friendly · Longest rally " +
+          s.longest +
+          "</p>" +
+          '<button id="returnPlayers">Live Flock</button><button id="backHome">Back to the plaza</button>',
+      );
       $("#returnPlayers").onclick = () => $("#live").click();
       $("#backHome").onclick = () => $("dialog").close();
-      $("dialog").showModal();
     },
   });
   const button = (id, key) => {
@@ -732,6 +754,7 @@ export function start({
     }
     if (d > (active === 2 ? 7 : 1.45)) return;
     done.add("relic" + i);
+    if (i === 5) bag.blades[1] = Math.max(bag.blades[1], 1);
     earn(20, 12, 2, 2);
     ability = skills();
     save();
@@ -739,9 +762,11 @@ export function start({
     if (!settings().still) fx.fire(pos);
     const total = lands.filter((_, k) => done.has("relic" + k)).length;
     toast(
-      total === 6
-        ? "Island Collector unlocked!"
-        : "Sun crystal · " + total + "/6",
+      i === 5
+        ? "Crystal sword found · Equip it in Gear"
+        : total === 6
+          ? "Island Collector unlocked!"
+          : "Sun crystal · " + total + "/6",
     );
   }
   function trial(name, stage = 0, venue = 0, drill = false, friendly = null) {
@@ -873,9 +898,9 @@ export function start({
   canvas.onpointermove = (e) => {
     if (e.pointerId === drag) {
       nav = null;
-      angle -= e.movementX * 0.006;
+      angle -= e.movementX * 0.006 * settings().sensitivity;
       pitch = T.MathUtils.clamp(
-        pitch + e.movementY * 0.004,
+        pitch + e.movementY * 0.004 * settings().sensitivity,
         mode === "fly" ? -1.42 : room ? 0.16 : -0.12,
         mode === "fly" ? 1.42 : 0.91,
       );
@@ -1128,7 +1153,7 @@ export function start({
       camera.position.set(pan, 30 + 12.9, 14.4);
       camera.lookAt(pan, 30.58, 0.92);
       const fov = Math.max(
-        innerHeight < 490 ? 65 : 56,
+        viewport.height < 490 ? 65 : 56,
         (2 * Math.atan(6.08 / (camera.aspect * 14.6)) * 180) / Math.PI,
       );
       if (camera.fov !== fov) {
@@ -1565,7 +1590,8 @@ export function start({
     target = null;
     const rects = labels;
     rects.length = 0;
-    const reserve = innerHeight < 540 ? 125 : innerWidth < 660 ? 237 : 122;
+    const reserve =
+      viewport.height < 540 ? 125 : viewport.width < 660 ? 237 : 122;
     for (let item of current.targets) {
       let d = distance(item),
         el = item.el;
@@ -1590,28 +1616,28 @@ export function start({
       }
       if (d < radius(item) && (!target || d < distance(target))) target = item;
       v.set(item.x, item.y, item.z).project(camera);
-      let a = ((v.x + 1) * innerWidth) / 2,
-        b = ((1 - v.y) * innerHeight) / 2;
+      let a = ((v.x + 1) * viewport.width) / 2,
+        b = ((1 - v.y) * viewport.height) / 2;
       if (item.dest === 0 && !current.exit.visible) continue;
       if (
         v.z > 1 ||
         v.z < 0 ||
         a < 0 ||
-        a > innerWidth ||
+        a > viewport.width ||
         b < 75 ||
-        b > innerHeight - 115
+        b > viewport.height - 115
       )
         continue;
       b = Math.max(
-        innerHeight < 500
+        viewport.height < 500
           ? 136
-          : innerWidth <= 485 && a > innerWidth - 145
+          : viewport.width <= 485 && a > viewport.width - 145
             ? 203
             : 164,
         b,
       );
       let half = item.name.length * 5.25 + 18;
-      a = Math.max(half + 4, Math.min(innerWidth - half - 4, a));
+      a = Math.max(half + 4, Math.min(viewport.width - half - 4, a));
       for (let [left, right, y] of rects)
         if (a + half > left && a - half < right && Math.abs(b - y) < 40)
           b = y + 41;
@@ -1620,7 +1646,7 @@ export function start({
           ([left, right, y]) =>
             a + half > left && a - half < right && Math.abs(b - y) < 40,
         ) ||
-        b > innerHeight - reserve
+        b > viewport.height - reserve
       )
         continue;
       rects.push([a - half, a + half, b]);
