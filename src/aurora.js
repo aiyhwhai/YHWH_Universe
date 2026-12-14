@@ -4,10 +4,10 @@ import {
   effects,
   collect,
   tickCandy,
-} from "./candy-race.js?v=a6f99adb12e2";
+} from "./candy-race.js?v=e3fc20a4f0a7";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=0db7afe82204";
-import { clamp, ease } from "./motion.js?v=164cff3bfca4";
+import { T } from "./models.js?v=2fa8b858044c";
+import { clamp, ease } from "./motion.js?v=9e151c75b5de";
 const original = [
   [0, 20, 90],
   [0, 20, 32],

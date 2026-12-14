@@ -1,4 +1,4 @@
-import { alias } from "./room.js?v=51109f749f8d";
+import { alias } from "./room.js?v=21aa0cda8b34";
 import { reader, slides } from "./pitch.js?v=78cdfabda42e";
 import { charm } from "./charms.js?v=0137473be930";
 const url = "https://met-pixel.github.io/vivapath/";

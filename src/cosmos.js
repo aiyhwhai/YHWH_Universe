@@ -1,4 +1,5 @@
-import { vivaIsland } from "./viva-island.js?v=3627d2cb26e1";
+import { starOffset } from "./objectives.js?v=5621d75f0ab0";
+import { vivaIsland } from "./viva-island.js?v=66a53b74dd6a";
 import {
   T,
   group,
@@ -11,8 +12,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=0db7afe82204";
-import { worlds, bodies } from "./space.js?v=75d692869ea4";
+} from "./models.js?v=2fa8b858044c";
+import { worlds, bodies } from "./space.js?v=bbcc25101deb";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -209,24 +210,40 @@ export function cosmos(scene) {
         blending: T.AdditiveBlending,
       }),
     );
-    if (style === "rings")
+    if (style === "rings") {
+      const positions = [],
+        tints = [],
+        indices = [];
+      const tint = new T.Color();
       for (let j = 0; j < 15; j++) {
-        const disc = mesh(
-          root,
-          new T.RingGeometry(
-            r * (1.18 + j * 0.048),
-            r * (1.21 + j * 0.048),
-            96,
-          ),
-          new T.MeshBasicMaterial({
-            color: colors[j % 3],
-            side: T.DoubleSide,
-            transparent: true,
-            opacity: 0.58,
-          }),
-        );
-        disc.rotation.x = 1.36;
+        tint.set(colors[j % 3]);
+        for (let k = 0; k <= 96; k++) {
+          const a = (k * tau) / 96,
+            n = positions.length / 3;
+          for (const d of [1.18, 1.21]) {
+            const radius = r * (d + j * 0.048);
+            positions.push(Math.cos(a) * radius, Math.sin(a) * radius, 0);
+            tints.push(tint.r, tint.g, tint.b);
+          }
+          if (k) indices.push(n - 2, n - 1, n, n - 1, n + 1, n);
+        }
       }
+      const bands = new T.BufferGeometry();
+      bands.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(positions, 3),
+      );
+      bands.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
+      bands.setIndex(indices);
+      const mat = new T.MeshBasicMaterial({
+        vertexColors: true,
+        side: T.DoubleSide,
+        transparent: true,
+        opacity: 0.58,
+      });
+      mat.forceSinglePass = true;
+      mesh(root, bands, mat).rotation.x = 1.36;
+    }
     if (style === "sun") {
       for (let j = 0; j < 20; j++) {
         const arc = group(root);
@@ -376,7 +393,7 @@ export function cosmos(scene) {
     ports.forEach(({ base, prize, tick }, i) => {
       const w = worlds[i],
         d = Math.hypot(w.x - p.x, w.z - p.z);
-      base.visible = d < 245;
+      base.visible = d < 175;
       if (base.visible) tick?.(p, t);
       prize.visible = base.visible && !done.has("port" + i);
       prize.rotation.y = t * 1.46;
@@ -468,7 +485,7 @@ function amphitheatre(base) {
     c.fillText("W A T C H   T O G E T H E R", 512, 430);
     c.fillStyle = "#fe153b";
     c.beginPath();
-    c.roundRect(410, 110, 204, 135, 34);
+    (c.roundRect || c.rect).call(c, 410, 110, 204, 135, 34);
     c.fill();
     c.fillStyle = "white";
     c.beginPath();
@@ -590,7 +607,7 @@ function outpostModel(land, w, index) {
     cyl(gate, "#402868", 0, -1.7, 0, 1.945, 0.29);
   }
   batch(base);
-  const prize = group(root, w.type === "computer" ? -8 : 0, 1.48, -4);
+  const prize = group(root, starOffset(w.type), 1.48, -4);
   star(prize, 0, 0, 0, 1.01, gold);
   ring(prize, "!#fff7af", 0, 0, 0, 1.59, 0.07);
   return { base, prize };
@@ -688,7 +705,7 @@ function workstation(base) {
     c.fillText("ChatGPT", 512, 268);
     c.fillStyle = "#162045";
     c.beginPath();
-    c.roundRect(174, 328, 676, 84, 42);
+    (c.roundRect || c.rect).call(c, 174, 328, 676, 84, 42);
     c.fill();
     c.fillStyle = "#abfff3";
     c.font = "bold 31px monospace";

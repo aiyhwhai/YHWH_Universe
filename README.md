@@ -8,7 +8,17 @@ Serve the repository root with `python3 -m http.server 8021` and open http://loc
 
 Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Settings controls sound effects, music, camera speed, motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.
 
+## Map and mission log
+
+The world map mirrors the islands and rainbow bridges. The gold crystal symbol marks an uncollected crystal. The map shows your location and other visible pilots by island when you open it. Pick an island for instant travel. On the star chart, choose a numbered planet or search by name or activity. Fly guides your backpack to the landing pad. Steer to take control. Warp skips the flight.
+
+Open Missions from the star counter or the main menu. The eleven quests use existing progress, including discoveries made before the update. Each completed quest grants one bonus of XP for the current pilot and shared in-game credits. A gold light on the star counter means there is a bonus to claim. Use a quest shortcut to follow the compass to a guide, room star, community star, crystal or hidden egg. Guides move, so their bearing updates while you walk.
+
 ## Structure
+
+- src/navigation.js builds the world map, star chart and activity previews. src/quests.js handles objectives and one-time rewards. src/objectives.js supplies shared pickup positions to the scene and compass.
+- src/detail.js adjusts sphere detail from projected size and restores close-up geometry in interiors and separate game modes.
+
 
 - src/app.js handles panels, progress, the quote request and optional stereo sound cues.
 - src/rules.js contains the mint, pool selection, cast, portal coordinates and collision rules.
@@ -20,6 +30,8 @@ Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to ju
 The quote panel requests Solana pairs from DEX Screener on open or refresh. Only the exact base mint with a positive USD price and liquidity qualifies. A failed request shows an unavailable state. There is no wallet connection.
 
 ## Verification and release
+
+Run `python3 tests/explore.py` against the local server or pass the Pages URL as the first argument. The isolated browser exercises five viewport sizes, direct travel, search, the quest compass and a returning pilot's one-time reward. Set `SHOTS` to choose a screenshot directory.
 
 Run `npm test` with Node 22+. With a local server running, install Python Playwright and its Chromium browser, then run `python3 tests/browser.py`. Pass a Pages URL as the first argument to test production. CHROME optionally selects a browser executable and SHOTS sets the output directory.
 
@@ -37,7 +49,7 @@ The map follows the world layout. Cross the south bridge for WallSheep or head n
 
 Hold Shift to sprint or boost. Hold Space for a higher jump. Z and X turn the camera, C recenters it. F launches and lands outdoors. Steer relative to the camera, rise with Space and descend with Q. Landing over a gap returns you to a safe island. Touch players can drag the sky, steer with the stick and use the on-screen flight buttons.
 
-Missions opens Ring Rally and Macaron Run. In the race forward motion is automatic and pushing forward climbs. Pass eight rings to win. In the platform course reach each macaron in order. The first flag is a checkpoint. R restarts and Escape exits.
+Games opens Ring Rally and Macaron Run. In the race forward motion is automatic and pushing forward climbs. Pass eight rings to win. In the platform course reach each macaron in order. The first flag is a checkpoint. R restarts and Escape exits.
 
 - src/frontier.js builds the districts, bridges, items and market display.
 - src/skyways.js builds rockets, NPC flights and courses. src/motion.js simulates running, jumping and flight.
@@ -50,7 +62,7 @@ The pre-flight release is preserved at rollback/flock-c73a021.
 
 Fly with the twin pack on the active pilot. Release movement to brake, use Space/Q to change altitude and F to request or cancel a guided landing. Follow the compass in Sky Mail and Comet Chase. North is forward. UP and DN show altitude corrections.
 
-Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also links to the Candy Store in Candy Grove and the Workshop in Crystal Mine. Find eight eggs around the districts. Open Missions for the challenges and current pilot skills.
+Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also links to the Candy Store in Candy Grove and the Workshop in Crystal Mine. Find eight eggs around the districts. Open Games for the challenges and current pilot skills.
 
 - Sky Tennis offers quick play to five points or the three-round Sky Cup. Party, Astro and GodSheep play on different surfaces with advantage scoring. The server changes every two points. Space or Hit tosses. A second tap near the apex adds pace. Move on both axes with the stick or movement keys. Approach the net to volley, hold Hit to aim and charge, press forward with Hit for topspin or pull back to lob. X or Slice adds sidespin. Pull back with Slice to hit a drop shot. Three returns charge Star Smash. Shift or Dash covers wide shots.
 - Rocket Circuit launches Aurora Rush, a two-lap race against four sheep on a 1.43 km skyway. Steer with A/D, the arrows or the stick. The jetpack accelerates automatically. Hold Shift or Boost for a burst. Air brake with Z/X or steer while holding Space or Brake. Follow a rival to recharge. Mint pads accelerate, pink cells restore shield and charge, and steering on takeoff from a gold ramp earns a roll boost. Wall strikes cost shield. Escape pauses, R restarts. Finish first for Circuit Champion. Pulse runs 18% faster and keeps a separate record. Press E or tap the item button to launch Taffy, shield with Bubble, drop Sorbet or break free with Comet. A sidestep or shield counters an incoming sweet. Charge Nova at three speed pads to sweep your lane before using your held item. Rivals collect and use items too.
@@ -75,7 +87,7 @@ Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, 
 
 ## Orbital games
 
-Open Missions to play directly. Map → Star chart also flies you to the eleven orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
+Open Games to play directly. Map → Star chart also flies you to the eleven orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
 
 | Outpost | Event | What changes |
 | --- | --- | --- |
@@ -165,7 +177,9 @@ Select a pilot, then open Live and choose a guest in the same room. Flock Duel r
 
 ### Music
 
-Use the radio icon or Settings → Music. Three original instrumental stations play in the game with independent volume, mute and tuning. The station and volume are saved locally. Music starts only on request. Choose **Listen while playing** to tune in to YouTube Planet from anywhere, or **Keep playing** to take the big screen with you. The visible mini-player can switch sides and has Sync and Stop buttons. Listeners in Live Flock share the same selection and clock. Only visitors at the venue can request a change. Each player opts in. Solo uses a private player. The mini-player pauses when covered by a dialog, hidden by another screen or in a background tab. Use the YouTube player’s own audio controls. Play YouTube Mix opens the playlist in another tab.
+Use the radio icon or Settings → Music. Three original instrumental stations play in the game with independent volume, mute and tuning. The station and volume are saved locally. Music starts only on request. Choose **Listen while playing** to tune in to YouTube Planet from anywhere, or **Keep playing** to take the big screen with you. The visible mini-player can switch sides and has Sync and Stop buttons. Listeners in Live Flock share the same selection and clock. Only visitors at the venue can request a change. Each player opts in. Solo uses a private player. Pausing a race and opening a menu leave the player visible and interactive alongside the menu. The mini-player’s **YouTube** button opens the official watch page with the current video and time when the player supplies them. The embedded player pauses while the tab is hidden or the screen is covered. It attempts to resume on return if it was playing. A manual pause is respected. The three original stations keep playing across tab switches when the device allows audio. Use the YouTube player’s own audio controls.
+
+Run `python3 tests/listening.py` to verify menu docking, return from a hidden tab and race pause against a deterministic player double. Run `python3 tests/music.py` to check the original soundtrack, gain and link handling. The two-player test in `tests/planet.py` uses real embeds. YouTube availability must be checked separately from player lifecycle.
 
 ### YouTube Planet
 
@@ -195,4 +209,4 @@ Join voice requests your microphone. Joining connects to other voice participant
 
 Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for radio playback, volume, layout and external handoff. Use viva.py for the island, prototype and original download, volunteers.py for two-player offers, planet.py for two viewers, computer.py for private browsing with a simulated tab stream and chat.py for a two-way conversation using Chromium test microphones. These scripts use the live service. Run them sequentially in an empty test room. Keep SWITCH unset unless the shared screening is empty. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
 
-Restore the tree at rollback/pre-starlight-3bb4903 in a new commit to roll this client back. The relay continues to support pre-update pilots.
+Restore the tree at rollback/pre-review-88d9af4 in a new commit to roll this client back. The relay continues to support pre-update pilots.

@@ -1,10 +1,9 @@
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
-import { creature } from "./wild.js?v=8bf84430640c";
+import { creature } from "./wild.js?v=0e6cf870bbcc";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
-const small = new T.SphereGeometry(1, 12, 9),
-  sphere = new T.SphereGeometry(1, 22, 16),
-  cube = new T.BoxGeometry(),
+import { small, sphere } from "./detail.js?v=55911eea2b7b";
+const cube = new T.BoxGeometry(),
   mats = new Map();
 export function group(p, x = 0, y = 0, z = 0) {
   let g = new T.Group();
@@ -47,7 +46,10 @@ function geometry(key, create) {
 export function ring(p, c, x, y, z, r, w) {
   return mesh(
     p,
-    geometry("ring/" + r + "/" + w, () => new T.TorusGeometry(r, w, 12, 48)),
+    geometry(
+      "ring/" + r + "/" + w,
+      () => new T.TorusGeometry(r, w, w < 0.09 ? 7 : 10, r < 0.35 ? 24 : 48),
+    ),
     c,
     x,
     y,
@@ -55,6 +57,16 @@ export function ring(p, c, x, y, z, r, w) {
   );
 }
 export function cyl(p, c, x, y, z, r, h, b = r) {
+  if (r === b && r > 0) {
+    const sides = r < 0.22 ? 14 : r < 0.85 ? 24 : 36;
+    const unit = geometry(
+      "unit/" + sides,
+      () => new T.CylinderGeometry(1, 1, 1, sides),
+    );
+    const part = mesh(p, unit, c, x, y, z);
+    part.scale.set(r, h, r);
+    return part;
+  }
   return mesh(
     p,
     geometry(
@@ -130,7 +142,13 @@ export function batch(root) {
       list.length,
     );
     list.forEach((o, i) => {
-      m.setMatrixAt(i, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      const transform = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      if (o.geometry === small || o.geometry === sphere)
+        m.userData.unitRadius = Math.max(
+          m.userData.unitRadius || 0,
+          transform.getMaxScaleOnAxis(),
+        );
+      m.setMatrixAt(i, transform);
       o.removeFromParent();
     });
     root.add(m);

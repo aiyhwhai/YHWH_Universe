@@ -1,3 +1,4 @@
+import { crystalAt } from "./objectives.js?v=5621d75f0ab0";
 import {
   T,
   group,
@@ -10,8 +11,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=0db7afe82204";
-import { lands, items } from "./rules.js?v=fe683ee9fe8e";
+} from "./models.js?v=2fa8b858044c";
+import { lands, items } from "./rules.js?v=095544fbc059";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
   blue = "#43388d";
@@ -175,7 +176,8 @@ export function frontier(root, obstacles, targets, castle, candy) {
         }
     }
     batch(land);
-    const gem = group(root, x + 1.6, 1.22, z + 0.87);
+    const point = crystalAt({ x, z });
+    const gem = group(root, point.x, 1.22, point.z);
     mesh(gem, new T.OctahedronGeometry(0.68), "#ffbd30");
     ring(gem, "!#fff2a1", 0, 0, 0, 0.94, 0.045);
     crystals.push(gem);
@@ -208,7 +210,7 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=6de9c1f2af66";
+import { readMarket } from "./market.js?v=595ada2e5d3d";
 function exchange(parent) {
   const c = document.createElement("canvas");
   c.width = 1024;

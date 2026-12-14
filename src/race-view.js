@@ -1,8 +1,8 @@
-import { candyView } from "./candy-view.js?v=e83743a1204a";
-import { T, group, mesh, ball, sheep } from "./models.js?v=0db7afe82204";
-import { lapNumber } from "./aurora.js?v=d3afa1091b97";
-import { speedway } from "./speedway.js?v=c63a883965c1";
-import { clamp, ease } from "./motion.js?v=164cff3bfca4";
+import { candyView } from "./candy-view.js?v=5a441780eba9";
+import { T, group, mesh, ball, sheep } from "./models.js?v=2fa8b858044c";
+import { lapNumber } from "./aurora.js?v=936ab0a38ed2";
+import { speedway } from "./speedway.js?v=3553413ea2b1";
+import { clamp, ease } from "./motion.js?v=9e151c75b5de";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);
 const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];

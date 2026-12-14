@@ -1,0 +1,670 @@
+dialog:is([data-page="map"], [data-page="atlas"], [data-page="missions"]) {
+  width: min(94vw, 870px);
+  --gutter: 16px;
+  --cap: 64px;
+}
+.atlasUI {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+dialog .atlasUI :where(button, p) {
+  font-size: 16px;
+}
+dialog .atlasUI button {
+  min-height: 42px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.13;
+}
+.atlasUI .charm {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+.atlasUI :is(.gem) .charm {
+  width: 24px;
+  height: 24px;
+}
+.atlasUI button:focus-visible,
+.atlasUI input:focus-visible {
+  outline: 3px solid #fff791;
+  outline-offset: -3px;
+}
+.mapTop,
+.mapTop > div,
+.mapLegend,
+.qHead,
+.qFoot,
+.searchBar,
+.portInfo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mapTop,
+.qFoot {
+  justify-content: space-between;
+}
+.mapTop > div {
+  color: #affaff;
+  font: 19px/1.1 Pop;
+}
+dialog .atlasUI .chartLink {
+  background: linear-gradient(120deg, #a641aa, #6539d9);
+  padding-inline: 15px;
+  flex-shrink: 0;
+}
+.mapLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.homeGrid,
+.ports,
+.portIndex,
+.plot {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cosmic {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #9782f74a;
+  border-radius: 22px;
+  background:
+    radial-gradient(1.4px 1.4px at 18px 34px, #fff, transparent) 0 0/47px 63px,
+    radial-gradient(1.8px 1.8px at 7px 17px, #9dfdff, transparent) 0 0/97px 42px,
+    radial-gradient(1px 1px at 31px 13px, #fff, transparent) 0 0/21px 31px,
+    radial-gradient(ellipse at 10% 12%, #6441ca99, transparent 58%),
+    radial-gradient(ellipse at 96% 87%, #ce399866, transparent 60%),
+    linear-gradient(135deg, #170d52, #181144 45%, #2a3377);
+  box-shadow: inset 0 1px 24px #0f042e94;
+}
+.bridges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.board .bridges {
+  filter: drop-shadow(0 1px 6px #76adff);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, 1fr);
+  min-height: 340px;
+}
+dialog .atlasUI button.mapPin {
+  flex-direction: column;
+  position: relative;
+  box-shadow: none;
+  background: none;
+  border: none;
+  border-radius: 18px;
+  gap: 3px;
+  padding: 7px 0;
+}
+.mapDisk {
+  position: relative;
+  isolation: isolate;
+  margin: 2px 0 5px;
+}
+.mapDisk:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 56% -24% -5%;
+  border-radius: 50%;
+  background: linear-gradient(15deg, #7c75ef, #ffbeec 62%, white);
+  box-shadow:
+    0 4px #9353bf,
+    0 8px #50266f,
+    0 9px 16px #563d9a;
+}
+.mapDisk .gem {
+  width: 44px;
+  height: 44px;
+  transform: translateY(-3px);
+  transition: transform 0.18s ease;
+}
+.mapPin.current .mapDisk:before {
+  box-shadow:
+    0 0 0 3px #fff476,
+    0 5px #b57d2d,
+    0 0 21px 5px #ff9a49;
+}
+.mapPin:is(:hover, :focus-visible) .mapDisk .gem {
+  transform: translateY(-7px) scale(1.09);
+}
+.mapName,
+.mapPin small {
+  border-radius: 12px;
+  padding: 3px 7px;
+  font: 16px/1.1 Pop;
+  color: #fff;
+  background: #1a104ee8;
+}
+dialog .atlasUI .mapPin small {
+  margin: 0;
+  padding: 1px 6px;
+  font: 13px Round;
+  color: #a6fbff;
+}
+.mapTags {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  top: 7px;
+  left: 54%;
+  z-index: 1;
+}
+.youTag,
+.guestTag,
+.crystalTag {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  background: #ffdd62;
+  border-radius: 10px;
+  font: 12px/1 Pop;
+  color: #32174f;
+  padding: 4px 6px;
+  box-shadow: 0 2px 3px #100a44aa;
+}
+.guestTag {
+  background: #75faef;
+}
+.guestTag .charm,
+.crystalTag .charm {
+  width: 14px;
+  height: 14px;
+}
+.crystalTag {
+  position: absolute;
+  right: -16px;
+  top: -3px;
+  padding: 3px;
+  background: #401561;
+  color: #ffdc64;
+  border: 1px solid;
+}
+.crystalTag.found {
+  background: #7bffdc;
+  color: #152446;
+}
+.mapPin:has(.mapTags:not(:empty)) .crystalTag {
+  top: 21px;
+}
+.mapLegend {
+  padding: 0 4px;
+  font: 14px/1.2 Round;
+  color: #ffdc75;
+}
+.mapLegend span {
+  margin-left: auto;
+  color: #e3ddfe;
+}
+.mapRow {
+  display: flex;
+  gap: 8px;
+}
+.mapRow > button {
+  flex: 1;
+}
+dialog .atlasUI .mapRow button {
+  font-size: 16px;
+  padding: 8px 4px;
+  flex-wrap: wrap;
+}
+.mapRow .charm {
+  color: #92f9ff;
+}
+dialog .atlasUI .ports > button {
+  font-size: 18px;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 11px;
+  text-align: left;
+  background: linear-gradient(112deg, #5342ae85, #392580);
+}
+.ports > button > .charm:last-child {
+  margin-left: auto;
+  color: #c6c2ff;
+}
+dialog .atlasUI .ports small,
+.portInfo small {
+  display: block;
+  color: #ceceff;
+  font: 14px Round;
+  margin: 4px 0 0;
+}
+.atlasUI.starChart {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.skyPlot {
+  aspect-ratio: 1/1;
+}
+.plot {
+  align-content: start;
+}
+dialog .atlasUI p {
+  margin: 3px 0;
+  color: #e0e0ff;
+  font: 15px/1.4 Round;
+}
+dialog .atlasUI .planetPin,
+.portInfo b {
+  background: radial-gradient(
+    circle at 30% 16%,
+    white -8%,
+    var(--planet) 48%,
+    #462584 105%
+  );
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  color: #200f4e;
+  text-shadow: 0 0 3px white;
+}
+dialog .atlasUI .planetPin {
+  --size: clamp(35px, 5.25vw, 47px);
+  position: absolute;
+  transform: translate(-50%, -50%);
+  height: var(--size);
+  width: var(--size);
+  min-height: 0;
+  font: 17px Pop;
+  box-shadow:
+    0 0 17px color-mix(in srgb, var(--planet) 46%, transparent),
+    inset -2px -3px 6px #35308266;
+}
+.planetPin:nth-child(3n):before {
+  content: "";
+  border: 2px solid #d5faff;
+  transform: rotate(-25deg);
+  border-radius: 50%;
+  position: absolute;
+  inset: 31% -25%;
+  border-top-color: transparent;
+  pointer-events: none;
+}
+dialog .atlasUI .planetPin:is([aria-pressed="true"], :hover) {
+  outline: 3px solid #ffef83;
+  outline-offset: 3px;
+}
+.planetPin.dim {
+  opacity: 0.55;
+}
+.chartSelf {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  background: white;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow:
+    0 0 1px 2px #1d1564,
+    0 0 10px 4px #a4ffea;
+}
+.portIndex {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.destinations {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  max-height: clamp(300px, 62dvh, 526px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #bca2fe #261860;
+  scrollbar-width: thin;
+  padding-right: 3px;
+}
+.searchBar input {
+  width: 100%;
+  min-width: 0;
+  color: white;
+  background: #140e40ba;
+  padding: 10px 12px;
+  border: 1px solid #ac8aff77;
+  border-radius: 14px;
+  font: 16px Round;
+  user-select: text;
+}
+.searchBar input::placeholder {
+  color: #c7c2ef;
+}
+.searchBar input::-webkit-search-cancel-button {
+  filter: brightness(0) invert(1);
+}
+dialog .atlasUI [data-reset] {
+  padding-inline: 13px;
+}
+.portCard,
+.questCard {
+  display: grid;
+  gap: 9px;
+  border-radius: 19px;
+  background: linear-gradient(130deg, #45368caa, #141144ab);
+  padding: 12px;
+  border: 1px solid #9985d452;
+}
+.portInfo {
+  font: 18px/1.14 Pop;
+}
+.portInfo > span {
+  margin-left: auto;
+  font: 14px Round;
+  color: #ffe685;
+  white-space: nowrap;
+}
+.portInfo b {
+  display: grid;
+  place-items: center;
+  flex: 0 0 29px;
+  height: 29px;
+  font: 15px Pop;
+}
+dialog .atlasUI .portCard button:last-child {
+  color: #a7ffff;
+  background: #24205d;
+}
+.questList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.questCard {
+  grid-template-rows: auto 1fr auto;
+  padding: 15px;
+}
+.qHead {
+  font: 19px Pop;
+  gap: 12px;
+}
+.qHead > b {
+  font: 16px Pop;
+  color: #acefff;
+}
+.qHead > div {
+  flex: 1;
+}
+.qBar {
+  margin-top: 5px;
+  border-radius: 5px;
+  background: #1a114e;
+  height: 6px;
+  overflow: hidden;
+}
+.qBar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4fdcff, #66ffc6);
+}
+.qFoot span {
+  font: 14px Round;
+  color: #ffde7d;
+}
+dialog .atlasUI .qFoot button {
+  font-size: 16px;
+  padding-inline: 12px;
+}
+.ready {
+  border-color: #ffce71;
+}
+dialog .atlasUI .ready button {
+  background: linear-gradient(#fff48e, #ffb941);
+  color: #4d1763;
+}
+.claimed summary {
+  cursor: pointer;
+  padding: 7px;
+  font: 18px Pop;
+}
+.claimed .questList {
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  dialog:is([data-page="map"], [data-page="atlas"], [data-page="missions"]) {
+    --gutter: 11px;
+    --cap: 59px;
+  }
+  .mapLayout,
+  .atlasUI.starChart,
+  .questList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mapLayout,
+  .questList {
+    gap: 10px;
+  }
+  .skyPlot {
+    width: 100%;
+    max-width: 415px;
+    justify-self: center;
+  }
+  .destinations {
+    max-height: none;
+    overflow: visible;
+  }
+  .portIndex {
+    grid-template-rows: auto auto;
+  }
+  .searchBar {
+    position: sticky;
+    top: var(--cap);
+    z-index: 2;
+    background: #271c61;
+    padding: 5px 0;
+  }
+  .mapTop > div {
+    font-size: 16px;
+  }
+  dialog .atlasUI .chartLink {
+    font-size: 15px;
+    padding-inline: 9px;
+  }
+  .board {
+    min-height: 306px;
+  }
+  .mapName {
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  dialog .atlasUI .mapRow button {
+    font-size: 15px;
+  }
+  .mapDisk .gem {
+    width: 38px;
+    height: 38px;
+  }
+  .board .mapTags {
+    left: auto;
+    right: 2px;
+    top: 4px;
+  }
+  dialog .atlasUI .ports > button {
+    padding: 8px;
+  }
+}
+@media (max-width: 440px) {
+  .homeGrid .mapRow .charm,
+  .chartLink > .charm:last-child {
+    display: none;
+  }
+  .mapName {
+    max-width: 100%;
+  }
+  .mapLegend {
+    font-size: 13px;
+    gap: 4px;
+  }
+  dialog .atlasUI .mapRow button {
+    font-size: 14px;
+  }
+  .ports .gem,
+  .questCard .gem {
+    width: 34px;
+    height: 34px;
+  }
+  .questCard {
+    padding: 11px;
+  }
+  .portInfo {
+    font-size: 16px;
+  }
+  .qHead {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .qFoot span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .mapRow {
+    gap: 4px;
+  }
+  .mapName {
+    font-size: 13px;
+  }
+  .mapTop > div {
+    font-size: 14px;
+  }
+  .mapLegend {
+    font-size: 12px;
+  }
+  dialog .atlasUI .mapRow button {
+    font-size: 13px;
+  }
+  .mapDisk .gem {
+    width: 33px;
+    height: 33px;
+  }
+  dialog .atlasUI .planetPin {
+    --size: 31px;
+  }
+}
+
+#mission.reward {
+  border-color: #ffe183;
+  box-shadow: 0 0 10px #eeba5788;
+}
+#mission.reward:after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #ffdf60;
+  box-shadow: 0 0 6px #ffae46;
+}
+@media (max-width: 389px) and (min-height: 541px) and (max-height: 620px) {
+  #game[data-mode="walk"] #deck {
+    bottom: calc(var(--bottom) + 115px);
+  }
+  #game[data-mode="walk"] #action {
+    bottom: calc(var(--bottom) + 166px);
+  }
+  #game[data-mode="walk"] #stick {
+    width: 93px;
+    height: 93px;
+  }
+}
+
+#game[data-mode="walk"] #mission[data-bearing] {
+  font-size: 0;
+  background: #231354ed;
+  border-color: #ffe28d;
+}
+#game[data-mode="walk"] #mission[data-bearing]:before {
+  content: attr(data-bearing);
+  color: #fff3b1;
+  font: 16px/1.1 Pop;
+}
+@media (max-width: 380px) {
+  #game[data-mode="walk"] #mission[data-bearing]:before {
+    font-size: 14px;
+  }
+}
+
+.routePreview {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #392c7c, #181044);
+}
+.routeBanner {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 19px/1.1 Pop;
+}
+.routeBanner img {
+  width: 26%;
+  max-width: 84px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 18px;
+  border: 2px solid var(--planet);
+}
+.routeBanner .gem {
+  flex-shrink: 0;
+}
+dialog .routeBanner p {
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+.routeMedals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.routeMedals > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #1a124299;
+  padding: 9px;
+  border-radius: 13px;
+  font: 15px Pop;
+}
+.routeMedals .charm {
+  color: var(--planet);
+}
+.routeMedals .collected {
+  color: #ffe784;
+}
+dialog .routeMedals small {
+  display: block;
+  color: #ceceff;
+  font: 13px Round;
+}
+@media (max-width: 380px) {
+  .routeMedals > span {
+    gap: 4px;
+    padding: 6px;
+    font-size: 14px;
+  }
+  .routeMedals .charm {
+    width: 15px;
+    height: 15px;
+  }
+}

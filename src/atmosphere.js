@@ -1,5 +1,5 @@
-import { T, ball, batch, mesh, group } from "./models.js?v=0db7afe82204";
-import { gates, places } from "./rules.js?v=fe683ee9fe8e";
+import { T, ball, batch, mesh, group } from "./models.js?v=2fa8b858044c";
+import { gates, places } from "./rules.js?v=095544fbc059";
 
 // The same texture flows over every cascade, including the two title islands.
 let water;

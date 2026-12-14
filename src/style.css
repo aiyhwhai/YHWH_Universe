@@ -790,24 +790,6 @@ article strong {
   background: #50f6cb;
   color: #141040;
 }
-#mapGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
-#mapGrid button {
-  border-radius: 16px;
-  line-height: 1.15;
-  padding: 6px;
-  min-height: 62px;
-  font-size: 14px;
-}
-#mapGrid [data-panel="isle-4"] {
-  background: #136579;
-}
-#mapGrid [data-panel="isle-6"] {
-  background: #9e386f;
-}
 #game[data-mode="walk"] #action {
   bottom: calc(var(--bottom) + 64px);
 }
@@ -1080,13 +1062,6 @@ body:has(#action:not([hidden])) #toast {
 .challengeList button[data-panel^="play"] {
   background: linear-gradient(110deg, #5431a7, #37247b);
   font: 20px Pop;
-}
-#mapGrid button[data-panel="isle-0"],
-#mapGrid button[data-panel="isle-1"] {
-  background: #4b288a;
-}
-#mapGrid button[data-go="0"] {
-  background: #c6246b;
 }
 #game[data-mode="tennis"] #boost {
   min-width: 64px;

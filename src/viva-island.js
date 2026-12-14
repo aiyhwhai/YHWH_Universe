@@ -1,3 +1,4 @@
+import { starOffset } from "./objectives.js?v=5621d75f0ab0";
 import {
   T,
   ball,
@@ -9,7 +10,7 @@ import {
   batch,
   sheep,
   star,
-} from "./models.js?v=0db7afe82204";
+} from "./models.js?v=2fa8b858044c";
 const teal = "#13c8b3",
   ink = "#122857",
   white = "#e4faff",
@@ -195,7 +196,7 @@ export function vivaIsland(land, w) {
   const lead = sheep(base, "mahdiya");
   lead.position.set(-3.68, 1.24, 2.6);
   lead.scale.setScalar(1.13);
-  const prize = group(root, 9.6, 1.49, -4);
+  const prize = group(root, starOffset(w.type), 1.49, -4);
   star(prize, 0, 0, 0, 1.01, gold);
   ring(prize, "!#fff7af", 0, 0, 0, 1.59, 0.07);
   return {

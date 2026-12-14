@@ -9,8 +9,8 @@ import {
   elements,
   power,
   ballMax,
-} from "./wild.js?v=8bf84430640c";
-import { cast } from "./rules.js?v=fe683ee9fe8e";
+} from "./wild.js?v=0e6cf870bbcc";
+import { cast } from "./rules.js?v=095544fbc059";
 export const stars = (bag) =>
   "Wild Flock · " + bag.caught.length + "/" + wild.length;
 const link = (text, id, css = "") =>

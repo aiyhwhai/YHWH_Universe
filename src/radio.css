@@ -880,3 +880,240 @@ body[data-extra]:not([data-extra="concert"]) #broadcast.portable {
     top: 35%;
   }
 }
+
+/* On short phones put travel controls beside the playing screen. Switching
+   sides moves the controls as well, without reloading the YouTube player. */
+@media (max-width: 500px) and (max-height: 700px) and (min-height: 541px) {
+  body:has(#broadcast.portable) #game[data-mode="walk"] {
+    --rail: min(135px, calc(100vw - 224px));
+    --dockTop: max(72px, calc(env(safe-area-inset-top) + 52px));
+  }
+  body:has(#game[data-mode="walk"]):not(:has(dialog[open]))
+    #broadcast.portable {
+    top: max(72px, calc(env(safe-area-inset-top) + 52px));
+  }
+  body:has(#broadcast.portable)
+    #game[data-mode="walk"]
+    :is(#mission, #guide, #live, #map) {
+    left: 7px;
+    right: auto;
+    min-height: 42px;
+    width: var(--rail);
+    padding: 3px;
+    gap: 3px;
+    font-size: 13px;
+  }
+  body:has(#broadcast.portable.leftDock)
+    #game[data-mode="walk"]
+    :is(#mission, #guide, #live, #map) {
+    left: auto;
+    right: 7px;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #mission {
+    top: var(--dockTop);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #mission[data-bearing] {
+    font-size: 0;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #map {
+    top: calc(var(--dockTop) + 67px);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #guide {
+    top: calc(var(--dockTop) + 117px);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #live {
+    top: calc(var(--dockTop) + 167px);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #labels {
+    visibility: hidden;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #action {
+    bottom: calc(var(--bottom) + 151px);
+    min-height: 40px;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #deck {
+    bottom: calc(var(--bottom) + 101px);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #stick {
+    width: 86px;
+    height: 86px;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #boost {
+    bottom: calc(var(--bottom) + 69px);
+    min-height: 40px;
+  }
+}
+@media (min-width: 740px) and (max-height: 510px) and (min-height: 355px) {
+  body:has(#game[data-mode="walk"]):not(:has(dialog[open]))
+    #broadcast.portable {
+    top: 109px;
+    width: 202px;
+    right: calc(var(--pad) + 78px);
+  }
+  body:has(#game[data-mode="walk"]):not(:has(dialog[open]))
+    #broadcast.portable.leftDock {
+    right: auto;
+    left: calc(var(--pad) + 95px);
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #stick {
+    width: 85px;
+    height: 85px;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #action {
+    max-width: calc(100vw - 640px);
+    padding: 0 6px;
+    white-space: normal;
+    line-height: 1.04;
+  }
+  body:has(#broadcast.portable) #game[data-mode="walk"] #deck button {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+}
+
+/* Keep the actual YouTube iframe visible, clickable and unobstructed when a
+   player pauses a race or opens the game menu. The iframe never changes parent. */
+.menuShade {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  background: #10083ccc;
+  backdrop-filter: blur(7px);
+}
+dialog[open][data-dock] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 10;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#broadcast .miniTools .openTrack {
+  color: #fff;
+  min-height: 38px;
+  min-width: 39px;
+  padding: 0 6px;
+}
+#broadcast.portable .miniTools button {
+  padding-inline: 7px;
+}
+#broadcast .miniTools .charm {
+  width: 18px;
+  height: 18px;
+}
+body:has(dialog[data-dock][open]) {
+  --side: clamp(204px, 26vw, 360px);
+  --roomTop: max(10px, env(safe-area-inset-top));
+}
+body:has(dialog[data-dock][open]) #broadcast:not([hidden]) {
+  position: fixed;
+  inset: 0 max(12px, env(safe-area-inset-right)) 0 auto;
+  width: var(--side);
+  height: 244px;
+  margin: auto 0;
+  pointer-events: auto;
+}
+body:has(dialog[data-dock][open]) #broadcast .auditorium {
+  padding: 0;
+  border-radius: 13px;
+  background: #21164f;
+  box-shadow:
+    0 0 0 2px #bfbcff,
+    0 6px 19px #21084180;
+}
+body:has(dialog[data-dock][open]) #broadcast .screenFrame {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  height: 200px;
+  box-shadow: none;
+}
+body:has(dialog[data-dock][open])
+  #broadcast
+  :is(.venueHead, .djBox, .flipRadio) {
+  display: none;
+}
+body:has(dialog[data-dock][open]) #broadcast .miniTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  padding: 3px;
+}
+body:has(dialog[data-dock][open]) #broadcast .miniTools :is(a, button) {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+body:has(#broadcast:not([hidden])) dialog[open][data-dock] {
+  right: calc(var(--side) + 22px + env(safe-area-inset-right));
+  max-width: calc(100vw - var(--side) - 48px - env(safe-area-inset-right));
+}
+@media (max-width: 740px) and (min-height: 510px) {
+  body:has(dialog[data-dock][open]) #broadcast:not([hidden]) {
+    inset: var(--roomTop) 0 auto;
+    width: min(92vw, 356px);
+    margin: 0 auto;
+  }
+  body:has(#broadcast:not([hidden])) dialog[open][data-dock] {
+    inset: calc(258px + var(--roomTop)) 0 var(--roomTop);
+    max-width: 94vw;
+    max-height: calc(100dvh - 268px - 2 * var(--roomTop));
+  }
+}
+@media (max-width: 1040px) {
+  dialog[data-dock] .atlasUI :is(.mapLayout, .questList),
+  dialog[data-dock] .mapLayout.starChart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dialog[data-dock] .destinations {
+    max-height: none;
+    overflow: visible;
+  }
+  dialog[data-dock] .skyPlot {
+    width: 100%;
+    max-width: 400px;
+    justify-self: center;
+  }
+}
+@media (max-width: 680px) and (max-height: 509px) {
+  dialog[open][data-dock] {
+    --gutter: 11px;
+    --cap: 54px;
+  }
+  dialog[data-dock] .lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  dialog[data-dock] .panelHead {
+    font-size: 20px;
+  }
+  dialog[data-dock] .mapName {
+    font-size: 13px;
+  }
+}
+
+#broadcast .openTrack span {
+  display: none;
+}
+#broadcast .miniTools {
+  container-type: inline-size;
+}
+@container (min-width:260px) {
+  #broadcast .openTrack span {
+    display: inline;
+  }
+}
+@container (max-width:259px) {
+  #broadcast .miniTools .openTrack span {
+    display: inline;
+    font-size: 14px;
+  }
+  #broadcast .miniTools .openTrack .charm {
+    display: none;
+  }
+  #broadcast.portable .miniTools :is(a, button) {
+    padding-inline: 6px;
+    min-width: 36px;
+    font-size: 14px;
+  }
+}

@@ -6,8 +6,9 @@ import {
   initial,
   playlist,
   playerLink,
+  watchLink,
   videoId,
-} from "./channel.js?v=8f74cc2fd87b";
+} from "./channel.js?v=c896bfa92272";
 
 // Load the official iframe API only once someone takes a seat. A slow or
 // unavailable API must never block the native player or the exit control.
@@ -39,7 +40,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
   ui.innerHTML = `<section class="auditorium" aria-label="YouTube Planet">
  <div class="venueHead"><button type="button" class="exitShow">${charm("back")} Exit</button><b>YouTube Planet</b><span role="status"></span>${solo ? "" : '<button class="showChat" aria-label="Room chat and voice">' + charm("chat") + "</button>"}</div>
  <div class="screenFrame"></div>
- <div class="miniTools"><button aria-label="Move radio to other side" class="flipRadio">${charm("turn")}</button><button class="miniSync">Sync</button><button class="stopRadio" aria-label="Stop YouTube radio">${charm("close")}</button></div>
+ <div class="miniTools"><button aria-label="Move radio to other side" class="flipRadio">${charm("turn")}</button><button class="miniSync">Sync</button><a class="openTrack" target="_blank" rel="noopener noreferrer" aria-label="Continue this track in YouTube" title="Continue in YouTube">${charm("external")}<span>YouTube</span></a><button class="stopRadio" aria-label="Stop YouTube radio">${charm("close")}</button></div>
  <section class="djBox">
  <p class="nowSong" aria-live="polite"></p>
  <form><input type="text" inputmode="url" autocomplete="off" aria-label="YouTube video link or ID" maxlength="600" placeholder="Paste a YouTube video link" required><button type="submit">${solo ? "Play" : "Play for all"}</button></form>
@@ -82,11 +83,29 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     } catch {}
   }
   const shared = channel({ now, notify, read, load, wake: net.wake });
+  const external = get(".openTrack");
+  let handedOff = false;
+  function handoff() {
+    const href = watchLink(shared.current || initial(), read());
+    external.href = link.href = href;
+  }
+  function openTrack() {
+    handoff();
+    // A deliberate handoff must not cause two players to start on return.
+    handedOff = true;
+    resume = false;
+    if (ready) player.pauseVideo();
+  }
+  external.onclick = link.onclick = openTrack;
+  handoff();
   let pendingLoad,
     resume = false;
   const covered = () =>
     document.hidden ||
-    document.querySelector("dialog").open ||
+    [...document.querySelectorAll("article video")].some(
+      (v) => !v.paused && !v.ended,
+    ) ||
+    !!document.querySelector("dialog[open]:not([data-dock])") ||
     (compact &&
       !!document.body.dataset.extra &&
       document.body.dataset.extra !== "concert");
@@ -105,6 +124,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
       pendingLoad = state;
       return;
     }
+    handedOff = false;
     const ticket = ++number;
     ready = false;
     screenError = "";
@@ -126,9 +146,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     screen.dataset.video = state.video;
     screen.dataset.mix = String(state.mix);
     screen.dataset.version = String(state.version);
-    link.href = state.mix
-      ? playlist
-      : "https://www.youtube.com/watch?v=" + state.video;
+    link.href = external.href = watchLink(state);
     const valid = () => !disposed && ticket === number;
     youtube()
       .then((YT) => {
@@ -150,6 +168,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
               if (!valid()) return;
               clearTimeout(trackTimer);
               if (e.data === 1) {
+                if (!covered()) handedOff = false;
                 screenError = "";
               }
               if (e.data === 0) {
@@ -196,7 +215,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
       active = read();
     if (covered()) {
       if (active?.playing) {
-        resume = true;
+        resume = !handedOff;
         player.pauseVideo();
       }
       return;
@@ -208,6 +227,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
       load(next);
       return;
     }
+    handoff();
     if (resume && ready) {
       resume = false;
       player.playVideo();
@@ -322,7 +342,8 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
   get(".miniSync").onclick = () => get(".resync").click();
   get(".stopRadio").onclick = () => leave();
 
-  // Pause for an occluding dialog or another tab. Preserve a manual pause.
+  // The menu docks next to the still-visible player. Pause only if hidden
+  // or covered. Respect a manual pause and a deliberate external handoff.
   const visibility = () => {
     if (covered()) {
       if (!ready && screen.firstChild?.tagName === "IFRAME") {
@@ -335,10 +356,10 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
         player = null;
       }
       if (read()?.playing) {
-        resume = true;
+        resume = !handedOff;
         player.pauseVideo();
       } else if (ready && read()?.state === 3) {
-        resume = true;
+        resume = !handedOff;
         player.pauseVideo();
       }
     } else update();
@@ -353,12 +374,16 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     attributeFilter: ["data-extra"],
   });
   document.addEventListener("visibilitychange", visibility);
+  document.addEventListener("play", visibility, true);
+  document.addEventListener("pause", visibility, true);
   if (solo) shared.receive(initial());
   else net.viewing = shared;
   update();
   const timer = setInterval(update, 500);
   const display = monitor(screen, world, leave, () => {
     changes.disconnect();
+    document.removeEventListener("play", visibility, true);
+    document.removeEventListener("pause", visibility, true);
     ui.classList.remove("leftDock", "portable");
     document.getElementById("radio").classList.remove("streaming");
     document.getElementById("radio").dispatchEvent(new Event("stationchange"));

@@ -1,34 +1,43 @@
+import { objective } from "./objectives.js?v=5621d75f0ab0";
+import { sceneryDetail } from "./detail.js?v=55911eea2b7b";
 import { computer } from "./computer.js?v=25fe254f2e4c";
-import { concert } from "./concert.js?v=6314cf5d7119";
-import { viewport } from "./music.js?v=67058658eaf8";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=8bf84430640c";
-import { habitats } from "./habitats.js?v=842842396471";
-import { wildBattle } from "./wild-battle.js?v=2741fa4a4621";
-import { lyra } from "./lyra.js?v=fd2888f5ae52";
-import { flock } from "./flock.js?v=60f88afccc4e";
-import { friendlyStep } from "./friendly.js?v=630316d146e9";
-import { cast } from "./rules.js?v=fe683ee9fe8e";
-import { adventure, capersStep } from "./capers.js?v=4e0050b8a246";
-import { capersView } from "./capers-view.js?v=4562ecafad4e";
+import { concert } from "./concert.js?v=98a7aa37f3d1";
+import { viewport } from "./music.js?v=4a3350e75a87";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=0e6cf870bbcc";
+import { habitats } from "./habitats.js?v=f1f813417965";
+import { wildBattle } from "./wild-battle.js?v=d9a4f284b02e";
+import { lyra } from "./lyra.js?v=9c0b385a6686";
+import { flock } from "./flock.js?v=e3962c7a2dc9";
+import { friendlyStep } from "./friendly.js?v=0035fa89fe67";
+import { cast } from "./rules.js?v=095544fbc059";
+import { adventure, capersStep } from "./capers.js?v=abb19feee8fe";
+import { capersView } from "./capers-view.js?v=57df88aa651d";
 import {
   tracks as circuits,
   courts,
   portGames,
 } from "./galaxy.js?v=62a7d0d55106";
-import { useCandy } from "./candy-race.js?v=a6f99adb12e2";
-import { cosmos } from "./cosmos.js?v=0b7cfd505bca";
+import { useCandy } from "./candy-race.js?v=e3fc20a4f0a7";
+import { cosmos } from "./cosmos.js?v=62be8f9303fd";
 import {
   worlds,
   approachVelocity,
+  arrival,
   outpost,
   orbitAt,
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=75d692869ea4";
-import { scoreboard } from "./court.js?v=841e61748d5f";
-import { roll, bank, crossed, hoops } from "./aerobatics.js?v=9dcbbb636801";
-import { airspace } from "./airspace.js?v=318b9c870ee4";
+} from "./space.js?v=bbcc25101deb";
+import { scoreboard } from "./court.js?v=c70dbc9e7a15";
+import {
+  bearing,
+  roll,
+  bank,
+  crossed,
+  hoops,
+} from "./aerobatics.js?v=337fd2ebfde1";
+import { airspace } from "./airspace.js?v=6a9912379860";
 import {
   fresh,
   approach,
@@ -40,18 +49,18 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js?v=164cff3bfca4";
-import { districts } from "./districts.js?v=f3bb368a1b26";
-import { raceStep, startRace } from "./aurora.js?v=d3afa1091b97";
-import { raceView } from "./race-view.js?v=97d34a49766d";
-import { venues } from "./rules.js?v=fe683ee9fe8e";
-import { armDrive, match, tennisStep } from "./tennis.js?v=9f937447ab62";
-import { routes, beacon, direction } from "./routes.js?v=3c0f3c9e4d50";
-import { sparks, traffic, tracks } from "./skyways.js?v=72190ed36020";
-import { region, lands, items } from "./rules.js?v=fe683ee9fe8e";
-import { T, group, ball, pilot, sheep } from "./models.js?v=0db7afe82204";
-import { scenery, build } from "./world.js?v=4a3117a131b6";
-import { allowed, onPad, isles } from "./rules.js?v=fe683ee9fe8e";
+} from "./motion.js?v=9e151c75b5de";
+import { districts } from "./districts.js?v=cc17ac759d96";
+import { raceStep, startRace } from "./aurora.js?v=936ab0a38ed2";
+import { raceView } from "./race-view.js?v=e180ac0d4a45";
+import { venues } from "./rules.js?v=095544fbc059";
+import { armDrive, match, tennisStep } from "./tennis.js?v=4e2b66493d61";
+import { routes, beacon, direction } from "./routes.js?v=fdf570bbf83d";
+import { sparks, traffic, tracks } from "./skyways.js?v=01ff906bcf12";
+import { region, lands, items } from "./rules.js?v=095544fbc059";
+import { T, group, ball, pilot, sheep } from "./models.js?v=2fa8b858044c";
+import { scenery, build } from "./world.js?v=42abb7facbc8";
+import { allowed, onPad, isles } from "./rules.js?v=095544fbc059";
 export function start({
   gl,
   bag,
@@ -205,12 +214,14 @@ export function start({
     swing = false;
     keys.clear();
     touch.clear();
+    tap = null;
     joy = drag = null;
     dx = dz = 0;
     stick.firstElementChild.style.transform = "";
     canvas.style.cursor = "";
   }
   window.addEventListener("blur", reset);
+  document.addEventListener("visibilitychange", reset);
   $("dialog").addEventListener("focusin", reset);
   $("dialog").addEventListener("close", () => (ability = skills()));
   let fieldLife, extra, watching, station;
@@ -379,7 +390,35 @@ export function start({
       };
     social.wake();
   }
+  let tracking, district;
+  function track(id) {
+    if (mode !== "walk" || !current) return;
+    tracking = objective(id, room, district, current.targets, lands, worlds);
+  }
+  function compass() {
+    const hud = $("#mission");
+    if (tracking?.point && !done.has(tracking.flag) && mode === "walk") {
+      const { point, label } = tracking;
+      const direction = bearing(
+        pos,
+        { x: point.x, z: point.z, y: pos.y },
+        angle,
+      );
+      const guidance = label + " " + direction;
+      if (hud.dataset.bearing !== guidance) {
+        hud.dataset.bearing = guidance;
+        hud.setAttribute("aria-label", "Missions · " + guidance);
+      }
+    } else if (hud.hasAttribute("data-bearing")) {
+      delete hud.dataset.bearing;
+      hud.setAttribute("aria-label", "Missions and badges");
+      tracking = null;
+    }
+  }
   function enter(i, side) {
+    tracking = null;
+    district = side;
+    compass();
     watching?.leave();
     if (i < 0) stopStation();
     if (extra) extra.key("escape");
@@ -493,14 +532,9 @@ export function start({
       const p = trip(side - 100);
       pos.set(p.x, 0, p.z);
     } else if (!i && side >= 10) {
-      const w = worlds[side - 10];
-      pos.set(
-        w.x,
-        0,
-        w.z +
-          (["concert", "computer", "vivapath"].includes(w.type) ? 5.8 : 2.4),
-      );
-      if (["concert", "computer", "vivapath"].includes(w.type)) pitch = 0.086;
+      const pad = arrival(side - 10);
+      pos.set(pad.x, 0, pad.z);
+      pitch = pad.pitch;
     } else if (!i && side !== undefined) {
       const { x, z } = [...isles, ...lands, ...venues][side];
       pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
@@ -549,7 +583,7 @@ export function start({
     swing = false,
     stadium,
     ability = skills();
-  const touch = new Set();
+  const touch = new Map();
   let mode = "walk",
     motion = fresh(),
     run,
@@ -682,12 +716,15 @@ export function start({
     const el = $(id);
     el.onpointerdown = (e) => {
       e.preventDefault();
+      if (touch.has(key)) return;
       el.setPointerCapture(e.pointerId);
-      touch.add(key);
+      touch.set(key, e.pointerId);
       if (key === " ") jump();
       if (key === "x" && mode === "tennis") swing = "slice";
     };
-    el.onlostpointercapture = el.onpointercancel = () => touch.delete(key);
+    el.onlostpointercapture = el.onpointercancel = (e) => {
+      if (touch.get(key) === e.pointerId) touch.delete(key);
+    };
   };
   button("#slice", "x");
   button("#brake", "b");
@@ -761,12 +798,12 @@ export function start({
     if (room !== 0 || inTrial()) visit(0);
     if (landing) changeFlight();
     if (mode === "walk") changeFlight();
-    nav = i >= 100 ? trip(i - 100) : worlds[i];
+    nav = i >= 100 ? trip(i - 100) : arrival(i);
     motion.cruise = false;
     pitch = -0.12;
     toast(nav.name + " · Steer to take control");
   }
-  function changeFlight() {
+  function changeFlight(guided = null) {
     nav = null;
     if (room !== 0 || inTrial()) return;
     if (mode === "walk") {
@@ -808,9 +845,12 @@ export function start({
         }
       }
       const d = (o) => Math.hypot(o.x - pos.x, o.z - pos.z);
-      const pad = choices
-        .filter((o) => safe(o.x, o.z))
-        .sort((a, b) => d(a) - d(b))[0];
+      const pad =
+        guided && safe(guided.x, guided.z)
+          ? guided
+          : choices
+              .filter((o) => safe(o.x, o.z))
+              .sort((a, b) => d(a) - d(b))[0];
       landing = {
         ...pad,
         clearance: d(pad) > 3 ? Math.max(14, pos.y) : Math.max(2, pos.y),
@@ -854,7 +894,7 @@ export function start({
   $("#drive").onclick = () => {
     if (mode === "tennis" && armDrive(run)) tone(run.armed ? 1310 : 460);
   };
-  $("#launch").onclick = changeFlight;
+  $("#launch").onclick = () => changeFlight();
   const port = () =>
     mode === "circuit"
       ? circuits[run.venue].port
@@ -1067,6 +1107,7 @@ export function start({
   };
   canvas.onpointerdown = (e) => {
     if (room < 0 || inTrial() || extra || watching) return;
+    if (drag != null) return;
     tap = { x: e.clientX, y: e.clientY };
     drag = e.pointerId;
     canvas.setPointerCapture(drag);
@@ -1085,11 +1126,14 @@ export function start({
       );
     }
   };
-  canvas.onlostpointercapture = () => {
+  canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+    if (drag !== e.pointerId) return;
+    tap = null;
     drag = null;
     canvas.style.cursor = "";
   };
   stick.onpointerdown = (e) => {
+    if (joy != null) return;
     joy = e.pointerId;
     stick.setPointerCapture(joy);
     stick.onpointermove(e);
@@ -1106,7 +1150,8 @@ export function start({
     stick.firstElementChild.style.transform =
       "translate(" + dx * span + "px," + dz * span + "px)";
   };
-  stick.onlostpointercapture = () => {
+  stick.onlostpointercapture = stick.onpointercancel = (e) => {
+    if (joy !== e.pointerId) return;
     joy = null;
     dx = dz = 0;
     stick.firstElementChild.style.transform = "";
@@ -1179,7 +1224,15 @@ export function start({
     camera.lookAt(
       pos.x - x * ahead,
       pos.y +
-        (airborne() ? 0.72 : mode === "hop" ? 0.48 : atScreen ? 2.45 : 1.65),
+        (airborne()
+          ? 0.72
+          : mode === "hop"
+            ? 0.48
+            : atScreen
+              ? 2.45
+              : viewport.height <= 620 && viewport.width < 390
+                ? 1.19
+                : 1.65),
       pos.z - z * ahead,
     );
     camera.updateMatrixWorld();
@@ -1420,6 +1473,11 @@ export function start({
       if (inTrial()) run.time += h;
       if (air) {
         if (landing) {
+          if (landing.pitch != null) {
+            const turn = Math.atan2(-Math.sin(angle), Math.cos(angle));
+            angle += clamp(turn * 4, -3.6, 3.6) * h;
+            pitch = ease(pitch, landing.pitch, 3.5, h);
+          }
           const grounded = approach(m, pos, landing, h);
           avoidBody(pos, m, centers);
           if (grounded) {
@@ -1428,10 +1486,10 @@ export function start({
               changeFlight();
               return;
             }
+            pitch = landing.pitch ?? 0.235;
             landing = null;
             mode = "walk";
             motor();
-            pitch = 0.235;
             motion = fresh();
             motion.impact = 0.85;
             controls();
@@ -1453,7 +1511,7 @@ export function start({
             input.z = 0;
           }
           if (d < 3.12) {
-            changeFlight();
+            changeFlight(nav);
             continue;
           }
         }
@@ -1778,6 +1836,7 @@ export function start({
     if (!room) fieldLife.update(pos, t, mode);
     const got = done.has("star" + room);
     current.tick(t, pos, got, settings().still ? 0 : dt);
+    if (tracking) compass();
     if (mode !== "walk") return;
     target = null;
     const rects = labels;
@@ -1807,7 +1866,8 @@ export function start({
         return;
       }
       if (d < radius(item) && (!target || d < distance(target))) target = item;
-      if (item.panel === "viva" || item.panel === "viva-app") continue;
+      if (["viva", "viva-app", "browse", "concert"].includes(item.panel))
+        continue;
       v.set(item.x, item.y, item.z).project(camera);
       let a = ((v.x + 1) * viewport.width) / 2,
         b = ((1 - v.y) * viewport.height) / 2;
@@ -1849,6 +1909,7 @@ export function start({
     }
     action.hidden = !target;
     if (target) {
+      if (target.panel?.startsWith("port-")) target.el.hidden = true;
       let title =
         target.dest !== undefined
           ? "Enter " + target.name
@@ -1936,6 +1997,13 @@ export function start({
     social.draw(dt, time, still, player, mode === "walk" ? labels : []);
     renderer.render(scene, camera);
   }
+  sceneryDetail(scene, () =>
+    room < 0
+      ? "home"
+      : !room && (mode === "walk" || airborne())
+        ? "world"
+        : "close",
+  );
   enter(-1);
   renderer.setAnimationLoop((now) => {
     if (gl.isContextLost()) return;
@@ -1964,6 +2032,7 @@ export function start({
     navigate,
     encounter,
     refreshKit,
+    track,
     where: () => pos,
   };
 }

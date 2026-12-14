@@ -1,7 +1,8 @@
+import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=0137473be930";
-import { cast } from "./rules.js?v=fe683ee9fe8e";
-import { stats } from "./progression.js?v=59ad3cd62958";
-import { wild, power, elements } from "./wild.js?v=8bf84430640c";
+import { cast } from "./rules.js?v=095544fbc059";
+import { stats } from "./progression.js?v=2fa8b016b81d";
+import { wild, power, elements } from "./wild.js?v=0e6cf870bbcc";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -230,7 +231,7 @@ export function panels(dialog, article, open) {
     decorate(article, type);
     const h = article.querySelector("h2");
     dialog.setAttribute("aria-label", title);
-    if (!dialog.open) dialog.showModal();
+    present(dialog);
     const focused =
       same &&
       action &&
@@ -244,25 +245,7 @@ export function panels(dialog, article, open) {
 }
 
 // Apply one visual language to the campaign, sports, shop and world panels.
-const tileArt = [
-  ["smile", "rose"],
-  ["star", "sun"],
-  ["spark", "ice"],
-  ["flag", "lilac"],
-  ["orbit", "mint"],
-  ["leaf", "rose"],
-  ["coin", "sun"],
-  ["warp", "ice"],
-];
 export function decorate(article, type) {
-  const grid = article.querySelector("#mapGrid");
-  if (grid)
-    for (const e of grid.children) {
-      const [mark, color] = e.dataset.go
-        ? ["home", "sun"]
-        : tileArt[Number(e.dataset.panel.split("-")[1])];
-      e.insertAdjacentHTML("afterbegin", badge(mark, color));
-    }
   const adorn = {
     venue: ["screen", "rose"],
     guide: ["ball", "rose"],
@@ -308,22 +291,6 @@ export function decorate(article, type) {
     btn.append(label);
     btn.insertAdjacentHTML("afterbegin", badge(mark, color));
     btn.insertAdjacentHTML("beforeend", charm("next"));
-  }
-  if (type === "missions") {
-    const earned = [...article.querySelectorAll(":scope > strong")].filter(
-      (el) =>
-        /^[★☆] /.test(el.textContent) &&
-        !el.textContent.includes("Starlight rescue"),
-    );
-    if (earned.length) {
-      const album = document.createElement("div");
-      album.className = "awards";
-      earned[0].before(album);
-      for (const el of earned) {
-        el.classList.add(el.textContent.startsWith("★") ? "earned" : "pending");
-        album.append(el);
-      }
-    }
   }
   if (type === "guide") {
     const map = article.querySelector(".fieldMap");

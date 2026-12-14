@@ -1,4 +1,4 @@
-import { cast } from "./rules.js?v=fe683ee9fe8e";
+import { cast } from "./rules.js?v=095544fbc059";
 import {
   courts,
   tracks,
@@ -7,8 +7,8 @@ import {
   restartRace,
 } from "./galaxy.js?v=62a7d0d55106";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=4e0050b8a246";
-import { worlds } from "./space.js?v=75d692869ea4";
+import { chapters } from "./capers.js?v=abb19feee8fe";
+import { worlds } from "./space.js?v=bbcc25101deb";
 export function choice(key, done) {
   const [kind, part] = key.split("-");
   const i = Number(part);
@@ -45,7 +45,7 @@ export function eventMenu(key, b, p, name, record, done) {
             "track-" + id,
           ),
         ) +
-        b("Missions", "trials"),
+        b("Games", "trials"),
     ];
   if (type === "track" && tracks[i]) {
     const v = tracks[i];
@@ -181,7 +181,7 @@ export function eventMenu(key, b, p, name, record, done) {
           .join("") +
         "<p>Move with A and D or the stick. Space jumps and Shift sprints. Yellow pads launch you. Blue pads move and orange ones crumble. A flag saves your position for this run.</p>" +
         travel(3) +
-        b("Missions", "trials"),
+        b("Games", "trials"),
     ];
   if (type === "port" && worlds[i])
     return [

@@ -16,18 +16,25 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
+    <link rel="modulepreload" href="src/app.js?v=2372ed806c4d" />
+    <link rel="modulepreload" href="src/game.js?v=11b6b494c8f5" />
+    <link rel="modulepreload" href="src/models.js?v=2fa8b858044c" />
+    <link rel="modulepreload" href="src/world.js?v=42abb7facbc8" />
+    <link rel="modulepreload" href="src/rules.js?v=095544fbc059" />
+    <link rel="modulepreload" href="src/cosmos.js?v=62be8f9303fd" />
     <link rel="icon" href="img/mark.png" />
-    <link rel="stylesheet" href="src/style.css?v=a3951a347072" />
+    <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
-    <link rel="stylesheet" href="src/panels.css?v=9b25bda9fcbd" />
-    <link rel="stylesheet" href="src/radio.css?v=bc3d476fd9e3" />
+    <link rel="stylesheet" href="src/panels.css?v=0ffcbf3df85f" />
+    <link rel="stylesheet" href="src/radio.css?v=bc232f0dcf6e" />
     <link rel="stylesheet" href="src/chat.css?v=e0442fe09da1" />
     <link rel="stylesheet" href="src/computer.css?v=b86fa77ba72a" />
     <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
     <link rel="stylesheet" href="src/projects.css?v=a13954f2fa4e" />
+    <link rel="stylesheet" href="src/navigation.css?v=92877770eb89" />
   </head>
   <body>
     <div id="stage">
@@ -160,7 +167,7 @@
         </button>
         <div id="deck">
           <button id="launch">Fly · F</button
-          ><button data-panel="trials" id="trials">Missions</button
+          ><button data-panel="trials" id="trials">Games</button
           ><button id="bag">Bag</button>
         </div>
         <button id="exitRun" hidden>Exit</button
@@ -170,7 +177,7 @@
         <button id="guide" data-panel="guide" title="Field guide (H)">
           ✦ Wild Flock
         </button>
-        <button id="mission" data-panel="missions"></button>
+        <button id="mission" aria-label="Missions and badges" data-panel="missions"></button>
         <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
         <button id="action" class="primary" hidden></button>
         <div id="stick" aria-label="Move"><div></div></div>
@@ -198,7 +205,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=9cf04074e37e")
+      import("./src/app.js?v=2372ed806c4d")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

@@ -1,24 +1,30 @@
-import { createProjects } from "./projects.js?v=68076d2be4ee";
+import {
+  starChart,
+  worldMap,
+  chartControls,
+} from "./navigation.js?v=517dbec5d9bb";
+import { missionLog, redeem, quests } from "./quests.js?v=09b84abfcfc3";
+import { createProjects } from "./projects.js?v=60c6d04c5446";
 import {
   forge,
   forgeMenu,
   realms,
   unlocked,
 } from "./campaign.js?v=730c9ac21e7c";
-import { viewport, radio, measure } from "./music.js?v=67058658eaf8";
+import { viewport, radio, measure } from "./music.js?v=4a3350e75a87";
 import {
   panels,
   dashboard,
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=638849946185";
+} from "./panels.js?v=1502ac08245f";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=b8ac56f311f7";
+} from "./field-guide.js?v=67796e940950";
 import {
   wild,
   availableTool,
@@ -26,19 +32,18 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=8bf84430640c";
-import { choice, eventMenu } from "./leagues.js?v=21dde069da88";
+} from "./wild.js?v=0e6cf870bbcc";
+import { choice, eventMenu } from "./leagues.js?v=b49facbc998e";
 import {
-  portGames,
   tracks,
   courts,
   raceKey,
   restartRace,
 } from "./galaxy.js?v=62a7d0d55106";
-import { chapters } from "./capers.js?v=4e0050b8a246";
+import { chapters } from "./capers.js?v=abb19feee8fe";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=75d692869ea4";
-import { tour } from "./tennis.js?v=9f937447ab62";
+import { worlds } from "./space.js?v=bbcc25101deb";
+import { tour } from "./tennis.js?v=4e2b66493d61";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -47,12 +52,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=59ad3cd62958";
-import { venues } from "./rules.js?v=fe683ee9fe8e";
+} from "./progression.js?v=2fa8b016b81d";
+import { venues } from "./rules.js?v=095544fbc059";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=6de9c1f2af66";
-import { lands, jupiterURL } from "./rules.js?v=fe683ee9fe8e";
-import { isles, cast, places, mint } from "./rules.js?v=fe683ee9fe8e";
+import { renderMarket } from "./market.js?v=595ada2e5d3d";
+import { lands, jupiterURL } from "./rules.js?v=095544fbc059";
+import { isles, cast, places, mint } from "./rules.js?v=095544fbc059";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -107,11 +112,19 @@ let best = {},
 let done = new Set();
 try {
   const save = JSON.parse(localStorage.odyssey || "{}");
-  done = new Set(save.done);
-  bag = inventory(save.bag);
+  done = new Set(
+    Array.isArray(save.done)
+      ? save.done.filter((v) => typeof v === "string")
+      : [],
+  );
+  bag = inventory(save.bag ?? {});
   if (done.has("relic5")) bag.blades[1] = Math.max(1, bag.blades[1]);
-  best = save.best || {};
-  trail = Number(save.trail) || 0;
+  best = Object.fromEntries(
+    Object.entries(save.best || {}).filter(
+      ([, n]) => Number.isFinite(n) && n >= 0,
+    ),
+  );
+  trail = [1, 2].includes(Number(save.trail)) ? Number(save.trail) : 0;
   eco = !!save.eco;
   opts = readOptions(save.options);
   if (typeof save.still === "boolean") still = save.still;
@@ -121,7 +134,16 @@ try {
   );
   if (!canPilot(bag, chosen)) chosen = 0;
 } catch {}
+function checkRewards() {
+  const n = quests(done, bag).filter((q) => q.ready && !q.claimed).length;
+  $("#mission").classList.toggle("reward", n > 0);
+  $("#mission").title = n
+    ? n + " mission rewards ready"
+    : "Missions and badges";
+}
+checkRewards();
 function save() {
+  checkRewards();
   try {
     localStorage.odyssey = JSON.stringify({
       best,
@@ -450,37 +472,19 @@ const challengeList = () =>
   "<p>Fly through 8 of 10 rings. Steer left and right, push up to climb and pull down to dive. Use Shift or Boost to beat Party Sheep in under 15.16 seconds.</p>" +
   b("Macaron Run" + record("hop"), "play-hop") +
   "<p>Land on all seven platforms in order. Hold jump for height and steer in the air. Mint platforms slide. The first flag saves a checkpoint. Falls cost three seconds.</p>";
-function mapGrid() {
-  return (
-    '<div id="mapGrid">' +
-    [2, 3, 4, 0, -1, 1, 5, 6, 7]
-      .map((i) =>
-        i === -1
-          ? go("Candy Kingdom", 0)
-          : b(
-              i < 2
-                ? isles[i].place
-                : lands[i - 2].name + (done.has("relic" + (i - 2)) ? " ✓" : ""),
-              "isle-" + i,
-            ),
-      )
-      .join("") +
-    "</div>"
-  );
-}
 function showPilot() {
   const [, name, art] = cast[chosen];
   $("#portrait").src = "img/" + art;
   $("#pilotName").textContent = name;
 }
 showPilot();
-function exploreLinks() {
-  return (
-    b("VivaPath Island · Meet Mahdiya", "island-viva") +
-    b("YouTube Planet · Big screen", "venue") +
-    b("Big Computer Island · ChatGPT", "terminal") +
-    b("Star chart · Explore " + worlds.length + " outposts", "atlas")
-  );
+function mapState() {
+  return {
+    done,
+    room,
+    where: game?.where(),
+    peers: game?.community.peers() || [],
+  };
 }
 function panel(key) {
   if (key === "island-viva") {
@@ -558,6 +562,24 @@ function panel(key) {
   }
   if (key === "retry" || key === "safe") return retry(key === "safe");
   if (key === "resume") return modal.close();
+  if (key.startsWith("claim-")) {
+    if (redeem(key.slice(6), done, bag, chosen)) {
+      save();
+      tone(1080);
+    }
+    key = "missions";
+  }
+  if (key === "launch-gates") {
+    if (!game) return panel("offline");
+    visit(0);
+    game.changeFlight();
+    return;
+  }
+  if (key.startsWith("land-")) {
+    const index = Number(key.slice(5));
+    if (worlds[index]) return visit(0, 10 + index);
+    return;
+  }
   if (key.startsWith("nav-")) {
     if (!game) return panel("offline");
     modal.close();
@@ -776,7 +798,7 @@ function panel(key) {
           : "") +
         b("Try again", "level-" + j) +
         b("All stages", "capers") +
-        b("Missions", "trials");
+        b("Games", "trials");
     } else if (result.drill) {
       title =
         result.score >= 9
@@ -833,7 +855,7 @@ function panel(key) {
         "</p>" +
         b("Race again", restartRace(result.venue, result.stage)) +
         b("Change circuit", "races") +
-        b("More missions", "trials") +
+        b("More games", "trials") +
         go("Back to the plaza", 0);
     } else if (result.mode === "tennis") {
       const stage = result.stage,
@@ -883,7 +905,7 @@ function panel(key) {
               : "play-tennis",
         ) +
         b("Sky Cup", "serve") +
-        b("More missions", "trials") +
+        b("More games", "trials") +
         go("Back to the plaza", 0);
     } else if (result.mode === "mail" || result.mode === "dash") {
       body =
@@ -895,7 +917,7 @@ function panel(key) {
         result.seconds.toFixed(1) +
         "s</strong>" +
         b("Try again", "play-" + result.mode) +
-        b("More missions", "trials") +
+        b("More games", "trials") +
         go("Back to the plaza", 0);
     } else
       body =
@@ -939,7 +961,7 @@ function panel(key) {
       "<p>Walk into a glowing can to pick it up. Tap Use or press B for a 22-second power.</p><strong>Pink · Sugar rush</strong><p>Sprint without holding Run.</p><strong>Mint · Moon boots</strong><p>Jump higher around the islands.</p><strong>Gold · Star magnet</strong><p>Pull sun crystals from seven metres away.</p>" +
       b("Open map", "map");
   } else if (key === "trials") {
-    title = "Missions";
+    title = "Games";
     body =
       '<div class="challengeList">' +
       b(
@@ -986,128 +1008,13 @@ function panel(key) {
       b("View missions", "missions");
   } else if (key === "missions") {
     title = "Missions & badges";
-    body =
-      wildLink(bag) +
-      b("Lyra · Chapters", "shrine") +
-      b("Play challenges", "trials") +
-      "<strong>Sun crystals · " +
-      lands.filter((_, i) => done.has("relic" + i)).length +
-      "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
-      exploreLinks() +
-      mapGrid() +
-      [
-        "Circuit champion",
-        "Six speed pads",
-        "Sky Tennis",
-        "Rally · 8 shots",
-        "Win 5–0",
-        "Sky Mail",
-        "Comet Chase",
-        "Ring Rally",
-        "Macaron Run",
-        "Perfect flight",
-        "Beat Party Sheep",
-      ]
-        .map(
-          (name, i) =>
-            "<strong>" +
-            (done.has(
-              [
-                "circuit",
-                "turbo",
-                "tennis",
-                "rally",
-                "ace",
-                "mail",
-                "dash",
-                "race",
-                "hop",
-                "perfect",
-                "champion",
-              ][i],
-            )
-              ? "★ "
-              : "☆ ") +
-            name +
-            "</strong>",
-        )
-        .join("") +
-      "<strong>Skyway gates · " +
-      Array.from(done).filter((id) => String(id).startsWith("hoop")).length +
-      "/9</strong><p>Launch with F. Climb through the gold rings above the islands to refill boost and earn supplies.</p>" +
-      "<strong>Hidden eggs · " +
-      Array.from(done).filter((id) => String(id).startsWith("egg")).length +
-      "/8</strong><p>Look behind the stands and in the six outer districts. Eggs give wool, ore, credits and XP.</p>" +
-      "<strong>★ Starlight rescue · " +
-      count() +
-      "/3</strong><p>Collect one star in each room. Return to GodSheep in Candy Kingdom to earn Star Keeper.</p>" +
-      places
-        .slice(1)
-        .map((v, i) =>
-          go(v.name + (done.has("star" + (i + 1)) ? " ✓" : ""), i + 1),
-        )
-        .join("") +
-      "<strong>" +
-      (done.has("hero") ? "★" : "☆") +
-      " Star Keeper</strong><strong>" +
-      (places.every((v, i) => done.has("talk" + i)) ? "★" : "☆") +
-      " Friend of the flock</strong><p>Talk to all four guides · " +
-      places.filter((v, i) => done.has("talk" + i)).length +
-      "/4</p>" +
-      go("Candy Kingdom", 0) +
-      "<strong>" +
-      (done.has("party") && done.has("crazy") ? "★" : "☆") +
-      " Rainbow Explorer</strong><p>Meet both sheep across the two bridges. Walk east or west from the main plaza.</p>" +
-      isles.map((v, i) => b(v.place, "isle-" + i)).join("");
+    body = missionLog(done, bag);
   } else if (key === "atlas") {
     title = "Star chart";
-    body =
-      wildLink(bag) +
-      b("Lyra · Chapters", "shrine") +
-      "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Tap Play or press E at the landing pad to start a local event. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
-      worlds.filter((_, i) => done.has("moon" + i)).length +
-      "/" +
-      worlds.length +
-      "</strong>" +
-      worlds
-        .map((w, i) =>
-          b(
-            (done.has("port" + i) ? "★ " : "") +
-              (i + 1) +
-              " · " +
-              w.name +
-              " · " +
-              portGames(i)
-                .map((v) => v.name)
-                .join(" / ") +
-              " · " +
-              Math.round(Math.hypot(w.x, w.z)) +
-              " m from home",
-            "nav-" + i,
-          ),
-        )
-        .join("") +
-      go("Return to Candy Kingdom", 0);
+    body = starChart(mapState());
   } else if (key === "map") {
     title = "World map";
-    body =
-      wildLink(bag) +
-      b("Lyra · Chapters", "shrine") +
-      exploreLinks() +
-      mapGrid() +
-      '<div class="kitnav">' +
-      b("Sky Tennis", "isle-8") +
-      b("Rocket Circuit", "isle-9") +
-      '</div><div class="kitnav">' +
-      b("Candy Store", "isle-5") +
-      b("Workshop", "isle-7") +
-      "</div>" +
-      "<strong>Indoor portals</strong>" +
-      places
-        .slice(1)
-        .map((v, i) => go(v.name, i + 1))
-        .join("") +
-      b("Play challenges", "trials");
+    body = worldMap(mapState());
   } else if (key === "help") {
     title = "How to play";
     body = controls();
@@ -1273,6 +1180,7 @@ function panel(key) {
     body = dashboard(bag, chosen, room, game);
   }
   dialogs.show(key, title, body);
+  if (key === "atlas") chartControls(article, mapState());
   if (key === "music") music.refresh();
   if (key === "token") {
     renderMarket(true);
@@ -1285,6 +1193,7 @@ document.addEventListener("click", (e) => {
   let el = e.target.closest("button");
   if (el?.dataset.panel) panel(el.dataset.panel);
   if (el?.dataset.go) visit(+el.dataset.go);
+  if (el?.dataset.track && !modal.open) game?.track(el.dataset.track);
 });
 const music = radio(() => game?.stopStation());
 $("#radio").disabled = false;
@@ -1312,7 +1221,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=d3dd29da4d80");
+    const { start } = await import("./game.js?v=11b6b494c8f5");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

@@ -1,3 +1,4 @@
+import { eggs as eggPositions } from "./objectives.js?v=5621d75f0ab0";
 import {
   group,
   ball,
@@ -8,10 +9,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=0db7afe82204";
-import { venues } from "./rules.js?v=fe683ee9fe8e";
-import { court } from "./court.js?v=841e61748d5f";
-import { track } from "./circuit.js?v=5b919063ec08";
+} from "./models.js?v=2fa8b858044c";
+import { venues } from "./rules.js?v=095544fbc059";
+import { court } from "./court.js?v=c70dbc9e7a15";
+import { track } from "./circuit.js?v=750f856b45c7";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),
     circuit = track(scene);
@@ -81,16 +82,7 @@ export function districts(scene, root, targets, obstacles) {
     for (let j = -2; j <= 2; j++) obstacles.push([s * 23 + j, 21.5, 1.4]);
   }
   batch(plaza);
-  const eggs = [
-    [-26, -26],
-    [4, -23],
-    [26, -26],
-    [-25, 28],
-    [3, 27],
-    [26, 27],
-    [-50, -9],
-    [54, 19],
-  ].map(([x, z], i) => {
+  const eggs = eggPositions.map(([x, z], i) => {
     const g = group(root, x, 0.81, z);
     ball(g, i % 2 ? "#ff5db0" : "#36fff3", 0, 0, 0, 0.39, 0.57, 0.39);
     ring(g, gold, 0, 0, 0, 0.388, 0.052).rotation.x = Math.PI / 2;

@@ -42,6 +42,21 @@ export const initial = () => ({
   lead: false,
   wait: 0,
 });
+// A user may continue on the official watch page. Never forward a supplied
+// URL or the gameplay session. Prefer the actual track playing in a Mix.
+export function watchLink(state, active) {
+  const id = isVideo(active?.video)
+    ? active.video
+    : isVideo(state?.video)
+      ? state.video
+      : firstTrack;
+  const query = new URLSearchParams({ v: id });
+  if (state?.mix) query.set("list", list);
+  const seconds = active?.position ?? state?.position;
+  if (Number.isFinite(seconds) && seconds >= 1 && seconds <= 172800)
+    query.set("t", Math.floor(seconds) + "s");
+  return "https://www.youtube.com/watch?" + query;
+}
 export function playerLink(s, origin) {
   const params = new URLSearchParams({
     autoplay: "1",

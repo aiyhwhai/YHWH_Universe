@@ -170,3 +170,15 @@ export function portFloor(x, z) {
       1.7
   );
 }
+
+// Guided flight and instant travel should put the pilot on the same side of
+// the display. Flying toward the centre can put the pilot behind the console.
+export function arrival(i) {
+  const world = worlds[i];
+  const screen = ["computer", "concert", "vivapath"].includes(world.type);
+  return {
+    ...world,
+    z: world.z + (screen ? 5.8 : 2.4),
+    pitch: screen ? 0.086 : 0.195,
+  };
+}

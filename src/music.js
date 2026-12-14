@@ -52,8 +52,7 @@ export function radio(stopStation = () => {}) {
     offset = 0,
     version = 0,
     loading = false,
-    error = "",
-    pendingResume = false;
+    error = "";
   const cache = new Map();
   const level = () => (muted ? 0 : volume);
   const gainValue = () => 0.61 * (level() / 100) ** 1.55;
@@ -174,7 +173,7 @@ export function radio(stopStation = () => {}) {
   }
   function pause() {
     version++;
-    pendingResume = loading = false;
+    loading = false;
     if (source) {
       const time = context.currentTime;
       offset = (time - started) % source.loopEnd;
@@ -284,13 +283,13 @@ export function radio(stopStation = () => {}) {
     }
     if (stations[+cmd]) tune(+cmd);
   });
-  // Release active audio while the tab is away. An explicit handoff to
-  // YouTube or a cinema episode cancels automatic resumption.
+  // These stations play the game's own instrumental loops. Do not stop a
+  // running loop on a tab switch. Some mobile browsers suspend audio themselves.
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && (source || loading)) {
-      pause();
-      pendingResume = true;
-    } else if (!document.hidden && pendingResume) tune();
+    if (document.hidden || !source) return;
+    if (context.state === "suspended" || context.state === "interrupted")
+      context.resume().catch(() => {});
+    meter();
   });
   document.addEventListener(
     "play",

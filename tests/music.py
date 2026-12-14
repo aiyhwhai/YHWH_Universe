@@ -51,6 +51,11 @@ with sync_playwright() as pw:
         assert p.locator('#openMix').get_attribute('href')==mix
         fit()
         command('play');playing('Candy Groove')
+        p.evaluate('''() => {Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))}''')
+        p.wait_for_timeout(450)
+        assert p.locator('#receiver').get_attribute('data-on')=='true' and p.evaluate("window.peak()>0.001")
+        p.evaluate('''() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}''')
+        print('Original station continues during simulated tab switch')
         shot('Radio')
         command('next');playing('Neon Rush')
         command('next');playing('Lunar Drift')

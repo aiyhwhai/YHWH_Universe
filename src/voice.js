@@ -1,5 +1,5 @@
 import { audioBridge } from "./voice-bridge.js?v=52a7a66e8a45";
-import { hex } from "./room.js?v=51109f749f8d";
+import { hex } from "./room.js?v=21aa0cda8b34";
 // Audio only. The smaller pilot ID offers so simultaneous joins cannot
 // generate competing offers. A fresh key invalidates every previous call.
 const keyOK = (s) => typeof s === "string" && /^[a-f0-9]{16}$/.test(s);

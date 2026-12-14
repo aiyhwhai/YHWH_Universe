@@ -1,15 +1,15 @@
-import { communications } from "./chat.js?v=c99d873adc60";
-import { tools, power } from "./wild.js?v=8bf84430640c";
+import { communications } from "./chat.js?v=313e82793efc";
+import { tools, power } from "./wild.js?v=0e6cf870bbcc";
 const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
 const describe = [
   "First to 3",
   "Choose moves together · No captures",
   "Two pilots · Shared hearts and bosses",
 ];
-import { cast, places, region } from "./rules.js?v=fe683ee9fe8e";
-import { createRoom, alias, hex } from "./room.js?v=51109f749f8d";
-import { greetings, visitors } from "./visitors.js?v=72d667f85d65";
-import { friendly, packet } from "./friendly.js?v=630316d146e9";
+import { cast, places, region } from "./rules.js?v=095544fbc059";
+import { createRoom, alias, hex } from "./room.js?v=21aa0cda8b34";
+import { greetings, visitors } from "./visitors.js?v=612f081456b6";
+import { friendly, packet } from "./friendly.js?v=0035fa89fe67";
 
 const nearest = (p) =>
   p.zone === 4
@@ -260,7 +260,6 @@ export function flock({
     showPanel("live", "Live Flock", '<div id="livePanel"></div>');
     received = "";
     render();
-    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
   function render() {

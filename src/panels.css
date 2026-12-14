@@ -600,16 +600,6 @@ dialog .kitnav button {
 dialog .traits {
   gap: 9px 18px;
 }
-dialog #mapGrid button {
-  flex-direction: column;
-  padding: 10px 2px;
-  font: 15px/1.15 Pop;
-  gap: 6px;
-}
-dialog #mapGrid .gem {
-  width: 31px;
-  height: 31px;
-}
 dialog .awards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -829,9 +819,6 @@ dialog:is([data-page="sheep"], [data-page="ritual"]) {
   }
   dialog .journal {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  dialog #mapGrid button {
-    font-size: 14px;
   }
   .preferences section {
     padding: 12px;
