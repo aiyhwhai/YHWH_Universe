@@ -169,15 +169,30 @@
       <button id="close" class="circle" aria-label="Close">×</button>
       <article></article>
     </dialog>
-    <script type="module">
-      import("./src/app.js?v=201019cc8eca").catch((error) => {
-        console.warn("RocketSheep startup", error);
-        const play = document.getElementById("play");
-        document.querySelector("#intro p").textContent =
-          "The game files couldn’t load. Check your connection and retry.";
-        play.textContent = "Retry";
-        play.onclick = () => location.replace("?play&retry=" + Date.now());
-      });
+    <script>
+      // The title screen can paint before the module graph has arrived.
+      const play = document.getElementById("play");
+      let requested = false;
+      play.onclick = () => {
+        requested = true;
+        play.setAttribute("aria-busy", "true");
+        play.lastChild.textContent = "Loading…";
+      };
+      import("./src/app.js?v=201019cc8eca")
+        .then(() => {
+          if (!requested) return;
+          play.removeAttribute("aria-busy");
+          play.lastChild.textContent = "Play now";
+          play.click();
+        })
+        .catch((error) => {
+          console.warn("RocketSheep startup", error);
+          play.removeAttribute("aria-busy");
+          document.querySelector("#intro p").textContent =
+            "The game files couldn’t load. Check your connection and retry.";
+          play.textContent = "Retry";
+          play.onclick = () => location.replace("?play&retry=" + Date.now());
+        });
     </script>
   </body>
 </html>
