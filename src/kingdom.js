@@ -12,7 +12,7 @@ import {
   batch,
   sheep,
 } from "./models.js?v=42c856f75c9a";
-import { isles } from "./rules.js?v=d577fba92b92";
+import { isles } from "./rules.js?v=6dd92c4c8a33";
 const palette = [
   "#ff3883",
   "#ff954c",

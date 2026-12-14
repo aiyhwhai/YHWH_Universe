@@ -1,4 +1,5 @@
-import { cast } from "./rules.js?v=d577fba92b92";
+import { student } from "./academy.js?v=a25eea2b87de";
+import { cast } from "./rules.js?v=6dd92c4c8a33";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],
@@ -55,6 +56,7 @@ export function inventory(data = {}) {
     pilots: cast.map((_, i) => {
       const p = data.pilots?.[i];
       return {
+        academy: student(p?.academy),
         xp: safe(p?.xp) ? p.xp : 0,
         slots: Object.fromEntries(
           gear.flatMap((g, k) =>
@@ -70,7 +72,7 @@ export function inventory(data = {}) {
 export function stats(bag, index) {
   const p = bag.pilots[index],
     level = Math.min(10, 1 + Math.floor(p.xp / 60));
-  const out = { level };
+  const out = { level, training: p.academy.ranks };
   traits.forEach((name, i) => {
     const trained = Math.floor((level - 1 + (i % 3)) / 3);
     const bonus = Object.values(p.slots).reduce(

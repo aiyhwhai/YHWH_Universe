@@ -14,6 +14,8 @@ export const worlds = [
   { name: "Comet Orchard", x: 82, z: 195, color: "#fe8bb5", type: "grove" },
   { name: "Eclipse Gardens", x: -123, z: 171, color: "#9493ff", type: "grove" },
   { name: "Aurora Spires", x: -207, z: -23, color: "#68c9fc", type: "reef" },
+  { name: "Solstice Crown", x: 242, z: 217, color: "#ffb843", type: "port" },
+  { name: "Vega Station", x: -227, z: -214, color: "#56faff", type: "scope" },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -33,6 +35,8 @@ export const bodies = [
   [48, 72, 234, 37, ["#97235b", "#ef5576", "#ffbf88", "#ffe64d"], "swirl"],
   [-160, 67, 211, 29, ["#5a36a4", "#b575f0", "#e8e8ff"], "rings"],
   [-233, 52, -67, 22, ["#366d9b", "#75d5ff", "#ebffff"], "rock"],
+  [251, 76, 267, 32, ["#fd4236", "#ff8429", "#ffbf52", "#fee999"], "sun"],
+  [-248, 71, -260, 29, ["#4367eb", "#3494fe", "#68edff", "#e1ffff"], "sun"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {

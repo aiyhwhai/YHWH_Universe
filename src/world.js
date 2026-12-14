@@ -1,11 +1,11 @@
-import { frontier } from "./frontier.js?v=4d5c1c4580e3";
+import { frontier } from "./frontier.js?v=bab79352213b";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=97ce8dc14d49";
+} from "./kingdom.js?v=6d71350e90f5";
 import {
   T,
   group,
@@ -22,7 +22,7 @@ import {
   gold,
   red,
 } from "./models.js?v=42c856f75c9a";
-import { places, gates } from "./rules.js?v=d577fba92b92";
+import { places, gates } from "./rules.js?v=6dd92c4c8a33";
 const pink = "#ff54a8",
   blue = "#6642db",
   aqua = "#42efe4";

@@ -9,8 +9,8 @@ import {
   white,
   gold,
 } from "./models.js?v=42c856f75c9a";
-import { venues } from "./rules.js?v=d577fba92b92";
-import { court } from "./court.js?v=c6c397b6bc89";
+import { venues } from "./rules.js?v=6dd92c4c8a33";
+import { court } from "./court.js?v=aa832767cbdf";
 import { track } from "./circuit.js?v=5021aa42dc80";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),

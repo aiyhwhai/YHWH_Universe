@@ -1,14 +1,8 @@
-import { candyView } from "./candy-view.js?v=a6af89b7e5bd";
+import { candyView } from "./candy-view.js?v=1253d6e696d3";
 import { T, group, mesh, ball, sheep } from "./models.js?v=42c856f75c9a";
-import {
-  path,
-  frameAt,
-  length,
-  sector,
-  lapNumber,
-} from "./aurora.js?v=f1230d8a272c";
-import { speedway } from "./speedway.js?v=e47d9c31d322";
-import { clamp, ease } from "./motion.js?v=0462685c5537";
+import { lapNumber } from "./aurora.js?v=79b82078d4b9";
+import { speedway } from "./speedway.js?v=3b2062d7b452";
+import { clamp, ease } from "./motion.js?v=3b74586b7f9c";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);
 const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];
@@ -73,7 +67,7 @@ function wake(root) {
     for (let i = 0; i < 10; i++) {
       const u = i / 9,
         d = 1 + u * span;
-      const a = frameAt(r.distance - d);
+      const a = r.course.frameAt(r.distance - d);
       const lane = clamp(
         r.lane - ((r.lateral || 0) * d) / r.speed,
         -7.65,
@@ -123,7 +117,7 @@ function rider(root, obj) {
         trail(null);
         return;
       }
-      const a = frameAt(r.distance);
+      const a = r.course.frameAt(r.distance);
       const { p, f, up, right } = a;
       const boost = r.boost || r.burst,
         turn = r.turn,
@@ -163,7 +157,16 @@ function rider(root, obj) {
     },
   };
 }
-function mapHUD(svg) {
+function mapHUD(svg, course) {
+  const { path, length } = course;
+  const xs = path.map((o) => o.p.x),
+    zs = path.map((o) => o.p.z);
+  const a = Math.min(...xs) - 32,
+    b = Math.min(...zs) - 32;
+  svg.setAttribute(
+    "viewBox",
+    [a, b, Math.max(...xs) + 32 - a, Math.max(...zs) + 32 - b].join(" "),
+  );
   const ns = "http://www.w3.org/2000/svg";
   const line = path
     .filter((_, i) => !(i % 6))
@@ -192,9 +195,9 @@ function mapHUD(svg) {
       dot.setAttribute("cy", p.z);
     });
 }
-function hud() {
+function hud(course) {
   const el = (id) => document.getElementById(id);
-  const map = mapHUD(el("courseMap"));
+  const map = mapHUD(el("courseMap"), course);
   const label = (id, v) => {
     const a = el(id);
     if (a.textContent !== String(v)) a.textContent = v;
@@ -219,7 +222,10 @@ function hud() {
     label("raceLap", lapNumber(r));
     label("raceSpeed", Math.round(r.speed * 3.6));
     label("raceTimer", r.time.toFixed(2));
-    label("raceSector", (r.stage ? "PULSE · " : "") + sector(r.distance));
+    label(
+      "raceSector",
+      (r.stage ? "PULSE · " : "") + course.sector(r.distance),
+    );
     label("raceLife", r.life);
     label(
       "raceInfo",
@@ -247,10 +253,9 @@ function hud() {
 }
 export function raceView(scene, walker, camera) {
   const root = group(scene);
-  speedway(root);
-  const candy = candyView(root);
-  const own = rider(root, walker),
-    hudUpdate = hud();
+  const own = rider(root, walker);
+  const arenas = new Map();
+  let candy, hudUpdate, active;
   const seats = Array.from({ length: 4 }, () => {
     const vehicle = group(root);
     return { vehicle, body: rider(root, vehicle) };
@@ -270,6 +275,18 @@ export function raceView(scene, walker, camera) {
       document.getElementById("boost").classList.remove("depleted");
       return;
     }
+    const course = run.course;
+    if (active) active.stage.visible = false;
+    if (!arenas.has(course.id)) {
+      const stage = group(root);
+      speedway(stage, course);
+      arenas.set(course.id, { stage, candy: candyView(stage, course) });
+    }
+    active = arenas.get(course.id);
+    active.stage.visible = true;
+    candy = active.candy;
+    hudUpdate = hud(course);
+    fog.color.set(course.spec.fog);
     seats.forEach((seat, i) => seat.pilot?.removeFromParent());
     seats.forEach((seat, i) => {
       const key = run.rivals[i].key;
@@ -281,6 +298,7 @@ export function raceView(scene, walker, camera) {
   }
   function draw(run, player, dt, t, settings) {
     const { still, trail } = settings;
+    const { frameAt, length } = run.course;
     own.draw(run, player, t, colors[trail], still);
     seats.forEach(({ vehicle, pilot, body }, i) => {
       const other = run.rivals[i];

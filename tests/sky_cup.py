@@ -29,7 +29,7 @@ with sync_playwright() as pw:
     click('#play')
     click('#map')
     click('article [data-panel=atlas]')
-    assert page.locator('article [data-panel^=nav-]').count() == 6
+    assert page.locator('article [data-panel^=nav-]').count() == 8
     click('article [data-panel=nav-1]')
     check("document.querySelector('#game').dataset.mode==='fly'")
     check("document.querySelector('#airGuide').innerText.includes('Jupiter Anchorage')")

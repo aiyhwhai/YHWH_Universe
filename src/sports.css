@@ -375,3 +375,179 @@ body:has(#game:is([data-mode="tennis"], [data-mode="fly"])) header {
     display: flex;
   }
 }
+.leagueBadge {
+  font: 900 13px Round;
+  display: block;
+  color: var(--arena);
+  letter-spacing: 0.65px;
+  text-transform: uppercase;
+}
+.events {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 12px 0;
+}
+dialog .events button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  gap: 2px;
+  min-height: 84px;
+  border-radius: 14px;
+  background: linear-gradient(125deg, #382567, #151940);
+  border: 1px solid #ffffff50;
+  width: 100%;
+  margin: 0;
+  padding: 13px;
+  font: 21px Pop;
+}
+dialog .events button:hover {
+  border-color: #ffed93;
+  background: #392366;
+}
+.tourHead {
+  font: 24px Pop;
+  color: #ffec87;
+  padding-bottom: 5px;
+}
+#drive {
+  display: none;
+}
+#game[data-mode="tennis"] #drive:not([hidden]) {
+  display: flex;
+  bottom: calc(var(--bottom) + 154px);
+  right: var(--pad);
+  border: 2px solid #ebcaff;
+  box-shadow: 0 3px #241346;
+  min-height: 45px;
+  padding: 0 12px;
+  font: 17px Pop;
+  background: linear-gradient(
+    90deg,
+    #ae257e var(--drive),
+    #23134b var(--drive)
+  );
+  color: white;
+}
+#drive:disabled {
+  opacity: 0.89;
+}
+#drive:enabled {
+  box-shadow: 0 0 25px #ffcd52 !important;
+  border-color: #fff372 !important;
+}
+#drive[aria-pressed="true"] {
+  background: #e03c65 !important;
+}
+#game[data-mode="tennis"] #leagueName {
+  font-size: 11px;
+}
+body:has(#game[data-mode="comet"]) header,
+#game[data-mode="comet"] :is(#deck, #map) {
+  display: none;
+}
+#game[data-mode="comet"] :is(#exitRun, #score) {
+  top: max(env(safe-area-inset-top), 16px);
+}
+#game[data-mode="comet"] #jump.pack {
+  background: #08759b;
+  border: 3px solid #60ffff;
+}
+#game[data-mode="comet"] #boost {
+  display: flex;
+  bottom: calc(var(--bottom) + 86px);
+  right: var(--pad);
+}
+@media (max-width: 600px) {
+  #game[data-mode="tennis"] #drive:not([hidden]) {
+    font-size: 14px;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+  #game[data-mode="comet"] #score {
+    font-size: 16px;
+    left: 57%;
+  }
+  #game[data-mode="comet"] #exitRun {
+    font-size: 16px;
+    left: 8px;
+  }
+  .events {
+    grid-template-columns: 1fr;
+  }
+  dialog .events button {
+    min-height: 60px;
+    padding: 9px 16px;
+  }
+}
+@media (max-height: 500px) {
+  #game[data-mode="tennis"] #drive:not([hidden]) {
+    top: max(env(safe-area-inset-top), 12px);
+    bottom: auto;
+    right: 9px;
+    font-size: 14px;
+    min-height: 39px;
+  }
+}
+.challenger {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  background: #190e45;
+  padding: 12px;
+  border-radius: 20px;
+  gap: 14px;
+}
+.challenger img {
+  width: 26%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #ffc763;
+}
+.challenger p {
+  font-size: 15px;
+  margin: 4px 0;
+}
+#timing:not([hidden]) {
+  display: block;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  z-index: 2;
+  background: linear-gradient(
+    to right,
+    #b34779 51%,
+    #4aff98 51% 93.5%,
+    #b34779 93.5%
+  );
+}
+#timing:after {
+  content: "";
+  position: absolute;
+  left: var(--toss);
+  bottom: 0;
+  width: 5px;
+  height: 11px;
+  background: white;
+  box-shadow: 0 0 4px #07133b;
+}
+.shotBar:has(#timing:not([hidden])) {
+  padding-bottom: 13px;
+}
+@media (max-width: 360px) {
+  .shotBar {
+    padding: 5px 7px 6px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .shotBar span {
+    font-size: 9px;
+  }
+}

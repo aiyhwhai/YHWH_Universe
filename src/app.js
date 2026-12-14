@@ -1,5 +1,15 @@
-import { worlds } from "./space.js?v=415944dcf8cb";
-import { tour } from "./tennis.js?v=d6d4f1dde426";
+import { choice, eventMenu } from "./leagues.js?v=3ec1a4a2e6da";
+import {
+  portGames,
+  tracks,
+  courts,
+  raceKey,
+  restartRace,
+} from "./galaxy.js?v=0bb0faf2cd3b";
+import { chapters } from "./capers.js?v=6083e585c71e";
+import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
+import { worlds } from "./space.js?v=b82a8ae025bd";
+import { tour } from "./tennis.js?v=d10c10cc2f93";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -8,12 +18,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=33df9ae3d163";
-import { venues } from "./rules.js?v=d577fba92b92";
+} from "./progression.js?v=5e1dafaa6618";
+import { venues } from "./rules.js?v=6dd92c4c8a33";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=6b5535026d19";
-import { lands, jupiterURL } from "./rules.js?v=d577fba92b92";
-import { isles, cast, places, mint } from "./rules.js?v=d577fba92b92";
+import { renderMarket } from "./market.js?v=426ad5d05c1e";
+import { lands, jupiterURL } from "./rules.js?v=6dd92c4c8a33";
+import { isles, cast, places, mint } from "./rules.js?v=6dd92c4c8a33";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -232,7 +242,10 @@ function visit(i, side) {
   }
   if (side !== undefined) {
     toast(
-      isles[side]?.place || lands[side - 2]?.name || venues[side - 8]?.name,
+      isles[side]?.place ||
+        lands[side - 2]?.name ||
+        venues[side - 8]?.name ||
+        worlds[side - 10]?.name,
     );
     return;
   }
@@ -262,23 +275,35 @@ const link = (text, url) =>
   '<a target="_blank" rel="noopener" href="' + url + '">' + text + "</a>";
 function report(run) {
   const { mode, seconds, score } = run;
-  const won =
-    mode === "circuit"
-      ? run.place === 1 && run.life > 0
-      : mode === "tennis"
-        ? score > run.opponent
-        : mode === "mail"
-          ? score === 4
-          : mode === "dash"
-            ? score === 7
-            : mode === "race"
-              ? score >= 8
-              : score === 7;
+  const won = run.drill
+    ? score >= 3
+    : mode === "comet"
+      ? run.cleared
+      : mode === "circuit"
+        ? run.place === 1 && run.life > 0
+        : mode === "tennis"
+          ? score > run.opponent
+          : mode === "mail"
+            ? score === 4
+            : mode === "dash"
+              ? score === 7
+              : mode === "race"
+                ? score >= 8
+                : score === 7;
+  if (mode === "tennis") {
+    recordTennis(bag.pilots[chosen].academy, run, won);
+    if (run.venue && won) done.add("tour" + run.venue);
+  }
+  if (mode === "comet" && won) {
+    const id = "chapter" + run.stage;
+    done.add(id);
+    best[id] = Math.min(best[id] || Infinity, seconds);
+  }
   if (mode === "tennis" && run.longest >= 8) done.add("rally");
   if (mode === "tennis" && run.stage && won) done.add("cup" + run.stage);
   if (mode === "tennis" && won && run.opponent === 0 && score === 5)
     done.add("ace");
-  if (won) {
+  if (won && !run.drill) {
     done.add(mode);
     if (mode !== "circuit")
       best[mode] = Math.min(best[mode] || Infinity, seconds);
@@ -288,7 +313,8 @@ function report(run) {
   if (mode === "circuit") {
     if (run.pads >= 6) done.add("turbo");
     if (run.splits.length === 2 && run.life > 0) {
-      const key = run.stage ? "pulse" : "aurora";
+      const key = raceKey(run.venue, run.stage);
+      if (won) done.add(key + "Win");
       best[key] = Math.min(best[key] || Infinity, seconds);
     }
   }
@@ -302,6 +328,9 @@ function report(run) {
 const record = (key) =>
   best[key] ? " · best " + Number(best[key]).toFixed(1) + "s" : "";
 const challengeList = () =>
+  b("Comet Capers · Planet adventure", "capers") +
+  b("Star Tour · Tennis academy", "academy") +
+  b("Race calendar · 5 circuits", "races") +
   b("Rocket Circuit · Aurora Rush" + record("aurora"), "grid") +
   b("Sky Tennis" + (done.has("tennis") ? " ★" : ""), "serve") +
   "<p>Outfly four pilots on a banked skyway or challenge Sunny Sheep to a match.</p>" +
@@ -352,6 +381,15 @@ function panel(key) {
   }
   if (key === "race-pause" && $("#game").dataset.mode !== "circuit") return;
   if (key !== "copy") clearInterval(refresh);
+  const student = bag.pilots[chosen].academy;
+  if (key.startsWith("train-")) {
+    if (train(student, Number(key.at(-1)))) {
+      save();
+      tone(1080);
+    }
+    key = "coach";
+  }
+  const action = choice(key, done);
   if (key.startsWith("kit-")) {
     const [, tab, id] = key.split("-");
     if (acquire(bag, chosen, Number(id))) {
@@ -361,6 +399,7 @@ function panel(key) {
     key = tab;
   }
   if (
+    action ||
     [
       "play-circuit",
       "play-pulse",
@@ -381,7 +420,9 @@ function panel(key) {
     $("#intro").hidden = $("footer").hidden = true;
     $("#game").hidden = false;
     try {
-      if (key.startsWith("play-cup")) game.trial("tennis", Number(key.at(-1)));
+      if (action) game.trial(...action);
+      else if (key.startsWith("play-cup"))
+        game.trial("tennis", Number(key.at(-1)));
       else if (key === "play-pulse") game.trial("circuit", 1);
       else game.trial(key.slice(5));
     } catch (error) {
@@ -427,7 +468,9 @@ function panel(key) {
     visit(0, +key.at(-1));
     return;
   }
-  if (["profile", "shop", "craft"].includes(key)) {
+  const league = eventMenu(key, b, student, cast[chosen][1], record, done);
+  if (league) [title, body] = league;
+  else if (["profile", "shop", "craft"].includes(key)) {
     title = { profile: "Pilot skills", shop: "Candy Store", craft: "Workshop" }[
       key
     ];
@@ -435,6 +478,7 @@ function panel(key) {
   } else if (key === "grid") {
     title = "Aurora Rush";
     body =
+      b("All circuits · Choose a world", "races") +
       '<div class="brief"><strong>2 laps · 5 pilots · 1.43 km per lap' +
       record("aurora") +
       "</strong><p>Your jetpack accelerates automatically. Steer with A / D, arrows or the stick. Slipstream behind a rival to recharge.</p><p>Hold Shift or Boost for a burst. Steer with Space or Brake to turn tighter. Z and X brake left and right.</p><p><b>Mint</b> speeds you up. <b>Pink</b> repairs your shield after a scrape. Steer off a <b>gold</b> ramp for a roll boost.</p></div>" +
@@ -450,13 +494,17 @@ function panel(key) {
       b("Resume", "resume") +
       b(
         "Restart",
-        $("#game").dataset.stage === "1" ? "play-pulse" : "play-circuit",
+        restartRace(+$("#game").dataset.venue, +$("#game").dataset.stage),
       ) +
       b(enabled ? "Mute sound" : "Enable sound", "race-audio") +
       go("Exit to plaza", 0);
   } else if (key === "serve") {
     title = "Sky Tennis";
     body =
+      b("Star Tour · Four new courts", "academy") +
+      b("Shot guide · Combos & specials", "shots") +
+      b("Target drill · 10 balls", "training") +
+      b("Training room · " + available(student) + " points", "coach") +
       '<div class="cupIntro">★ SKY CUP ★</div><p>Win a game on grass, clay and the midnight court. Each round uses 15, 30, 40 and deuce. Win by two points.</p>' +
       tour
         .slice(1)
@@ -481,12 +529,49 @@ function panel(key) {
         )
         .join("") +
       b("Quick play · Sunny · First to 5", "play-tennis") +
-      "<p>Use the stick or movement keys to cover the full court. Hit or Space tosses the ball. Tap again at the top for extra pace. Hold to charge a return and steer to aim. Shift or Dash covers wide shots.</p><p>Move in for a volley. Forward + Hit adds topspin. Back + Hit lobs. X or Slice adds sidespin. Back + Slice plays a drop shot. Three returns charge Star Smash.</p>" +
+      "<p>Use the stick or movement keys to cover the full court. Hit or Space tosses the ball. Tap again at the top for extra pace. Hold to charge a return and steer to aim. Shift or Dash covers wide shots.</p><p>Move in for a volley. Forward + Hit adds topspin. Back + Hit lobs. X or Slice adds sidespin. Back + Slice plays a drop shot. Three returns charge Star Smash. Rally and time perfect shots to fill Comet Drive. Press E or tap Drive at 100% to power up your next return.</p>" +
       b("Check equipment", "profile") +
       b("Visit the court", "isle-8");
   } else if (key === "finish") {
     title = result.won ? "Mission complete!" : "So close!";
-    if (result.mode === "circuit") {
+    if (result.mode === "comet") {
+      const j = result.stage;
+      title = result.won ? "Stage cleared!" : "Out of hearts";
+      body =
+        "<strong>" +
+        chapters[j].name +
+        "</strong><p>" +
+        result.score +
+        " stars · " +
+        result.stomps +
+        " bounces · " +
+        result.seconds.toFixed(2) +
+        "s</p>" +
+        (result.won && j < 2
+          ? b("Next · " + chapters[j + 1].name, "level-" + (j + 1))
+          : "") +
+        b("Try again", "level-" + j) +
+        b("All stages", "capers") +
+        b("Missions", "trials");
+    } else if (result.drill) {
+      title =
+        result.score >= 9
+          ? "Gold medal"
+          : result.score >= 6
+            ? "Silver medal"
+            : result.score >= 3
+              ? "Bronze medal"
+              : "Keep practising";
+      body =
+        "<strong>" +
+        result.score +
+        "/10 targets · Personal best " +
+        student.drill +
+        "/10</strong><p>You earn a point at 3, 6 and 9 targets.</p>" +
+        b("Train · " + available(student) + " points", "coach") +
+        b("Try again", "training") +
+        b("Star Tour", "academy");
+    } else if (result.mode === "circuit") {
       title = !result.life
         ? "Shield depleted"
         : result.won
@@ -522,16 +607,19 @@ function panel(key) {
         " &nbsp; Hits · " +
         result.hits +
         "</p>" +
-        b("Race again", result.stage ? "play-pulse" : "play-circuit") +
+        b("Race again", restartRace(result.venue, result.stage)) +
+        b("Change circuit", "races") +
         b("More missions", "trials") +
         go("Back to the plaza", 0);
     } else if (result.mode === "tennis") {
       const stage = result.stage,
-        opponent = tour[stage].name;
+        opponent = (courts[result.venue] || tour[stage]).name;
       title = result.won
-        ? stage === 3
-          ? "Sky Cup champion!"
-          : "Match won!"
+        ? result.venue && student.wins.length === 4
+          ? "Star Tour champion!"
+          : stage === 3
+            ? "Sky Cup champion!"
+            : "Match won!"
         : opponent + " wins!";
       body =
         "<strong>You " +
@@ -550,11 +638,26 @@ function panel(key) {
         result.aces +
         " · Smashes " +
         result.smashes +
+        " · Drives " +
+        result.drives +
+        " · Saves " +
+        result.saves +
         "</p>" +
         (result.won && stage > 0 && stage < 3
           ? b("Next · " + tour[stage + 1].court, "play-cup" + (stage + 1))
           : "") +
-        b("Rematch", stage ? "play-cup" + stage : "play-tennis") +
+        (result.venue
+          ? b("Star Tour · " + student.wins.length + "/4 medals", "academy") +
+            b("Training room · " + available(student) + " points", "coach")
+          : "") +
+        b(
+          "Rematch",
+          result.venue
+            ? "match-" + result.venue
+            : stage
+              ? "play-cup" + stage
+              : "play-tennis",
+        ) +
         b("Sky Cup", "serve") +
         b("More missions", "trials") +
         go("Back to the plaza", 0);
@@ -662,7 +765,7 @@ function panel(key) {
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
       "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
-      b("Star chart · Explore six outposts", "atlas") +
+      b("Star chart · Explore eight outposts", "atlas") +
       mapGrid() +
       [
         "Circuit champion",
@@ -731,9 +834,9 @@ function panel(key) {
   } else if (key === "atlas") {
     title = "Star chart";
     body =
-      "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
+      "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Tap Play or press E at the landing pad to start a local event. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
       worlds.filter((_, i) => done.has("moon" + i)).length +
-      "/6</strong>" +
+      "/8</strong>" +
       worlds
         .map((w, i) =>
           b(
@@ -741,6 +844,10 @@ function panel(key) {
               (i + 1) +
               " · " +
               w.name +
+              " · " +
+              portGames(i)
+                .map((v) => v.name)
+                .join(" / ") +
               " · " +
               Math.round(Math.hypot(w.x, w.z)) +
               " m from home",
@@ -752,7 +859,7 @@ function panel(key) {
   } else if (key === "map") {
     title = "Choose a destination";
     body =
-      b("Star chart · Explore six outposts", "atlas") +
+      b("Star chart · Explore eight outposts", "atlas") +
       mapGrid() +
       '<div class="kitnav">' +
       b("Sky Tennis", "isle-8") +
@@ -969,7 +1076,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=0a1c69b28218");
+    const { start } = await import("./game.js?v=c4c6e7e8a121");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

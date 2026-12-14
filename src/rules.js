@@ -1,4 +1,4 @@
-import { outpost, portFloor } from "./space.js?v=415944dcf8cb";
+import { outpost, portFloor } from "./space.js?v=b82a8ae025bd";
 export const mint = "2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump";
 export const places = [
   {

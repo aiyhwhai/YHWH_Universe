@@ -1,97 +1,131 @@
-import { effects, collect, tickCandy } from "./candy-race.js?v=5be859d29b35";
+import { tracks } from "./galaxy.js?v=0bb0faf2cd3b";
+import {
+  gifts,
+  effects,
+  collect,
+  tickCandy,
+} from "./candy-race.js?v=73d29ce135ac";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
 import { T } from "./models.js?v=42c856f75c9a";
-import { clamp, ease } from "./motion.js?v=0462685c5537";
-const curve = new T.CatmullRomCurve3(
-  [
-    [0, 20, 90],
-    [0, 20, 32],
-    [30, 26, -18],
-    [95, 32, -60],
-    [113, 37, -120],
-    [66, 39, -162],
-    [0, 30, -142],
-    [-62, 14, -160],
-    [-108, 4, -117],
-    [-86, 2, -65],
-    [-29, 3, -27],
-    [40, 4, 0],
-    [90, 8, 50],
-    [100, 14, 109],
-    [140, 28, 165],
-    [110, 38, 218],
-    [46, 38, 232],
-    [-16, 22, 207],
-    [-62, 21, 205],
-    [-108, 30, 162],
-    [-88, 36, 117],
-    [-45, 32, 134],
-    [-11, 25, 136],
-  ].map((p) => new T.Vector3(...p)),
-  true,
-);
-curve.arcLengthDivisions = 3600;
-export const length = curve.getLength(),
-  laps = 2,
-  width = 8.5;
-const n = 1024,
-  step = length / n;
-const wrap = (i, size) => ((i % size) + size) % size;
-const tangents = Array.from({ length: n }, (_, i) => curve.getTangentAt(i / n));
-const up = new T.Vector3(0, 1, 0);
-export const path = tangents.map((f, i) => {
-  const p = curve.getPointAt(i / n);
-  const right = f.clone().cross(up).normalize();
-  const change = tangents[wrap(i + 14, n)]
-    .clone()
-    .sub(tangents[wrap(i - 14, n)]);
-  const bend = clamp((change.dot(right) / (28 * step)) * 37, -1, 1);
-  const bank = bend * 0.68;
-  right.applyAxisAngle(f, bank);
-  return { p, right, up: right.clone().cross(f), f, bend, bank };
-});
-export function frameAt(d) {
-  const u = wrap(d, length) / step,
-    i = Math.floor(u) % n,
-    a = path[i],
-    b = path[(i + 1) % n];
-  const blend = (k) => a[k].clone().lerp(b[k], u - i);
-  return {
-    p: blend("p"),
-    right: blend("right"),
-    up: blend("up"),
-    f: blend("f"),
-    bend: a.bend,
-    bank: a.bank,
-  };
-}
-export const bendAt = (d) => path[Math.round(wrap(d, length) / step) % n].bend;
-export const lapNumber = (r) =>
-  Math.min(laps, 1 + Math.floor(r.distance / length));
-export const sector = (d) =>
-  ["Prism Heights", "Ion Tunnel", "Cloudline"][
-    Math.floor((wrap(d, length) * 3) / length)
-  ];
-export const items = [
-  [42, 0, "pad"],
-  [122, 4.6, "pad"],
-  [201, -4, "cell"],
-  [251, 1.9, "pad"],
-  [310, 0, "ramp"],
-  [420, -3.9, "pad"],
-  [507, 4, "cell"],
-  [566, 1.2, "pad"],
-  [651, -4.3, "pad"],
-  [736, 4, "pad"],
-  [813, 1, "ramp"],
-  [915, -4, "cell"],
-  [977, 2.7, "pad"],
-  [1060, -1.7, "pad"],
-  [1130, 4.5, "cell"],
-  [1188, -4.1, "pad"],
-  [1286, 1, "pad"],
-  [1364, 4.1, "cell"],
+import { clamp, ease } from "./motion.js?v=3b74586b7f9c";
+const original = [
+  [0, 20, 90],
+  [0, 20, 32],
+  [30, 26, -18],
+  [95, 32, -60],
+  [113, 37, -120],
+  [66, 39, -162],
+  [0, 30, -142],
+  [-62, 14, -160],
+  [-108, 4, -117],
+  [-86, 2, -65],
+  [-29, 3, -27],
+  [40, 4, 0],
+  [90, 8, 50],
+  [100, 14, 109],
+  [140, 28, 165],
+  [110, 38, 218],
+  [46, 38, 232],
+  [-16, 22, 207],
+  [-62, 21, 205],
+  [-108, 30, 162],
+  [-88, 36, 117],
+  [-45, 32, 134],
+  [-11, 25, 136],
 ];
+export const width = 8.5,
+  laps = 2;
+const maps = new Map();
+export function raceCourse(id = 0) {
+  if (maps.has(id)) return maps.get(id);
+  const spec = tracks[id];
+  const curve = new T.CatmullRomCurve3(
+    (spec.knots || original).map((p) => new T.Vector3(...p)),
+    true,
+  );
+  curve.arcLengthDivisions = 3600;
+  const length = curve.getLength();
+  const n = Math.max(1024, Math.ceil(length / 1.4)),
+    step = length / n;
+  const wrap = (i, size) => ((i % size) + size) % size;
+  const tangents = Array.from({ length: n }, (_, i) =>
+    curve.getTangentAt(i / n),
+  );
+  const up = new T.Vector3(0, 1, 0);
+  const path = tangents.map((f, i) => {
+    const p = curve.getPointAt(i / n);
+    const right = f.clone().cross(up).normalize();
+    const change = tangents[wrap(i + 14, n)]
+      .clone()
+      .sub(tangents[wrap(i - 14, n)]);
+    const bend = clamp((change.dot(right) / (28 * step)) * 37, -1, 1);
+    const bank = bend * spec.bank;
+    right.applyAxisAngle(f, bank);
+    return { p, right, up: right.clone().cross(f), f, bend, bank };
+  });
+  function frameAt(d) {
+    const u = wrap(d, length) / step,
+      i = Math.floor(u) % n,
+      a = path[i],
+      b = path[(i + 1) % n];
+    const blend = (k) => a[k].clone().lerp(b[k], u - i);
+    return {
+      p: blend("p"),
+      right: blend("right"),
+      up: blend("up"),
+      f: blend("f"),
+      bend: a.bend,
+      bank: a.bank,
+    };
+  }
+  const bendAt = (d) => path[Math.round(wrap(d, length) / step) % n].bend;
+
+  const sector = (d) =>
+    spec.sections[Math.floor((wrap(d, length) * 3) / length)];
+  const pattern = [
+    [42, 0, "pad"],
+    [122, 4.6, "pad"],
+    [201, -4, "cell"],
+    [251, 1.9, "pad"],
+    [310, 0, "ramp"],
+    [420, -3.9, "pad"],
+    [507, 4, "cell"],
+    [566, 1.2, "pad"],
+    [651, -4.3, "pad"],
+    [736, 4, "pad"],
+    [813, 1, "ramp"],
+    [915, -4, "cell"],
+    [977, 2.7, "pad"],
+    [1060, -1.7, "pad"],
+    [1130, 4.5, "cell"],
+    [1188, -4.1, "pad"],
+    [1286, 1, "pad"],
+    [1364, 4.1, "cell"],
+  ];
+
+  const scatter = (list) =>
+    list.map(([d, x, ...type], i) => [
+      id ? length * (d / 1430 + 0.006 * Math.sin(i * 1.72 + id)) : d,
+      id && (i + id) % 3 === 1 ? -x : x,
+      ...type,
+    ]);
+  const course = {
+    id,
+    spec,
+    length,
+    path,
+    bendAt,
+    frameAt,
+    sector,
+    items: scatter(pattern),
+    gifts: scatter(gifts),
+  };
+  maps.set(id, course);
+  return course;
+}
+export const { length, path, bendAt, frameAt, sector, items } = raceCourse();
+export const lapNumber = (r) =>
+  Math.min(laps, 1 + Math.floor(r.distance / (r.course?.length || length)));
 export const teams = [
   "party",
   "lab",
@@ -102,13 +136,15 @@ export const teams = [
   "coat",
   "god",
 ];
-export function startRace(skills, pilot = "god", stage = 0) {
+export function startRace(skills, pilot = "god", stage = 0, venue = 0) {
+  const course = raceCourse(venue);
   const rivals = teams
     .filter((key) => key !== pilot)
     .slice(0, 4)
     .map((key, i) => ({
       ...effects(),
       key,
+      course,
       distance: [5, 5, 12, 12][i],
       lane: [-4.1, 4.1, -2.5, 2.5][i],
       speed: 0,
@@ -120,6 +156,8 @@ export function startRace(skills, pilot = "god", stage = 0) {
   return {
     ...effects(),
     rivals,
+    course,
+    venue,
     stage,
     treats: [],
     item: "Taffy",
@@ -149,6 +187,7 @@ export function startRace(skills, pilot = "god", stage = 0) {
   };
 }
 function opponents(r, dt) {
+  const { length, bendAt, items } = r.course;
   r.draft = false;
   for (const [i, o] of r.rivals.entries()) {
     if (o.finish !== undefined) continue;
@@ -212,6 +251,7 @@ function announce(r, text, duration = 0.86) {
   r.flashTime = duration;
 }
 export function raceStep(r, dt, axis, boost, brake) {
+  const { length, bendAt, items } = r.course;
   if (r.delay > 0) {
     const before = Math.ceil(r.delay);
     r.delay = Math.max(0, r.delay - dt);

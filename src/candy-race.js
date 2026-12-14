@@ -1,4 +1,4 @@
-import { clamp } from "./motion.js?v=0462685c5537";
+import { clamp } from "./motion.js?v=3b74586b7f9c";
 // Gates respawn independently per pilot. The order varies by lap and grid slot.
 export const gifts = [
   [82, 2],
@@ -33,7 +33,7 @@ function message(r, text) {
 }
 export function collect(r, p, old, length, slot) {
   const d = old % length;
-  for (const [i, [at, x]] of gifts.entries()) {
+  for (const [i, [at, x]] of (r.course?.gifts || gifts).entries()) {
     if (
       p.item ||
       at <= d ||

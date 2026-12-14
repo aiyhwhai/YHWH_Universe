@@ -8,12 +8,11 @@ import {
   box,
   batch,
 } from "./models.js?v=42c856f75c9a";
-import { gifts } from "./candy-race.js?v=5be859d29b35";
-import { anchor } from "./speedway.js?v=e47d9c31d322";
-import { frameAt, length } from "./aurora.js?v=f1230d8a272c";
-export function candyView(root) {
+import { anchor } from "./speedway.js?v=3b2062d7b452";
+export function candyView(root, course) {
+  const { gifts, length, frameAt } = course;
   const boxes = gifts.map(([d, x]) => {
-    const g = anchor(root, d, x, 1.56);
+    const g = anchor(course, root, d, x, 1.56);
     const gift = group(g);
     const jewel = mesh(gift, new T.OctahedronGeometry(1.02), "#ff7d13");
     jewel.rotation.x = 0.33;

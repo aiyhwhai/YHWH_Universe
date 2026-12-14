@@ -12,7 +12,7 @@ import {
   white,
   gold,
 } from "./models.js?v=42c856f75c9a";
-import { slalom, pads, padX } from "./motion.js?v=0462685c5537";
+import { slalom, pads, padX } from "./motion.js?v=3b74586b7f9c";
 const pink = "#ff2073",
   mint = "#15f7eb";
 export function traffic(parent) {

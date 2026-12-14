@@ -122,7 +122,7 @@ test("A roll needs clearance, has lateral thrust and a cooldown. Braking cancels
   assert(!m.cruise);
   assert(Math.hypot(m.vx, m.vz) < 0.14);
 });
-test("All six outposts have reachable, walkable landing zones. Planet surfaces reject inward travel", () => {
+test("All eight outposts have reachable, walkable landing zones. Planet surfaces reject inward travel", () => {
   for (const w of worlds) {
     const p = { x: 0, y: 18, z: 5 },
       m = fresh();

@@ -1,0 +1,296 @@
+import {
+  T,
+  group,
+  mesh,
+  ball,
+  box,
+  cyl,
+  ring,
+  batch,
+  white,
+} from "./models.js?v=42c856f75c9a";
+import { opponentFor, points } from "./tennis.js?v=d10c10cc2f93";
+
+const midnight = "#19194d",
+  steel = "#515780",
+  lamp = "!#fffce2";
+function board(parent, w, h, x, y, z, vertical = false) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = vertical ? 84 : 168;
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const mat = new T.MeshBasicMaterial({ map: texture });
+  const panel = mesh(parent, new T.PlaneGeometry(w, h), mat, x, y, z);
+  return {
+    panel,
+    write(label, color, detail = "") {
+      const c = canvas.getContext("2d");
+      if (!c) return;
+      const H = canvas.height;
+      c.fillStyle = "#101435";
+      c.fillRect(0, 0, 1024, H);
+      c.fillStyle = color;
+      c.fillRect(0, 0, 1024, 5);
+      c.fillRect(0, H - 5, 1024, 5);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = vertical
+        ? "italic 58px Pop, sans-serif"
+        : "italic 90px Pop,sans-serif";
+      c.fillStyle = "white";
+      c.fillText(label, 512, detail ? 69 : H / 2 + 3, 945);
+      if (detail) {
+        c.fillStyle = color;
+        c.font = "900 40px Round, sans-serif";
+        c.fillText(detail, 512, 130, 920);
+      }
+      texture.needsUpdate = true;
+    },
+  };
+}
+function surface() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 1536;
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  c.fillStyle = "#ffffff";
+  c.fillRect(0, 0, 1024, 1536);
+  let seed = 318;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 16; i++) {
+    c.fillStyle = i % 2 ? "#1a283214" : "#1c102204";
+    c.fillRect(0, i * 96, 1024, 96);
+  }
+  c.fillStyle = "#34284c20";
+  for (let i = 0; i < 106000; i++)
+    c.fillRect(rand() * 1024, rand() * 1536, rand() * 3, rand() * 4);
+  for (const x of [0, 1024]) {
+    const edge = c.createLinearGradient(x, 0, x === 0 ? 157 : 867, 0);
+    edge.addColorStop(0, "#00033d40");
+    edge.addColorStop(1, "#00033d00");
+    c.fillStyle = edge;
+    c.fillRect(x === 0 ? 0 : 867, 0, 157, 1536);
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+const round = new T.SphereGeometry(1, 8, 6);
+function fan(g, x, y, z, rotation, i) {
+  const f = group(g, x, y, z);
+  f.rotation.y = rotation;
+  const dot = (color, x, y, z, w, h = w, d = w) =>
+    mesh(f, round, color, x, y, z).scale.set(w, h, d);
+  const jersey = [white, "#fe4864", "#5be5de", "#fab536", "#6572ff", white][
+    (i * 7 + Math.floor(i / 5)) % 6
+  ];
+  dot(jersey, 0, 0, 0, 0.29, 0.26, 0.23);
+  dot(white, 0, 0.28, 0.05, 0.255, 0.24, 0.21);
+  dot("#3a2549", 0, 0.28, 0.203, 0.192, 0.177, 0.09);
+  for (const s of [-1, 1]) {
+    dot("#592d59", s * 0.24, 0.34, 0.071, 0.091, 0.069, 0.076);
+    dot(lamp, s * 0.072, 0.31, 0.288, 0.034, 0.05, 0.026);
+  }
+  dot(jersey, 0, 0.473, 0.06, 0.21, 0.091, 0.204);
+}
+function lightTower(g, x, z, side) {
+  const mast = group(g, x, 0, z);
+  mast.rotation.y = -side * 0.53;
+  for (const s of [-1, 1]) cyl(mast, steel, s * 0.33, 3.8, 0, 0.084, 7.6);
+  for (let j = 0; j < 7; j++)
+    box(mast, white, 0, j + 0.5, 0, 0.062, 1.26, 0.051).rotation.z =
+      j % 2 ? 0.61 : -0.61;
+  const lamps = group(mast, 0, 7.23, 0);
+  lamps.rotation.x = 0.39;
+  box(lamps, midnight, 0, 0, 0, 3.48, 1.48, 0.29);
+  for (let i = -3; i <= 3; i++)
+    for (let j = -1; j <= 1; j++)
+      box(lamps, lamp, i * 0.465, j * 0.422, 0.171, 0.344, 0.32, 0.11);
+}
+export function grandstand(root) {
+  const fixture = group(root),
+    rear = group(root),
+    fans = [],
+    signs = [];
+  const tex = surface();
+  const paint = new T.MeshBasicMaterial({ map: tex }),
+    edge = new T.MeshBasicMaterial({ map: tex }),
+    trim = new T.MeshBasicMaterial();
+  box(fixture, midnight, 0, -0.55, 0, 13.85, 1.08, 18.42);
+  box(fixture, edge, 0, -0.065, 0, 13.55, 0.13, 18.26);
+  box(fixture, paint, 0, 0.008, 0, 8.86, 0.015, 13.66);
+  const line = (x, z, w, h) => box(fixture, lamp, x, 0.026, z, w, 0.012, h);
+  for (const s of [-1, 1]) {
+    line(0, 6.83 * s, 8.94, 0.085);
+    line(0, s * 3.58, 7.84, 0.058);
+    line(s * 4.43, 0, 0.068, 13.69);
+    line(s * 3.91, 0, 0.056, 13.67);
+    line(0, s * 6.66, 0.067, 0.34);
+    cyl(fixture, midnight, s * 4.78, 0.57, 0, 0.069, 1.14);
+    cyl(fixture, white, s * 4.78, 0.6, 0, 0.079, 0.185);
+    ball(fixture, white, s * 4.78, 1.16, 0, 0.088);
+    box(fixture, midnight, s * 6.78, 0.46, 0, 0.21, 0.96, 18.2);
+    box(fixture, trim, s * 6.78, 0.97, 0, 0.22, 0.076, 18.2);
+    const sign = board(root, 13.68, 0.78, s * 6.662, 0.46, 0, true);
+    sign.panel.rotation.y = (-s * Math.PI) / 2;
+    signs.push(sign);
+    for (let j = 0; j < 5; j++) {
+      const x = s * (7.31 + 0.841 * j),
+        y = j * 0.52;
+      box(fixture, steel, x, y * 0.5, 0, 0.88, y + 0.6, 16.75);
+      const section = group(root);
+      fans.push(section);
+      for (let i = -10; i <= 10; i++) {
+        const z = i * 0.79;
+        if (i === -5 || i === 5) {
+          box(fixture, white, x, y + 0.31, z, 0.83, 0.08, 0.56);
+          continue;
+        }
+        box(
+          fixture,
+          (j + Math.abs(i)) % 2 ? midnight : "#484da3",
+          x + s * 0.2,
+          y + 0.68,
+          z,
+          0.26,
+          0.78,
+          0.72,
+        );
+        box(fixture, midnight, x, y + 0.376, z, 0.63, 0.17, 0.72);
+        if ((i + j * 3) % 11 !== 0)
+          fan(
+            section,
+            x,
+            y + 0.69,
+            z,
+            -s * Math.PI * 0.5,
+            (i + 11) * 13 + j * 129,
+          );
+      }
+    }
+    for (let i = -3; i <= 3; i++) {
+      box(fixture, steel, s * 11.41, 2.4, i * 2.7, 0.12, 4.85, 0.13);
+      box(
+        fixture,
+        white,
+        s * 10.36,
+        4.57,
+        i * 2.7,
+        2.43,
+        0.094,
+        0.1,
+      ).rotation.z = -s * 0.18;
+    }
+    box(fixture, midnight, s * 10.36, 4.83, 0, 2.78, 0.19, 17.4).rotation.z =
+      -s * 0.18;
+    box(fixture, trim, s * 9, 5.095, 0, 0.075, 0.19, 17.45);
+    lightTower(fixture, s * 8, -7.84, s);
+    for (const z of [-5, 5]) {
+      box(fixture, midnight, s * 5.91, 0.24, z, 0.68, 0.39, 1.92);
+      box(fixture, white, s * 5.91, 0.51, z, 0.73, 0.147, 1.96);
+      for (let i = 0; i < 3; i++)
+        cyl(fixture, trim, s * 5.91, 0.73, z + 0.5 - 0.21 * i, 0.072, 0.32);
+    }
+  }
+  line(0, 0, 0.052, 7.21);
+  // The net tape dips in the middle. Mesh threads stop at the tape.
+  const netHeight = (x) => 0.932 + 0.183 * (x / 4.78) ** 2;
+  for (let i = -35; i <= 35; i++) {
+    const x = (4.78 * i) / 35,
+      y = netHeight(x);
+    box(fixture, "#12152a", x, y / 2, 0, 0.016, y, 0.015);
+  }
+  for (let i = -8; i < 8; i++) {
+    const x = i * 0.598 + 0.299,
+      y = netHeight(x);
+    for (let j = 1; j <= 9; j++) {
+      const tape = j === 9;
+      box(
+        fixture,
+        tape ? lamp : "#161737",
+        x,
+        (y * j) / 9,
+        0,
+        0.606,
+        tape ? 0.067 : 0.017,
+        tape ? 0.061 : 0.016,
+      ).rotation.z = (0.016 * x * j) / 9;
+    }
+  }
+  box(fixture, white, 0, 0.48, 0, 0.072, 0.92, 0.037);
+  // Chair umpire, ladder, seat and canopy outside the doubles alley.
+  for (const x of [-6.16, -5.56])
+    for (const z of [-0.38, 0.38]) cyl(fixture, white, x, 1, z, 0.046, 2.04);
+  for (let j = 0; j < 6; j++)
+    box(fixture, white, -5.86, 0.21 + j * 0.31, 0.397, 0.65, 0.056, 0.067);
+  box(fixture, midnight, -5.86, 2, 0, 0.96, 0.29, 1.16);
+  const ump = group(fixture, -5.87, 2.47, 0);
+  ump.scale.setScalar(1.46);
+  fan(ump, 0, 0, 0, Math.PI / 2, 2);
+  cyl(fixture, steel, -6.27, 2.86, 0, 0.053, 2.11);
+  cyl(fixture, trim, -5.96, 3.95, 0, 0.29, 0.38, 0.99);
+  // Match-only upper gallery keeps the island's rear walking route open.
+  for (let j = 0; j < 4; j++) {
+    const y = j * 0.51,
+      z = -9.62 - j * 0.83;
+    box(rear, steel, 0, y * 0.5, z, 21, 0.58 + y, 0.89);
+    for (let i = -12; i <= 12; i++) {
+      if (Math.abs(i) < 5 || Math.abs(i) === 9) continue;
+      box(rear, midnight, i * 0.81, y + 0.71, z - 0.18, 0.72, 0.74, 0.24);
+      fan(rear, i * 0.81, y + 0.67, z, 0, j * 15 + i + 34);
+    }
+  }
+  box(rear, midnight, 0, 2.57, -10.51, 7.83, 2.69, 0.49);
+  box(rear, trim, 0, 4.02, -10.51, 7.9, 0.13, 0.61);
+  const main = board(rear, 7.52, 2.36, 0, 2.57, -10.23);
+  const back = board(rear, 13.3, 1.07, 0, 0.57, -8.83, true);
+  box(rear, midnight, 0, 0.54, -9, 13.61, 1.12, 0.25);
+  batch(fixture);
+  batch(rear);
+  // Keep only five instanced groups for synchronized crowd waves.
+  const rows = [];
+  for (let i = 0; i < 5; i++) {
+    const r = group(root);
+    r.add(fans[i], fans[i + 5]);
+    batch(r);
+    rows.push(r);
+  }
+  let previous, shown;
+  return (s, t, match) => {
+    const plan = opponentFor(s);
+    rear.visible = match;
+    if (plan !== previous) {
+      previous = plan;
+      shown = "";
+      paint.color.set(plan.paint);
+      edge.color.set(plan.edge).multiplyScalar(0.69);
+      trim.color.set(plan.edge);
+      for (const sign of signs)
+        sign.write("ROCKETSHEEP    •    ODYSSEY    •    SKY TOUR", plan.edge);
+      back.write(
+        (plan.court + "    /    " + (plan.surface || "SKY CUP")).toUpperCase(),
+        plan.edge,
+      );
+    }
+    if (match) {
+      const value = points(s).join("   –   ");
+      const label = s.drill
+        ? "TARGET PRACTICE"
+        : "YOU    " + value + "    " + plan.name.toUpperCase();
+      if (shown !== label) {
+        shown = label;
+        main.write(label, plan.edge, plan.court.toUpperCase());
+      }
+    }
+    rows.forEach(
+      (g, i) =>
+        (g.position.y =
+          (s.phase === "point" ? 0.252 : 0.038) *
+          Math.abs(Math.sin(t * 5 - i * 0.45))),
+    );
+  };
+}

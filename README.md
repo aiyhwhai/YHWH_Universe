@@ -65,10 +65,41 @@ Run `python3 tests/startup.py` against the local server to simulate a mismatched
 
 ## Star chart and orbital flight
 
-Map → Star chart lists six walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+Map → Star chart lists eight walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
 
 Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
 
 - src/space.js defines the shared orbital positions, collision constraints and camera clearance. src/aerobatics.js and src/airspace.js run the gate challenge and flight HUD.
 - src/candy-race.js simulates items and counters. src/candy-view.js draws pickups and effects.
-- Run python3 tests/sky_cup.py with a local server or pass the deployed URL to check interplanetary navigation, Sky Cup and Pulse. The rollback branch for this release is rollback/pre-skycup-aaa16e5.
+- Run python3 tests/sky_cup.py with a local server or pass the deployed URL to check interplanetary navigation, Sky Cup and Pulse. The rollback branch for the earlier Sky Cup release is rollback/pre-skycup-aaa16e5.
+
+## Orbital games
+
+Open Missions to play directly. Map → Star chart also flies you to the eight orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
+
+| Outpost | Event | What changes |
+| --- | --- | --- |
+| Luna Observatory | Luna Bowl | Astro favours lobs on a low-gravity court |
+| Jupiter Anchorage | Jupiter Storm | Long banked turns and a diving spiral |
+| Prism Reef | Prism Lagoon | Cool plays skidding slices on glass |
+| Comet Orchard | Comet Slingshot and Comet Capers | Race the orchard switchback or play three side-scrolling stages |
+| Eclipse Gardens | Eclipse Lawn | Party plays short drops on low-bouncing grass |
+| Aurora Spires | Glacier Divide | Climb through the spires and brake for the S bends |
+| Solstice Crown | Solar Flare | Cross a high bridge before the final hairpin |
+| Vega Station | Vega Open | GodSheep plays topspin on slow, high-bouncing clay |
+
+### Star Tour tennis
+
+Beat each opponent in a first-to-five match. Each new medal gives the active pilot one training point. A ten-ball target drill gives another point at each personal best of three, six and nine targets. Spend up to three points each on Footwork, Placement and Power. The seven available points let pilots specialise. Old saves start with an empty training record and keep existing equipment and XP.
+
+Press Hit (Space) twice before a return for a flat shot, Hit then Slice (X) for a lob or Slice then Hit for a drop. Enter both presses within 300 ms before contact. In the drill, hold a shot and aim at the target. For a short target, pull back while holding Slice. In a match, arm a full Drive meter with E or the Drive button. Hit fires a Comet Drive. Slice triggers an Orbit Save that chases the incoming ball for a deep defensive lob. Start the save early enough to cover the distance.
+
+### Comet Capers and racing
+
+Use the stick or A and D, hold Shift to run and press Space or Jump again in the air for a jetpack jump. Bounce on pufflings, collect ten stars for a shield and touch the flag for a checkpoint. The final gate opens the next chapter. Best clear times and chapter unlocks persist locally. Checkpoints last for the current attempt.
+
+The race calendar includes Aurora Rush and four orbital circuits. Each route keeps separate standard and Pulse times. Road geometry, rivals, pickups, the minimap and handling all sample the same course.
+
+### Release checks
+
+Run `node tests/versions.test.mjs --write` after source changes, then `npm test`. With Playwright and a local server on port 8021, run `python3 tests/orbits.py` for courts, controls, navigation, platforming and racing. Use `python3 tests/training.py` to play the full target drill and check training after a reload. Pass a deployed URL as the first argument to test Pages. Set SHOTS to an output directory. The pre-release code is preserved at `rollback/pre-orbital-games-ac22941`.

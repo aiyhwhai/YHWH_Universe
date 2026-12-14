@@ -1,0 +1,195 @@
+import { cast } from "./rules.js?v=6dd92c4c8a33";
+import {
+  courts,
+  tracks,
+  portGames,
+  raceKey,
+  restartRace,
+} from "./galaxy.js?v=0bb0faf2cd3b";
+import { available, specialties } from "./academy.js?v=a25eea2b87de";
+import { chapters } from "./capers.js?v=6083e585c71e";
+import { worlds } from "./space.js?v=b82a8ae025bd";
+export function choice(key, done) {
+  const [kind, part] = key.split("-");
+  const i = Number(part);
+  if (key === "training") return ["tennis", 0, 0, true];
+  if (kind === "match" && courts[i]) return ["tennis", 0, i];
+  if ((kind === "race" || kind === "pulse") && tracks[i])
+    return ["circuit", Number(kind === "pulse"), i];
+  if (kind === "level" && chapters[i] && (!i || done.has("chapter" + (i - 1))))
+    return ["comet", i];
+}
+export function eventMenu(key, b, p, name, record, done) {
+  const [type, n] = key.split("-"),
+    i = Number(n);
+  const list = (array, button) =>
+    '<div class="events">' +
+    array.map((v, id) => (v && id ? button(v, id) : "")).join("") +
+    "</div>";
+  const travel = (port) => b("Fly to " + worlds[port].name, "nav-" + port);
+  const badge = (col, label) =>
+    '<span class="leagueBadge" style="--arena:' +
+    col +
+    '">' +
+    label +
+    "</span>";
+  if (key === "races")
+    return [
+      "Race calendar",
+      b("Aurora Rush · Candy Kingdom", "grid") +
+        list(tracks, (v, id) =>
+          b(
+            badge(v.light, worlds[v.port].name) +
+              v.name +
+              record(raceKey(id, 0)),
+            "track-" + id,
+          ),
+        ) +
+        b("Missions", "trials"),
+    ];
+  if (type === "track" && tracks[i]) {
+    const v = tracks[i];
+    return [
+      v.name,
+      badge(v.light, worlds[v.port].name) +
+        "<p>" +
+        v.hint +
+        " Two laps against four rivals.</p>" +
+        b("Start race" + record(raceKey(i, 0)), restartRace(i, 0)) +
+        b("Pulse · 18% faster" + record(raceKey(i, 1)), restartRace(i, 1)) +
+        "<p>Steer with the stick or A and D. Hold Shift to boost, Space to brake. E or the item button uses your power. Three speed pads charge a Nova wave.</p>" +
+        travel(v.port) +
+        b("All circuits", "races"),
+    ];
+  }
+  if (key === "shots")
+    return [
+      "Shot guide",
+      "<p>Move with the stick or arrow keys. Hit is Space, Slice is X and Dash is Shift. Tap Hit to toss, then tap in the green zone to serve at full speed.</p>" +
+        "<strong>Early combinations</strong><p>Tap twice in quick succession before contact. Hit → Hit sends a fast flat ball. Hit → Slice lobs over the net player. Slice → Hit lands a delicate drop just beyond the net.</p>" +
+        "<strong>Playing the angles</strong><p>Hold Hit to charge. Steer to aim the pink marker. Press forward for topspin or back for a lob. Pull back with Slice to hit short. Move in to volley after the serve.</p>" +
+        "<strong>Specials</strong><p>Three returns charge Star Smash. Rally and time your hits to fill Drive. At 100%, tap Drive or E to arm it. Choose Hit for a curving Comet Drive, or Slice for an Orbit Save. Save chases the incoming ball and lifts it deep. Trigger it early enough to reach the ball.</p>" +
+        b("Target drill", "training") +
+        b("Star Tour", "academy") +
+        b("Sky Tennis", "serve"),
+    ];
+  if (key === "academy") {
+    const unspent = available(p);
+    return [
+      "Star Tour",
+      '<div class="tourHead">' +
+        name +
+        " · " +
+        p.wins.length +
+        "/4 wins</div>" +
+        "<p>Beat a new rival to earn a training point. Collect all four court medals with this pilot.</p>" +
+        b("Target drill · Best " + p.drill + "/10", "training") +
+        b("Train your pilot · " + unspent + " points", "coach") +
+        list(courts, (c, id) =>
+          b(
+            badge(worlds[c.port].color, worlds[c.port].name) +
+              (p.wins.includes(id) ? "★ " : "") +
+              c.court +
+              " · " +
+              c.name,
+            "court-" + id,
+          ),
+        ) +
+        b("Shot guide · Combos & specials", "shots") +
+        "<p>In the drill, return ten feeds into the gold targets. Steer while holding Hit to aim. Pull back with Slice for a short target.</p>" +
+        b("Sky Tennis", "serve"),
+    ];
+  }
+  if (type === "court" && courts[i]) {
+    const c = courts[i];
+    const art = cast.find(([id]) => id === c.pilot)[2];
+    const banter = [
+      "",
+      "I like a high lob. Think you can catch it before it bounces twice?",
+      "My slices skim the glass. Stay low and aim for the corners.",
+      "Keep dancing! Come up to the net if you want to catch my drop shots.",
+      "My topspin kicks up off the clay. Show me your best smash!",
+    ];
+    return [
+      c.court,
+      badge(worlds[c.port].color, worlds[c.port].name) +
+        "<p>" +
+        c.hint +
+        '</p><div class="challenger"><img alt="" src="img/' +
+        art +
+        '"><div><strong>' +
+        c.name +
+        "</strong><p>“" +
+        banter[i] +
+        "”</p></div></div>" +
+        b("Play " + c.name + " · First to 5", "match-" + i) +
+        "<p>Hold Hit to charge and move the pink aim marker. Tap twice to time your serve. Build Drive with rallies and perfect timing. At 100%, tap Drive or E to arm a powerful return or a defensive save.</p>" +
+        b("Shot guide · Combos & specials", "shots") +
+        b("Target drill", "training") +
+        travel(c.port) +
+        b("Star Tour", "academy"),
+    ];
+  }
+  if (key === "coach")
+    return [
+      "Training room",
+      '<div class="tourHead">' +
+        name +
+        " · " +
+        available(p) +
+        " points left</div><p>Earn a point at 3, 6 and 9 targets, and for each new Star Tour win. Training stays with this pilot.</p>" +
+        specialties
+          .map(
+            (label, j) =>
+              "<p>" +
+              [
+                "Faster steps and quicker dash recovery",
+                "Longer reach and more time for perfect hits",
+                "More pace on returns",
+              ][j] +
+              "</p>" +
+              (p.ranks[j] === 3 || !available(p)
+                ? "<strong>" + label + " · " + p.ranks[j] + "/3</strong>"
+                : b("+ " + label + " · " + p.ranks[j] + "/3", "train-" + j)),
+          )
+          .join("") +
+        b("Target drill · " + p.drill + "/10", "training") +
+        b("Star Tour", "academy"),
+    ];
+  if (key === "capers")
+    return [
+      "Comet Capers",
+      badge("#fd79b8", "Comet Orchard") +
+        "<p>Run right to the rainbow. Tap Jump again in the air for a jetpack jump. Bounce on the purple pufflings and collect ten stars for a shield.</p>" +
+        chapters
+          .map((v, id) =>
+            !id || done.has("chapter" + (id - 1))
+              ? b(
+                  (done.has("chapter" + id) ? "★ " : "") +
+                    (id + 1) +
+                    " · " +
+                    v.name +
+                    record("chapter" + id),
+                  "level-" + id,
+                )
+              : "<p>" +
+                v.name +
+                " · Clear " +
+                chapters[id - 1].name +
+                " first</p>",
+          )
+          .join("") +
+        "<p>Move with A and D or the stick. Space jumps and Shift sprints. Yellow pads launch you. Blue pads move and orange ones crumble. A flag saves your position for this run.</p>" +
+        travel(3) +
+        b("Missions", "trials"),
+    ];
+  if (type === "port" && worlds[i])
+    return [
+      worlds[i].name,
+      "<p>Choose an event to play here.</p>" +
+        portGames(i)
+          .map((v) => b(v.kind + " · " + v.name, v.link))
+          .join("") +
+        b("Star chart", "atlas"),
+    ];
+}

@@ -1,5 +1,12 @@
-import { useCandy } from "./candy-race.js?v=5be859d29b35";
-import { cosmos } from "./cosmos.js?v=3e99ba86b48a";
+import { adventure, capersStep } from "./capers.js?v=6083e585c71e";
+import { capersView } from "./capers-view.js?v=245acb230366";
+import {
+  tracks as circuits,
+  courts,
+  portGames,
+} from "./galaxy.js?v=0bb0faf2cd3b";
+import { useCandy } from "./candy-race.js?v=73d29ce135ac";
+import { cosmos } from "./cosmos.js?v=fcdaf5f55546";
 import {
   worlds,
   approachVelocity,
@@ -8,10 +15,10 @@ import {
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=415944dcf8cb";
-import { scoreboard } from "./court.js?v=c6c397b6bc89";
-import { roll, bank, crossed, hoops } from "./aerobatics.js?v=a1167de81284";
-import { airspace } from "./airspace.js?v=a71c0d5c4ada";
+} from "./space.js?v=b82a8ae025bd";
+import { scoreboard } from "./court.js?v=aa832767cbdf";
+import { roll, bank, crossed, hoops } from "./aerobatics.js?v=d5514b278624";
+import { airspace } from "./airspace.js?v=0d4c43fa429a";
 import {
   fresh,
   approach,
@@ -22,18 +29,18 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js?v=0462685c5537";
-import { districts } from "./districts.js?v=1feaf904f37f";
-import { raceStep, startRace } from "./aurora.js?v=f1230d8a272c";
-import { raceView } from "./race-view.js?v=5515d3251458";
-import { venues } from "./rules.js?v=d577fba92b92";
-import { match, tennisStep } from "./tennis.js?v=d6d4f1dde426";
+} from "./motion.js?v=3b74586b7f9c";
+import { districts } from "./districts.js?v=30d1158ea494";
+import { raceStep, startRace } from "./aurora.js?v=79b82078d4b9";
+import { raceView } from "./race-view.js?v=8e6702e59e43";
+import { venues } from "./rules.js?v=6dd92c4c8a33";
+import { armDrive, match, tennisStep } from "./tennis.js?v=d10c10cc2f93";
 import { routes, beacon, direction } from "./routes.js?v=33385988aac2";
-import { sparks, traffic, tracks } from "./skyways.js?v=2a8d442a5fe3";
-import { region, lands, items } from "./rules.js?v=d577fba92b92";
+import { sparks, traffic, tracks } from "./skyways.js?v=8135e1ad7e77";
+import { region, lands, items } from "./rules.js?v=6dd92c4c8a33";
 import { T, group, ball, pilot, sheep } from "./models.js?v=42c856f75c9a";
-import { scenery, build } from "./world.js?v=f1af3bc1f412";
-import { allowed, onPad, isles } from "./rules.js?v=d577fba92b92";
+import { scenery, build } from "./world.js?v=d59576ab5c21";
+import { allowed, onPad, isles } from "./rules.js?v=6dd92c4c8a33";
 export function start({
   gl,
   fail,
@@ -236,11 +243,24 @@ export function start({
             1.68,
           ]);
         }
+      worlds.forEach((w, i) => {
+        const games = portGames(i);
+        current.targets.push({
+          x: w.x + 5,
+          z: w.z - 4,
+          y: 4,
+          name: games.length > 1 ? "Comet games" : games[0].name,
+          panel: "port-" + i,
+        });
+      });
       field = stadium.field;
       stadium.display("walk");
     }
     pos.set(0, 0, i ? 2.45 : 5);
-    if (!i && side !== undefined) {
+    if (!i && side >= 10) {
+      const w = worlds[side - 10];
+      pos.set(w.x, 0, w.z + 2.4);
+    } else if (!i && side !== undefined) {
       const { x, z } = [...isles, ...lands, ...venues][side];
       pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
       if (side === 6) angle = Math.PI;
@@ -256,7 +276,10 @@ export function start({
       el.hidden = true;
       el.onclick = () => {
         if (item.dest !== undefined) visit(item.dest);
-        else if (distance(item) < 2.65) panel(item.panel);
+        else if (
+          distance(item) < (item.panel?.startsWith("port-") ? 10.5 : 2.65)
+        )
+          panel(item.panel);
         else {
           angle = Math.atan2(pos.x - item.x, pos.z - item.z);
           $("#toast").textContent = "Move closer to " + item.name;
@@ -280,6 +303,7 @@ export function start({
     gateIndex = hoops.findIndex((_, i) => !done.has("hoop" + i)),
     landing,
     field,
+    capers,
     marker,
     swing = false,
     stadium,
@@ -321,7 +345,10 @@ export function start({
     skyCourse?.toggle(mode === "fly");
     if (mode !== "fly") camera.up.set(0, 1, 0);
     speedway?.toggle(mode === "circuit" ? run : null);
-    particles.visible = mode !== "circuit";
+    particles.visible = mode !== "circuit" && mode !== "comet";
+    capers?.toggle(mode === "comet" ? run : null);
+    $("#drive").hidden = mode !== "tennis" || !!run?.drill;
+    $("#game").dataset.venue = run?.venue || 0;
     if (marker) marker.visible = !!routes[mode];
     $("#jump").innerHTML =
       mode === "tennis" ? "Hit" : mode === "circuit" ? "Brake" : jumpIcon;
@@ -329,6 +356,7 @@ export function start({
     $("#slice").hidden = mode !== "tennis";
     $("#game").style.removeProperty("--charge");
 
+    $("#jump").classList.remove("pack");
     $("#game").dataset.mode = mode;
     $("#game").dataset.stage = run?.stage || 0;
     $("#launch").hidden = room !== 0 || inTrial();
@@ -457,9 +485,22 @@ export function start({
   $("#raceItem").onclick = () => {
     if (mode === "circuit" && useCandy(run)) tone(1190);
   };
+  $("#drive").onclick = () => {
+    if (mode === "tennis" && armDrive(run)) tone(run.armed ? 1310 : 460);
+  };
   $("#launch").onclick = changeFlight;
+  const port = () =>
+    mode === "circuit"
+      ? circuits[run.venue].port
+      : mode === "tennis"
+        ? (courts[run.venue]?.port ?? -1)
+        : mode === "comet"
+          ? 3
+          : -1;
+  const exitTrial = () => visit(0, port() >= 0 ? 10 + port() : undefined);
+
   $("#exitRun").onclick = () =>
-    mode === "circuit" ? panel("race-pause") : visit(0);
+    mode === "circuit" ? panel("race-pause") : exitTrial();
   function useItem() {
     if (room !== 0 || mode !== "walk") return;
     if (heldItem < 0) {
@@ -496,7 +537,7 @@ export function start({
         : "Sun crystal · " + total + "/6",
     );
   }
-  function trial(name, stage = 0) {
+  function trial(name, stage = 0, venue = 0, drill = false) {
     enter(0);
     if (name === "race" || name === "hop") course ??= tracks(scene);
     mode = name;
@@ -512,13 +553,19 @@ export function start({
     ability = skills();
     if (name === "circuit") {
       speedway ??= raceView(scene, walker, camera);
-      run = startRace(ability, pilotKey, stage);
+      run = startRace(ability, pilotKey, stage, venue);
       current.g.visible = currentSky.visible = false;
       fx.tick(1);
     } else if (name === "tennis") {
-      run = match(stage);
+      run = match(stage, 0, 0, venue, drill);
       current.g.visible = currentSky.visible = false;
       pos.set(0, 30, 5.8);
+    } else if (name === "comet") {
+      capers ??= capersView(scene, camera, walker);
+      run = adventure(stage, 3 + Math.floor(Math.max(0, ability.Life - 4) / 3));
+      current.g.visible = currentSky.visible = false;
+      pos.set(0, 0, 0);
+      fx.tick(1);
     } else if (routes[name]) {
       marker ??= beacon(scene);
       pos.set(0, 15, 3);
@@ -532,13 +579,19 @@ export function start({
       pitch = 0.54;
     }
     controls();
-    if (name !== "tennis" && name !== "circuit") follow(1);
+    if (name !== "tennis" && name !== "circuit" && name !== "comet") follow(1);
     $("#toast").textContent = "";
   }
   function finish() {
     const result = {
       mode,
       score: run.score,
+      venue: run.venue,
+      drill: run.drill,
+      drives: run.drives,
+      saves: run.saves,
+      cleared: run.cleared,
+      stomps: run.stomps,
       life: run.life,
       place: run.place,
       pads: run.pads,
@@ -555,10 +608,14 @@ export function start({
       smashes: run.smashes,
       seconds: run.time + (run.penalty || 0),
     };
-    visit(0);
+    exitTrial();
     report(result);
   }
   function jump() {
+    if (mode === "comet") {
+      swing = true;
+      return;
+    }
     if (mode === "tennis") {
       swing = true;
       return;
@@ -577,13 +634,14 @@ export function start({
     keys.add(k);
     if (k === " ") jump();
     if (k === "x" && mode === "tennis") swing = "slice";
+    if (k === "e" && mode === "tennis") $("#drive").click();
     if (k === "e" && mode === "circuit") $("#raceItem").click();
     if (k === "e" && !action.hidden) action.click();
     if (k === "m") panel("map");
     if (k === "f") changeFlight();
     if (k === "b" && mode === "walk") useItem();
     if (mode === "fly") flightCommand(k);
-    if (k === "r" && inTrial()) trial(mode, run.stage);
+    if (k === "r" && inTrial()) trial(mode, run.stage, run.venue, run.drill);
     if (k === "c" && !inTrial()) {
       nav = null;
       angle = 0;
@@ -711,6 +769,58 @@ export function start({
       Number(down("s") || down("arrowdown")) -
       Number(down("w") || down("arrowup"));
     if (Math.hypot(u, w) < 0.115) u = w = 0;
+    if (mode === "comet") {
+      const steps = Math.ceil(dt * 120);
+      for (let j = 0; j < steps; j++) {
+        const e = capersStep(
+          run,
+          dt / steps,
+          clamp(u, -1, 1),
+          swing,
+          down(" "),
+          down("shift"),
+        );
+        swing = false;
+        if (e === "finish") {
+          finish();
+          return;
+        }
+        if (e) {
+          tone(
+            {
+              jump: 510,
+              pack: 735,
+              spring: 795,
+              flag: 953,
+              spark: 1225,
+              shield: 1490,
+              bounce: 910,
+              respawn: 224,
+              block: 445,
+            }[e],
+          );
+          if (e === "flag" || e === "shield" || e === "respawn")
+            toast(
+              {
+                flag: "Checkpoint!",
+                shield: "Star shield!",
+                respawn: "Back in action",
+              }[e],
+            );
+        }
+      }
+      capers.draw(run, player, dt, t);
+      $("#score").textContent =
+        "♥ " +
+        run.life +
+        "   ★ " +
+        run.score +
+        "   ·   " +
+        Math.min(100, Math.max(0, Math.floor((run.x / run.goal) * 100))) +
+        "%";
+      $("#jump").classList.toggle("pack", run.floor < 0 && run.charge);
+      return;
+    }
     if (mode === "circuit") {
       const steps = Math.ceil(dt * 120);
       for (let j = 0; j < steps; j++) {
@@ -764,7 +874,16 @@ export function start({
           tone(
             {
               toss: 510,
-              hit: run.shot === "Star Smash" ? 1210 : run.incoming ? 585 : 800,
+              hit:
+                run.shot === "Comet Drive"
+                  ? 1370
+                  : run.shot === "Orbit Save"
+                    ? 1050
+                    : run.shot === "Star Smash"
+                      ? 1210
+                      : run.incoming
+                        ? 585
+                        : 800,
               bounce: 340,
               won: 988,
               lost: 230,
@@ -777,9 +896,9 @@ export function start({
       field.draw(run, player, t);
       const pan = settings().still ? 0 : run.x * 0.125;
       camera.position.set(pan, 30 + 12.9, 14.4);
-      camera.lookAt(pan, 30, 1.35);
+      camera.lookAt(pan, 30.58, 0.92);
       const fov = Math.max(
-        innerHeight < 490 ? 64 : 53,
+        innerHeight < 490 ? 65 : 56,
         (2 * Math.atan(6.08 / (camera.aspect * 14.6)) * 180) / Math.PI,
       );
       if (camera.fov !== fov) {
@@ -1214,7 +1333,11 @@ export function start({
         visit(item.dest);
         return;
       }
-      if (d < 2.64 && (!target || d < distance(target))) target = item;
+      if (
+        d < (item.panel?.startsWith("port-") ? 10.5 : 2.64) &&
+        (!target || d < distance(target))
+      )
+        target = item;
       v.set(item.x, item.y, item.z).project(camera);
       let a = ((v.x + 1) * innerWidth) / 2,
         b = ((1 - v.y) * innerHeight) / 2;
@@ -1254,7 +1377,9 @@ export function start({
           ? "Enter " + target.name
           : target.panel === "talk"
             ? "Talk to " + target.name
-            : target.name;
+            : target.panel?.startsWith("port-")
+              ? "Play " + target.name
+              : target.name;
       if (action.textContent !== title) action.textContent = title;
     }
   }
@@ -1293,14 +1418,24 @@ export function start({
       }
       update(dt, time);
     }
-    universe?.(mode, room, camera, pos, time, orbits, done, (i) => {
-      done.add("port" + i);
-      earn(32, 16, 2, 2);
-      ability = skills();
-      tone(1180);
-      if (!still) fx.fire(pos);
-      toast(worlds[i].name + " · +32 XP · +16 credits");
-    });
+    universe?.(
+      mode,
+      room,
+      camera,
+      pos,
+      time,
+      orbits,
+      done,
+      (i) => {
+        done.add("port" + i);
+        earn(32, 16, 2, 2);
+        ability = skills();
+        tone(1180);
+        if (!still) fx.fire(pos);
+        toast(worlds[i].name + " · +32 XP · +16 credits");
+      },
+      port(),
+    );
     renderer.render(scene, camera);
   }
   enter(-1);

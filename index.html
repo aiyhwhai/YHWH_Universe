@@ -19,7 +19,7 @@
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=a3951a347072" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
-    <link rel="stylesheet" href="src/sports.css?v=f0a8b8e129d1" />
+    <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
   </head>
   <body>
     <canvas id="sky"></canvas
@@ -102,14 +102,16 @@
       </div>
       <div id="tennisHUD">
         <div class="pointBar">
-          <span>You</span><strong id="homePoints"></strong
+          <span id="homeLabel">You</span><strong id="homePoints"></strong
           ><small id="leagueName"></small><strong id="awayPoints"></strong
           ><span id="opponent"></span>
         </div>
         <div class="shotBar">
           <b id="courtCall"></b><span id="courtNote"></span>
+          <span id="timing" aria-hidden="true" hidden></span>
         </div>
       </div>
+      <button id="drive" hidden>Drive</button>
       <button id="slice" hidden>Slice</button>
       <div id="airReadout">
         <b id="airSpeed"></b><span id="airGuide"></span>
@@ -146,7 +148,7 @@
       <article></article>
     </dialog>
     <script type="module">
-      import("./src/app.js?v=950a0698af82").catch((error) => {
+      import("./src/app.js?v=09a8f31cf662").catch((error) => {
         console.warn("RocketSheep startup", error);
         const play = document.getElementById("play");
         document.querySelector("#intro p").textContent =

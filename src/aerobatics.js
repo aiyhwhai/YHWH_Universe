@@ -1,4 +1,4 @@
-import { clamp, ease } from "./motion.js?v=0462685c5537";
+import { clamp, ease } from "./motion.js?v=3b74586b7f9c";
 // Gates live above the islands. Pass through the circular opening from either
 // side. Segment intersection keeps a fast pilot from skipping the trigger.
 export const hoops = [

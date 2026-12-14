@@ -11,7 +11,7 @@ import {
   white,
   gold,
 } from "./models.js?v=42c856f75c9a";
-import { worlds, bodies } from "./space.js?v=415944dcf8cb";
+import { worlds, bodies } from "./space.js?v=b82a8ae025bd";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -190,7 +190,8 @@ export function cosmos(scene) {
       map: surface(colors, style, i),
       specular: "#221433",
       shininess: 6,
-      emissive: "#150630",
+      emissive: style === "sun" ? colors[1] : "#150630",
+      fog: false,
     });
     const orb = mesh(root, new T.SphereGeometry(r, 56, 36), mat);
     const rim = mesh(
@@ -225,6 +226,21 @@ export function cosmos(scene) {
         );
         disc.rotation.x = 1.36;
       }
+    if (style === "sun") {
+      for (let j = 0; j < 20; j++) {
+        const arc = group(root);
+        arc.rotation.z = j * 0.314;
+        ring(
+          arc,
+          "!" + colors[2],
+          0,
+          r * 0.947,
+          0,
+          2.38 + Math.sin(j * 4) * 1.32,
+          0.37,
+        );
+      }
+    }
     const satellite = group(celestial);
     ball(satellite, colors[2], 0, 0, 0, 1.9);
     const signal = group(satellite);
@@ -296,7 +312,35 @@ export function cosmos(scene) {
     box(farCity, "!#ffd284", 0, -0.4, z, z === 2 ? 89 : 46, 0.64, 3.4);
   batch(farCity);
   const ports = worlds.map((w, i) => outpostModel(land, w, i));
-  return (mode, room, camera, p, t, orbits, done, collect) => {
+  // Reuse the host planet surface in the sports sky, outside the local arena.
+  const backdrops = planets.map(({ root }) => {
+    const g = root.clone();
+    g.visible = false;
+    scene.add(g);
+    return g;
+  });
+  return (mode, room, camera, p, t, orbits, done, collect, host = -1) => {
+    backdrops.forEach((g, i) => {
+      g.visible = host === i && room === 0;
+      if (!g.visible) return;
+      const side = camera.aspect > 0.91 ? 1 : -1;
+      if (mode === "circuit") {
+        g.position.set(82, 153, -466);
+        g.scale.setScalar(126 / bodies[i][3]);
+      } else {
+        const point = new T.Vector3(
+          (mode === "comet" ? 0.26 : camera.aspect > 0.91 ? 0.52 : 0.255) *
+            side,
+          mode === "tennis" ? (camera.aspect > 0.91 ? 0.448 : 0.572) : 0.358,
+          -1,
+        ).multiplyScalar(118);
+        if (mode === "comet") point.x -= p.x * 0.205;
+        point.applyQuaternion(camera.quaternion);
+        g.position.copy(point).add(camera.position);
+        g.scale.setScalar((mode === "comet" ? 14 : 21) / bodies[i][3]);
+      }
+      g.children[0].rotation.y = t * 0.064;
+    });
     const space =
       room === 0 &&
       ["walk", "fly", "mail", "dash", "hop", "race"].includes(mode);
@@ -416,6 +460,31 @@ function outpostModel(land, w, index) {
       2.45,
     );
   }
+  // A walk-up event gate occupies the same coordinates as the interaction target.
+  const gate = group(base, 5, 1.77, -4);
+  gate.rotation.y = -0.54;
+  ring(gate, "#291654", 0, 0, 0, 1.756, 0.32);
+  ring(gate, "!" + w.color, 0, 0, 0.25, 1.756, 0.109);
+  ring(gate, "!#fffdeb", 0, 0, 0.03, 1.46, 0.049);
+  ball(gate, "#1f1646", 0, 0, 0, 1.55, 1.55, 0.14);
+  if ([0, 2, 4, 7].includes(index)) {
+    ball(gate, "!#defa47", 0, 0, 0.22, 0.71);
+    for (const s of [-1, 1]) ring(gate, white, s * 0.73, 0, 0.68, 0.5, 0.04);
+  } else if (index === 3) star(gate, 0, 0, 0.31, 0.98);
+  else
+    for (let j = -1; j < 2; j++)
+      for (const k of [-1, 1])
+        box(
+          gate,
+          "!" + w.color,
+          j * 0.61,
+          k * 0.24,
+          0.3,
+          0.74,
+          0.212,
+          0.12,
+        ).rotation.z = -k * 0.78;
+  cyl(gate, "#402868", 0, -1.7, 0, 1.945, 0.29);
   batch(base);
   const prize = group(root, 0, 1.48, -4);
   star(prize, 0, 0, 0, 1.01, gold);
