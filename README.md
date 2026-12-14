@@ -8,6 +8,14 @@ Serve the repository root with `python3 -m http.server 8021` and open http://loc
 
 Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Settings controls sound effects, music, camera speed, motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.
 
+## Pilot accounts
+
+Use **Sign in** on the home screen or **Pilot account** from the menu. Guest progress stays on the device. Phantom sign-in verifies a single-use message with a five-minute expiry. No wallet transaction, transfer or payment is required. A session lasts up to 12 hours in the current tab. The multiplayer room uses a stable callsign for signed-in pilots.
+
+Use **Back up this game** before switching devices. Sign in with the same account there and select **Restore backup**. Restoring keeps the local display and control preferences. You can undo the most recent restore. Backups can be deleted independently of local progress. Signing out leaves the game on the device.
+
+The account service exposes Google sign-in only when its `GOOGLE_CLIENT_ID` is configured with a Web application client ID. Register `https://aiyhwhai.github.io` as the JavaScript origin. Keep credentials and session tokens out of the web files. The browser test in `tests/accounts.py` uses a temporary key pair and a simulated provider with the live account service.
+
 ## Map and mission log
 
 The world map mirrors the islands and rainbow bridges. The gold crystal symbol marks an uncollected crystal. The map shows your location and other visible pilots by island when you open it. Pick an island for instant travel. On the star chart, choose a numbered planet or search by name or activity. Fly guides your backpack to the landing pad. Steer to take control. Warp skips the flight.

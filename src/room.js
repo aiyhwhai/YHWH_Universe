@@ -1,8 +1,13 @@
 import { cast } from "./rules.js?v=095544fbc059";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. Voice is a separate, opt-in peer connection.
-export const endpoint =
-  "https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1";
+import {
+  endpoint,
+  account,
+  request,
+  onAccountChange,
+} from "./session.js?v=7d6b0e6ef51c";
+export { endpoint };
 export const hex = (n) =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) =>
     x.toString(16).padStart(2, "0"),
@@ -13,6 +18,7 @@ export function validGuest(p) {
   return (
     !!p &&
     validID(p.id) &&
+    (p.pilot === undefined || validID(p.pilot)) &&
     (p.help === undefined ||
       (Number.isInteger(p.help) && inside(p.help, 0, 11))) &&
     (p.gear === undefined ||
@@ -37,26 +43,28 @@ export function validGuest(p) {
   );
 }
 export const alias = (p) =>
-  [
-    "Nova",
-    "Frost",
-    "Berry",
-    "Sunny",
-    "Cosmo",
-    "Luna",
-    "Mochi",
-    "Orbit",
-    "Spark",
-    "Peach",
-    "Jelly",
-    "Puff",
-    "Clover",
-    "Skye",
-    "Honey",
-    "Peppy",
-  ][parseInt(p.id[0], 16)] +
-  " " +
-  p.id.slice(-3).toUpperCase();
+  validID(p.pilot)
+    ? "✓ " + alias({ id: p.pilot })
+    : [
+        "Nova",
+        "Frost",
+        "Berry",
+        "Sunny",
+        "Cosmo",
+        "Luna",
+        "Mochi",
+        "Orbit",
+        "Spark",
+        "Peach",
+        "Jelly",
+        "Puff",
+        "Clover",
+        "Skye",
+        "Honey",
+        "Peppy",
+      ][parseInt(p.id[0], 16)] +
+      " " +
+      p.id.slice(-3).toUpperCase();
 export function createRoom(read, receive) {
   const room = {
     id: "",
@@ -86,9 +94,32 @@ export function createRoom(read, receive) {
       keepalive: !state,
       signal,
     });
+  let unbind, linked, retryLink;
+  async function bind(profile) {
+    clearTimeout(retryLink);
+    if (!profile) {
+      delete room.pilot;
+      linked = null;
+      return;
+    }
+    if (!token || linked === profile.pilot) return;
+    const secret = token;
+    try {
+      const confirmed = await request("attach", { guestToken: secret });
+      if (secret === token && confirmed.pilot === account()?.pilot) {
+        room.pilot = linked = confirmed.pilot;
+        wake();
+      }
+    } catch {
+      if (token === secret && profile === account())
+        retryLink = setTimeout(() => bind(profile), 15000);
+    }
+  }
   function start() {
     if (token) return;
     token = hex(32);
+    unbind = onAccountChange(bind);
+    bind(account());
     lastReply = seq = lastSeen = lastSent = failed = 0;
     room.status = "connecting";
     receive(room);
@@ -100,6 +131,8 @@ export function createRoom(read, receive) {
     clearTimeout(timer);
     if (token) post(null, ++seq).catch(() => {});
     token = null;
+    unbind?.();
+    bind(null);
     flight = 0;
     Object.assign(room, { id: "", number: 0, status: "offline", peers: [] });
     receive(room);

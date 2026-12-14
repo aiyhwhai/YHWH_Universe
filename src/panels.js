@@ -17,6 +17,7 @@ export function dashboard(bag, i, room, online) {
  <div class="features">${feature("guide", "Wild Flock", bag.caught.length + " / 12 caught", next.key + ".webp", "candy")}${feature("shrine", "Lyra", bag.temple.won ? bag.temple.stages.filter((s) => s.won).length + " / 4 cleared" : bag.temple.keys.length + " / 3 seals", "", "water")}</div>
  <button class="projectLane" data-panel="island-viva"><img src="img/mahdiya.png" alt=""><span><small>Community projects</small>VivaPath Island</span>${charm("next")}</button>
  <div class="lanes">
+ ${row("account", "Pilot account", "guard", "mint")}
  ${row("map", "World map", "map", "ice")}
  ${row("missions", "Missions", "cup", "sun")}
  ${row("trials", "Play games", "play", "rose")}
@@ -156,6 +157,7 @@ const categories = {
   shop: ["coin", "sun"],
   craft: ["warp", "mint"],
   map: ["map", "mint"],
+  account: ["guard", "mint"],
   missions: ["cup", "sun"],
   guide: ["ball", "rose"],
   shrine: ["moon", "mint"],

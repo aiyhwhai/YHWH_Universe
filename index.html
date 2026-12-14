@@ -16,8 +16,8 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=aff1c5638a29" />
-    <link rel="modulepreload" href="src/game.js?v=733c2814c325" />
+    <link rel="modulepreload" href="src/app.js?v=ae12ab1d05ac" />
+    <link rel="modulepreload" href="src/game.js?v=a6b01bab1b27" />
     <link rel="modulepreload" href="src/models.js?v=2fa8b858044c" />
     <link rel="modulepreload" href="src/world.js?v=42abb7facbc8" />
     <link rel="modulepreload" href="src/rules.js?v=095544fbc059" />
@@ -35,6 +35,7 @@
     <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
     <link rel="stylesheet" href="src/projects.css?v=a13954f2fa4e" />
     <link rel="stylesheet" href="src/navigation.css?v=e0271258e5cb" />
+    <link rel="stylesheet" href="src/accounts.css?v=83f90363ff7c" />
   </head>
   <body>
     <div id="stage">
@@ -47,6 +48,7 @@
         <nav>
           <button data-panel="token"><i data-icon="coin"></i>$YHWH</button>
           <button data-panel="flock" id="crew">Pilots</button>
+          <button id="signIn" data-panel="account" aria-haspopup="dialog" aria-label="Sign in"><span>Sign in</span></button>
           <button
             id="radio"
             disabled
@@ -205,7 +207,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=aff1c5638a29")
+      import("./src/app.js?v=ae12ab1d05ac")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

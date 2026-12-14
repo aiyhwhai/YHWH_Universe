@@ -1,10 +1,11 @@
+import { accounts } from "./accounts.js?v=61013e38718e";
 import {
   starChart,
   worldMap,
   chartControls,
 } from "./navigation.js?v=517dbec5d9bb";
 import { missionLog, redeem, quests } from "./quests.js?v=09b84abfcfc3";
-import { createProjects } from "./projects.js?v=60c6d04c5446";
+import { createProjects } from "./projects.js?v=ca8f481ba25b";
 import {
   forge,
   forgeMenu,
@@ -18,7 +19,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=1502ac08245f";
+} from "./panels.js?v=605f95ea689c";
 import {
   wildLink,
   guide,
@@ -142,19 +143,22 @@ function checkRewards() {
     : "Missions and badges";
 }
 checkRewards();
+function snapshot() {
+  return {
+    best,
+    bag,
+    pilot: cast[chosen][0],
+    done: [...done],
+    trail,
+    eco,
+    still,
+    options: opts,
+  };
+}
 function save() {
   checkRewards();
   try {
-    localStorage.odyssey = JSON.stringify({
-      best,
-      bag,
-      pilot: cast[chosen][0],
-      done: [...done],
-      trail,
-      eco,
-      still,
-      options: opts,
-    });
+    localStorage.odyssey = JSON.stringify(snapshot());
   } catch {
     toast("Storage unavailable · progress lasts this visit");
   }
@@ -486,7 +490,15 @@ function mapState() {
     peers: game?.community.peers() || [],
   };
 }
+const login = accounts({
+  show: dialogs.show,
+  article,
+  modal,
+  snapshot,
+  pilotImage: () => cast[chosen][2],
+});
 function panel(key) {
+  if (key === "account") return login.open();
   if (key === "island-viva") {
     if ((!game && !loading) || lost) return projects.open("viva");
     return visit(0, 10 + worlds.findIndex((w) => w.type === "vivapath"));
@@ -1221,7 +1233,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=733c2814c325");
+    const { start } = await import("./game.js?v=a6b01bab1b27");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1271,3 +1283,4 @@ if (
 )
   panel(location.hash.slice(1).replace("join", "menu"));
 boot();
+if (params.has("account") && !modal.open) panel("account");

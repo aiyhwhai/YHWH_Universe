@@ -1,0 +1,191 @@
+#signIn {
+  min-height: 44px;
+  background: linear-gradient(125deg, #573396, #214884);
+  border-color: #b391ff;
+  font: 17px Pop;
+  padding-inline: 16px;
+  gap: 6px;
+}
+#signIn[data-signed="true"] {
+  background: linear-gradient(135deg, #127488, #23468a);
+  border-color: #79ffde;
+}
+#signIn .charm {
+  width: 20px;
+  height: 20px;
+  color: #95fff2;
+}
+dialog[data-page="account"] {
+  width: min(94vw, 475px);
+}
+.pilotLogin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pilotLogin .idTag,
+.pilotLogin .cloudInfo {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 18px Pop;
+}
+.pilotLogin .idTag {
+  padding: 14px;
+  border: 1px solid #bea5ff80;
+  background:
+    radial-gradient(1.7px 1.7px at 12px 9px, #fffc, transparent) 0 0/47px 31px,
+    linear-gradient(115deg, #51479d, #403180 63%, #166294);
+  border-radius: 23px;
+}
+.pilotLogin .idTag img {
+  width: 74px;
+  height: 74px;
+  object-fit: cover;
+  border: 2px solid #ffdc82;
+  border-radius: 20px;
+}
+.pilotLogin .idTag strong {
+  display: block;
+  color: white;
+  font: 24px Pop;
+}
+.pilotLogin .idTag > .charm {
+  margin-left: auto;
+  color: #abfff6;
+  width: 34px;
+  height: 34px;
+}
+dialog .pilotLogin small {
+  display: block;
+  font: 14px/1.35 Round;
+  color: #d4d7ff;
+  margin: 2px 0;
+}
+dialog .pilotLogin p {
+  font: 16px/1.45 Round;
+  margin: 0;
+  color: #e3e3ff;
+}
+.pilotLogin .authNotice:not(:empty) {
+  border-radius: 14px;
+  background: #1a164a;
+  padding: 10px 12px;
+  font: 15px/1.4 Round;
+  color: #a8ffed;
+}
+.authNotice div {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+dialog .pilotLogin :is(button, a) {
+  gap: 10px;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  font-size: 17px;
+  padding: 12px;
+}
+dialog .pilotLogin button[data-user] {
+  text-align: left;
+  justify-content: flex-start;
+}
+.pilotLogin button .charm:last-child {
+  margin-left: auto;
+  width: 17px;
+}
+.pilotLogin button .charm {
+  color: #affffa;
+  flex-shrink: 0;
+}
+dialog .pilotLogin :is([data-user="save"], [data-user="phantom"]) {
+  background: linear-gradient(110deg, #914ed7, #6735cc);
+  border-color: #c5acff;
+}
+dialog .pilotLogin :is([data-user="google"], .guestPlay, .walletHelp a) {
+  width: 100%;
+}
+.pilotLogin .walletHelp,
+.googleArea {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+dialog .pilotLogin button:disabled {
+  opacity: 0.55;
+}
+dialog .pilotLogin .guestPlay {
+  background: #1b1446;
+}
+@media (max-width: 980px) {
+  #crew {
+    display: none;
+  }
+}
+@media (max-width: 750px) {
+  #signIn {
+    padding-inline: 11px;
+    min-height: 42px;
+    font-size: 15px;
+  }
+  #brand {
+    font-size: 0;
+  }
+}
+@media (max-width: 450px) {
+  #signIn {
+    padding: 0 10px;
+  }
+  #signIn .charm {
+    display: none;
+  }
+  #signIn span {
+    display: block;
+    max-width: 64px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  nav [data-icon="coin"] {
+    display: none;
+  }
+  nav [data-panel="token"] {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 369px) {
+  header,
+  nav {
+    gap: 4px;
+  }
+  nav .circle {
+    width: 37px;
+    min-height: 40px;
+    height: 40px;
+  }
+  #signIn {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+  #signIn span {
+    max-width: 51px;
+  }
+  .pilotLogin .idTag {
+    padding: 8px;
+    gap: 9px;
+  }
+  .pilotLogin .idTag img {
+    width: 58px;
+    height: 58px;
+  }
+  .pilotLogin .idTag > .charm {
+    display: none;
+  }
+  .pilotLogin .idTag strong {
+    font-size: 21px;
+  }
+  .pilotLogin .idTag small {
+    font-size: 12px;
+  }
+}
