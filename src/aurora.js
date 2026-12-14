@@ -1,13 +1,13 @@
-import { tracks } from "./galaxy.js?v=62a7d0d55106";
+import { tracks } from "./galaxy.js?v=339847a104e1";
 import {
   gifts,
   effects,
   collect,
   tickCandy,
-} from "./candy-race.js?v=e3fc20a4f0a7";
+} from "./candy-race.js?v=5555fdfaed04";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=2fa8b858044c";
-import { clamp, ease } from "./motion.js?v=9e151c75b5de";
+import { T } from "./models.js?v=bf818d05c6b1";
+import { clamp, ease } from "./motion.js?v=82cdf4d0c54b";
 const original = [
   [0, 20, 90],
   [0, 20, 32],

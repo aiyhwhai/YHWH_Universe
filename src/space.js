@@ -38,6 +38,46 @@ export const worlds = [
     color: "#47ffe1",
     type: "vivapath",
   },
+  {
+    name: "Bellflower Bay",
+    x: -244,
+    z: 98,
+    color: "#ff87cb",
+    type: "bloom",
+    festival: 0,
+  },
+  {
+    name: "Polar Cascade",
+    x: 241,
+    z: -102,
+    color: "#57f7ff",
+    type: "snow",
+    festival: 1,
+  },
+  {
+    name: "Ember Lagoon",
+    x: -223,
+    z: 241,
+    color: "#ff9054",
+    type: "pulse",
+    festival: 2,
+  },
+  {
+    name: "Mirrorpeak",
+    x: 113,
+    z: 100,
+    color: "#b694ff",
+    type: "mirror",
+    festival: 3,
+  },
+  {
+    name: "Sunbreak Atoll",
+    x: -136,
+    z: -48,
+    color: "#43ffd5",
+    type: "surf",
+    festival: 4,
+  },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -62,6 +102,11 @@ export const bodies = [
   [17, 54, -285, 22, ["#3f125d", "#ed1c5c", "#ff884d", "#ffd399"], "rings"],
   [187, 49, -267, 21, ["#3f4883", "#1680bf", "#36dacc", "#ccfaed"], "rock"],
   [-165, 52, -289, 20, ["#165588", "#29cfa6", "#90f2e8", "#fff6ca"], "rings"],
+  [-274, 54, 132, 22, ["#7036b1", "#f15dbe", "#ffb5d6", "#fff1a7"], "rings"],
+  [267, 57, -149, 26, ["#193986", "#2879b8", "#6beaf3", "#f6fcff"], "rock"],
+  [-260, 62, 273, 24, ["#961849", "#fe6047", "#ffb438", "#fff094"], "sun"],
+  [160, 65, 123, 24, ["#563ab0", "#967afa", "#efa5ff", "#85ffda"], "swirl"],
+  [-143, 59, -89, 22, ["#2250a5", "#0ad6c2", "#ffc68a", "#ff83aa"], "rings"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {

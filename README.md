@@ -20,7 +20,7 @@ The account service exposes Google sign-in only when its `GOOGLE_CLIENT_ID` is c
 
 The world map mirrors the islands and rainbow bridges. The gold crystal symbol marks an uncollected crystal. The map shows your location and other visible pilots by island when you open it. Pick an island for instant travel. On the star chart, choose a numbered planet or search by name or activity. Fly guides your backpack to the landing pad. Steer to take control. Warp skips the flight.
 
-Open Missions from the star counter or the main menu. The eleven quests use existing progress, including discoveries made before the update. Each completed quest grants one bonus of XP for the current pilot and shared in-game credits. A gold light on the star counter means there is a bonus to claim. Use a quest shortcut to follow the compass to a guide, room star, community star, crystal or hidden egg. Guides move, so their bearing updates while you walk.
+Open Missions from the star counter or the main menu. The nineteen quests use existing progress, including discoveries made before the update. Each completed quest grants one bonus of XP for the current pilot and shared in-game credits. A gold light on the star counter means there is a bonus to claim. Use a quest shortcut to follow the compass to a guide, room star, community star, crystal or hidden egg. Guides move, so their bearing updates while you walk.
 
 ## Structure
 
@@ -85,7 +85,7 @@ Run `python3 tests/startup.py` against the local server to simulate a mismatched
 
 ## Star chart and orbital flight
 
-Map → Star chart lists eleven walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+Map → Star chart lists sixteen walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
 
 Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
 
@@ -95,7 +95,7 @@ Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, 
 
 ## Orbital games
 
-Open Games to play directly. Map → Star chart also flies you to the eleven orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
+Open Games to play directly. Map → Star chart also flies you to the sixteen orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
 
 | Outpost | Event | What changes |
 | --- | --- | --- |
@@ -107,6 +107,28 @@ Open Games to play directly. Map → Star chart also flies you to the eleven orb
 | Aurora Spires | Glacier Divide | Climb through the spires and brake for the S bends |
 | Solstice Crown | Solar Flare | Cross a high bridge before the final hairpin |
 | Vega Station | Vega Open | GodSheep plays topspin on slow, high-bouncing clay |
+| YouTube Planet | Shared screen | Join the channel with other pilots |
+| Big Computer Island | Web terminal | Browse supported sites |
+| VivaPath Island | Meet Mahdiya | Explore the project and offer to help |
+| Bellflower Bay | Echo Bloom | Repeat the sequence of coloured notes |
+| Polar Cascade | Snowboard Downhill | Carve between gates and jump barriers |
+| Ember Lagoon | Nova Bounce | Gather stars and dodge expanding waves |
+| Mirrorpeak | Comet Capers | Unlock three more stages after Nightfall Summit |
+| Sunbreak Atoll | Sunbreak Surf | Collect pearls and keep your balance |
+
+### Star Festival
+
+Open [Games](https://aiyhwhai.github.io/HWYH/?festival=1) for the four solo events. Each has three levels with separate best times and stars. Choose Visit island or fly from the star chart. Tap a coach’s label to learn a technique and collect their one-time gift of wool, ore, XP and credits. The Meet the coaches mission guides you to all five. Existing pilots keep their original tour rewards.
+
+Use the stick or A and D to carve. Press Jump or Space to clear red hazards. Hold Shift to accelerate and pull back to brake. Follow the mint trail on water. In Nova Bounce jump through the pink waves. Echo Bloom uses the numbered pads or keys 1–4.
+
+Open Bag → Skills & equipment to switch gear. Craft with wool and ore or spend earned candy credits at the store. All sixteen pieces of equipment have three ranks. Upgrades increase the first stat shown on the item. The pilot’s loadout controls which bonuses apply. Choose a board for each sport, a racket for tennis, Storm fins for flight and racing, Petal bells for Echo Bloom, a Halo shield for Nova Bounce and Lyra or Jump springs for platforming. Use the Star forge for swords.
+
+### Optional activity
+
+Choose Games → Activity and start a step session on a supported phone over HTTPS. The counter uses foreground motion samples only after the player taps Start and grants any permission the browser requests. It estimates steps after three regular peaks. It cannot read previous steps. It stops on closing the panel, leaving the page or hiding the game. A browser without usable readings reports that the sensor is unavailable.
+
+Only the estimated total for each pilot is retained locally, separately from cloud saves and multiplayer. Players on the same browser profile using the same pilot share the total. Reset steps removes it and the corresponding bonuses. Speed, Tennis, Life, Boost and Accuracy bonuses are capped at six total points. Strava, Sweat, TiePlayer and Playtomic account connections are unavailable pending approved provider access. There are no file imports.
 
 ### Star Tour tennis
 
@@ -121,6 +143,8 @@ Use the stick or A and D, hold Shift to run and press Space or Jump again in the
 The race calendar includes Aurora Rush and four orbital circuits. Each route keeps separate standard and Pulse times. Road geometry, rivals, pickups, the minimap and handling all sample the same course.
 
 ### Release checks
+
+Use `python3 tests/festival.py` to check the games, level menus, coach rewards, crafting, all sixteen destinations and simulated motion permission in a temporary browser profile. The pre-festival version is preserved at `rollback/before-festival-f0a6d40`.
 
 Run `node tests/versions.test.mjs --write` after source changes, then `npm test`. With Playwright and a local server on port 8021, run `python3 tests/orbits.py` for courts, controls, navigation, platforming and racing. Use `python3 tests/training.py` to play the full target drill and check training after a reload. Pass a deployed URL as the first argument to test Pages. Set SHOTS to an output directory. The pre-release code is preserved at `rollback/pre-orbital-games-ac22941`.
 

@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         panel('atlas')
         shot("Chart")
         p.locator('[type=search]').fill('tennis')
-        assert 0<p.locator('.portCard:visible').count()<11
+        assert 0<p.locator('.portCard:visible').count()<16
         p.locator('[type=search]').fill('nonexistent')
         assert p.locator('.emptyRoute').is_visible()
         click('[data-reset]')

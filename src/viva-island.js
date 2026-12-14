@@ -1,4 +1,4 @@
-import { starOffset } from "./objectives.js?v=5621d75f0ab0";
+import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
 import {
   T,
   ball,
@@ -10,7 +10,7 @@ import {
   batch,
   sheep,
   star,
-} from "./models.js?v=2fa8b858044c";
+} from "./models.js?v=bf818d05c6b1";
 const teal = "#13c8b3",
   ink = "#122857",
   white = "#e4faff",

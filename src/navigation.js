@@ -1,13 +1,14 @@
-import { charm, badge } from "./charms.js?v=0137473be930";
+import { events as festivalEvents } from "./festival.js?v=24e2eb3bf0ba";
+import { charm, badge } from "./charms.js?v=ebaf7e697195";
 import {
   places,
   lands,
   isles,
   venues,
   region,
-} from "./rules.js?v=095544fbc059";
-import { worlds } from "./space.js?v=bbcc25101deb";
-import { portGames, courts, tracks } from "./galaxy.js?v=62a7d0d55106";
+} from "./rules.js?v=abaecb75b776";
+import { worlds } from "./space.js?v=e1ace96ce950";
+import { portGames, courts, tracks } from "./galaxy.js?v=339847a104e1";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];
@@ -90,7 +91,7 @@ export function worldMap(state) {
    )
    .join("")}</div>
  </div>
- <div class="ports">${options.map(([key, icon, color, title, hint]) => `<button data-panel="${key}">${badge(icon, color)}<span>${title}<small>${hint}</small></span>${markers(index, title)}${charm("next")}</button>`).join("")}
+ <div class="ports"><button class="festivalMap" data-panel="trials">${badge("wave", "mint")}<span>Star Festival<small>Surf, snowboard & more</small></span>${charm("next")}</button>${options.map(([key, icon, color, title, hint]) => `<button data-panel="${key}">${badge(icon, color)}<span>${title}<small>${hint}</small></span>${markers(index, title)}${charm("next")}</button>`).join("")}
  <div class="mapRow"><button data-panel="trials">${charm("play")}Games</button><button data-panel="missions">${charm("flag")}Missions</button></div>
  </div></div></section>`;
 }
@@ -100,42 +101,45 @@ function routePreview(i, done) {
   const court = courts.find((c) => c?.port === i);
   const race = tracks.find((t) => t.port === i);
   const events = portGames(i);
-  const [mark, title, hint, art] = court
-    ? [
-        "ball",
-        "Play against " + court.name,
-        court.hint,
-        {
-          astro: "album-astronaut",
-          coat: "album-coat",
-          party: "album-candy",
-          god: "yhwh",
-        }[court.pilot] + ".webp",
-      ]
-    : race
-      ? ["flag", race.name, race.hint, null]
-      : {
-          vivapath: [
-            "leaf",
-            "Meet Mahdiya",
-            "Explore the VivaPath prototype, view the presentation and discover ways to contribute.",
-            "mahdiya.png",
-          ],
-          concert: [
-            "play",
-            "YouTube Planet",
-            "Join the big screen and pick a track together. Keep the player with you while you explore.",
-            null,
-          ],
-          computer: [
-            "screen",
-            "Big Computer",
-            "Open the virtual browser or share a tab privately on a supported desktop.",
-            "album-bubble.webp",
-          ],
-        }[w.type];
-  const activities = events.filter((g) =>
-    ["Tennis", "Race", "Adventure", "Project"].includes(g.kind),
+  const f = festivalEvents[w.festival];
+  const [mark, title, hint, art] = f
+    ? [f.icon, f.name, f.tips, f.art + ".webp"]
+    : court
+      ? [
+          "ball",
+          "Play against " + court.name,
+          court.hint,
+          {
+            astro: "album-astronaut",
+            coat: "album-coat",
+            party: "album-candy",
+            god: "yhwh",
+          }[court.pilot] + ".webp",
+        ]
+      : race
+        ? ["flag", race.name, race.hint, null]
+        : {
+            vivapath: [
+              "leaf",
+              "Meet Mahdiya",
+              "Explore the VivaPath prototype, view the presentation and discover ways to contribute.",
+              "mahdiya.png",
+            ],
+            concert: [
+              "play",
+              "YouTube Planet",
+              "Join the big screen and pick a track together. Keep the player with you while you explore.",
+              null,
+            ],
+            computer: [
+              "screen",
+              "Big Computer",
+              "Open the virtual browser or share a tab privately on a supported desktop.",
+              "album-bubble.webp",
+            ],
+          }[w.type];
+  const activities = events.filter(
+    (g) => f || ["Tennis", "Race", "Adventure", "Project"].includes(g.kind),
   );
   return `<section class="routePreview" style="--planet:${w.color}">
  <div class="routeBanner">${art ? `<img alt="" src="img/${art}">` : badge(mark, "sun")}<div>${title}<p>${hint}</p></div></div>
@@ -174,7 +178,7 @@ export function starChart(state) {
  <path class="trackLine" stroke="#ffffab" stroke-width="3" stroke-dasharray="5 6" fill="none"/>
  </svg>
  <button class="planetPin" data-go="0" style="left:50%;top:52%;--planet:#ffc654" aria-label="Return to Candy Kingdom">${charm("home")}</button>
- ${worlds.map((w, i) => `<button class="planetPin" data-pin="${i}" style="${xy(w)};--planet:${w.color}" aria-pressed="false" aria-label="Show ${w.name}" title="${w.name}">${i + 1}</button>`).join("")}
+ ${worlds.map((w, i) => `<button class="planetPin ${w.festival !== undefined ? "festivalPin" : ""}" data-pin="${i}" style="${xy(w)};--planet:${w.color}" aria-pressed="false" aria-label="Show ${w.name}" title="${w.name}">${i + 1}</button>`).join("")}
  <span class="chartSelf" style="${xy(start)}" aria-hidden="true"></span>
  </div>
  <div class="mapLegend">${charm("moon")} ${worlds.filter((_, i) => done.has("moon" + i)).length}/${worlds.length} moons <span>★ ${worlds.filter((_, i) => done.has("port" + i)).length}/${worlds.length} outpost stars</span></div>

@@ -16,12 +16,12 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=f74cebe72ed9" />
-    <link rel="modulepreload" href="src/game.js?v=a6b01bab1b27" />
-    <link rel="modulepreload" href="src/models.js?v=2fa8b858044c" />
-    <link rel="modulepreload" href="src/world.js?v=42abb7facbc8" />
-    <link rel="modulepreload" href="src/rules.js?v=095544fbc059" />
-    <link rel="modulepreload" href="src/cosmos.js?v=62be8f9303fd" />
+    <link rel="modulepreload" href="src/app.js?v=e48aaa787eab" />
+    <link rel="modulepreload" href="src/game.js?v=b309e9a60a3a" />
+    <link rel="modulepreload" href="src/models.js?v=bf818d05c6b1" />
+    <link rel="modulepreload" href="src/world.js?v=f70ef8671cb8" />
+    <link rel="modulepreload" href="src/rules.js?v=abaecb75b776" />
+    <link rel="modulepreload" href="src/cosmos.js?v=f0e24ccb13e7" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
@@ -36,6 +36,7 @@
     <link rel="stylesheet" href="src/projects.css?v=a13954f2fa4e" />
     <link rel="stylesheet" href="src/navigation.css?v=e0271258e5cb" />
     <link rel="stylesheet" href="src/accounts.css?v=692cd5e9c346" />
+    <link rel="stylesheet" href="src/festival.css?v=73fcf575e3da" />
   </head>
   <body>
     <div id="stage">
@@ -99,6 +100,7 @@
         </button>
       </footer>
       <section id="game" hidden>
+        <section id="eventHUD" hidden></section>
         <button id="raceItem" title="Use item (E)">Taffy</button>
         <div id="raceHUD">
           <div id="raceTip"></div>
@@ -207,7 +209,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=f74cebe72ed9")
+      import("./src/app.js?v=e48aaa787eab")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

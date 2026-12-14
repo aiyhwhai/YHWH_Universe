@@ -1,4 +1,4 @@
-import { extent, avoidBody } from "./space.js?v=bbcc25101deb";
+import { extent, avoidBody } from "./space.js?v=e1ace96ce950";
 // Inputs are normalized axes. Speeds are in world units per second.
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));

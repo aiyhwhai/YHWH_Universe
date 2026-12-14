@@ -1,4 +1,4 @@
-import { group, ring, star, ball, batch, gold } from "./models.js?v=2fa8b858044c";
+import { group, ring, star, ball, batch, gold } from "./models.js?v=bf818d05c6b1";
 export const routes = {
   mail: {
     name: "Sky Mail",

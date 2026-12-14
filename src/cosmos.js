@@ -1,5 +1,6 @@
-import { starOffset } from "./objectives.js?v=5621d75f0ab0";
-import { vivaIsland } from "./viva-island.js?v=66a53b74dd6a";
+import { eventIsland } from "./festival-islands.js?v=55d117c2b026";
+import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
+import { vivaIsland } from "./viva-island.js?v=42ace7d2557c";
 import {
   T,
   group,
@@ -12,8 +13,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=2fa8b858044c";
-import { worlds, bodies } from "./space.js?v=bbcc25101deb";
+} from "./models.js?v=bf818d05c6b1";
+import { worlds, bodies } from "./space.js?v=e1ace96ce950";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -505,6 +506,7 @@ function amphitheatre(base) {
     );
 }
 function outpostModel(land, w, index) {
+  if (w.festival !== undefined) return eventIsland(land, w);
   if (w.type === "vivapath") return vivaIsland(land, w);
   const root = group(land, w.x, 0, w.z),
     base = group(root);

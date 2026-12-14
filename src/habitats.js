@@ -11,8 +11,8 @@ import {
   group,
   white,
   gold,
-} from "./models.js?v=2fa8b858044c";
-import { islands, havens, wild, shrine } from "./wild.js?v=0e6cf870bbcc";
+} from "./models.js?v=bf818d05c6b1";
+import { islands, havens, wild, shrine } from "./wild.js?v=dc5c6c034108";
 const ice = "!#abfffc",
   rose = "#ff5998",
   ink = "#392764";

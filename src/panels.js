@@ -1,8 +1,8 @@
 import { present } from "./listening.js?v=f6fbd8e4c70d";
-import { badge, charm } from "./charms.js?v=0137473be930";
-import { cast } from "./rules.js?v=095544fbc059";
-import { stats } from "./progression.js?v=2fa8b016b81d";
-import { wild, power, elements } from "./wild.js?v=0e6cf870bbcc";
+import { badge, charm } from "./charms.js?v=ebaf7e697195";
+import { cast } from "./rules.js?v=abaecb75b776";
+import { stats } from "./progression.js?v=e096080afb0d";
+import { wild, power, elements } from "./wild.js?v=dc5c6c034108";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -14,13 +14,15 @@ export function dashboard(bag, i, room, online) {
     { level } = stats(bag, i);
   const next = wild.find((w) => !bag.caught.includes(w.key)) || wild[0];
   return `<button class="identity" data-panel="flock"><img src="img/${cast[i][2]}" alt=""><span><b>${cast[i][1]}</b><small>Level ${level} · ${level === 10 ? "Max level" : (p.xp % 60) + " / 60 XP"}</small><span class="progress"><span style="width:${level === 10 ? 100 : ((p.xp % 60) / 60) * 100}%"></span></span></span><span class="bank">${charm("coin")} ${bag.credits}<small>Credits</small></span></button>
+ <button class="festivalLink" data-panel="trials"><img alt="" src="img/sleet.webp"><span>Star Festival<small>Snowboard, surf & play</small></span>${charm("next")}</button>
  <div class="features">${feature("guide", "Wild Flock", bag.caught.length + " / 12 caught", next.key + ".webp", "candy")}${feature("shrine", "Lyra", bag.temple.won ? bag.temple.stages.filter((s) => s.won).length + " / 4 cleared" : bag.temple.keys.length + " / 3 seals", "", "water")}</div>
  <button class="projectLane" data-panel="island-viva"><img src="img/mahdiya.png" alt=""><span><small>Community projects</small>VivaPath Island</span>${charm("next")}</button>
  <div class="lanes">
+ ${row("activity", "My activity", "heart", "rose")}
  ${row("account", "Pilot account", "guard", "mint")}
  ${row("map", "World map", "map", "ice")}
  ${row("missions", "Missions", "cup", "sun")}
- ${row("trials", "Play games", "play", "rose")}
+
  ${row("carry", "Gear & forge", "bag", "lilac")}
  ${row("profile", "Skills & store", "bolt", "sun")}
  ${online ? row("live-settings", "Live Flock", "herd", "mint") : ""}
@@ -157,6 +159,7 @@ const categories = {
   shop: ["coin", "sun"],
   craft: ["warp", "mint"],
   map: ["map", "mint"],
+  activity: ["heart", "rose"],
   account: ["guard", "mint"],
   missions: ["cup", "sun"],
   guide: ["ball", "rose"],

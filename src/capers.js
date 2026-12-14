@@ -1,4 +1,4 @@
-import { clamp, ease } from "./motion.js?v=9e151c75b5de";
+import { clamp, ease } from "./motion.js?v=82cdf4d0c54b";
 // [left edge, right edge, top, behaviour]. A rocket pack provides one second
 // jump per landing. The checkpoint restores both the footing and the pack.
 export const chapters = [
@@ -66,6 +66,82 @@ export const chapters = [
       [133, 146, 5],
     ],
     bugs: [2, 5, 7, 9, 12, 14],
+  },
+  {
+    name: "Opal Crossing",
+    tint: "#7567ed",
+    strip: "#94fff7",
+    port: 14,
+    pads: [
+      [-4, 9, 0],
+      [11, 18, 1, "ferry"],
+      [20, 27, 2],
+      [29, 34, 2, "crumble"],
+      [36, 42, 1, "spring"],
+      [46, 54, 5],
+      [56, 64, 4, "ferry"],
+      [66, 76, 3, "flag"],
+      [78, 84, 3, "crumble"],
+      [86, 94, 4],
+      [96, 101, 2, "spring"],
+      [105, 113, 6],
+      [115, 122, 5, "crumble"],
+      [124, 132, 4, "ferry"],
+      [134, 146, 3],
+    ],
+    bugs: [2, 5, 7, 9, 11, 14],
+  },
+  {
+    name: "Prism Pendulum",
+    tint: "#ff9a54",
+    strip: "#fff390",
+    port: 14,
+    pads: [
+      [-4, 8, 0],
+      [11, 17, 1, "crumble"],
+      [19, 25, 1, "ferry"],
+      [27, 34, 2],
+      [36, 41, 3, "spring"],
+      [45, 53, 6],
+      [55, 61, 5, "crumble"],
+      [63, 71, 4],
+      [73, 83, 3, "flag"],
+      [86, 92, 4, "crumble"],
+      [94, 101, 3],
+      [103, 108, 3, "spring"],
+      [112, 120, 7],
+      [122, 128, 6, "crumble"],
+      [130, 138, 4, "ferry"],
+      [140, 153, 3],
+    ],
+    bugs: [3, 7, 8, 12, 15],
+  },
+  {
+    name: "Skyglass Finale",
+    tint: "#1fbecb",
+    strip: "#ffb2ee",
+    port: 14,
+    pads: [
+      [-4, 8, 0],
+      [11, 18, 1, "ferry"],
+      [20, 26, 2, "crumble"],
+      [28, 34, 2, "spring"],
+      [38, 46, 6],
+      [48, 55, 5, "ferry"],
+      [57, 62, 4, "crumble"],
+      [64, 71, 3, "spring"],
+      [75, 85, 7, "flag"],
+      [87, 94, 6, "ferry"],
+      [96, 102, 5, "crumble"],
+      [104, 111, 4],
+      [113, 119, 4, "spring"],
+      [123, 130, 7, "ferry"],
+      [132, 138, 6, "crumble"],
+      [140, 146, 5, "ferry"],
+      [148, 155, 4],
+      [157, 170, 3],
+    ],
+    bugs: [1, 4, 5, 8, 11, 13, 16, 17],
   },
 ];
 export function adventure(stage = 0, life = 3) {
@@ -140,7 +216,7 @@ export function capersStep(s, h, axis, jump, held, sprint) {
       s.charge = false;
       s.flame = 0.24;
     }
-    s.vy = launch ? 9.8 : 10.4;
+    s.vy = (launch ? 9.8 : 10.4) + 0.23 * (s.springs || 0);
     s.floor = -1;
     s.grace = 0;
     s.buffer = 0;

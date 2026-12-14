@@ -1,5 +1,5 @@
-import { wild, havenAt, roadAt, effects } from "./wild.js?v=0e6cf870bbcc";
-import { outpost, portFloor } from "./space.js?v=bbcc25101deb";
+import { wild, havenAt, roadAt, effects } from "./wild.js?v=dc5c6c034108";
+import { outpost, portFloor } from "./space.js?v=e1ace96ce950";
 export const mint = "2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump";
 export const places = [
   {

@@ -1,5 +1,5 @@
-import { grandstand } from "./stadium.js?v=eaf2bc665898";
-import { opponentFor, intercept, points } from "./tennis.js?v=4e2b66493d61";
+import { grandstand } from "./stadium.js?v=45de331858b1";
+import { opponentFor, intercept, points } from "./tennis.js?v=24b88d3408ae";
 import {
   T,
   group,
@@ -12,7 +12,7 @@ import {
   white,
   gold,
   star,
-} from "./models.js?v=2fa8b858044c";
+} from "./models.js?v=bf818d05c6b1";
 export function court(scene) {
   const root = group(scene, 0, 30, 0);
   const stadium = grandstand(root);
@@ -60,18 +60,32 @@ export function court(scene) {
   const rackets = [1, -1].map((side) => {
     const r = group(root);
     cyl(r, gold, 0, 0.26, 0, 0.063, 0.62);
-    ring(r, side > 0 ? "#ff3883" : "#41fffa", 0, 1, 0, 0.51, 0.077);
+    const hoop = ring(
+      r,
+      side > 0 ? "#ff3883" : "#41fffa",
+      0,
+      1,
+      0,
+      0.51,
+      0.077,
+    );
     for (let i = -3; i <= 3; i++) {
       const h = 2 * Math.sqrt(0.25 - (i * 0.13) ** 2);
       box(r, white, i * 0.13, 1, 0, 0.024, h, 0.024);
       box(r, white, 0, 1 + i * 0.13, 0, h, 0.024, 0.024);
     }
     batch(r);
+    hoop.material = hoop.material.clone();
+    r.userData.hoop = hoop;
     return r;
   });
   return {
     root,
-    draw(s, player, t) {
+    draw(s, player, t, rank = 0) {
+      const hoop = rackets[0].userData.hoop;
+      hoop.material.color.set(
+        ["#ff3883", "#8bff67", "#28fffa", "#ffbc22"][rank],
+      );
       const b = s.ball,
         idx = opponentFor(s),
         z = s.z ?? 5.8,

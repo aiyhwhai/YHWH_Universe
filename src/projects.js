@@ -1,6 +1,6 @@
-import { alias } from "./room.js?v=62e84b9258f9";
+import { alias } from "./room.js?v=b26712d6a018";
 import { reader, slides } from "./pitch.js?v=78cdfabda42e";
-import { charm } from "./charms.js?v=0137473be930";
+import { charm } from "./charms.js?v=ebaf7e697195";
 const url = "https://met-pixel.github.io/vivapath/";
 const island = "https://aiyhwhai.github.io/HWYH/?project=vivapath";
 const telegram = "https://t.me/+bZVNKXLy4b8zNzI0";

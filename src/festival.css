@@ -1,0 +1,679 @@
+/* Festival game library and course previews */
+dialog[data-page="trials"] {
+  width: min(94vw, 870px);
+  --gutter: 16px;
+  --cap: 62px;
+}
+.festivalLink,
+.arcade .gameTop,
+.gameShort,
+.motionLab .activityRun,
+.strideTop,
+.prizes,
+.eventTile small,
+.gemTrail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog button.festivalLink {
+  padding: 0 16px 0 0;
+  background: linear-gradient(112deg, #1055a9, #197b93 40%, #5936ab);
+  border: 1px solid #73ffdc;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+  justify-content: start;
+  min-height: 72px;
+}
+.festivalLink img {
+  width: 78px;
+  height: 68px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 5px #143172);
+  transform: rotate(-12deg) translateY(3px);
+}
+.festivalLink span {
+  flex: 1;
+}
+.festivalLink small,
+.arcade small,
+.motionLab small,
+.crafted small {
+  display: block;
+  color: #e3e1ff;
+  font: 600 14px/1.29 system-ui;
+}
+.arcade,
+.motionLab,
+.festivalLevels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.arcade .gameTop {
+  justify-content: space-between;
+  font: 20px Pop;
+  color: #ffe580;
+}
+.gameTop > span,
+.arcade .gameTop > button {
+  color: #bcfff2;
+  font-size: 15px;
+}
+.arcade .gameTop > button {
+  min-height: 36px;
+  padding: 4px 12px;
+}
+.arcade .gameTop b {
+  font-weight: 400;
+}
+.eventRow,
+.classicGames {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.arcade .eventTile {
+  --bg: #183469;
+  --mid: #146b95;
+  --land: #1668a8;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-height: 133px;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: 15px 16px;
+  border-radius: 22px;
+  border: 1px solid var(--shine);
+  background: linear-gradient(121deg, var(--bg) 8%, var(--mid));
+  box-shadow:
+    inset 0 -7px 0 #12074536,
+    inset 0 3px 0 #ffffff17,
+    0 6px 11px #0f073944;
+}
+.arcade .eventTile:enabled:hover {
+  border-color: white;
+  filter: brightness(1.11);
+}
+.arcade .eventTile.surf {
+  --bg: #084762;
+  --mid: #1aa3a6;
+  --land: #0e6295;
+}
+.arcade .eventTile.bloom {
+  --bg: #632376;
+  --mid: #de4e94;
+  --land: #81297e;
+}
+.arcade .eventTile.pulse {
+  --bg: #6c1b46;
+  --mid: #ef5f39;
+  --land: #a33058;
+}
+.festScape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      circle at 79% 40%,
+      #fff5b4 0 8%,
+      #ffe48a88 8.5% 13%,
+      transparent 13.5%
+    ),
+    radial-gradient(1.45px 1.45px at 9px 10px, #ffffef, transparent) 0 0/47px
+      37px,
+    radial-gradient(40% 120% at 86% 30%, var(--shine), transparent);
+}
+.festScape:before,
+.festScape:after {
+  content: "";
+  position: absolute;
+  inset: 19% -6% 0 26%;
+  background: var(--land);
+  clip-path: polygon(
+    0 100%,
+    40% 51%,
+    52% 72%,
+    72% 21%,
+    79% 52%,
+    90% 25%,
+    100% 44%,
+    100% 100%
+  );
+}
+.festScape:after {
+  inset: 45% -15% -44% 15%;
+  transform: rotate(-12deg);
+  border-radius: 70% 16% 0 0;
+  clip-path: none;
+  background: var(--mid);
+  box-shadow:
+    0 -4px 0 var(--shine),
+    0 -13px 0 #fff8,
+    0 -29px 0 #ffffff18;
+}
+.bloom .festScape:before,
+.surf .festScape:before {
+  clip-path: none;
+  inset: 55% -20% -50% 25%;
+  border-radius: 70%;
+  box-shadow: -20px -10px 0 #ffffff48;
+}
+.arcade .eventTile img {
+  position: absolute;
+  right: 2%;
+  bottom: 3%;
+  width: 35%;
+  height: 90%;
+  object-fit: contain;
+  filter: drop-shadow(0 9px 5px #18083466);
+  transform: rotate(9deg);
+  transition: transform 0.28s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eventTile:enabled:hover img {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+.arcade .eventTile .caption {
+  max-width: 67%;
+  display: grid;
+  gap: 5px;
+  position: relative;
+  text-shadow:
+    0 2px 2px #160d4b,
+    0 1px 9px #11134ddd;
+}
+.arcade .caption b {
+  font: clamp(22px, 2.4vw, 27px)/1 Pop;
+}
+.arcade .caption small {
+  display: flex;
+  color: #fff;
+  gap: 6px;
+  line-height: 1.04;
+}
+.arcade .caption .charm {
+  color: var(--shine);
+  width: 19px;
+  height: 19px;
+}
+.gemTrail {
+  font-size: 14px;
+  gap: 4px;
+  margin-top: 3px;
+}
+.gemTrail i {
+  width: 17px;
+  height: 6px;
+  border-radius: 5px;
+  background: #1f125f88;
+  box-shadow: 0 1px 0 #fff4;
+}
+.gemTrail i.won {
+  background: #ffde5c;
+}
+.gameShort,
+.motionLab .activityRun {
+  align-items: stretch;
+}
+.arcade .gameShort button,
+.motionLab .activityRun button,
+.arcade .equipEvent {
+  flex: 1;
+  min-width: 0;
+  font: 17px/1.15 Pop;
+  gap: 6px;
+  padding: 8px;
+  min-height: 43px;
+}
+.gameShort .charm {
+  color: #8bf9f5;
+}
+.arcade .classicGames button,
+.arcade .festivalLevels button {
+  display: flex;
+  align-items: center;
+  padding: 11px 12px;
+  gap: 12px;
+  border-radius: 17px;
+  min-height: 64px;
+  text-align: left;
+  justify-content: flex-start;
+  font: 19px/1.07 Pop;
+  background: linear-gradient(115deg, #423579, #26194e);
+  border: 1px solid #a48aff73;
+}
+.classicGames button span:nth-child(2),
+.festivalLevels button > span:nth-child(2) {
+  flex: 1;
+}
+.arcade .classicGames small,
+.arcade .festivalLevels small {
+  margin-top: 4px;
+  color: #d9d4fa;
+}
+.gameIcon,
+.festivalLevels b {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 14px;
+  color: var(--shine, #ffdf71);
+  background: #1b1048;
+}
+.arcade .classicGames button:hover,
+.festivalLevels button:enabled:hover {
+  border-color: #b4fff7;
+}
+.arcade .festivalLevels button:disabled {
+  opacity: 0.72;
+}
+.prizes {
+  gap: 2px;
+  color: #9386bf;
+}
+.prizes .won {
+  color: #ffe579;
+}
+.prizes .won svg {
+  fill: #ffb926;
+}
+.arcade .festivalRecap {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.festivalRecap .charm {
+  width: 37px;
+  height: 37px;
+}
+.festivalRecap b {
+  font: 26px Pop;
+}
+.arcade p,
+.motionLab p,
+.motionLab details {
+  font: 600 15px/1.4 system-ui;
+  margin: 0;
+  color: #e6e3ff;
+}
+.arcade .eventStory {
+  min-height: 105px;
+}
+.arcade .equipEvent {
+  background: #275785;
+  border-color: #76dfef;
+}
+dialog .festivalMap {
+  background: linear-gradient(90deg, #096785, #533290);
+  border: 1px solid #7ae9ff;
+}
+.festivalPin {
+  box-shadow:
+    0 0 0 2px #83ffe3,
+    0 0 14px var(--planet);
+}
+/* Training and item progression */
+dialog .crafted {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+  border: 1px solid #ffffff36;
+  border-radius: 15px;
+  padding: 11px;
+  background: #150d3b88;
+}
+dialog .crafted strong {
+  font: 18px Pop;
+}
+.crafted .charm {
+  margin-right: 6px;
+  color: #67fff0;
+}
+dialog .item.worn {
+  border-color: #6bfbe7aa;
+  background: linear-gradient(110deg, #124759, #261849);
+}
+dialog .crafted button {
+  padding: 7px 12px;
+  font-size: 16px;
+  min-height: 42px;
+}
+dialog .crafted .upgrade {
+  grid-column: 1/-1;
+  background: #483485;
+  color: #fff9b2;
+}
+.strideTop {
+  padding: 12px;
+  background: linear-gradient(120deg, #15757e, #46257f);
+  border-radius: 22px;
+  gap: 14px;
+}
+.strideTop img {
+  width: 68px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 24px;
+}
+.strideTop strong {
+  font: 34px Pop;
+}
+.strideNext {
+  font: 20px Pop;
+  color: #80fff0;
+}
+.strideGoals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.strideGoals div {
+  border-radius: 14px;
+  padding: 9px 3px;
+  text-align: center;
+  background: #140c43;
+  color: #d9d6fc;
+  font-size: 14px;
+}
+.strideGoals b {
+  display: block;
+  color: #ffe675;
+  font: 20px Pop;
+}
+.strideGoals .earned {
+  background: #087567;
+  color: white;
+}
+.motionLab p.stepMessage {
+  color: #ffea8b;
+}
+.motionLab p.stepMessage:empty {
+  display: none;
+}
+.motionLab summary {
+  cursor: pointer;
+  color: #abf9ff;
+}
+@media (max-width: 680px) {
+  dialog[data-page="trials"] {
+    --gutter: 10px;
+    --cap: 55px;
+  }
+  .arcade .eventTile {
+    padding: 11px;
+    border-radius: 17px;
+    align-items: flex-start;
+    min-height: 147px;
+  }
+  .arcade .eventTile img {
+    width: 51%;
+    height: 56%;
+    bottom: 0;
+    right: 0;
+  }
+  .arcade .eventTile .caption {
+    max-width: 100%;
+    gap: 5px;
+    position: static;
+  }
+  .eventTile .festScape {
+    filter: brightness(0.81);
+  }
+  .arcade .caption b {
+    font-size: 20px;
+    max-width: 124px;
+  }
+  .arcade .caption small {
+    font-size: 12px;
+  }
+  .arcade .eventTile:not(.eventStory) .gemTrail {
+    display: grid;
+    grid-template-columns: repeat(3, 11px);
+    position: absolute;
+    bottom: 15px;
+    font-size: 12px;
+  }
+  .arcade .gemTrail i {
+    width: 11px;
+  }
+  .arcade .eventStory img {
+    width: 32%;
+    height: 90%;
+  }
+  .arcade .eventStory {
+    align-items: center;
+    min-height: 90px;
+  }
+  .arcade .eventStory .caption b {
+    max-width: none;
+  }
+  .classicGames {
+    grid-template-columns: 1fr;
+  }
+  .arcade .gameShort button {
+    font-size: 15px;
+    gap: 4px;
+    padding: 6px 4px;
+  }
+  .arcade .gameShort .charm {
+    width: 16px;
+    height: 16px;
+  }
+  .eventRow,
+  .gameShort {
+    gap: 7px;
+  }
+  .festivalLevels .prizes .charm {
+    width: 16px;
+  }
+  .arcade .festivalLevels button {
+    gap: 7px;
+    padding: 9px;
+  }
+  .festivalLevels b {
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .arcade .gameShort .charm {
+    display: none;
+  }
+  .arcade .eventTile {
+    padding: 8px;
+  }
+  .arcade .caption b {
+    font-size: 18px;
+  }
+  .arcade .caption small {
+    font-size: 11px;
+  }
+  .festivalLink small {
+    font-size: 12px;
+  }
+  .festivalLink img {
+    width: 54px;
+  }
+  .crafted small {
+    font-size: 12px;
+  }
+}
+/* Keep input clear of in-game prompts even on landscape phones. */
+body:has(#game[data-event]:not([hidden])) header,
+#game[data-event] :is(#deck, #live, #map, #guide, #skyKeys, #mission),
+#game[data-event="bloom"] :is(#stick, #jump, #boost) {
+  display: none !important;
+}
+#game[data-event] #exitRun {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: auto;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: auto;
+  font-size: 16px;
+  min-height: 42px;
+  transform: none;
+  padding: 0 14px;
+  z-index: 4;
+}
+#eventHUD {
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  font: 18px Pop;
+}
+.raceBar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: linear-gradient(130deg, #130d38ef, #302161eb);
+  border: 1px solid var(--shine);
+  box-shadow: 0 4px 15px #14073b55;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 7px 16px 12px;
+  min-width: 310px;
+  overflow: hidden;
+}
+.raceBar span {
+  flex: 1;
+}
+.raceBar .charm {
+  color: var(--shine);
+  width: 29px;
+  height: 29px;
+}
+.raceBar b,
+.raceBar small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.raceBar small {
+  font-size: 14px;
+  color: var(--shine);
+}
+.raceBar i {
+  font-style: normal;
+  color: #ffeb94;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.raceBar strong {
+  color: #ff8fbe;
+  white-space: nowrap;
+}
+.raceBar > div {
+  height: 5px;
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  left: 0;
+  background: #ffffff21;
+}
+.raceBar em {
+  display: block;
+  height: 100%;
+  background: var(--shine);
+  transform-origin: left;
+}
+.racePrompt:not(:empty) {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 68px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border: 1px solid #fff6;
+  border-radius: 22px;
+  background: #201348e8;
+  white-space: nowrap;
+  text-shadow: 0 1px #000;
+  box-shadow: 0 4px 9px #0a032738;
+}
+.petals {
+  display: flex;
+  pointer-events: auto;
+  position: absolute;
+  bottom: max(5vh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  gap: min(2.5vw, 16px);
+}
+#eventHUD .petals button {
+  min-height: 0;
+  width: clamp(53px, 17vw, 80px);
+  height: clamp(53px, 17vw, 80px);
+  border: 3px solid var(--note);
+  color: white;
+  background: #211454eb;
+  border-radius: 28%;
+  padding: 0;
+  font: 30px Pop;
+  opacity: 1;
+  box-shadow:
+    0 5px 0 #1e0e40,
+    0 6px 25px #13074366;
+}
+#eventHUD .petals button.lit {
+  background: var(--note);
+  color: #25163b;
+  box-shadow: 0 0 26px var(--note);
+}
+@media (max-width: 525px) {
+  .raceBar {
+    left: 8px;
+    right: 91px;
+    min-width: 0;
+    transform: none;
+    gap: 8px;
+    padding: 7px 10px 10px;
+    font-size: 15px;
+    border-radius: 14px;
+  }
+  .raceBar .charm {
+    display: none;
+  }
+  .raceBar small {
+    font-size: 12px;
+  }
+  .raceBar i {
+    font-size: 13px;
+  }
+  .racePrompt:not(:empty) {
+    font-size: 16px;
+  }
+}
+@media (max-height: 500px) {
+  .raceBar {
+    font-size: 14px;
+    top: 6px;
+    padding: 5px 10px 7px;
+    min-width: 252px;
+  }
+  .raceBar small {
+    font-size: 12px;
+  }
+  .racePrompt:not(:empty) {
+    top: 53px;
+    font-size: 14px;
+    padding: 4px 10px;
+  }
+  #eventHUD .petals button {
+    width: 48px;
+    height: 48px;
+    font-size: 23px;
+  }
+}

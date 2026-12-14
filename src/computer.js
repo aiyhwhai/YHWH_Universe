@@ -1,5 +1,5 @@
 import { tabView } from "./tab-view.js?v=d812f2c5d005";
-import { charm } from "./charms.js?v=0137473be930";
+import { charm } from "./charms.js?v=ebaf7e697195";
 import { monitor } from "./monitor.js?v=9990b58b71f6";
 export const homepage = "https://chatgpt.com/";
 export function address(value) {

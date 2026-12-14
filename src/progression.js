@@ -1,7 +1,9 @@
-import { campaign } from "./campaign.js?v=730c9ac21e7c";
-import { wild, tools, availableTool, ballMax } from "./wild.js?v=0e6cf870bbcc";
+import { activityBoost } from "./activity.js?v=bba53591caa6";
+import { charm } from "./charms.js?v=ebaf7e697195";
+import { campaign } from "./campaign.js?v=09d1483f1fbd";
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=dc5c6c034108";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=095544fbc059";
+import { cast } from "./rules.js?v=abaecb75b776";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],
@@ -47,7 +49,94 @@ export const gear = [
     buff: { Accuracy: 2, Tennis: 3 },
     recipe: [5, 5],
   },
+  {
+    name: "Glacier snowboard",
+    slot: "Snowboard",
+    buff: { Carve: 2 },
+    recipe: [2, 1],
+    icon: "mountain",
+    effect: "Quicker edge changes and wider gates",
+  },
+  {
+    name: "Lagoon surfboard",
+    slot: "Surfboard",
+    buff: { Balance: 2 },
+    recipe: [1, 2],
+    icon: "wave",
+    effect: "Steadier on the wave and better pearl reach",
+  },
+  {
+    name: "Petal bells",
+    slot: "Chime",
+    buff: { Echo: 2 },
+    recipe: [2, 1],
+    icon: "spark",
+    effect: "Longer light and sound cues in Echo Bloom",
+  },
+  {
+    name: "Halo shield",
+    slot: "Shield",
+    buff: { Guard: 1, Life: 1 },
+    recipe: [2, 2],
+    icon: "guard",
+    effect: "Extra protection in Nova Bounce and Lyra",
+  },
+  {
+    name: "Rally racket",
+    slot: "Tool",
+    buff: { Tennis: 1, Accuracy: 1 },
+    cost: 18,
+    icon: "ball",
+    effect: "Longer reach and easier shot timing",
+  },
+  {
+    name: "Storm fins",
+    slot: "Drive",
+    buff: { Boost: 1, Speed: 1 },
+    recipe: [2, 2],
+    icon: "bolt",
+    effect: "Quicker racing and flight recharge",
+  },
+  {
+    name: "Jump springs",
+    slot: "Boots",
+    buff: { Spring: 1, Jump: 2 },
+    recipe: [2, 1],
+    icon: "warp",
+    effect: "Extra lift in Comet Capers and Nova Bounce",
+  },
+  {
+    name: "Glider snowboard",
+    slot: "Snowboard",
+    buff: { Carve: 1 },
+    cost: 18,
+    icon: "mountain",
+  },
+  {
+    name: "Foam surfboard",
+    slot: "Surfboard",
+    buff: { Balance: 1 },
+    cost: 18,
+    icon: "wave",
+  },
 ];
+export function upgradeCost(bag, id) {
+  const rank = bag.ranks[id];
+  if (!gear[id] || !rank || rank === 3) return;
+  return {
+    wool: rank + 1,
+    ore: rank,
+    can: bag.parts[0] > rank && bag.parts[1] >= rank,
+  };
+}
+export function upgrade(bag, id) {
+  const cost = upgradeCost(bag, id);
+  if (!cost?.can) return false;
+  bag.parts[0] -= cost.wool;
+  bag.parts[1] -= cost.ore;
+  bag.ranks[id]++;
+  return true;
+}
 export function inventory(data = {}) {
   const safe = (n) => Number.isSafeInteger(n) && n >= 0;
   const bag = {
@@ -64,6 +153,13 @@ export function inventory(data = {}) {
       safe(data.parts?.[i]) ? data.parts[i] : [2, 1][i],
     ),
     owned: gear.map((_, i) => i).filter((i) => data.owned?.includes?.(i)),
+    ranks: gear.map((_, k) =>
+      data.owned?.includes?.(k)
+        ? safe(data.ranks?.[k])
+          ? Math.min(3, Math.max(1, data.ranks[k]))
+          : 1
+        : 0,
+    ),
     pilots: cast.map((_, i) => {
       const p = data.pilots?.[i];
       return {
@@ -95,14 +191,24 @@ export function stats(bag, index) {
     sword: bag.blades[p.carry[0] - 3] || 0,
     training: p.academy.ranks,
   };
-  traits.forEach((name, i) => {
-    const trained = Math.floor((level - 1 + (i % 3)) / 3);
-    const bonus = Object.values(p.slots).reduce(
-      (sum, k) => sum + (gear[k].buff[name] || 0),
-      0,
-    );
-    out[name] = base[index][i] + trained + bonus;
-  });
+  const bonusStats = activityBoost(cast[index][0]);
+  [...traits, "Carve", "Balance", "Echo", "Guard", "Spring"].forEach(
+    (name, i) => {
+      const trained =
+        i >= traits.length ? 0 : Math.floor((level - 1 + (i % 3)) / 3);
+      const bonus = Object.values(p.slots).reduce(
+        (sum, k) =>
+          sum +
+          (gear[k].buff[name]
+            ? gear[k].buff[name] +
+              (Object.keys(gear[k].buff)[0] === name ? bag.ranks[k] - 1 : 0)
+            : 0),
+        0,
+      );
+      out[name] =
+        (base[index][i] || 0) + trained + bonus + (bonusStats[name] || 0);
+    },
+  );
   return out;
 }
 export function award(bag, index, xp, credits, fibre, ore) {
@@ -128,6 +234,7 @@ export function acquire(bag, index, id) {
     bag.credits -= g.cost;
   }
   bag.owned.push(id);
+  bag.ranks[id] = 1;
   slots[g.slot] = id;
   return true;
 }
@@ -146,14 +253,19 @@ export function statPanel(bag, i) {
     " XP · " +
     (values.level === 10 ? "Max level" : 60 - (p.xp % 60) + " to level up") +
     '</div></div><div class="traits">' +
-    traits
+    [
+      ...traits,
+      ...["Carve", "Balance", "Echo", "Guard", "Spring"].filter(
+        (k) => values[k],
+      ),
+    ]
       .map(
         (key) =>
           "<div>" +
           key +
           " <b>" +
           values[key] +
-          '</b><meter min="0" max="13" value="' +
+          '</b><meter min="0" max="16" value="' +
           values[key] +
           '"></meter></div>',
       )
@@ -163,6 +275,9 @@ export function statPanel(bag, i) {
 }
 export function kitPanel(bag, i, tab) {
   const p = bag.pilots[i];
+  const bonuses = Object.entries(activityBoost(cast[i][0]))
+    .map(([k, n]) => "+" + n + " " + k)
+    .join(" · ");
   const labels = { profile: "Skills", shop: "Store", craft: "Craft" };
   const nav =
     '<div class="kitnav">' +
@@ -201,15 +316,24 @@ export function kitPanel(bag, i, tab) {
         (g.cost
           ? bag.credits >= g.cost
           : g.recipe.every((n, k) => bag.parts[k] >= n));
+      const costUp = upgradeCost(bag, id);
+      const mark =
+        g.icon ||
+        ["warp", "ball", "guard", "spark", "bolt", "star", "ball"][id];
+      const rank = bag.ranks[id];
       return (
-        '<div class="item"><div><strong>' +
+        '<div class="item crafted ' +
+        (eq ? "worn" : "") +
+        '"><div><strong>' +
+        charm(mark) +
         g.name +
         "</strong> · " +
-        g.slot +
+        (have ? "Rank " + rank : g.slot) +
         "<br>" +
         Object.entries(g.buff)
-          .map(([k, n]) => "+" + n + " " + k)
+          .map(([k, n], i) => "+" + (n + (!i && rank ? rank - 1 : 0)) + " " + k)
           .join(" · ") +
+        (g.effect ? "<small>" + g.effect + "</small>" : "") +
         (have ? "" : "<br>" + cost) +
         '</div><button data-panel="kit-' +
         tab +
@@ -219,7 +343,21 @@ export function kitPanel(bag, i, tab) {
         (can ? "" : "disabled") +
         ">" +
         (have ? (eq ? "Remove" : "Equip") : g.cost ? "Buy" : "Craft") +
-        "</button></div>"
+        "</button>" +
+        (costUp
+          ? '<button class="upgrade" data-panel="upgrade-' +
+            tab +
+            "-" +
+            id +
+            '" ' +
+            (costUp.can ? "" : "disabled") +
+            ">Upgrade · " +
+            costUp.wool +
+            " wool + " +
+            costUp.ore +
+            " ore</button>"
+          : "") +
+        "</div>"
       );
     })
     .join("");
@@ -229,6 +367,11 @@ export function kitPanel(bag, i, tab) {
     (tab === "profile"
       ? statPanel(bag, i)
       : "<strong>Equipping for " + cast[i][1] + "</strong>") +
+    (tab === "profile"
+      ? '<button data-panel="activity">My activity · ' +
+        (bonuses || "Train with phone motion") +
+        "</button>"
+      : "") +
     (rows || "<p>Visit the store or craft your first item.</p>") +
     "<p>Finish missions, gather crystals and find hidden eggs for XP and supplies. Pilots train separately and share gear. One item per slot. Purchases and crafts equip immediately. Candy credits are earned in play and have no cash value.</p>" +
     (tab === "profile"

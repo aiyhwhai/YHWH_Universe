@@ -1,17 +1,23 @@
-import { cast } from "./rules.js?v=095544fbc059";
+import { gameAt, openStage } from "./festival.js?v=24e2eb3bf0ba";
+import { cast } from "./rules.js?v=abaecb75b776";
 import {
   courts,
   tracks,
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=62a7d0d55106";
+} from "./galaxy.js?v=339847a104e1";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=abb19feee8fe";
-import { worlds } from "./space.js?v=bbcc25101deb";
+import { chapters } from "./capers.js?v=1b16c2c3ab68";
+import { worlds } from "./space.js?v=e1ace96ce950";
 export function choice(key, done) {
   const [kind, part] = key.split("-");
   const i = Number(part);
+  if (
+    kind === "start" &&
+    openStage(gameAt(part), Number(key.split("-")[2]), done)
+  )
+    return [part, Number(key.split("-")[2])];
   if (key === "training") return ["tennis", 0, 0, true];
   if (kind === "match" && courts[i]) return ["tennis", 0, i];
   if ((kind === "race" || kind === "pulse") && tracks[i])
@@ -96,6 +102,7 @@ export function eventMenu(key, b, p, name, record, done) {
           ),
         ) +
         b("Shot guide · Combos & specials", "shots") +
+        b("Activity · Train with phone motion", "activity") +
         "<p>In the drill, return ten feeds into the gold targets. Steer while holding Hit to aim. Pull back with Slice for a short target.</p>" +
         b("Sky Tennis", "serve"),
     ];
@@ -181,6 +188,7 @@ export function eventMenu(key, b, p, name, record, done) {
           .join("") +
         "<p>Move with A and D or the stick. Space jumps and Shift sprints. Yellow pads launch you. Blue pads move and orange ones crumble. A flag saves your position for this run.</p>" +
         travel(3) +
+        travel(14) +
         b("Games", "trials"),
     ];
   if (type === "port" && worlds[i])

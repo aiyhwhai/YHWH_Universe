@@ -1,5 +1,5 @@
-import { gearBadge } from "./charms.js?v=0137473be930";
-import { realms, checkpoint, unlocked } from "./campaign.js?v=730c9ac21e7c";
+import { gearBadge } from "./charms.js?v=ebaf7e697195";
+import { realms, checkpoint, unlocked } from "./campaign.js?v=09d1483f1fbd";
 import {
   wild,
   tools,
@@ -9,8 +9,8 @@ import {
   elements,
   power,
   ballMax,
-} from "./wild.js?v=0e6cf870bbcc";
-import { cast } from "./rules.js?v=095544fbc059";
+} from "./wild.js?v=dc5c6c034108";
+import { cast } from "./rules.js?v=abaecb75b776";
 export const stars = (bag) =>
   "Wild Flock · " + bag.caught.length + "/" + wild.length;
 const link = (text, id, css = "") =>

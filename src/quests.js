@@ -1,8 +1,9 @@
-import { award } from "./progression.js?v=2fa8b016b81d";
-import { lands, places, venues } from "./rules.js?v=095544fbc059";
-import { worlds } from "./space.js?v=bbcc25101deb";
-import { hoops } from "./aerobatics.js?v=337fd2ebfde1";
-import { badge, charm } from "./charms.js?v=0137473be930";
+import { events } from "./festival.js?v=24e2eb3bf0ba";
+import { award } from "./progression.js?v=e096080afb0d";
+import { lands, places, venues } from "./rules.js?v=abaecb75b776";
+import { worlds } from "./space.js?v=e1ace96ce950";
+import { hoops } from "./aerobatics.js?v=611d8e17d261";
+import { badge, charm } from "./charms.js?v=ebaf7e697195";
 
 // Objectives read the same persistent flags as pickups and badges. A returning
 // player can redeem earlier adventures without re-collecting one-time items.
@@ -23,8 +24,11 @@ export function quests(done, bag) {
   const room = stars[0] ?? 0,
     guide = guides[0] ?? 0;
   const chapter = bag.temple.stages;
-  const moon = first("moon", worlds.length);
-  const planets = first("port", worlds.length);
+  // Keep the original tour and its rewards attainable on old saves.
+  const core = worlds.findIndex((w) => w.festival !== undefined);
+  const hosts = first("host", events.length);
+  const moon = first("moon", core);
+  const planets = first("port", core);
   function goal(
     id,
     title,
@@ -99,6 +103,73 @@ export function quests(done, bag) {
       36,
       24,
     ),
+
+    ...events
+      .filter((e) => e.levels)
+      .map((e) =>
+        goal(
+          e.id,
+          e.name,
+          e.icon,
+          ["mint", "ice", "rose", "sun"][e.host % 4],
+          3 - first(e.id, 3).length,
+          3,
+          "Finish all three rounds at " + worlds[e.host].name + ".",
+          "event-" + e.id,
+          "Choose level",
+          48,
+          32,
+        ),
+      ),
+    goal(
+      "hosts",
+      "Meet the coaches",
+      "herd",
+      "mint",
+      events.length - hosts.length,
+      events.length,
+      "Meet the coach at " +
+        worlds[events[hosts[0] ?? 0].host].name +
+        " for supplies and a tip.",
+      "land-" + events[hosts[0] ?? 0].host,
+      "Meet coach",
+      42,
+      25,
+    ),
+    goal(
+      "peak",
+      "Mirrorpeak master",
+      "crystal",
+      "lilac",
+      6 - first("chapter", 6).length,
+      6,
+      "Cross all six stages of Comet Capers, from Orchard Run to Skyglass Finale.",
+      "capers",
+      "Pick stage",
+      76,
+      52,
+    ),
+    ...["port", "moon"].map((key, j) => {
+      const missing = first(key, events.length, core);
+      const n = missing[0] ?? core;
+      return goal(
+        "outer" + key,
+        j ? "Five new moons" : "Festival passport",
+        j ? "moon" : "flag",
+        j ? "lilac" : "mint",
+        events.length - missing.length,
+        events.length,
+        (j
+          ? "Fly into the moving moon ring above "
+          : "Find the outpost star at ") +
+          worlds[n].name +
+          ".",
+        "land-" + n,
+        "Warp there",
+        50,
+        35,
+      );
+    }),
     goal(
       "sun",
       "Sun crystals",
@@ -182,9 +253,9 @@ export function quests(done, bag) {
       "Across the cosmos",
       "orbit",
       "ice",
-      worlds.length - planets.length,
-      worlds.length,
-      `Find a star at every outpost. Fly to ${worlds[planets[0]]?.name} next.`,
+      core - planets.length,
+      core,
+      `Find the first eleven outpost stars. Fly to ${worlds[planets[0]]?.name} next.`,
       "nav-" + planets[0],
       "Fly there",
       65,
@@ -195,8 +266,8 @@ export function quests(done, bag) {
       "Moon chaser",
       "moon",
       "lilac",
-      worlds.length - moon.length,
-      worlds.length,
+      core - moon.length,
+      core,
       `Follow the moon signal and pass through the moving ring near ${worlds[moon[0]]?.name}.`,
       "land-" + moon[0],
       "Warp there",

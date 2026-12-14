@@ -1,4 +1,4 @@
-import { realms } from "./campaign.js?v=730c9ac21e7c";
+import { realms } from "./campaign.js?v=09d1483f1fbd";
 const clamp = (v, n) => Math.max(-n, Math.min(v, n));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const chambers = [
@@ -107,7 +107,12 @@ export function enterRoom(s, n) {
   return true;
 }
 export function expedition(temple, skills, gear, level = 0, partner = null) {
-  const max = 4 + Math.floor(skills.Life / 2) + (partner ? 5 : 0) + level;
+  const max =
+    4 +
+    (skills.Guard || 0) +
+    Math.floor(skills.Life / 2) +
+    (partner ? 5 : 0) +
+    level;
   const s = {
     max,
     hp: max,

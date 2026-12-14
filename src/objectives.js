@@ -37,7 +37,15 @@ export function objective(key, room, side, targets, lands, worlds) {
       label: "Crystal",
       flag: "relic" + (side - 2),
     };
-  if (key === "tour") {
+  if (key === "hosts") {
+    const id = worlds[side - 10]?.festival;
+    return {
+      point: targets.find((t) => t.panel === "mentor-" + id),
+      flag: "host" + id,
+      label: "Coach",
+    };
+  }
+  if (key === "tour" || key === "outerport") {
     const w = worlds[side - 10];
     return {
       point: { x: w.x + starOffset(w.type), z: w.z - 4 },

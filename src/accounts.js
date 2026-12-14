@@ -7,8 +7,8 @@ import {
   signOut,
   verify,
 } from "./session.js?v=7d6b0e6ef51c";
-import { alias } from "./room.js?v=62e84b9258f9";
-import { charm } from "./charms.js?v=0137473be930";
+import { alias } from "./room.js?v=b26712d6a018";
+import { charm } from "./charms.js?v=ebaf7e697195";
 
 const home = "https://aiyhwhai.github.io/HWYH/";
 const mobileLink =

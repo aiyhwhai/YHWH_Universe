@@ -170,7 +170,7 @@ for (let n = 0; n <= 4; n++)
   }
 
 for (let hz of [60, 120])
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < chapters.length; i++) {
     test(
       chapters[i].name +
         " can be cleared with only movement and jump at " +

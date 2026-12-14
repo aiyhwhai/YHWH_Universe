@@ -1,31 +1,45 @@
-import { accounts } from "./accounts.js?v=0ac6e4761c99";
+import { training, mountTraining } from "./activity.js?v=bba53591caa6";
+import {
+  gameAt,
+  events,
+  guides,
+  gift,
+  entry,
+} from "./festival.js?v=24e2eb3bf0ba";
+import {
+  arcade,
+  eventPause,
+  eventPage,
+  eventSummary,
+} from "./arcade.js?v=41fbc745a20a";
+import { accounts } from "./accounts.js?v=c4c94343e03b";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=517dbec5d9bb";
-import { missionLog, redeem, quests } from "./quests.js?v=09b84abfcfc3";
-import { createProjects } from "./projects.js?v=ca8f481ba25b";
+} from "./navigation.js?v=6e2fa49e3ce9";
+import { missionLog, redeem, quests } from "./quests.js?v=709e9715dd56";
+import { createProjects } from "./projects.js?v=59b1a72a635d";
 import {
   forge,
   forgeMenu,
   realms,
   unlocked,
-} from "./campaign.js?v=730c9ac21e7c";
-import { viewport, radio, measure } from "./music.js?v=4a3350e75a87";
+} from "./campaign.js?v=09d1483f1fbd";
+import { viewport, radio, measure } from "./music.js?v=0a293b50edf7";
 import {
   panels,
   dashboard,
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=605f95ea689c";
+} from "./panels.js?v=03d412669aab";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=67796e940950";
+} from "./field-guide.js?v=c31dc2170e36";
 import {
   wild,
   availableTool,
@@ -33,32 +47,33 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=0e6cf870bbcc";
-import { choice, eventMenu } from "./leagues.js?v=b49facbc998e";
+} from "./wild.js?v=dc5c6c034108";
+import { choice, eventMenu } from "./leagues.js?v=d44efcd60961";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=62a7d0d55106";
-import { chapters } from "./capers.js?v=abb19feee8fe";
+} from "./galaxy.js?v=339847a104e1";
+import { chapters } from "./capers.js?v=1b16c2c3ab68";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=bbcc25101deb";
-import { tour } from "./tennis.js?v=4e2b66493d61";
+import { worlds } from "./space.js?v=e1ace96ce950";
+import { tour } from "./tennis.js?v=24b88d3408ae";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
   acquire,
+  upgrade,
   award,
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=2fa8b016b81d";
-import { venues } from "./rules.js?v=095544fbc059";
+} from "./progression.js?v=e096080afb0d";
+import { venues } from "./rules.js?v=abaecb75b776";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=595ada2e5d3d";
-import { lands, jupiterURL } from "./rules.js?v=095544fbc059";
-import { isles, cast, places, mint } from "./rules.js?v=095544fbc059";
+import { renderMarket } from "./market.js?v=d7a836263bb0";
+import { lands, jupiterURL } from "./rules.js?v=abaecb75b776";
+import { isles, cast, places, mint } from "./rules.js?v=abaecb75b776";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -322,7 +337,12 @@ function fail(stage, error) {
   $("#game").dataset.mode = "walk";
   document.body.classList.add("fallback");
   if (params.get("project") === "vivapath" && !modal.open) panel("viva");
-  else if (pending !== undefined || playing || params.has("play"))
+  else if (
+    pending !== undefined ||
+    playing ||
+    params.has("festival") ||
+    params.has("play")
+  )
     panel("offline");
 }
 function retry(safe) {
@@ -409,24 +429,33 @@ const link = (text, url) =>
   '<a target="_blank" rel="noopener" href="' + url + '">' + text + "</a>";
 function report(run) {
   const { mode, seconds, score } = run;
-  const won = run.drill
-    ? score >= 3
-    : mode === "comet"
-      ? run.cleared
-      : mode === "circuit"
-        ? run.place === 1 && run.life > 0
-        : mode === "tennis"
-          ? score > run.opponent
-          : mode === "mail"
-            ? score === 4
-            : mode === "dash"
-              ? score === 7
-              : mode === "race"
-                ? score >= 8
-                : score === 7;
+  const festival = gameAt(mode);
+  const won = festival
+    ? run.cleared
+    : run.drill
+      ? score >= 3
+      : mode === "comet"
+        ? run.cleared
+        : mode === "circuit"
+          ? run.place === 1 && run.life > 0
+          : mode === "tennis"
+            ? score > run.opponent
+            : mode === "mail"
+              ? score === 4
+              : mode === "dash"
+                ? score === 7
+                : mode === "race"
+                  ? score >= 8
+                  : score === 7;
   if (mode === "tennis") {
     recordTennis(bag.pilots[chosen].academy, run, won);
     if (run.venue && won) done.add("tour" + run.venue);
+  }
+  if (festival && won) {
+    const key = mode + run.stage;
+    done.add(key);
+    best[key] = Math.min(best[key] || Infinity, seconds);
+    best["stars" + key] = Math.max(best["stars" + key] || 0, run.stars);
   }
   if (mode === "comet" && won) {
     const id = "chapter" + run.stage;
@@ -439,7 +468,9 @@ function report(run) {
     done.add("ace");
   if (won && !run.drill) {
     done.add(mode);
-    if (mode !== "circuit")
+    // The race calendar already uses "pulse" for its faster racing class.
+    // Festival records are scoped to a stage, including Nova Bounce.
+    if (mode !== "circuit" && !festival)
       best[mode] = Math.min(best[mode] || Infinity, seconds);
   }
   if (mode === "race" && score === 10) done.add("perfect");
@@ -452,7 +483,13 @@ function report(run) {
       best[key] = Math.min(best[key] || Infinity, seconds);
     }
   }
-  const payout = won ? [45, 24, 3, 2] : [15, 8, 1, 1];
+  const payout = festival
+    ? won
+      ? [35 + 5 * run.stars, 18 + 4 * run.stars, 3, 2]
+      : [5, 2, 0, 0]
+    : won
+      ? [45, 24, 3, 2]
+      : [15, 8, 1, 1];
   earn(...payout);
   result = { ...run, won, payout };
   save();
@@ -461,21 +498,6 @@ function report(run) {
 }
 const record = (key) =>
   best[key] ? " · best " + Number(best[key]).toFixed(1) + "s" : "";
-const challengeList = () =>
-  b("Comet Capers · Planet adventure", "capers") +
-  b("Star Tour · Tennis academy", "academy") +
-  b("Race calendar · 5 circuits", "races") +
-  b("Rocket Circuit · Aurora Rush" + record("aurora"), "grid") +
-  b("Sky Tennis" + (done.has("tennis") ? " ★" : ""), "serve") +
-  "<p>Outfly four pilots on a banked skyway or challenge Sunny Sheep to a match.</p>" +
-  b("Sky Mail" + record("mail"), "play-mail") +
-  "<p>Deliver four stars in 48 seconds. Follow the compass to each golden beacon. North is forward. Your backpack holds altitude when you release the controls.</p>" +
-  b("Comet Chase" + record("dash"), "play-dash") +
-  "<p>Catch seven beacons in 40 seconds. UP and DN tell you to climb or dive. Space rises, Q descends. Use Shift or Boost on long crossings.</p>" +
-  b("Ring Rally" + record("race"), "play-race") +
-  "<p>Fly through 8 of 10 rings. Steer left and right, push up to climb and pull down to dive. Use Shift or Boost to beat Party Sheep in under 15.16 seconds.</p>" +
-  b("Macaron Run" + record("hop"), "play-hop") +
-  "<p>Land on all seven platforms in order. Hold jump for height and steer in the air. Mint platforms slide. The first flag saves a checkpoint. Falls cost three seconds.</p>";
 function showPilot() {
   const [, name, art] = cast[chosen];
   $("#portrait").src = "img/" + art;
@@ -614,6 +636,14 @@ function panel(key) {
     key = "coach";
   }
   const action = choice(key, done);
+  if (key.startsWith("upgrade-")) {
+    const [, tab, id] = key.split("-");
+    if (upgrade(bag, Number(id))) {
+      save();
+      tone(1170);
+    }
+    key = tab;
+  }
   if (key.startsWith("kit-")) {
     const [, tab, id] = key.split("-");
     if (acquire(bag, chosen, Number(id))) {
@@ -705,7 +735,33 @@ function panel(key) {
     return;
   }
   const league = eventMenu(key, b, student, cast[chosen][1], record, done);
-  if (league) [title, body] = league;
+  if (key.startsWith("mentor-") && guides[Number(key.slice(7))]) {
+    const i = Number(key.slice(7)),
+      e = events[i],
+      [name, tip, later] = guides[i],
+      flag = "host" + i,
+      first = !done.has(flag);
+    title = name + " · " + worlds[e.host].name;
+    if (first) {
+      done.add(flag);
+      earn(10, 4, ...gift[i]);
+      tone(900);
+    }
+    body = `<section class="motionLab"><div class="strideTop"><img src="img/${e.art}.webp" alt=""><div><small>${e.name} coach</small><strong>${name}</strong></div></div><p>${first ? tip : later}</p>${first ? '<div class="strideNext">Welcome gift · 10 XP, 4 credits, ' + gift[i][0] + " wool and " + gift[i][1] + " ore</div>" : ""}<div class="activityRun">${b("Play " + e.name, entry(e))}${b("Workshop", "craft")}</div></section>`;
+  } else if (key === "activity") {
+    title = "My activity";
+    body = training(...cast[chosen]);
+  } else if (key === "eventpause" && gameAt($("#game").dataset.mode))
+    [title, body] = eventPause(
+      $("#game").dataset.mode,
+      Number($("#game").dataset.stage),
+      b,
+    );
+  else if (key.startsWith("event-") && gameAt(key.slice(6))?.levels) {
+    const e = gameAt(key.slice(6));
+    title = e.name;
+    body = eventPage(e, done, best, bag.pilots[chosen], bag);
+  } else if (league) [title, body] = league;
   else if (key === "guide" || key.startsWith("field-")) {
     title = "Wild Flock";
     const n =
@@ -792,7 +848,10 @@ function panel(key) {
       b("Visit the court", "isle-8");
   } else if (key === "finish") {
     title = result.won ? "Mission complete!" : "So close!";
-    if (result.mode === "comet") {
+    if (gameAt(result.mode)) {
+      title = result.won ? "Stage cleared!" : "Try another run";
+      body = eventSummary(result, b, best);
+    } else if (result.mode === "comet") {
       const j = result.stage;
       title = result.won ? "Stage cleared!" : "Out of hearts";
       body =
@@ -805,7 +864,7 @@ function panel(key) {
         " bounces · " +
         result.seconds.toFixed(2) +
         "s</p>" +
-        (result.won && j < 2
+        (result.won && j < chapters.length - 1
           ? b("Next · " + chapters[j + 1].name, "level-" + (j + 1))
           : "") +
         b("Try again", "level-" + j) +
@@ -974,16 +1033,7 @@ function panel(key) {
       b("Open map", "map");
   } else if (key === "trials") {
     title = "Games";
-    body =
-      '<div class="challengeList">' +
-      b(
-        "Skills · " + cast[chosen][1] + " · Lv " + stats(bag, chosen).level,
-        "profile",
-      ) +
-      challengeList() +
-      "</div>" +
-      b("Island quests & badges", "missions") +
-      b("How to play", "help");
+    body = arcade(done, best);
   } else if (key === "crazy" || key === "party") {
     const [id, name, art] = cast.find(([k]) => k === key);
     title = name;
@@ -1192,6 +1242,7 @@ function panel(key) {
     body = dashboard(bag, chosen, room, game);
   }
   dialogs.show(key, title, body);
+  if (key === "activity") mountTraining(article, cast[chosen][0]);
   if (key === "atlas") chartControls(article, mapState());
   if (key === "music") music.refresh();
   if (key === "token") {
@@ -1233,7 +1284,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=a6b01bab1b27");
+    const { start } = await import("./game.js?v=b309e9a60a3a");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1271,7 +1322,10 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
-  else if (params.get("project") === "vivapath" && !modal.open)
+  else if (params.has("festival") && !modal.open) {
+    visit(0);
+    panel("trials");
+  } else if (params.get("project") === "vivapath" && !modal.open)
     panel("island-viva");
   else if (params.has("play") && !modal.open) visit(0);
 }
