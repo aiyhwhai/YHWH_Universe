@@ -1,0 +1,592 @@
+#guide {
+  display: none;
+}
+#game[data-mode="walk"] #guide {
+  display: flex;
+  top: calc(max(3.6vh, env(safe-area-inset-top), 12px) + 114px);
+  left: var(--pad);
+  background: #35245bec;
+  border-color: #ffc873;
+  color: #ffef95;
+  min-height: 36px;
+  font: 17px Pop;
+  padding: 0 15px;
+}
+#labels .wildTag {
+  color: #fff4ab;
+  border: 1px solid #ffc151;
+  background: #472354ec;
+}
+article .wildLink,
+#expedition [data-act="play"],
+#expedition [data-act="catch"]:enabled {
+  background: linear-gradient(#ff598c, #ce0a75);
+  border: 2px solid #ffaaba;
+  color: white;
+}
+article .locked {
+  filter: grayscale(0.85);
+  opacity: 0.6;
+}
+.guideCounts,
+.guideTop,
+.routeButtons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.guideCounts {
+  font: 18px Pop;
+  color: #9dfff0;
+}
+.guideTop {
+  font: 800 15px Round;
+  justify-content: flex-start;
+  background: #150d4477;
+  border: 1px solid #ffcaff3d;
+  border-radius: 20px;
+  padding: 8px 12px;
+}
+.guideTop img {
+  width: 24%;
+  max-width: 99px;
+}
+.guideTop strong {
+  font: 23px Pop;
+}
+.routeButtons button {
+  flex: 1;
+  padding: 2px 6px;
+  font-size: clamp(16px, 4vw, 20px);
+}
+article .guideTip {
+  font-size: 14px;
+}
+.fieldMap {
+  position: relative;
+  margin: 0 auto;
+  width: min(100%, clamp(212px, 85dvh - 337px, 358px));
+  aspect-ratio: 1;
+  border-radius: 26px;
+  box-shadow: inset 0 0 60px #6027b7;
+  background: radial-gradient(ellipse at 50% 50%, #633485, #130d40 61%);
+  border: 1px solid #bca3ff66;
+}
+.fieldMap svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ad95ed8a;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+article .fieldMap .mapDot,
+.youDot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  min-height: 0;
+  padding: 0;
+  width: 15%;
+  height: 15%;
+  background: #342360;
+  overflow: visible;
+  border: 2px solid var(--tint);
+  box-shadow: 0 0 13px #d585ff7a;
+  font: 25px Pop;
+  color: gold;
+}
+article .mapDot img {
+  width: 114%;
+  height: 114%;
+  object-fit: contain;
+}
+article .mapDot[aria-pressed="true"] {
+  background: #92349c;
+  outline: 3px solid #ffdc64;
+  outline-offset: 3px;
+}
+.mapDot.checked:after {
+  content: "✓";
+  position: absolute;
+  bottom: -5px;
+  right: -4px;
+  background: #1fefbc;
+  color: #192550;
+  font: 16px Pop;
+  border-radius: 20px;
+  padding: 1px 5px;
+}
+.youDot {
+  left: 10%;
+  top: 87%;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 10px aqua;
+  background: #31ffd4;
+  border: 2px solid white;
+  z-index: 2;
+  pointer-events: none;
+}
+.journal {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.journal button {
+  flex-direction: column;
+  gap: 1px;
+  border-radius: 15px;
+  padding: 5px;
+  font: 15px Pop;
+}
+.journal img {
+  width: 68%;
+}
+.toolCard {
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 18px;
+  padding: 10px 12px;
+}
+.toolCard small,
+.toolCard i {
+  display: block;
+  font: 800 14px Round;
+  width: auto;
+  height: auto;
+}
+.toolCard i {
+  color: #ffdc79;
+  min-width: 60px;
+  text-align: right;
+}
+.toolCard[aria-pressed="true"] {
+  background: #00636a;
+  border-color: #53ffd9;
+}
+.toolCard:disabled {
+  opacity: 0.68;
+}
+.lyraTitle {
+  background: radial-gradient(
+    circle at 75% 54%,
+    #edfff8 1%,
+    #328089 2%,
+    #219489 15%,
+    #4484b5 16%,
+    #20407c 20%,
+    #352270 20.5%,
+    #26155a
+  );
+  text-shadow: 0 5px #312266;
+  border-radius: 21px;
+  padding: 24px;
+  font: 44px Pop;
+  letter-spacing: 5px;
+}
+body[data-extra] header,
+body[data-extra] #toast,
+body[data-extra] #game > *:not(#stick),
+body[data-extra="wild"] #game #stick {
+  display: none !important;
+}
+#expedition {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font: 18px Pop;
+}
+#expedition button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.duelTop,
+.hpPair,
+.duelDeck {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 870px);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+.duelTop {
+  top: max(env(safe-area-inset-top), 12px);
+  text-shadow: 0 2px 4px #16073d;
+}
+.duelTop button {
+  min-height: 37px;
+}
+.hpPair {
+  top: calc(max(env(safe-area-inset-top), 12px) + 49px);
+}
+.hpCard {
+  background: linear-gradient(120deg, #1d1b53f5, #31195df5);
+  padding: 11px 18px;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 10px;
+  border: 2px solid #67fbeb;
+  border-radius: 17px;
+  width: 42%;
+  align-items: center;
+  box-shadow: 0 6px 0 #130c454a;
+}
+.hpCard:last-child {
+  border-color: #ffafcc;
+}
+.hpCard b {
+  font: 23px Pop;
+}
+.hpCard small,
+.hpCard span {
+  font: 800 14px Round;
+  text-align: right;
+  color: #9bffef;
+}
+.hpCard:last-child small,
+.hpCard:last-child span {
+  color: #ffd2e4;
+}
+.hpCard meter {
+  width: 100%;
+  height: 18px;
+  min-width: 20px;
+}
+.duelDeck {
+  bottom: max(15px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: 1fr;
+  background: #170f43ef;
+  border: 2px solid #9a7ef4;
+  border-radius: 24px;
+  padding: 13px;
+  box-shadow: 0 10px 45px #100734aa;
+}
+#battleText {
+  display: flex;
+  gap: 5px 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
+  align-items: center;
+}
+#battleText b,
+#battleText strong {
+  font: 20px Pop;
+  color: #ffdf72;
+}
+#battleText span {
+  font: 800 15px Round;
+}
+.moveList {
+  display: flex;
+  gap: 8px;
+}
+.moveList button {
+  padding: 9px 5px;
+  flex: 1;
+  display: grid;
+  line-height: 1;
+  gap: 4px;
+  min-height: 58px;
+  background: linear-gradient(#5849be, #382983);
+  border-radius: 15px;
+}
+.moveList button[data-act="power"] {
+  background: linear-gradient(#c447b6, #762991);
+}
+.moveList button[data-act="rest"] {
+  background: linear-gradient(#149392, #115e78);
+}
+.moveList button small {
+  font: 800 13px Round;
+}
+.moveList button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-width: 680px) {
+  #game[data-mode="walk"] #guide {
+    font-size: 14px;
+    min-height: 32px;
+    top: calc(max(3.6vh, env(safe-area-inset-top), 12px) + 108px);
+  }
+  .hpCard {
+    width: 49%;
+    grid-template-columns: 1fr;
+    padding: 8px 10px;
+    gap: 1px;
+    position: relative;
+  }
+  .hpCard small {
+    display: none;
+  }
+  .hpCard b {
+    font: 17px Pop;
+  }
+  .hpCard span {
+    text-align: left;
+    font-size: 12px;
+  }
+  .moveList {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .moveList button {
+    font: 16px Pop;
+    min-height: 47px;
+    gap: 2px;
+    padding: 6px 1px;
+  }
+  .moveList button small {
+    font-size: 12px;
+  }
+  .duelTop,
+  #battleText b,
+  #battleText strong {
+    font-size: 16px;
+  }
+  #battleText span {
+    font-size: 13px;
+  }
+  .duelDeck {
+    padding: 8px;
+    gap: 7px;
+  }
+}
+@media (max-height: 520px) {
+  #game[data-mode="walk"] #guide {
+    top: 60px;
+    left: calc(var(--pad) + 225px);
+    font-size: 14px;
+    min-height: 35px;
+  }
+  .duelTop {
+    top: 4px;
+    justify-content: center;
+  }
+  .duelTop span {
+    display: none;
+  }
+  .hpPair {
+    top: 6px;
+    pointer-events: none;
+  }
+  .hpCard {
+    width: 39%;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 0 7px;
+    padding: 4px 8px;
+  }
+  .hpCard b,
+  .duelTop button {
+    font-size: 14px;
+  }
+  .hpCard small,
+  .hpCard span {
+    font-size: 11px;
+  }
+  .duelDeck {
+    bottom: 4px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .moveList {
+    display: flex;
+  }
+  .moveList button {
+    font-size: 14px;
+    min-height: 40px;
+    padding: 3px;
+    gap: 1px;
+  }
+  .moveList button small {
+    font-size: 11px;
+  }
+  #battleText b,
+  #battleText span {
+    font-size: 13px;
+  }
+}
+.guideTop img,
+.journal img {
+  height: auto;
+  aspect-ratio: 1;
+}
+body[data-extra="shrine"] #stick {
+  display: flex;
+  z-index: 5;
+  width: 91px;
+  height: 91px;
+  bottom: var(--bottom);
+}
+.templeBar,
+.templeControls,
+.templeEnd,
+#templeTip,
+.templeTargets button {
+  position: absolute;
+  background: #160e45ed;
+  border: 1px solid #aa90f5;
+  border-radius: 20px;
+  box-shadow: 0 6px 21px #10063844;
+}
+.templeBar,
+.templeControls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.templeBar {
+  top: max(env(safe-area-inset-top), 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, 660px);
+  padding: 6px 14px 6px 7px;
+  text-align: center;
+}
+.templeBar b {
+  font: 22px Pop;
+}
+.templeBar small {
+  display: block;
+  color: #89ffdf;
+}
+.templeBar strong {
+  font: 22px Pop;
+  color: #ff85a6;
+}
+.templeBar button {
+  min-height: 40px;
+}
+.templeTargets button {
+  font: 15px Pop;
+  padding: 0 11px;
+  min-height: 34px;
+  transform: translate(-50%, -50%);
+  border-width: 2px;
+}
+.templeTargets button.lit {
+  background: #087775;
+}
+#templeTip {
+  top: calc(max(env(safe-area-inset-top), 12px) + 71px);
+  width: max-content;
+  max-width: 92vw;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff2b0;
+  font: 800 15px Round;
+  text-align: center;
+  padding: 6px 14px;
+}
+.templeControls {
+  bottom: var(--bottom);
+  right: var(--pad);
+  padding: 6px;
+  gap: 6px;
+  border-radius: 50px;
+}
+.templeControls button {
+  width: 63px;
+  height: 63px;
+  padding: 1px;
+  font: 18px Pop;
+  background: #523b98;
+  touch-action: none;
+}
+.templeControls [data-cmd="fire"] {
+  background: linear-gradient(#ff6994, #dc1763);
+}
+.templeControls [data-cmd="tool"] {
+  background: #077c82;
+}
+.templeEnd {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86%, 422px);
+  text-align: center;
+  padding: 25px;
+  pointer-events: auto;
+}
+.templeEnd b {
+  font: 30px Pop;
+  color: #ffdf72;
+}
+.templeEnd button {
+  margin: 4px;
+}
+@media (max-width: 570px), (max-height: 480px) {
+  .templeBar {
+    top: max(env(safe-area-inset-top), 6px);
+    padding: 5px 10px 5px 5px;
+  }
+  .templeBar b,
+  .templeBar strong {
+    font-size: 17px;
+  }
+  .templeBar small {
+    font-size: 12px;
+  }
+  .templeBar button {
+    min-height: 33px;
+    padding: 0 13px;
+    font-size: 15px;
+  }
+  #templeTip {
+    top: calc(max(env(safe-area-inset-top), 6px) + 52px);
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+  .templeControls {
+    padding: 4px;
+    gap: 4px;
+  }
+  .templeControls button {
+    width: 53px;
+    height: 53px;
+    font-size: 16px;
+  }
+  .templeTargets button {
+    padding: 0 6px;
+    min-height: 31px;
+    font-size: 13px;
+  }
+  body[data-extra="shrine"] #stick {
+    width: 78px;
+    height: 78px;
+  }
+}
+@media (max-height: 500px) {
+  .templeBar {
+    width: 96%;
+    padding: 0 7px;
+    height: 36px;
+  }
+  .templeBar b {
+    font-size: 15px;
+  }
+  .templeBar small {
+    display: inline;
+    padding-left: 9px;
+  }
+  #templeTip {
+    top: 46px;
+    font-size: 11px;
+  }
+  .templeTargets button {
+    min-height: 27px;
+    font-size: 12px;
+  }
+  .templeControls {
+    bottom: 8px;
+  }
+}

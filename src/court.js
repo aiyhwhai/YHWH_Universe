@@ -1,4 +1,4 @@
-import { grandstand } from "./stadium.js?v=9227012bed82";
+import { grandstand } from "./stadium.js?v=f0c9969a8491";
 import { opponentFor, intercept, points } from "./tennis.js?v=4e3369b7f103";
 import {
   T,
@@ -12,7 +12,7 @@ import {
   white,
   gold,
   star,
-} from "./models.js?v=42c856f75c9a";
+} from "./models.js?v=4aa1b6a19dae";
 export function court(scene) {
   const root = group(scene, 0, 30, 0);
   const stadium = grandstand(root);

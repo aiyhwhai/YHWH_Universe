@@ -36,7 +36,7 @@ with sync_playwright() as pw:
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.on('console',lambda msg:print('console',msg.text[:280]) if msg.type in ['error'] or 'startup' in msg.text else None)
         p.on('response',lambda r:print('http',r.status,r.url[:135]) if r.status>=400 else None)
-        p.add_init_script('localStorage.odyssey=JSON.stringify({pilot:"'+('party' if n else 'god')+'"})')
+        p.add_init_script('localStorage.odyssey=JSON.stringify({bag:{caught:["bonbon"]},pilot:"'+('bonbon' if n else 'god')+'"})')
         p.goto(base+'?play&v='+release,wait_until='domcontentloaded')
         clients.append(p)
     a,b=clients
@@ -70,6 +70,7 @@ with sync_playwright() as pw:
             })""")
             assert not overlaps, 'Guest obscures a destination or control'
         a.locator('#live').click();click(a,'guest',bID);shot(a,'Profile')
+        assert 'Bonbon' in a.locator('article').inner_text()
         click(a,'g0',bID)
         b.wait_for_function("document.querySelector('#toast').textContent.includes('Wave')")
         print("Wave received")

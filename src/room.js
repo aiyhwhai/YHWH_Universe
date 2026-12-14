@@ -1,3 +1,4 @@
+import { cast } from "./rules.js?v=25031d1589b5";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. No account, wallet, microphone or direct peer link.
 export const endpoint =
@@ -16,7 +17,7 @@ export function validGuest(p) {
     p.seq > 0 &&
     inside(p.age, 0, 11500) &&
     [p.p, p.zone, p.pose, p.trail].every(Number.isInteger) &&
-    inside(p.p, 0, 7) &&
+    inside(p.p, 0, cast.length - 1) &&
     inside(p.zone, 0, 4) &&
     inside(p.pose, 0, 4) &&
     inside(p.trail, 0, 2) &&

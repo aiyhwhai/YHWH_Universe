@@ -1,4 +1,18 @@
-import { choice, eventMenu } from "./leagues.js?v=1abf199ffbd3";
+import {
+  wildLink,
+  guide,
+  kit,
+  lyraCard,
+} from "./field-guide.js?v=6c735b8a4d37";
+import {
+  wild,
+  availableTool,
+  canPilot,
+  tools,
+  shrine,
+  ballMax,
+} from "./wild.js?v=05e3235bd6a3";
+import { choice, eventMenu } from "./leagues.js?v=1edc01ae29ee";
 import {
   portGames,
   tracks,
@@ -18,12 +32,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=5e1dafaa6618";
-import { venues } from "./rules.js?v=6dd92c4c8a33";
+} from "./progression.js?v=f834ee135bb2";
+import { venues } from "./rules.js?v=25031d1589b5";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=ee5defa8649b";
-import { lands, jupiterURL } from "./rules.js?v=6dd92c4c8a33";
-import { isles, cast, places, mint } from "./rules.js?v=6dd92c4c8a33";
+import { renderMarket } from "./market.js?v=cb04d634b75b";
+import { lands, jupiterURL } from "./rules.js?v=25031d1589b5";
+import { isles, cast, places, mint } from "./rules.js?v=25031d1589b5";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -78,6 +92,7 @@ try {
     0,
     cast.findIndex(([id]) => id === save.pilot),
   );
+  if (!canPilot(bag, chosen)) chosen = 0;
 } catch {}
 function save() {
   try {
@@ -242,7 +257,8 @@ function visit(i, side) {
   }
   if (side !== undefined) {
     toast(
-      isles[side]?.place ||
+      (side >= 100 ? wild[side - 100]?.place || shrine.name : null) ||
+        isles[side]?.place ||
         lands[side - 2]?.name ||
         venues[side - 8]?.name ||
         worlds[side - 10]?.name,
@@ -367,6 +383,36 @@ function showPilot() {
 }
 showPilot();
 function panel(key) {
+  if (key.startsWith("wild-") || key === "lyra") {
+    game?.encounter(key === "lyra" ? 12 : Number(key.slice(5)));
+    return;
+  }
+  if (key.startsWith("warp-") || key.startsWith("route-")) {
+    if (!game) return panel("offline");
+    const i = Number(key.split("-")[1]);
+    if (!Number.isInteger(i) || i < 0 || i > 12) return;
+    modal.close();
+    if (key.startsWith("warp-")) visit(0, 100 + i);
+    else game.navigate(100 + i);
+    return;
+  }
+  if (key.startsWith("hold-")) {
+    const [, j, k] = key.split("-").map(Number),
+      tool = tools[j]?.[k];
+    if (tool && availableTool(bag, tool)) {
+      bag.pilots[chosen].carry[j] = k;
+      save();
+      tone(860);
+      game?.refreshKit();
+    }
+    key = "carry";
+  }
+  if (key.startsWith("refill-")) {
+    bag.balls = ballMax;
+    save();
+    tone(995);
+    key = "field-" + key.slice(7);
+  }
   if (key === "retry" || key === "safe") return retry(key === "safe");
   if (key === "resume") return modal.close();
   if (key.startsWith("nav-")) {
@@ -471,11 +517,27 @@ function panel(key) {
   }
   const league = eventMenu(key, b, student, cast[chosen][1], record, done);
   if (league) [title, body] = league;
-  else if (["profile", "shop", "craft"].includes(key)) {
+  else if (key === "guide" || key.startsWith("field-")) {
+    title = "Wild Flock";
+    const n =
+      key === "guide"
+        ? Math.max(
+            0,
+            wild.findIndex((w) => !bag.caught.includes(w.key)),
+          )
+        : Number(key.slice(6));
+    body = guide(bag, n, game?.where());
+  } else if (key === "carry") {
+    title = "Carried gear";
+    body = kit(bag, chosen);
+  } else if (key === "shrine") {
+    title = "Sunken Shrine";
+    body = lyraCard(bag);
+  } else if (["profile", "shop", "craft"].includes(key)) {
     title = { profile: "Pilot skills", shop: "Candy Store", craft: "Workshop" }[
       key
     ];
-    body = kitPanel(bag, chosen, key);
+    body = kitPanel(bag, chosen, key) + b("Magic weapons & utilities", "carry");
   } else if (key === "grid") {
     title = "Aurora Rush";
     body =
@@ -708,6 +770,8 @@ function panel(key) {
   } else if (key === "gear") {
     title = "Gear bag";
     body =
+      wildLink(bag) +
+      b("Magic weapons & utilities", "carry") +
       b("Skills & equipment", "profile") +
       b("Candy Store", "shop") +
       b("Workshop", "craft") +
@@ -762,6 +826,8 @@ function panel(key) {
   } else if (key === "missions") {
     title = "Missions & badges";
     body =
+      wildLink(bag) +
+      b("Lyra · Sunken Shrine", "shrine") +
       b("Play challenges", "trials") +
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
@@ -835,6 +901,8 @@ function panel(key) {
   } else if (key === "atlas") {
     title = "Star chart";
     body =
+      wildLink(bag) +
+      b("Lyra · Sunken Shrine", "shrine") +
       "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Tap Play or press E at the landing pad to start a local event. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
       worlds.filter((_, i) => done.has("moon" + i)).length +
       "/8</strong>" +
@@ -860,6 +928,8 @@ function panel(key) {
   } else if (key === "map") {
     title = "Choose a destination";
     body =
+      wildLink(bag) +
+      b("Lyra · Sunken Shrine", "shrine") +
       b("Star chart · Explore eight outposts", "atlas") +
       mapGrid() +
       '<div class="kitnav">' +
@@ -878,7 +948,7 @@ function panel(key) {
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Outdoors, tap again in midair for a jet jump. Landing recharges the pack. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Open Live or press L to meet another player, send a wave, challenge them to tennis or play solo. Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Outdoors, tap again in midair for a jet jump. Landing recharges the pack. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Tap Wild Flock or press H to travel to wild sheep. Battle with the on-screen moves or keys 1–4. Collect new pilots and gear and visit Lyra on the map.</p><p>Open Live or press L to meet another player, send a wave, challenge them to tennis or play solo. Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
   } else if (key === "token" || key === "jupiter") {
     title = key === "token" ? "WallSheep" : "Jupiter Station";
@@ -928,7 +998,9 @@ function panel(key) {
       cast
         .map(
           ([, label, file], n) =>
-            '<button aria-pressed="' +
+            '<button class="' +
+            (canPilot(bag, n) ? "" : "locked") +
+            '" aria-pressed="' +
             (i === n) +
             '" aria-label="' +
             label +
@@ -940,11 +1012,16 @@ function panel(key) {
         )
         .join("") +
       "</div>" +
-      b("Fly with " + name, "select-" + i) +
+      (canPilot(bag, i)
+        ? b("Fly with " + name, "select-" + i)
+        : b("Find " + name + " · Wild Flock", "field-" + (i - 8))) +
+      wildLink(bag) +
+      b("Weapons & utilities", "carry") +
       statPanel(bag, i) +
       b("Active pilot gear", "profile") +
       b("See the artwork", "album");
   } else if (key.startsWith("select-")) {
+    if (!canPilot(bag, Number(key.slice(7)))) return panel("guide");
     chosen = Number(key.slice(7));
     game?.equip(cast[chosen][0]);
     showPilot();
@@ -1030,6 +1107,9 @@ function panel(key) {
         ? go("Home", -1) + b("Map", "map") + b("Missions", "missions")
         : "") +
       (game ? b("Live Flock · Multiplayer", "live-settings") : "") +
+      wildLink(bag) +
+      b("Weapons & utilities", "carry") +
+      b("Lyra · Sunken Shrine", "shrine") +
       b("Skills, crafting & store", "profile") +
       b("How to play", "help") +
       b("The Flock", "flock") +
@@ -1078,7 +1158,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=7154d577cff0");
+    const { start } = await import("./game.js?v=3c16a3f43797");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1088,6 +1168,8 @@ async function boot() {
       fail,
       motor,
       initial: cast[chosen][0],
+      bag,
+      chosen: () => chosen,
       $,
       visit,
       panel,

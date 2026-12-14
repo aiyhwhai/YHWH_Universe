@@ -1,5 +1,6 @@
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=05e3235bd6a3";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=6dd92c4c8a33";
+import { cast } from "./rules.js?v=25031d1589b5";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],
@@ -10,6 +11,7 @@ const base = [
   [4, 7, 4, 4, 6, 3],
   [5, 6, 3, 7, 3, 4],
   [6, 4, 4, 4, 5, 5],
+  ...wild.map((w) => w.stats),
 ];
 export const gear = [
   { name: "Comet runners", slot: "Boots", buff: { Speed: 2 }, cost: 25 },
@@ -47,7 +49,15 @@ export const gear = [
 ];
 export function inventory(data = {}) {
   const safe = (n) => Number.isSafeInteger(n) && n >= 0;
-  return {
+  const bag = {
+    caught: wild
+      .filter((w) => Array.isArray(data.caught) && data.caught.includes(w.key))
+      .map((w) => w.key),
+    balls: safe(data.balls) ? Math.min(ballMax, data.balls) : ballMax,
+    temple: {
+      won: data.temple?.won === true,
+      keys: [1, 2, 3].filter((n) => data.temple?.keys?.includes?.(n)),
+    },
     credits: safe(data.credits) ? data.credits : 30,
     parts: [0, 1].map((i) =>
       safe(data.parts?.[i]) ? data.parts[i] : [2, 1][i],
@@ -56,6 +66,9 @@ export function inventory(data = {}) {
     pilots: cast.map((_, i) => {
       const p = data.pilots?.[i];
       return {
+        carry: tools.map((set, j) =>
+          set[p?.carry?.[j]] && Number.isInteger(p.carry[j]) ? p.carry[j] : 0,
+        ),
         academy: student(p?.academy),
         xp: safe(p?.xp) ? p.xp : 0,
         slots: Object.fromEntries(
@@ -68,6 +81,9 @@ export function inventory(data = {}) {
       };
     }),
   };
+  for (const p of bag.pilots)
+    p.carry = p.carry.map((k, j) => (availableTool(bag, tools[j][k]) ? k : 0));
+  return bag;
 }
 export function stats(bag, index) {
   const p = bag.pilots[index],

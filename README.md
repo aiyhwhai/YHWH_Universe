@@ -125,3 +125,23 @@ GitHub Pages serves the client. A separate [Live Flock worker](https://rocketshe
 Localhost stays solo. Run `python3 tests/plaza.py` against a server on port 8021 to check movement and controls at five viewport sizes. Run `python3 tests/live.py` to pair two independent Chromium sessions through the production service. With `CHECKOUT=1` the same test substitutes local game files only. Both variants join a real public room and interact with each other. Use `SHOTS` to select the screenshot folder.
 
 The rollback branch for this release is `rollback/pre-live-flock-8d5227e`. Reverting the Live Flock client commit on main triggers a fresh Pages deployment. The previous client never contacts the worker.
+
+## Wild Flock and Lyra
+
+Open **Wild Flock** with H while exploring. Pick a portrait, warp nearby or take a guided flight, then approach on foot and tap Battle or press E. Four rainbow roads extend to Dewdrop Downs, Cinder Vale, Honeycomb Haven and Twilight Hollow. The twelve wild pilots live in separate habitats across the kingdom, these islands and the orbital outposts.
+
+- **1** uses Soft bop. It always leaves at least 1 HP.
+- **2** activates the current pilot’s signature power. Spark beats Mist, Mist beats Bloom and Bloom beats Spark.
+- **3** braces and heals. Watch the rival’s next move before choosing.
+- **4** throws a Rocket Ball once the rival has 30% HP or less. At 10% or less the catch is guaranteed. Refill all five balls for free in the field guide.
+- Select a captured pilot right after a catch, from the field guide or from Pilots. Each pilot remembers a magic weapon and utility item. Open Menu → Weapons & utilities to equip them. Catching one, two and four sheep unlocks the Firefly lantern, Moon crescent and Prism ward respectively.
+
+Visit **Map → Lyra · Sunken Shrine**. Travel to the island, then enter the shrine on foot. Move with WASD, arrows or the stick, or tap gate names and tiles. Hold Space or Cast for the equipped attack, Shift to roll and E to use a utility. Solve Tide Hall and Crystal Chimes and clear the orchard. The Crown guardian shields twice. Reach the lit tile each time to break the shield. The first victory earns the Sun sceptre, 120 XP and 60 candy credits.
+
+The shrine and wild encounters are solo. The Live Flock relay accepts all twenty pilot IDs. Captures, gear, room seals and rewards stay in the local browser save. Keep pilot indices stable in the client and relay. Existing saves gain the eight starter pilots and free starter gear.
+
+### Verification and rollback
+
+Run `npm test` for the game simulations and asset checks. Serve this directory with `python3 -m http.server 8021`. With Playwright and Chromium available run `python3 tests/wild.py` and `python3 tests/lyra.py` to play both adventures. Run `python3 tests/habitats.py` to check the arrival action at every wild habitat. All three scripts accept an optional base URL and use fresh saves. Set `SHOTS` to choose a screenshot directory. After changes to the static modules run `node tests/versions.test.mjs --write` to update cache keys.
+
+The rollback branch for this release is `rollback/pre-wild-flock-e20d6a6`. Reverting the Wild Flock commit on main redeploys the previous game. The updated relay also accepts the previous client.

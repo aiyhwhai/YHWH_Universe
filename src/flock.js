@@ -1,7 +1,7 @@
-import { cast, places, region } from "./rules.js?v=6dd92c4c8a33";
-import { createRoom, alias, hex } from "./room.js?v=b10337f72e8b";
-import { greetings, visitors } from "./visitors.js?v=a47387e6a603";
-import { friendly, packet } from "./friendly.js?v=c2c5575653eb";
+import { cast, places, region } from "./rules.js?v=25031d1589b5";
+import { createRoom, alias, hex } from "./room.js?v=fc3207e247e0";
+import { greetings, visitors } from "./visitors.js?v=ff579567ea42";
+import { friendly, packet } from "./friendly.js?v=16c9d43fcba2";
 
 const nearest = (p) =>
   p.zone === 4

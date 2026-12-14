@@ -54,7 +54,7 @@ test("published files and portraits exist", () => {
 
 import { cast, isles, onPad } from "../src/rules.js";
 test("each pilot has artwork and a unique key", () => {
-  assert.equal(new Set(cast.map((c) => c[0])).size, 8);
+  assert.equal(new Set(cast.map((c) => c[0])).size, 20);
   for (let [, name, file] of cast)
     assert(statSync("img/" + file).size > 500, name);
   for (let { style } of [...places, ...isles])

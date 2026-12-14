@@ -1,3 +1,4 @@
+import { creature } from "./wild.js?v=05e3235bd6a3";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 const small = new T.SphereGeometry(1, 12, 9),
@@ -322,6 +323,273 @@ function grin(head, crazy) {
     cyl(mouth, white, s * 0.265, 0.062, 0.105, 0.062, 0.154, 0.009);
   }
 }
+const woolen = new Map();
+function dyed(color) {
+  if (!woolen.has(color)) {
+    const m = fleece.clone();
+    m.color.set(color);
+    m.onBeforeCompile = fleece.onBeforeCompile;
+    woolen.set(color, m);
+  }
+  return woolen.get(color);
+}
+function ornaments(head, body, w) {
+  const c = w.color,
+    a = w.look;
+  const pole = (x, y, z, dx, dy, dz, r, col) => {
+    const o = cyl(
+      head,
+      col,
+      x + dx / 2,
+      y + dy / 2,
+      z + dz / 2,
+      r,
+      Math.hypot(dx, dy, dz),
+      r * 1.6,
+    );
+    o.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      new T.Vector3(dx, dy, dz).normalize(),
+    );
+  };
+  const gem = (x, y, z, r, col) => {
+    const m = mesh(
+      head,
+      geometry("gem", () => new T.OctahedronGeometry(1)),
+      col,
+      x,
+      y,
+      z,
+    );
+    m.scale.set(r, 1.56 * r, r);
+    return m;
+  };
+  for (const s of [-1, 1]) {
+    if (a === "bow") {
+      ball(head, c, s * 0.35, 1.16, 0.19, 0.48, 0.325, 0.28).rotation.z =
+        s * 0.32;
+      ball(head, "#fff4d8", s * 0.43, 1.27, 0.39, 0.123);
+    }
+    if (a === "ice" || a === "gem") {
+      for (let j = 1; j <= 2; j++)
+        gem(
+          s * j * 0.31,
+          1.14 - 0.087 * j,
+          0.22,
+          0.29 - j * 0.04,
+          j === 1 ? white : c,
+        ).rotation.z = -s * j * 0.26;
+      gem(1.38 * s, -0.18, 0.48, 0.122, c);
+    }
+    if (a === "bee") {
+      pole(s * 0.26, 1, 0, s * 0.27, 0.54, 0.11, 0.041, ink);
+      ball(head, ink, s * 0.53, 1.54, 0.11, 0.185);
+      ball(
+        body,
+        "#c0faff",
+        s * 0.89,
+        0.19,
+        -0.45,
+        0.54,
+        0.25,
+        0.12,
+      ).rotation.z = s * 0.54;
+      ring(body, ink, 0, s * 0.12, 0, 0.82, 0.065).rotation.x = Math.PI / 2;
+    }
+    if (a === "leaf" || a === "bow" || a === "coral") {
+      ball(
+        head,
+        a === "bow" ? "#fabbff" : "#69e547",
+        s * 0.32,
+        1.16,
+        -0.05,
+        0.48,
+        0.16,
+        0.245,
+      ).rotation.z = s * 0.59;
+    }
+    if (a === "bat" || a === "flame") {
+      for (let j = 0; j < 4; j++)
+        ball(
+          head,
+          a === "bat" ? "#382251" : "#b5372c",
+          s * (0.68 + j * 0.116),
+          0.83 + j * 0.15,
+          0.18,
+          0.291 - j * 0.05,
+          0.285 - j * 0.03,
+          0.24 - j * 0.031,
+        );
+      if (a === "bat")
+        for (let j = 0; j < 3; j++)
+          ball(
+            body,
+            j % 2 ? "#7842b3" : "#492577",
+            s * (0.78 + j * 0.26),
+            -0.04 + j * 0.16,
+            -0.32,
+            0.23,
+            0.49 - j * 0.066,
+            0.115,
+          ).rotation.z = -s * 0.55;
+    }
+    if (a === "coral") {
+      pole(s * 0.52, 0.85, 0.25, s * 0.22, 0.8, 0, 0.095, c);
+      for (let j = 0; j < 2; j++) {
+        pole(
+          s * (0.55 + j * 0.065),
+          1 + j * 0.21,
+          0.25,
+          s * (j ? -0.25 : 0.45),
+          0.34,
+          0,
+          0.066,
+          c,
+        );
+        ball(
+          head,
+          "#fff1c8",
+          s * (j ? 0.365 : 1),
+          1.34 + j * 0.21,
+          0.25,
+          0.107,
+        );
+      }
+    }
+    if (a === "fins")
+      for (let i = 0; i < 3; i++)
+        ball(
+          head,
+          i % 2 ? white : c,
+          s * (1.14 - i * 0.09),
+          0.57 + i * 0.136,
+          -0.095,
+          0.44,
+          0.126,
+          0.116,
+        ).rotation.z = s * (0.4 + i * 0.3);
+    if (a === "thunder") {
+      for (let j = 0; j < 3; j++)
+        gem(
+          s * (0.88 + j * 0.162),
+          0.63 + j * 0.205,
+          0.24,
+          0.21 - j * 0.024,
+          j % 2 ? gold : c,
+        ).rotation.z = -s * 0.73;
+    }
+    if (a === "orbit" || a === "moon") {
+      star(head, s * 0.84, 0.64, 0.76, 0.18, a === "moon" ? gold : c);
+    }
+    ball(head, c, s * 0.562, -0.164, 1.003, 0.106, 0.055, 0.046);
+  }
+  if (a === "bow") star(head, 0, 1.18, 0.55, 0.227);
+  if (a === "leaf")
+    for (let k = 0; k < 6; k++)
+      ball(
+        head,
+        white,
+        Math.cos(k * 1.047) * 0.25,
+        1.29 + 0.25 * Math.sin(k * 1.047),
+        0.38,
+        0.165,
+      );
+  if (a === "leaf") ball(head, gold, 0, 1.29, 0.43, 0.19);
+  if (a === "moon") {
+    for (let j = 0; j < 16; j++) {
+      let t = 0.71 + j * 0.32;
+      ball(
+        head,
+        gold,
+        0.399 * Math.cos(t),
+        1.41 + 0.399 * Math.sin(t),
+        0.1,
+        0.048 + 0.085 * Math.sin((j / 15) * Math.PI),
+      );
+    }
+    star(head, 0.21, 1.41, 0.2, 0.17, "!#ffebb0");
+  }
+  if (a === "fins")
+    for (let i = 0; i < 4; i++)
+      ball(
+        head,
+        c,
+        0,
+        1.28 - i * 0.09,
+        0.34 - i * 0.27,
+        0.118,
+        0.334,
+        0.22,
+      ).rotation.x = -0.5;
+  if (a === "ice" || a === "gem") gem(0, 1.27, 0.33, 0.31, c);
+  if (a === "orbit") {
+    ring(head, gold, 0, 1.32, 0, 0.72, 0.061).rotation.set(1.14, 0.11, -0.37);
+    ball(head, c, 0, 1.35, 0, 0.382);
+    ball(head, gold, 0.7, 1.34, 0.08, 0.134);
+  }
+  if (a === "thunder" || a === "flame") {
+    for (let i = 0; i < 4; i++)
+      gem(
+        0.112 * i,
+        1.03 + 0.171 * i,
+        0.12,
+        0.298 - 0.045 * i,
+        i % 2 ? gold : c,
+      ).rotation.z = -0.42;
+  }
+  star(body, 0, -0.013, 0.89, 0.178, c);
+}
+// Each relic is assembled once per pilot and moves with the hoof joint.
+function relic(arm, slot, k) {
+  const s = slot ? 1 : -1;
+  const o = group(arm, s * 0.2, -0.55, 0.29);
+  if (!slot) {
+    const wand = group(o, -0.18, 0.16, 0.06);
+    wand.rotation.z = 0.45;
+    cyl(wand, metal, 0, 0.34, 0, 0.063, 1.38);
+    cyl(wand, "#562076", 0, 0, 0, 0.079, 0.52);
+    ball(wand, gold, 0, -0.335, 0, 0.112);
+    if (k === 1) {
+      for (let j = 0; j <= 12; j++) {
+        const t = 0.84 + j * 0.39;
+        ball(
+          wand,
+          "!#95fbff",
+          0.36 * Math.cos(t),
+          1.33 + 0.36 * Math.sin(t),
+          0,
+          0.05 + 0.08 * Math.sin((j * Math.PI) / 12),
+        );
+      }
+    } else {
+      ring(wand, metal, 0, 1.27, 0, 0.33, 0.046);
+      star(
+        wand,
+        0,
+        1.27,
+        0,
+        k === 2 ? 0.52 : 0.39,
+        k === 2 ? "!#ff7246" : "!#fff180",
+      );
+      ball(wand, "#ff6a3d", 0, 1.27, 0.09, 0.121);
+    }
+  } else if (k === 0) {
+    ball(o, "#39eaff", 0, -0.086, 0, 0.228, 0.255, 0.212);
+    cyl(o, white, 0, 0.16, 0, 0.109, 0.18);
+    cyl(o, gold, 0, 0.29, 0, 0.105, 0.106);
+    ring(o, gold, 0, 0.162, 0, 0.139, 0.028).rotation.x = Math.PI / 2;
+  } else if (k === 1) {
+    ring(o, metal, 0, 0.19, 0, 0.19, 0.033);
+    ball(o, "!#ffed76", 0, -0.083, 0, 0.217, 0.268, 0.217);
+    for (let s of [-1, 1]) cyl(o, metal, 0, -0.08 + s * 0.244, 0, 0.249, 0.09);
+  } else {
+    ball(o, "#6675ff", 0, 0, 0.18, 0.476, 0.547, 0.175);
+    ring(o, gold, 0, 0, 0.207, 0.45, 0.05);
+    star(o, 0, 0, 0.367, 0.297, "!#85fff4");
+  }
+  batch(o);
+  return o;
+}
 export function sheep(p, style = "god", walking = false) {
   const g = group(p),
     body = group(g),
@@ -334,16 +602,21 @@ export function sheep(p, style = "god", walking = false) {
     coat = style === "coat",
     party = style === "party";
   const shades = god || party || style === "sunny" || style === "club";
-  const skin = crazy
-    ? "#31314b"
-    : coat
-      ? "#a95339"
-      : lab
-        ? "#fff5dc"
-        : party
-          ? "#fff2dc"
-          : "#ffab80";
-  const cream = fleece,
+  const skin = creature[style]
+    ? ["orbit", "bat", "flame", "ice"].includes(creature[style].look)
+      ? "#583c67"
+      : "#ffbf95"
+    : crazy
+      ? "#31314b"
+      : coat
+        ? "#a95339"
+        : lab
+          ? "#fff5dc"
+          : party
+            ? "#fff2dc"
+            : "#ffab80";
+  const w = creature[style];
+  const cream = w ? dyed(w.wool) : fleece,
     hoof = crazy ? "#191930" : "#481d28";
   ball(body, cream, 0, 0, 0, 0.785, 0.825, 0.659);
   for (let i = 0; i < 38; i++) {
@@ -416,14 +689,23 @@ export function sheep(p, style = "god", walking = false) {
       } else {
         ring(
           head,
-          lab ? "#44353f" : "#0a94d8",
+          w?.color || (lab ? "#44353f" : "#0a94d8"),
           s * 0.366,
           0.097,
           1.096,
           0.244,
           0.041,
         );
-        ball(eye, lab ? "#282636" : "#21eaff", 0, 0, 0, 0.232, 0.235, 0.103);
+        ball(
+          eye,
+          w?.color || (lab ? "#282636" : "#21eaff"),
+          0,
+          0,
+          0,
+          0.232,
+          0.235,
+          0.103,
+        );
         if (!lab) ball(eye, "#131430", 0, 0, 0.073, 0.175, 0.183, 0.091);
       }
       ball(eye, "!#ffffff", -0.058, 0.088, crazy ? 0.315 : 0.16, 0.051);
@@ -596,6 +878,16 @@ export function sheep(p, style = "god", walking = false) {
       0.176 + 0.04 * Math.cos(i),
     );
   }
+  if (w) ornaments(head, body, w);
+  const props = new Map();
+  g.carry = (kit) => {
+    for (const obj of props.values()) obj.visible = false;
+    kit?.forEach((k, i) => {
+      const key = i * 3 + k;
+      if (!props.has(key)) props.set(key, relic(arms[i], i, k));
+      props.get(key).visible = true;
+    });
+  };
   eyes.removeFromParent();
   batch(body);
   batch(head);

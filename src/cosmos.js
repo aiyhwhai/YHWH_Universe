@@ -10,7 +10,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=42c856f75c9a";
+} from "./models.js?v=4aa1b6a19dae";
 import { worlds, bodies } from "./space.js?v=b82a8ae025bd";
 const tau = 2 * Math.PI;
 function seeded(state) {

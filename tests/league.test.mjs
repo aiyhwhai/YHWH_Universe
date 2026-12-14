@@ -18,7 +18,7 @@ test("Each pilot trains independently and the group shares materials and credits
   const bag = inventory();
   assert.equal(
     new Set(cast.map((_, i) => JSON.stringify(stats(bag, i)))).size,
-    8,
+    20,
   );
   const before = stats(bag, 1);
   award(bag, 0, 180, 4, 0, 0);

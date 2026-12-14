@@ -6,7 +6,7 @@ import {
   tickCandy,
 } from "./candy-race.js?v=d032eed1eac6";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=42c856f75c9a";
+import { T } from "./models.js?v=4aa1b6a19dae";
 import { clamp, ease } from "./motion.js?v=6ae531ba42e9";
 const original = [
   [0, 20, 90],

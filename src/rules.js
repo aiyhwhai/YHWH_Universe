@@ -1,3 +1,4 @@
+import { wild, havenAt, roadAt, effects } from "./wild.js?v=05e3235bd6a3";
 import { outpost, portFloor } from "./space.js?v=b82a8ae025bd";
 export const mint = "2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump";
 export const places = [
@@ -47,6 +48,8 @@ export function allowed(x, z, room, obstacles) {
   let inside = room
     ? Math.abs(x) < 6.45 && Math.abs(z) < 6.45
     : Math.hypot(x, z) < 11.6 ||
+      !!havenAt(x, z) ||
+      roadAt(x, z) ||
       portFloor(x, z) ||
       outsidePlaza(x, z) ||
       venues.some((a) => Math.hypot(x - a.x, z - a.z) < a.r) ||
@@ -122,6 +125,17 @@ export const cast = [
     "beetjiceesheep.webp",
     "The original clubhouse host.",
   ],
+  ...wild.map((w) => [
+    w.key,
+    w.name,
+    w.key + ".webp",
+    w.move +
+      " · " +
+      effects[w.effect] +
+      " Home of this sheep is " +
+      w.place +
+      ".",
+  ]),
 ];
 export const isles = [
   { x: -23, z: 2, style: "crazy", name: "CrazySheep", place: "Bounce Bay" },
@@ -149,7 +163,7 @@ export function outsidePlaza(x, z) {
 }
 export const items = ["Sugar rush", "Moon boots", "Star magnet"];
 export function region(x, z) {
-  const site = outpost(x, z);
+  const site = havenAt(x, z) || outpost(x, z);
   if (site) return site.name;
   const arena = venues.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 0.6);
   if (arena) return arena.name;

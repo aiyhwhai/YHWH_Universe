@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
+    <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
   </head>
   <body>
     <canvas id="sky"></canvas
@@ -151,6 +152,9 @@
       ><strong id="score" hidden></strong>
       <button id="lower" class="circle" aria-label="Descend" hidden>↓</button>
       <button id="boost">Run</button>
+      <button id="guide" data-panel="guide" title="Field guide (H)">
+        ✦ Wild Flock
+      </button>
       <button id="mission" data-panel="missions"></button>
       <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
       <button id="action" class="primary" hidden></button>
@@ -159,13 +163,14 @@
         <i data-icon="up"></i>
       </button>
     </section>
+    <section id="expedition" hidden></section>
     <div id="toast" role="status"></div>
     <dialog>
       <button id="close" class="circle" aria-label="Close">×</button>
       <article></article>
     </dialog>
     <script type="module">
-      import("./src/app.js?v=0ebac1bd0922").catch((error) => {
+      import("./src/app.js?v=201019cc8eca").catch((error) => {
         console.warn("RocketSheep startup", error);
         const play = document.getElementById("play");
         document.querySelector("#intro p").textContent =

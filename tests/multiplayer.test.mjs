@@ -29,7 +29,7 @@ test("The roster excludes stale or malformed players before touching the scene",
     { trail: 3 },
     { age: 11600 },
     { y: Infinity },
-    { p: 8 },
+    { p: 20 },
     { seq: -2 },
   ]) {
     assert.equal(validGuest({ ...sample, ...bad }), false, JSON.stringify(bad));
