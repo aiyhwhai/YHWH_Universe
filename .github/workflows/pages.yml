@@ -1,36 +1,38 @@
-name: Deploy RocketSheep Pages
+name: Verify RocketSheep Pages
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test and package
+      - name: Check JavaScript and release assets
         run: |
           for module in src/*.js; do node --check "$module"; done
           node --test tests/*.test.mjs
-          mkdir _site
-          cp -r index.html universe.html img assets src _site/
-          touch _site/.nojekyll
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - uses: actions/deploy-pages@v4
-        id: deployment
+      # The repository's native pages-build-deployment action publishes main.
+      - name: Compare live Pages files with this commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          for path in index.html universe.html src/* assets/* img/*; do
+            for attempt in {1..18}; do
+              if curl --max-time 25 -fsSL "https://aiyhwhai.github.io/HWYH/$path?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$path" "$RUNNER_TEMP/live"; then
+                echo "Verified $path"
+                break
+              fi
+              if [ "$attempt" = 18 ]; then echo "::error::Pages mismatch for $path"; exit 1; fi
+              sleep 10
+            done
+          done

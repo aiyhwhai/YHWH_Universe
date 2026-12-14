@@ -1,0 +1,5 @@
+exclude:
+  - ai.yh.wh.ai.zip
+  - tests
+  - package.json
+  - README.md

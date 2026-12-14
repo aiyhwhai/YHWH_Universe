@@ -18,6 +18,7 @@ import { places, gates } from "./rules.js";
 const pink = "#ff54a8",
   blue = "#6642db",
   aqua = "#42efe4";
+let spiral;
 function candy(g, x, y, z, k) {
   let p = group(g, x, y, z);
   p.scale.setScalar(k);
@@ -33,12 +34,12 @@ function candy(g, x, y, z, k) {
     ]);
   mesh(
     p,
-    new T.TubeGeometry(
+    (spiral ??= new T.TubeGeometry(
       new T.CatmullRomCurve3(a.map((v) => new T.Vector3(...v))),
       72,
       0.048,
       7,
-    ),
+    )),
     white,
   );
 }

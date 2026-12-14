@@ -79,7 +79,9 @@ export function start({ $, visit, panel, tone, done, settings }) {
     elapsed = 0,
     slow = 0,
     limit = 1.6;
+  let dirty = true;
   function resize() {
+    dirty = true;
     let w = innerWidth,
       h = innerHeight,
       a = w / h,
@@ -348,7 +350,9 @@ export function start({ $, visit, panel, tone, done, settings }) {
   function frame(now) {
     if (document.hidden || $("dialog").open) return;
     let { still, eco } = settings();
+    if (room < 0 && still && !dirty) return;
     if (now - last < (eco ? 32 : 15)) return;
+    dirty = false;
     let dt = Math.min(0.058, (now - last) / 1000);
     last = now;
     elapsed += dt;
@@ -358,7 +362,10 @@ export function start({ $, visit, panel, tone, done, settings }) {
       limit = limit > 1 ? 1 : 0.75;
       resize();
     }
-    if (!still) time += dt;
+    if (!still) {
+      time += dt;
+      dirty = true;
+    }
     particles.rotation.y = time * 0.024;
     if (room < 0) {
       hero.position.y = baseY + 0.079 * Math.sin(time * 1.74);

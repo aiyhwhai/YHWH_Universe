@@ -36,11 +36,34 @@ export function box(p, c, x, y, z, a, b, d) {
   m.scale.set(a, b, d);
   return m;
 }
+// Share identical geometries so static rooms can instance repeated props.
+const geometries = new Map();
+function geometry(key, create) {
+  if (!geometries.has(key)) geometries.set(key, create());
+  return geometries.get(key);
+}
 export function ring(p, c, x, y, z, r, w) {
-  return mesh(p, new T.TorusGeometry(r, w, 12, 48), c, x, y, z);
+  return mesh(
+    p,
+    geometry("ring/" + r + "/" + w, () => new T.TorusGeometry(r, w, 12, 48)),
+    c,
+    x,
+    y,
+    z,
+  );
 }
 export function cyl(p, c, x, y, z, r, h, b = r) {
-  return mesh(p, new T.CylinderGeometry(r, b, h, 36), c, x, y, z);
+  return mesh(
+    p,
+    geometry(
+      "cyl/" + r + "/" + b + "/" + h,
+      () => new T.CylinderGeometry(r, b, h, 36),
+    ),
+    c,
+    x,
+    y,
+    z,
+  );
 }
 export function line(p, c, points, w) {
   return mesh(
@@ -68,12 +91,16 @@ export function star(p, x, y, z, r, c = "#ffca16") {
   s.closePath();
   let m = mesh(
     p,
-    new T.ExtrudeGeometry(s, {
-      depth: 0.15,
-      bevelThickness: 0.14,
-      bevelSize: 0.12,
-      bevelSegments: 4,
-    }),
+    geometry(
+      "star",
+      () =>
+        new T.ExtrudeGeometry(s, {
+          depth: 0.15,
+          bevelThickness: 0.14,
+          bevelSize: 0.12,
+          bevelSegments: 4,
+        }),
+    ),
     c,
     x,
     y,

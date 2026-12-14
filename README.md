@@ -23,4 +23,4 @@ The quote panel requests Solana pairs from DEX Screener on open or refresh. Only
 
 Run `npm test` with Node 22+. With a local server running, install Python Playwright and its Chromium browser, then run `python3 tests/browser.py`. Pass a Pages URL as the first argument to test production. CHROME optionally selects a browser executable and SHOTS sets the output directory.
 
-Pushes to main run syntax and unit checks before publishing index.html, universe.html, src, assets and img through Pages. For rollback, revert the release commits on main in reverse order, or restore the tree of rollback/pre-odyssey-6d8f345 in a new commit. Check for newer changes first. No history rewrite is needed.
+The built-in Pages workflow publishes main. A separate workflow checks syntax and unit tests on pull requests and main, and compares production files with the commit on main. Verification runs alongside deployment and cannot prevent a direct push from publishing. For rollback, revert the release commits on main in reverse order, or restore the tree of rollback/pre-odyssey-6d8f345 in a new commit. Check for newer changes first. No history rewrite is needed.
