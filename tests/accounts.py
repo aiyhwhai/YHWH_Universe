@@ -73,6 +73,11 @@ with sync_playwright() as pw:
         notice("Backup saved")
         print('Signature verified, cloud backup written')
         p.locator('#close').click()
+        for w,h in [(320,568),(390,844),(1366,800)]:
+            p.set_viewport_size(dict(width=w,height=h))
+            snap("Signed"+str(w))
+            assert p.evaluate("""()=>{const a=document.querySelector('#brand').getBoundingClientRect(),b=document.querySelector('nav').getBoundingClientRect();return b.right<=innerWidth+1&&a.right<=b.left}"""),w
+            assert pilot in p.locator('#signIn').get_attribute('aria-label')
         p.locator('#play').click()
         p.wait_for_selector('#live[data-status=online]')
         p.locator('#live').click()

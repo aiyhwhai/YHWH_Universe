@@ -140,12 +140,15 @@ dialog .pilotLogin .guestPlay {
   #signIn .charm {
     display: none;
   }
-  #signIn span {
+  #signIn[data-signed="true"] .charm {
     display: block;
-    max-width: 64px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    width: 15px;
+  }
+  #signIn[data-signed="true"] span {
+    display: none;
+  }
+  #signIn[data-signed="true"]::after {
+    content: attr(data-short);
   }
   nav [data-icon="coin"] {
     display: none;
@@ -155,6 +158,10 @@ dialog .pilotLogin .guestPlay {
   }
 }
 @media (max-width: 369px) {
+  header {
+    left: max(8px, env(safe-area-inset-left));
+    right: max(8px, env(safe-area-inset-right));
+  }
   header,
   nav {
     gap: 4px;
@@ -167,9 +174,7 @@ dialog .pilotLogin .guestPlay {
   #signIn {
     font-size: 14px;
     padding: 0 6px;
-  }
-  #signIn span {
-    max-width: 51px;
+    gap: 2px;
   }
   .pilotLogin .idTag {
     padding: 8px;

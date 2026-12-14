@@ -69,6 +69,7 @@ export function accounts({ show, article, modal, snapshot, pilotImage }) {
   const button = document.querySelector("#signIn");
   function indicator(user) {
     button.dataset.signed = String(!!user);
+    button.dataset.short = user ? alias(user).slice(-3) : "";
     button.setAttribute(
       "aria-label",
       user ? "Pilot account · " + alias(user) : "Sign in",

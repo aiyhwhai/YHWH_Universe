@@ -1,4 +1,4 @@
-import { accounts } from "./accounts.js?v=61013e38718e";
+import { accounts } from "./accounts.js?v=0ac6e4761c99";
 import {
   starChart,
   worldMap,
