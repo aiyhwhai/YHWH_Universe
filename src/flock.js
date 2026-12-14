@@ -1,15 +1,15 @@
-import { communications } from "./chat.js?v=00234e8fab34";
-import { tools, power } from "./wild.js?v=5ea8726b7ad5";
+import { communications } from "./chat.js?v=c99d873adc60";
+import { tools, power } from "./wild.js?v=8bf84430640c";
 const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
 const describe = [
   "First to 3",
   "Choose moves together · No captures",
   "Two pilots · Shared hearts and bosses",
 ];
-import { cast, places, region } from "./rules.js?v=218782824248";
-import { createRoom, alias, hex } from "./room.js?v=7fd780b40d31";
-import { greetings, visitors } from "./visitors.js?v=a7d3cce85f57";
-import { friendly, packet } from "./friendly.js?v=4d39b739b7ea";
+import { cast, places, region } from "./rules.js?v=fe683ee9fe8e";
+import { createRoom, alias, hex } from "./room.js?v=51109f749f8d";
+import { greetings, visitors } from "./visitors.js?v=72d667f85d65";
+import { friendly, packet } from "./friendly.js?v=630316d146e9";
 
 const nearest = (p) =>
   p.zone === 4
@@ -36,6 +36,9 @@ const who = (p) =>
   cast[p.p][1] +
   " · " +
   nearest(p) +
+  (Number.isInteger(p.help)
+    ? "</span><span class=guestGear>VivaPath volunteer"
+    : "") +
   (p.gear
     ? "</span><span class=guestGear>" +
       tools[0][p.gear[0]].name +
@@ -44,6 +47,7 @@ const who = (p) =>
     : "") +
   "</span></div></div>";
 export function flock({
+  changeNetwork,
   showPanel,
   pair,
   $,
@@ -92,6 +96,7 @@ export function flock({
   const net = createRoom(() => {
     const state = read();
     if (!state) return null;
+    if (net.offer !== undefined) state.help = net.offer;
     if (duel && link) link.play = packet(duel);
     if (session && link) link.d = session.data;
     return { ...state, g: current(), link: activeLink() ? link : undefined };
@@ -381,6 +386,7 @@ export function flock({
         localStorage.odysseySolo = online ? "0" : "1";
       } catch {}
       toggle(enabled);
+      changeNetwork();
       refresh();
       return;
     }
@@ -497,7 +503,7 @@ export function flock({
   window.addEventListener("keydown", (event) => {
     if (
       enabled &&
-      !net.viewing &&
+      (!net.viewing || net.viewing.portable) &&
       !document.body.dataset.extra &&
       !dialog.open &&
       !event.metaKey &&
@@ -515,6 +521,7 @@ export function flock({
     cancel,
     wake: net.wake,
     network: net,
+    peers,
     draw(dt, t, still, player, reserved) {
       const me = read();
       if (me?.zone !== 4 && me && current() && me.pose !== 2) {

@@ -34,16 +34,17 @@ function youtube() {
     });
   return api;
 }
-export function concert(ui, net, leave, world) {
+export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
   const solo = net.status === "offline";
   ui.innerHTML = `<section class="auditorium" aria-label="YouTube Planet">
  <div class="venueHead"><button type="button" class="exitShow">${charm("back")} Exit</button><b>YouTube Planet</b><span role="status"></span>${solo ? "" : '<button class="showChat" aria-label="Room chat and voice">' + charm("chat") + "</button>"}</div>
  <div class="screenFrame"></div>
+ <div class="miniTools"><button aria-label="Move radio to other side" class="flipRadio">${charm("turn")}</button><button class="miniSync">Sync</button><button class="stopRadio" aria-label="Stop YouTube radio">${charm("close")}</button></div>
  <section class="djBox">
  <p class="nowSong" aria-live="polite"></p>
  <form><input type="text" inputmode="url" autocomplete="off" aria-label="YouTube video link or ID" maxlength="600" placeholder="Paste a YouTube video link" required><button type="submit">${solo ? "Play" : "Play for all"}</button></form>
  <div class="remote"><button type="button" class="restoreMix">${charm("turn")} Default Mix</button><button type="button" class="resync">${charm("play")} Sync</button><a target="_blank" rel="noopener noreferrer">YouTube ${charm("external")}</a></div>
- <small role="status"></small></section></section>`;
+ <div class="showFoot"><small role="status"></small><button class="keepRadio">${charm("radio")} Keep playing</button></div></section></section>`;
   const get = (q) => ui.querySelector(q),
     screen = get(".screenFrame"),
     status = get(".venueHead span"),
@@ -60,7 +61,6 @@ export function concert(ui, net, leave, world) {
     stalled = 0,
     lastTitle = "",
     noteUntil = 0,
-    stopped = false,
     screenError = "",
     trackTimer,
     entered = performance.now();
@@ -82,10 +82,31 @@ export function concert(ui, net, leave, world) {
     } catch {}
   }
   const shared = channel({ now, notify, read, load, wake: net.wake });
+  let pendingLoad,
+    resume = false;
+  const covered = () =>
+    document.hidden ||
+    document.querySelector("dialog").open ||
+    (compact &&
+      !!document.body.dataset.extra &&
+      document.body.dataset.extra !== "concert");
+  const setPortable = (value) => {
+    compact = value;
+    shared.portable = value;
+    ui.classList.toggle("portable", value);
+    document.getElementById("radio").classList.toggle("streaming", value);
+    document.getElementById("radio").dispatchEvent(new Event("stationchange"));
+    net.wake();
+  };
+  setPortable(compact);
   function load(state) {
     if (disposed) return;
+    if (covered()) {
+      pendingLoad = state;
+      return;
+    }
     const ticket = ++number;
-    ready = stopped = false;
+    ready = false;
     screenError = "";
     startTime = now();
     stalled = 0;
@@ -130,7 +151,6 @@ export function concert(ui, net, leave, world) {
               clearTimeout(trackTimer);
               if (e.data === 1) {
                 screenError = "";
-                stopped = false;
               }
               if (e.data === 0) {
                 trackTimer = setTimeout(() => {
@@ -139,8 +159,11 @@ export function concert(ui, net, leave, world) {
                     load(initial());
                     return;
                   }
-                  if (shared.current?.lead || shared.current?.open)
-                    shared.tune(firstTrack, true);
+                  if (shared.current?.lead || shared.current?.open) {
+                    if (compact)
+                      load({ ...initial(), version: shared.current.version });
+                    else shared.tune(firstTrack, true);
+                  }
                 }, 1700);
               }
             },
@@ -171,13 +194,25 @@ export function concert(ui, net, leave, world) {
     if (disposed) return;
     const s = shared.current,
       active = read();
-    if (document.hidden || document.querySelector("dialog").open) {
+    if (covered()) {
       if (active?.playing) {
+        resume = true;
         player.pauseVideo();
-        stopped = true;
       }
       return;
     }
+    if (pendingLoad) {
+      const next = shared.current || pendingLoad;
+      pendingLoad = null;
+      resume = false;
+      load(next);
+      return;
+    }
+    if (resume && ready) {
+      resume = false;
+      player.playVideo();
+    }
+
     status.textContent = solo
       ? "Solo"
       : net.status !== "online"
@@ -210,6 +245,8 @@ export function concert(ui, net, leave, world) {
     )
       unavailable();
 
+    get(".miniSync").textContent = screenError ? "Retry" : "Sync";
+    get(".miniSync").title = title;
     label.textContent = shared.waiting
       ? "Sending selection…"
       : !s
@@ -218,13 +255,11 @@ export function concert(ui, net, leave, world) {
     if (now() >= noteUntil) {
       hint.textContent =
         screenError ||
-        (stopped
-          ? "Press Sync to rejoin the show."
-          : !active?.playing && now() - startTime > 5500
-            ? "Tap Play if needed. If blocked, open YouTube."
-            : solo
-              ? "Solo screening · Join Live Flock to watch together."
-              : "Everyone at the screen can change the video.");
+        (!active?.playing && now() - startTime > 5500
+          ? "Tap Play if needed. If blocked, open YouTube."
+          : solo
+            ? "Solo screening · Join Live Flock to watch together."
+            : "Everyone at the screen can change the video.");
     }
     if (!solo && !s && !screen.firstChild && now() - entered > 3800)
       load(initial());
@@ -272,7 +307,6 @@ export function concert(ui, net, leave, world) {
       if (!solo) player.seekTo(shared.position(), true);
       player.playVideo();
     } else load({ ...s, position: solo ? 0 : shared.position() });
-    stopped = false;
   };
   if (!solo)
     get(".showChat").onclick = () => {
@@ -280,28 +314,54 @@ export function concert(ui, net, leave, world) {
         notify("Waiting for Live Flock…");
         return;
       }
-      stopped = true;
-      try {
-        player?.pauseVideo?.();
-      } catch {}
       net.comms.show();
     };
-  get(".exitShow").onclick = leave;
-  // External tabs and backgrounded games never keep a hidden video running.
-  function visibility() {
-    if (document.hidden) {
-      stopped = true;
-      try {
-        player?.pauseVideo?.();
-      } catch {}
-    }
-  }
+  get(".exitShow").onclick = () => leave();
+  get(".keepRadio").onclick = () => keep();
+  get(".flipRadio").onclick = () => ui.classList.toggle("leftDock");
+  get(".miniSync").onclick = () => get(".resync").click();
+  get(".stopRadio").onclick = () => leave();
+
+  // Pause for an occluding dialog or another tab. Preserve a manual pause.
+  const visibility = () => {
+    if (covered()) {
+      if (!ready && screen.firstChild?.tagName === "IFRAME") {
+        ++number;
+        pendingLoad = shared.current || initial();
+        screen.replaceChildren();
+        try {
+          player?.destroy?.();
+        } catch {}
+        player = null;
+      }
+      if (read()?.playing) {
+        resume = true;
+        player.pauseVideo();
+      } else if (ready && read()?.state === 3) {
+        resume = true;
+        player.pauseVideo();
+      }
+    } else update();
+  };
+  const changes = new MutationObserver(visibility);
+  changes.observe(document.querySelector("dialog"), {
+    attributes: true,
+    attributeFilter: ["open"],
+  });
+  changes.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["data-extra"],
+  });
   document.addEventListener("visibilitychange", visibility);
   if (solo) shared.receive(initial());
   else net.viewing = shared;
   update();
   const timer = setInterval(update, 500);
-  return monitor(screen, world, leave, () => {
+  const display = monitor(screen, world, leave, () => {
+    changes.disconnect();
+    ui.classList.remove("leftDock", "portable");
+    document.getElementById("radio").classList.remove("streaming");
+    document.getElementById("radio").dispatchEvent(new Event("stationchange"));
     disposed = true;
     clearTimeout(trackTimer);
     clearInterval(timer);
@@ -312,4 +372,5 @@ export function concert(ui, net, leave, world) {
     } catch {}
     ui.replaceChildren();
   });
+  return { ...display, setPortable, solo };
 }

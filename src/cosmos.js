@@ -1,3 +1,4 @@
+import { vivaIsland } from "./viva-island.js?v=3627d2cb26e1";
 import {
   T,
   group,
@@ -10,8 +11,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=bb20b25185a5";
-import { worlds, bodies } from "./space.js?v=1cccaef53137";
+} from "./models.js?v=0db7afe82204";
+import { worlds, bodies } from "./space.js?v=75d692869ea4";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -372,10 +373,11 @@ export function cosmos(scene) {
       const x = ((t * (19 + i * 2) + 127 * i) % 620) - 310;
       g.position.set(x, 71 + i * 9 - x * 0.29, [-227, -128, 156, 244][i]);
     });
-    ports.forEach(({ base, prize }, i) => {
+    ports.forEach(({ base, prize, tick }, i) => {
       const w = worlds[i],
         d = Math.hypot(w.x - p.x, w.z - p.z);
       base.visible = d < 245;
+      if (base.visible) tick?.(p, t);
       prize.visible = base.visible && !done.has("port" + i);
       prize.rotation.y = t * 1.46;
       prize.position.y = 1.49 + 0.21 * Math.sin(t * 2);
@@ -486,6 +488,7 @@ function amphitheatre(base) {
     );
 }
 function outpostModel(land, w, index) {
+  if (w.type === "vivapath") return vivaIsland(land, w);
   const root = group(land, w.x, 0, w.z),
     base = group(root);
   const rand = seeded(350 + index);

@@ -31,6 +31,13 @@ export const worlds = [
     color: "#53ffde",
     type: "computer",
   },
+  {
+    name: "VivaPath Island",
+    x: -132,
+    z: -250,
+    color: "#47ffe1",
+    type: "vivapath",
+  },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -54,6 +61,7 @@ export const bodies = [
   [-248, 71, -260, 29, ["#4367eb", "#3494fe", "#68edff", "#e1ffff"], "sun"],
   [17, 54, -285, 22, ["#3f125d", "#ed1c5c", "#ff884d", "#ffd399"], "rings"],
   [187, 49, -267, 21, ["#3f4883", "#1680bf", "#36dacc", "#ccfaed"], "rock"],
+  [-165, 52, -289, 20, ["#165588", "#29cfa6", "#90f2e8", "#fff6ca"], "rings"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {

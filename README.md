@@ -65,7 +65,7 @@ Run `python3 tests/startup.py` against the local server to simulate a mismatched
 
 ## Star chart and orbital flight
 
-Map → Star chart lists ten walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+Map → Star chart lists eleven walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
 
 Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
 
@@ -75,7 +75,7 @@ Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, 
 
 ## Orbital games
 
-Open Missions to play directly. Map → Star chart also flies you to the ten orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
+Open Missions to play directly. Map → Star chart also flies you to the eleven orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
 
 | Outpost | Event | What changes |
 | --- | --- | --- |
@@ -165,7 +165,7 @@ Select a pilot, then open Live and choose a guest in the same room. Flock Duel r
 
 ### Music
 
-Use the radio icon or Settings → Music. Three original instrumental stations play in the game with independent volume, mute and tuning. The station and volume are saved locally. Music starts only on request. The radio has no video player. Play YouTube Mix opens YouTube in another tab.
+Use the radio icon or Settings → Music. Three original instrumental stations play in the game with independent volume, mute and tuning. The station and volume are saved locally. Music starts only on request. Choose **Listen while playing** to tune in to YouTube Planet from anywhere, or **Keep playing** to take the big screen with you. The visible mini-player can switch sides and has Sync and Stop buttons. Listeners in Live Flock share the same selection and clock. Only visitors at the venue can request a change. Each player opts in. Solo uses a private player. The mini-player pauses when covered by a dialog, hidden by another screen or in a background tab. Use the YouTube player’s own audio controls. Play YouTube Mix opens the playlist in another tab.
 
 ### YouTube Planet
 
@@ -175,7 +175,15 @@ Tap Play if required, or Sync to rejoin after pausing. The chat icon opens your 
 
 ### Big Computer Island
 
-Choose the island on the map or fly there and use the computer. Its default address opens ChatGPT in a new tab because ChatGPT restricts framing. Type a public HTTPS address and press Go to load a sandboxed preview. Previous address and Home navigate the local address list. New tab opens the submitted URL, including for websites that block framing. Previews lack camera, microphone, same-origin storage and popup privileges. The relay never receives browsing addresses. The temporary address list is cleared on exit.
+Choose the island on the map or fly there and use the computer. Its default address opens ChatGPT in a new tab because ChatGPT restricts framing. Type a public HTTPS address and press Go to load a sandboxed preview. Previous address and Home navigate the local address list. New tab opens the submitted URL, including for websites that block framing. The previews deny camera, microphone, geolocation, payment and popup privileges. Only the dedicated VivaPath link preserves its own app origin. On compatible desktop browsers, open ChatGPT, return to the game, choose **Show live tab** and select that tab. A private video-only view appears on your monitor. Interact with ChatGPT in the original tab. The browser asks for permission, and the game rejects windows and whole displays. Use Stop view, change address or exit to end the stream. The relay never receives browsing addresses. The temporary address list is cleared on exit.
+
+### VivaPath Island
+
+Choose VivaPath from the menu, map or [direct link](https://aiyhwhai.github.io/HWYH/?project=vivapath). Fly there via the star chart or land directly. Press E to meet Mahdiya, or tap the monitor to explore the [live prototype](https://met-pixel.github.io/vivapath/). Use fictional data only. The project is awaiting clinical review. The presentation reflects the project team’s pitch, including its estimates and projections.
+
+The presentation has 27 slide previews. Swipe, use arrow keys, jump by slide number, zoom or use Text. The reader saves the last slide locally. Select PPTX for the original PowerPoint. The browser reassembles the 16 parts in presentations/vivapath on demand and validates the file before download. This keeps 15 MB out of game startup. The supplied deck’s QR placeholder is preserved. Use Try app from the reader.
+
+**Join my mission** saves a task on the current device. In Live Flock, choose **List my offer in this room** to share a temporary task code under the pilot alias. Withdraw it at any time. Leaving the room ends the listing. Copy an introduction to take to the RocketSheep Telegram community, or draft an introduction or public resource link for room chat. Drafts only go out when you press Send. There is no permanent registration or private patient data exchange.
 
 ### Room chat and voice
 
@@ -185,6 +193,6 @@ Join voice requests your microphone. Joining connects to other voice participant
 
 ### Additional checks
 
-Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for radio playback, volume, layout and external handoff. Use planet.py for two viewers, computer.py for private browsing and chat.py for a two-way conversation using Chromium test microphones. These scripts use the live service. Run them sequentially in an empty test room. Keep SWITCH unset unless the shared screening is empty. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
+Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for radio playback, volume, layout and external handoff. Use viva.py for the island, prototype and original download, volunteers.py for two-player offers, planet.py for two viewers, computer.py for private browsing with a simulated tab stream and chat.py for a two-way conversation using Chromium test microphones. These scripts use the live service. Run them sequentially in an empty test room. Keep SWITCH unset unless the shared screening is empty. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
 
 Restore the tree at rollback/pre-starlight-3bb4903 in a new commit to roll this client back. The relay continues to support pre-update pilots.

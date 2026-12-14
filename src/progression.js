@@ -1,7 +1,7 @@
 import { campaign } from "./campaign.js?v=730c9ac21e7c";
-import { wild, tools, availableTool, ballMax } from "./wild.js?v=5ea8726b7ad5";
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=8bf84430640c";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=218782824248";
+import { cast } from "./rules.js?v=fe683ee9fe8e";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],

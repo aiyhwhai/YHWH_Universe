@@ -1,0 +1,435 @@
+dialog .projectLane,
+dialog .projectAction {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 16px;
+  background: linear-gradient(112deg, #085973, #256599 70%, #2d487f);
+  border: 1px solid #65ede0a6;
+}
+dialog .projectLane span,
+dialog .projectAction span {
+  flex: 1;
+}
+dialog .projectLane img {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
+  align-self: end;
+  margin: -2px 0 -7px;
+}
+dialog .projectLane small,
+dialog .projectAction small,
+dialog .projectHello small {
+  display: block;
+  color: #a8ffeb;
+  font: 800 14px/1.4 Round;
+}
+dialog[data-page^="viva"] {
+  --cap: 64px;
+  --gutter: 16px;
+  border-color: #81fbe8;
+  background:
+    radial-gradient(ellipse at 30% 0%, #254e80, transparent 58%),
+    linear-gradient(145deg, #192550, #161336 85%);
+}
+dialog[data-page^="viva"] .panelHead {
+  background: radial-gradient(ellipse at top, #17798a, #214277 68%, #252358);
+}
+.projectHello {
+  display: grid;
+  grid-template-columns: 31% 1fr;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at bottom left, #71ebcb9e, transparent 47%),
+    linear-gradient(120deg, #0e717a, #233e76);
+  padding: 14px;
+  border: 1px solid #98fbe57a;
+}
+.projectHello img {
+  width: 100%;
+  align-self: end;
+  margin-bottom: -14px;
+  filter: drop-shadow(0 3px 4px #0e164399);
+}
+dialog .projectHello h3 {
+  margin: 4px 0 6px;
+  font-size: clamp(20px, 4vw, 27px);
+}
+dialog .projectHello p,
+dialog .projectStory,
+dialog .projectJoin p {
+  margin: 0;
+  color: #f5fbff;
+  font: 700 16px/1.35 Round;
+}
+dialog .projectStory {
+  padding: 3px 6px;
+}
+.projectActions,
+.projectJoin,
+.taskTiles {
+  display: grid;
+  gap: 10px;
+}
+dialog .projectAction {
+  background: linear-gradient(115deg, #353584, #373073);
+  border-color: #939ae094;
+  min-height: 64px;
+}
+dialog .projectAction:first-child {
+  background: linear-gradient(110deg, #136579, #13746c);
+  border-color: #7bfff2;
+}
+dialog .projectAction:last-child {
+  background: linear-gradient(120deg, #603d9b, #4f367f);
+}
+dialog .projectAction .charm:first-child {
+  color: #fff3b7;
+  width: 28px;
+  height: 28px;
+}
+dialog .projectAction small {
+  color: #e5e9ff;
+  font-weight: 600;
+  margin-top: 3px;
+}
+dialog .projectNote,
+dialog .projectJoin small {
+  font: 700 14px/1.4 Round;
+  color: #c5d6ef;
+}
+.projectNote {
+  text-align: center;
+}
+.teamTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+dialog .projectJoin :is(button, a),
+dialog .slideTools button,
+dialog .vivaToolbar :is(button, a) {
+  font: 800 16px/1.2 Round;
+  min-height: 42px;
+  padding: 8px 11px;
+  border-radius: 12px;
+}
+dialog .projectJoin button[aria-pressed="true"],
+dialog .slideTools [aria-pressed="true"],
+dialog .mintAction {
+  color: #082b49;
+  background: linear-gradient(145deg, #bbffe8, #68e5d6);
+  border-color: #e4fffa;
+  text-shadow: none;
+}
+dialog .taskTiles button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 9px;
+}
+.taskTiles button:before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  flex: none;
+}
+.taskTiles button[aria-pressed="true"]:before {
+  background: #154772;
+  box-shadow: inset 0 0 0 3px #8bf7dd;
+}
+#offerState {
+  color: #ffebac;
+  font-weight: 800;
+  font-size: 16px;
+}
+#volunteerActions,
+.shareTools,
+.slideTools,
+.slideBar,
+.vivaToolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shareTools > * {
+  flex: 1;
+}
+#roomOffers {
+  background: #130d377d;
+  border-radius: 14px;
+  padding: 12px;
+  white-space: pre-line;
+}
+#roomOffers h3 {
+  margin: 0 0 5px;
+}
+.projectJoin textarea {
+  background: #fff;
+  font: 16px Round;
+  padding: 10px;
+  border-radius: 10px;
+  width: 100%;
+  min-height: 110px;
+}
+dialog:is([data-page="viva-app"], [data-page="viva-pitch"]) {
+  --gutter: 10px;
+  --cap: 54px;
+  width: min(1440px, 96vw);
+  height: 94dvh;
+  max-height: 94dvh;
+  overflow: hidden;
+  border-radius: 22px;
+}
+dialog:is([data-page="viva-app"], [data-page="viva-pitch"]) article {
+  height: 100%;
+  gap: 7px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+}
+dialog[data-page="viva-app"] article {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+dialog:is([data-page="viva-app"], [data-page="viva-pitch"]) .panelHead {
+  font-size: 23px;
+  margin-bottom: 0;
+  padding: 5px 60px;
+}
+.vivaBrowser {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 13px;
+  background: #fff;
+}
+.vivaToolbar {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+dialog .vivaToolbar small {
+  font: 700 15px/1.15 Round;
+  text-align: center;
+  color: #fff4be;
+}
+.slideScreen {
+  background: #090c23;
+  overflow: auto;
+  min-height: 0;
+  border-radius: 13px;
+  scrollbar-width: thin;
+}
+.slideScreen img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.slideScreen.zoom img {
+  width: max(155%, 1050px);
+  height: auto;
+  max-width: none;
+  cursor: zoom-out;
+}
+.slideScreen div {
+  user-select: text;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 760px;
+  margin: auto;
+  padding: 20px;
+  color: #edfcff;
+  font: 700 19px/1.37 Round;
+}
+.slideBar,
+.slideTools {
+  justify-content: center;
+  gap: 6px;
+}
+.slideBar {
+  flex-wrap: nowrap;
+}
+.slideBar select {
+  font: 800 16px Round;
+  padding: 8px;
+  max-width: 420px;
+  min-width: 0;
+  flex: 1;
+  background: #eefaff;
+  color: #182858;
+  border-radius: 12px;
+}
+dialog .slideBar button {
+  font: 900 24px/1 sans-serif;
+  min-height: 42px;
+  padding: 4px 10px;
+}
+dialog[data-page^="viva"] button:disabled {
+  opacity: 0.52;
+}
+.slideStatus:empty {
+  display: none;
+}
+.slideStatus {
+  font-size: 14px;
+  color: #fff4be;
+}
+@media (max-width: 550px) {
+  dialog[data-page^="viva"] {
+    --gutter: 10px;
+    --cap: 56px;
+  }
+  dialog[data-page^="viva"] .panelHead {
+    font-size: 21px;
+    padding-inline: 53px;
+    gap: 6px;
+  }
+  dialog[data-page^="viva"] .panelHead .gem {
+    display: none;
+  }
+  .projectHello {
+    padding: 9px;
+    grid-template-columns: 26% 1fr;
+  }
+  .projectHello img {
+    align-self: center;
+  }
+  dialog .projectHello p,
+  dialog .projectStory {
+    font-size: 15px;
+  }
+  .teamTiles {
+    grid-template-columns: 1fr 1fr;
+  }
+  dialog .projectAction {
+    padding: 10px;
+    gap: 8px;
+    font-size: 17px;
+  }
+  dialog:is([data-page="viva-app"], [data-page="viva-pitch"]) {
+    --gutter: 5px;
+    max-height: 96dvh;
+    height: 96dvh;
+  }
+  dialog .slideTools button,
+  dialog .vivaToolbar :is(button, a) {
+    font-size: 14px;
+    padding: 6px;
+    min-height: 39px;
+  }
+  dialog .vivaToolbar small {
+    font-size: 12px;
+  }
+  .vivaToolbar .charm {
+    display: none;
+  }
+  .slideTools {
+    gap: 4px;
+  }
+  .slideScreen img {
+    background: linear-gradient(155deg, #182957, #090c23);
+  }
+}
+@media (max-height: 520px) and (min-width: 570px) {
+  dialog:is([data-page="viva-app"], [data-page="viva-pitch"]) {
+    --cap: 44px;
+    --gutter: 6px;
+    width: 97vw;
+    height: 97dvh;
+    max-height: 97dvh;
+  }
+  dialog[data-page="viva-pitch"] article {
+    gap: 5px;
+    grid-template-columns: minmax(0, 1fr) 145px;
+    grid-template-rows: auto 1fr auto;
+  }
+  dialog[data-page="viva-pitch"] .panelHead {
+    grid-column: 1/-1;
+  }
+  .slideScreen {
+    grid-row: 2/4;
+  }
+  .slideTools {
+    grid-column: 2;
+    grid-row: 2;
+    align-content: center;
+  }
+  .slideBar {
+    flex-wrap: wrap;
+  }
+  .slideBar select {
+    order: -1;
+    flex-basis: 100%;
+  }
+  dialog .slideTools button,
+  dialog .vivaToolbar :is(button, a) {
+    padding: 4px 6px;
+    font-size: 14px;
+    min-height: 33px;
+  }
+}
+
+.slideScreen img {
+  max-height: none;
+  border-radius: 4px;
+}
+.projectHello img {
+  height: auto;
+  max-height: none;
+}
+.appFrame {
+  position: relative;
+  min-height: 0;
+  display: grid;
+}
+.appFrame > div {
+  align-self: center;
+  justify-self: center;
+  position: absolute;
+  color: #acffe6;
+  font: 18px Pop;
+}
+.appFrame .vivaBrowser {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.appFrame.loaded .vivaBrowser {
+  opacity: 1;
+}
+.appFrame.loaded > div {
+  display: none;
+}
+#resourceForm {
+  padding-top: 12px;
+  border-top: 1px solid #799dde88;
+}
+#resourceForm label {
+  font: 800 16px Round;
+}
+#resourceForm div {
+  display: flex;
+  gap: 6px;
+  margin-block: 7px;
+}
+#resourceForm input {
+  flex: 1;
+  min-width: 0;
+  font: 16px Round;
+  color: white;
+  background: #0f1139;
+  border: 1px solid #888eca;
+  border-radius: 12px;
+  padding: 8px;
+  user-select: text;
+}

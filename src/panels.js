@@ -1,7 +1,7 @@
 import { badge, charm } from "./charms.js?v=0137473be930";
-import { cast } from "./rules.js?v=218782824248";
-import { stats } from "./progression.js?v=44867d41d7e9";
-import { wild, power, elements } from "./wild.js?v=5ea8726b7ad5";
+import { cast } from "./rules.js?v=fe683ee9fe8e";
+import { stats } from "./progression.js?v=59ad3cd62958";
+import { wild, power, elements } from "./wild.js?v=8bf84430640c";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -14,6 +14,7 @@ export function dashboard(bag, i, room, online) {
   const next = wild.find((w) => !bag.caught.includes(w.key)) || wild[0];
   return `<button class="identity" data-panel="flock"><img src="img/${cast[i][2]}" alt=""><span><b>${cast[i][1]}</b><small>Level ${level} · ${level === 10 ? "Max level" : (p.xp % 60) + " / 60 XP"}</small><span class="progress"><span style="width:${level === 10 ? 100 : ((p.xp % 60) / 60) * 100}%"></span></span></span><span class="bank">${charm("coin")} ${bag.credits}<small>Credits</small></span></button>
  <div class="features">${feature("guide", "Wild Flock", bag.caught.length + " / 12 caught", next.key + ".webp", "candy")}${feature("shrine", "Lyra", bag.temple.won ? bag.temple.stages.filter((s) => s.won).length + " / 4 cleared" : bag.temple.keys.length + " / 3 seals", "", "water")}</div>
+ <button class="projectLane" data-panel="island-viva"><img src="img/mahdiya.png" alt=""><span><small>Community projects</small>VivaPath Island</span>${charm("next")}</button>
  <div class="lanes">
  ${row("map", "World map", "map", "ice")}
  ${row("missions", "Missions", "cup", "sun")}
@@ -68,6 +69,7 @@ export function controls() {
         ["Space", "Hold to jump higher. Tap twice for a jet jump"],
         ["Shift", "Run"],
         ["E", "Talk or interact"],
+        ["T", "Open room chat in Live Flock"],
         ["C", "Reset the camera. Drag to turn"],
         ["B", "Use your pickup"],
         ["M", "World map"],
@@ -139,6 +141,10 @@ export function controls() {
 }
 
 const categories = {
+  viva: ["leaf", "mint"],
+  "viva-pitch": ["guide", "sun"],
+  "viva-app": ["screen", "mint"],
+  "viva-join": ["herd", "rose"],
   music: ["radio", "rose"],
   forge: ["blade", "rose"],
   menu: ["star", "sun"],

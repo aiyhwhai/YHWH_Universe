@@ -157,3 +157,85 @@
     display: none;
   }
 }
+.mirrorLaunch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.launchPad .mirrorLaunch :is(button, a) {
+  margin: 0;
+  font: 18px Pop;
+  padding: 7px 16px;
+  min-height: 44px;
+}
+.launchPad p {
+  max-width: 570px;
+}
+.launchPad .viewTab,
+.terminal .endMirror {
+  background: #3861bf;
+  border-color: #94bffd;
+}
+.terminal .endMirror {
+  flex: none;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.launchPad .demoLink {
+  font: 800 16px Round;
+  padding: 4px 10px;
+  min-height: 35px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #b9ffef;
+}
+.terminal .monitor video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  background: #0b0c1e;
+  border-radius: 0;
+}
+.terminal .browserInfo:has(.endMirror:not([hidden])) .openTab {
+  display: none;
+}
+@media (max-height: 710px) or (max-width: 600px) {
+  .launchPad {
+    padding: 10px;
+    gap: 9px;
+  }
+  .launchPad strong {
+    font-size: clamp(28px, 6vw, 48px);
+  }
+  .launchPad .mirrorLaunch :is(button, a) {
+    font-size: 16px;
+    min-height: 40px;
+    padding: 4px 12px;
+  }
+  .launchPad p {
+    font-size: 15px;
+  }
+  .crtStars .charm:nth-child(2) {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media (max-height: 480px) {
+  .launchPad {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .launchPad p {
+    font-size: 14px;
+  }
+  .launchPad .mirrorLaunch :is(button, a),
+  .launchPad .demoLink {
+    min-height: 33px;
+    font-size: 15px;
+  }
+}

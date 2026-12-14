@@ -1,23 +1,24 @@
+import { createProjects } from "./projects.js?v=68076d2be4ee";
 import {
   forge,
   forgeMenu,
   realms,
   unlocked,
 } from "./campaign.js?v=730c9ac21e7c";
-import { viewport, radio, measure } from "./music.js?v=2530f6822710";
+import { viewport, radio, measure } from "./music.js?v=67058658eaf8";
 import {
   panels,
   dashboard,
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=9e6bf5d4d249";
+} from "./panels.js?v=638849946185";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=df5308b1fc72";
+} from "./field-guide.js?v=b8ac56f311f7";
 import {
   wild,
   availableTool,
@@ -25,19 +26,19 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=5ea8726b7ad5";
-import { choice, eventMenu } from "./leagues.js?v=8728f08be74f";
+} from "./wild.js?v=8bf84430640c";
+import { choice, eventMenu } from "./leagues.js?v=21dde069da88";
 import {
   portGames,
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=f4487521ea81";
-import { chapters } from "./capers.js?v=722f3965bed0";
+} from "./galaxy.js?v=62a7d0d55106";
+import { chapters } from "./capers.js?v=4e0050b8a246";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=1cccaef53137";
-import { tour } from "./tennis.js?v=3c7e072c5282";
+import { worlds } from "./space.js?v=75d692869ea4";
+import { tour } from "./tennis.js?v=9f937447ab62";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -46,12 +47,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=44867d41d7e9";
-import { venues } from "./rules.js?v=218782824248";
+} from "./progression.js?v=59ad3cd62958";
+import { venues } from "./rules.js?v=fe683ee9fe8e";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=b455fd0c6c1f";
-import { lands, jupiterURL } from "./rules.js?v=218782824248";
-import { isles, cast, places, mint } from "./rules.js?v=218782824248";
+import { renderMarket } from "./market.js?v=6de9c1f2af66";
+import { lands, jupiterURL } from "./rules.js?v=fe683ee9fe8e";
+import { isles, cast, places, mint } from "./rules.js?v=fe683ee9fe8e";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -92,6 +93,12 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let still = reduced,
   opts = readOptions();
 const dialogs = panels(modal, article, panel);
+const projects = createProjects({
+  show: dialogs.show,
+  article,
+  modal,
+  getGame: () => game,
+});
 
 let chosen = 0;
 let best = {},
@@ -281,13 +288,16 @@ function fail(stage, error) {
   failure = stage;
   loading = false;
   const playing = room >= 0;
+  game?.shutdown();
   game = undefined;
   room = -1;
   $("#intro").hidden = $("footer").hidden = false;
   $("#game").hidden = $("#view").hidden = true;
   $("#game").dataset.mode = "walk";
   document.body.classList.add("fallback");
-  if (pending !== undefined || playing || params.has("play")) panel("offline");
+  if (params.get("project") === "vivapath" && !modal.open) panel("viva");
+  else if (pending !== undefined || playing || params.has("play"))
+    panel("offline");
 }
 function retry(safe) {
   const url = new URL(location.href);
@@ -464,7 +474,28 @@ function showPilot() {
   $("#pilotName").textContent = name;
 }
 showPilot();
+function exploreLinks() {
+  return (
+    b("VivaPath Island · Meet Mahdiya", "island-viva") +
+    b("YouTube Planet · Big screen", "venue") +
+    b("Big Computer Island · ChatGPT", "terminal") +
+    b("Star chart · Explore " + worlds.length + " outposts", "atlas")
+  );
+}
 function panel(key) {
+  if (key === "island-viva") {
+    if ((!game && !loading) || lost) return projects.open("viva");
+    return visit(0, 10 + worlds.findIndex((w) => w.type === "vivapath"));
+  }
+  if (key === "viva" || key.startsWith("viva-")) return projects.open(key);
+  if (key === "listen") {
+    if (!game) return panel("offline");
+    modal.close();
+    if ($("#radio").classList.contains("streaming")) return game.stopStation();
+    music.pause();
+    if (room < 0) visit(0);
+    return game.listen();
+  }
   if (key === "terminal") {
     visit(0, 19);
     return;
@@ -962,9 +993,7 @@ function panel(key) {
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
       "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
-      b("YouTube Planet · Big screen", "venue") +
-      b("Big Computer Island · Browse the web", "terminal") +
-      b("Star chart · Explore ten outposts", "atlas") +
+      exploreLinks() +
       mapGrid() +
       [
         "Circuit champion",
@@ -1064,9 +1093,7 @@ function panel(key) {
     body =
       wildLink(bag) +
       b("Lyra · Chapters", "shrine") +
-      b("YouTube Planet · Big screen", "venue") +
-      b("Big Computer Island · Browse the web", "terminal") +
-      b("Star chart · Explore ten outposts", "atlas") +
+      exploreLinks() +
       mapGrid() +
       '<div class="kitnav">' +
       b("Sky Tennis", "isle-8") +
@@ -1238,6 +1265,7 @@ function panel(key) {
       "</p>" +
       b("Retry", "retry") +
       b("Try lighter graphics", "safe") +
+      b("Explore VivaPath", "viva") +
       b("Watch episodes", "cinema") +
       b("The Flock", "flock");
   } else {
@@ -1258,7 +1286,7 @@ document.addEventListener("click", (e) => {
   if (el?.dataset.panel) panel(el.dataset.panel);
   if (el?.dataset.go) visit(+el.dataset.go);
 });
-const music = radio();
+const music = radio(() => game?.stopStation());
 $("#radio").disabled = false;
 function resize() {
   measure();
@@ -1284,7 +1312,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=d3b8eb096275");
+    const { start } = await import("./game.js?v=d3dd29da4d80");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1322,6 +1350,8 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
+  else if (params.get("project") === "vivapath" && !modal.open)
+    panel("island-viva");
   else if (params.has("play") && !modal.open) visit(0);
 }
 if (

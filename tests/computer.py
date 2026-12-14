@@ -56,6 +56,42 @@ with sync_playwright() as pw:
         print("Homepage opened",tab.url[:50])
         assert tab.url.startswith("https://chatgpt.com/")
         tab.close()
+        # Isolated fixture for headless Chromium, where the OS tab picker is unavailable.
+        p.evaluate("""()=>{
+          const c=document.createElement("canvas")
+          c.width=640;c.height=360
+          const ctx=c.getContext("2d")
+          window.fixture=()=>{ctx.fillStyle="#067464";ctx.fillRect(0,0,640,360)}
+          navigator.mediaDevices.getDisplayMedia=async opts=>{
+            window.tabOptions=opts
+            const s=c.captureStream(15)
+            window.tabTrack=s.getVideoTracks()[0]
+            tabTrack.getSettings=()=>({displaySurface:window.surface})
+            setTimeout(fixture,150)
+            return s
+          }
+          window.surface='monitor'
+        }""")
+        p.locator('.viewTab').click()
+        p.wait_for_function("window.tabTrack?.readyState==='ended'")
+        assert not p.locator('.monitor video').count()
+        p.evaluate("window.surface='browser'")
+        p.locator('.viewTab').click()
+        p.wait_for_function("document.querySelector('.monitor video')?.videoWidth===640")
+        assert p.evaluate("tabOptions.audio===false && document.querySelector('.monitor video').muted")
+        p.locator('.endMirror').click()
+        assert p.evaluate("tabTrack.readyState==='ended'")
+        p.locator('.viewTab').click()
+        p.wait_for_selector('.monitor video')
+        p.locator('.homeAddress').click()
+        assert p.evaluate("tabTrack.readyState==='ended'")
+        print("Simulated tab view, rejection of full display, stop and navigation cleanup passed")
+        p.locator('.demoLink').click()
+        p.frame_locator('.monitor iframe').locator('[data-l=en]').wait_for()
+        p.frame_locator('.monitor iframe').locator('[data-l=en]').click()
+        p.frame_locator('.monitor iframe').locator('#obSkip').wait_for()
+        shot(p,'VivaBrowser')
+        p.locator('.earlier').click()
         for addr in ["javascript:alert(1)","https://me:password@example.org","http://example.org"]:
             field.fill(addr)
             field.press("Enter")

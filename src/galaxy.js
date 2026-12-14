@@ -229,6 +229,8 @@ export function portGames(port) {
     });
   if (port === 3)
     games.unshift({ name: "Comet Capers", link: "capers", kind: "Adventure" });
+  if (port === 10)
+    games.push({ name: "Meet Mahdiya", kind: "Project", link: "viva" });
   if (port === 9)
     games.push({ name: "Browse the web", kind: "Computer", link: "browse" });
   if (port === 8)

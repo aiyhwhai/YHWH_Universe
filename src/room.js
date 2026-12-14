@@ -1,4 +1,4 @@
-import { cast } from "./rules.js?v=218782824248";
+import { cast } from "./rules.js?v=fe683ee9fe8e";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. Voice is a separate, opt-in peer connection.
 export const endpoint =
@@ -13,6 +13,8 @@ export function validGuest(p) {
   return (
     !!p &&
     validID(p.id) &&
+    (p.help === undefined ||
+      (Number.isInteger(p.help) && inside(p.help, 0, 11))) &&
     (p.gear === undefined ||
       (Array.isArray(p.gear) &&
         p.gear.length === 2 &&
@@ -93,6 +95,7 @@ export function createRoom(read, receive) {
     send();
   }
   function stop() {
+    delete room.offer;
     generation++;
     clearTimeout(timer);
     if (token) post(null, ++seq).catch(() => {});
@@ -122,7 +125,13 @@ export function createRoom(read, receive) {
     if (!state) return stop();
     room.comms?.write(state);
     const viewing = room.viewing;
-    if (viewing) state.screen = viewing.packet();
+    if (viewing) {
+      state.screen = viewing.packet();
+      if (viewing.portable) {
+        state.listening = true;
+        if (state.screen.action === "tune") state.screen = {};
+      }
+    }
     const ticket = ++seq,
       id = generation,
       abort = new AbortController();

@@ -1,22 +1,22 @@
-import { computer } from "./computer.js?v=c742a8d749a4";
-import { concert } from "./concert.js?v=411a3ed81032";
-import { viewport } from "./music.js?v=2530f6822710";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=5ea8726b7ad5";
-import { habitats } from "./habitats.js?v=805fa8bea2a6";
-import { wildBattle } from "./wild-battle.js?v=9daa48b446a7";
-import { lyra } from "./lyra.js?v=964ff4665ad9";
-import { flock } from "./flock.js?v=4b2209fe5ea8";
-import { friendlyStep } from "./friendly.js?v=4d39b739b7ea";
-import { cast } from "./rules.js?v=218782824248";
-import { adventure, capersStep } from "./capers.js?v=722f3965bed0";
-import { capersView } from "./capers-view.js?v=8e5aac1ae385";
+import { computer } from "./computer.js?v=25fe254f2e4c";
+import { concert } from "./concert.js?v=6314cf5d7119";
+import { viewport } from "./music.js?v=67058658eaf8";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=8bf84430640c";
+import { habitats } from "./habitats.js?v=842842396471";
+import { wildBattle } from "./wild-battle.js?v=2741fa4a4621";
+import { lyra } from "./lyra.js?v=fd2888f5ae52";
+import { flock } from "./flock.js?v=60f88afccc4e";
+import { friendlyStep } from "./friendly.js?v=630316d146e9";
+import { cast } from "./rules.js?v=fe683ee9fe8e";
+import { adventure, capersStep } from "./capers.js?v=4e0050b8a246";
+import { capersView } from "./capers-view.js?v=4562ecafad4e";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=f4487521ea81";
-import { useCandy } from "./candy-race.js?v=673fb31b72c9";
-import { cosmos } from "./cosmos.js?v=b69d0d0f4356";
+} from "./galaxy.js?v=62a7d0d55106";
+import { useCandy } from "./candy-race.js?v=a6f99adb12e2";
+import { cosmos } from "./cosmos.js?v=0b7cfd505bca";
 import {
   worlds,
   approachVelocity,
@@ -25,10 +25,10 @@ import {
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=1cccaef53137";
-import { scoreboard } from "./court.js?v=b3480e6906d5";
-import { roll, bank, crossed, hoops } from "./aerobatics.js?v=f7d7ca81a89c";
-import { airspace } from "./airspace.js?v=1a5b8850f159";
+} from "./space.js?v=75d692869ea4";
+import { scoreboard } from "./court.js?v=841e61748d5f";
+import { roll, bank, crossed, hoops } from "./aerobatics.js?v=9dcbbb636801";
+import { airspace } from "./airspace.js?v=318b9c870ee4";
 import {
   fresh,
   approach,
@@ -40,18 +40,18 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js?v=140145fc241d";
-import { districts } from "./districts.js?v=b9d3be2e3fbd";
-import { raceStep, startRace } from "./aurora.js?v=f0b90e8774f9";
-import { raceView } from "./race-view.js?v=d7ea80438828";
-import { venues } from "./rules.js?v=218782824248";
-import { armDrive, match, tennisStep } from "./tennis.js?v=3c7e072c5282";
-import { routes, beacon, direction } from "./routes.js?v=177440b5bd71";
-import { sparks, traffic, tracks } from "./skyways.js?v=f6975cf6b555";
-import { region, lands, items } from "./rules.js?v=218782824248";
-import { T, group, ball, pilot, sheep } from "./models.js?v=bb20b25185a5";
-import { scenery, build } from "./world.js?v=456212ba3ba2";
-import { allowed, onPad, isles } from "./rules.js?v=218782824248";
+} from "./motion.js?v=164cff3bfca4";
+import { districts } from "./districts.js?v=f3bb368a1b26";
+import { raceStep, startRace } from "./aurora.js?v=d3afa1091b97";
+import { raceView } from "./race-view.js?v=97d34a49766d";
+import { venues } from "./rules.js?v=fe683ee9fe8e";
+import { armDrive, match, tennisStep } from "./tennis.js?v=9f937447ab62";
+import { routes, beacon, direction } from "./routes.js?v=3c0f3c9e4d50";
+import { sparks, traffic, tracks } from "./skyways.js?v=72190ed36020";
+import { region, lands, items } from "./rules.js?v=fe683ee9fe8e";
+import { T, group, ball, pilot, sheep } from "./models.js?v=0db7afe82204";
+import { scenery, build } from "./world.js?v=4a3117a131b6";
+import { allowed, onPad, isles } from "./rules.js?v=fe683ee9fe8e";
 export function start({
   gl,
   bag,
@@ -213,7 +213,27 @@ export function start({
   window.addEventListener("blur", reset);
   $("dialog").addEventListener("focusin", reset);
   $("dialog").addEventListener("close", () => (ability = skills()));
-  let fieldLife, extra, watching;
+  let fieldLife, extra, watching, station;
+  function stopStation() {
+    if (!station) return;
+    station.dispose();
+    station = null;
+    $("#broadcast").hidden = true;
+  }
+  function listen() {
+    if (station || watching || room < 0) return;
+    const ui = $("#broadcast");
+    ui.hidden = false;
+    station = concert(
+      ui,
+      social.network,
+      () => (watching === station ? stationExit() : stopStation()),
+      worlds.find((w) => w.type === "concert"),
+      { compact: true, keep: () => stationExit(true) },
+    );
+  }
+  let stationExit;
+
   function watch(stopMusic) {
     const w = outpost(pos.x, pos.z);
     if (
@@ -228,7 +248,7 @@ export function start({
     motor();
     social.cancel();
     stopMusic();
-    const ui = $("#expedition");
+    const ui = w.type === "concert" ? $("#broadcast") : $("#expedition");
     ui.hidden = false;
     document.body.dataset.extra = w.type;
     const net = social.network;
@@ -237,19 +257,37 @@ export function start({
     player.rotation.y = Math.PI;
     shadow.position.set(pos.x, 0.07, pos.z);
     trails.forEach((o) => (o.visible = false));
-    function leave() {
+    function leave(keep = false) {
       if (!watching) return;
-      watching.dispose();
+      if (watching === station) {
+        if (keep) station.setPortable(true);
+        else stopStation();
+      } else {
+        watching.dispose();
+        ui.hidden = true;
+      }
       watching = null;
       delete document.body.dataset.extra;
-      ui.hidden = true;
       camera.clearViewOffset();
       resize();
       reset();
       follow(1);
       social.wake();
     }
-    watching = (w.type === "concert" ? concert : computer)(ui, net, leave, w);
+    if (w.type === "concert") {
+      stationExit = leave;
+      if (!station)
+        station = concert(
+          ui,
+          net,
+          () => (watching === station ? stationExit() : stopStation()),
+          w,
+          { keep: () => stationExit(true) },
+        );
+      station.setPortable(false);
+      watching = station;
+    } else watching = computer(ui, net, leave, w);
+
     social.wake();
   }
   function refreshKit() {
@@ -262,13 +300,14 @@ export function start({
       ? { ...shrine, z: shrine.z - 1 }
       : { ...wild[i], x: wild[i].x + 1.73, z: wild[i].z + 3.12 };
   const radius = (t) =>
-    ["concert", "browse"].includes(t.panel)
+    t.reach ??
+    (["concert", "browse"].includes(t.panel)
       ? 17.65
       : t.wild || t.panel === "lyra"
         ? 4.1
         : t.panel?.startsWith("port-")
           ? 10.5
-          : 2.65;
+          : 2.65);
   function encounter(i, session = null) {
     const place = current?.targets.find(
       (t) => t.panel === (i === 12 ? "lyra" : "wild-" + i),
@@ -342,6 +381,7 @@ export function start({
   }
   function enter(i, side) {
     watching?.leave();
+    if (i < 0) stopStation();
     if (extra) extra.key("escape");
     if (run?.duel) social.cancel();
     reset();
@@ -394,6 +434,32 @@ export function start({
           ]);
         }
       worlds.forEach((w, i) => {
+        if (w.type === "vivapath") {
+          for (let k = -8; k <= 8; k++)
+            current.obstacles.push([w.x + k, w.z - 8.25, 1.1]);
+          for (let k = -4; k <= 4; k++)
+            current.obstacles.push([w.x + k, w.z - 4.9, 1.05]);
+          current.obstacles.push([w.x - 3.68, w.z + 2.6, 1.05]);
+          current.targets.push(
+            {
+              x: w.x - 3.68,
+              z: w.z + 2.6,
+              y: 4.7,
+              name: "Meet Mahdiya",
+              panel: "viva",
+              reach: 10,
+            },
+            {
+              x: w.x + 2.6,
+              z: w.z - 2.8,
+              y: 4.7,
+              name: "Try VivaPath",
+              panel: "viva-app",
+              reach: 14,
+            },
+          );
+          return;
+        }
         if (["concert", "computer"].includes(w.type)) {
           for (let k = -9; k <= 9; k++)
             current.obstacles.push([w.x + k, w.z - 8.25, 1.14]);
@@ -431,9 +497,10 @@ export function start({
       pos.set(
         w.x,
         0,
-        w.z + (["concert", "computer"].includes(w.type) ? 5.8 : 2.4),
+        w.z +
+          (["concert", "computer", "vivapath"].includes(w.type) ? 5.8 : 2.4),
       );
-      if (["concert", "computer"].includes(w.type)) pitch = 0.086;
+      if (["concert", "computer", "vivapath"].includes(w.type)) pitch = 0.086;
     } else if (!i && side !== undefined) {
       const { x, z } = [...isles, ...lands, ...venues][side];
       pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
@@ -499,6 +566,12 @@ export function start({
   const labels = [];
   const social = flock({
     showPanel,
+    changeNetwork() {
+      if (station) {
+        stopStation();
+        listen();
+      }
+    },
     $,
     scene,
     camera,
@@ -957,14 +1030,52 @@ export function start({
     if (k === "escape" && inTrial()) $("#exitRun").click();
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+  let tap;
+  canvas.onpointerup = (e) => {
+    if (
+      !tap ||
+      drag !== e.pointerId ||
+      mode !== "walk" ||
+      room !== 0 ||
+      watching ||
+      extra ||
+      Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8
+    )
+      return;
+    const w = outpost(pos.x, pos.z);
+    if (w?.type !== "vivapath") return;
+    const ray = new T.Raycaster(),
+      rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      {
+        x: (2 * (e.clientX - rect.x)) / rect.width - 1,
+        y: 1 - (2 * (e.clientY - rect.y)) / rect.height,
+      },
+      camera,
+    );
+    const hit = ray.ray.intersectPlane(
+      new T.Plane(new T.Vector3(0, 0, 1), 7.97 - w.z),
+      new T.Vector3(),
+    );
+    if (
+      hit &&
+      ray.ray.direction.z < 0 &&
+      Math.abs(hit.x - w.x) < 7.2 &&
+      Math.abs(hit.y - 5.45) < 4.05
+    )
+      panel("viva-app");
+  };
   canvas.onpointerdown = (e) => {
     if (room < 0 || inTrial() || extra || watching) return;
+    tap = { x: e.clientX, y: e.clientY };
     drag = e.pointerId;
     canvas.setPointerCapture(drag);
     canvas.style.cursor = "grabbing";
   };
   canvas.onpointermove = (e) => {
     if (e.pointerId === drag) {
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8)
+        tap = null;
       nav = null;
       angle -= e.movementX * 0.006 * settings().sensitivity;
       pitch = T.MathUtils.clamp(
@@ -1006,10 +1117,12 @@ export function start({
     const flight = mode === "fly";
     const velocity = flight ? Math.hypot(motion.vx, motion.vz) : 0;
     const wide = flight && motion.wide;
+    const atProject =
+      mode === "walk" && !room && outpost(pos.x, pos.z)?.type === "vivapath";
     const atScreen =
       mode === "walk" &&
       !room &&
-      ["concert", "computer"].includes(outpost(pos.x, pos.z)?.type);
+      ["concert", "computer", "vivapath"].includes(outpost(pos.x, pos.z)?.type);
     const tilt = flight
       ? clamp(pitch + (wide ? 0.34 : 0) - motion.vy * 0.012, -1.42, 1.42)
       : pitch;
@@ -1024,7 +1137,11 @@ export function start({
             : mode === "hop"
               ? 6.8
               : atScreen
-                ? 8.6
+                ? atProject
+                  ? camera.aspect < 0.8
+                    ? 12.4
+                    : 10.4
+                  : 8.6
                 : 7;
     if (room)
       for (let [n, d] of [
@@ -1690,6 +1807,7 @@ export function start({
         return;
       }
       if (d < radius(item) && (!target || d < distance(target))) target = item;
+      if (item.panel === "viva" || item.panel === "viva-app") continue;
       v.set(item.x, item.y, item.z).project(camera);
       let a = ((v.x + 1) * viewport.width) / 2,
         b = ((1 - v.y) * viewport.height) / 2;
@@ -1830,6 +1948,14 @@ export function start({
   });
   return {
     watch,
+    listen,
+    stopStation,
+    community: social,
+    shutdown() {
+      watching?.leave();
+      stopStation();
+      social.toggle(false);
+    },
     visit: enter,
     resize,
     equip,

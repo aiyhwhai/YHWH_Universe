@@ -727,3 +727,156 @@ body:is([data-extra="concert"], [data-extra="computer"]) #game #stick {
 .screenRetry button {
   background: #bd276a;
 }
+
+#broadcast {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 7;
+}
+#broadcast .auditorium {
+  font: 18px Pop;
+}
+#broadcast .miniTools {
+  display: none;
+}
+#broadcast .showFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+.showFoot small {
+  text-align: left;
+}
+#broadcast .keepRadio,
+#receiver #listenPlanet {
+  background: linear-gradient(145deg, #157f8d, #164c80);
+  border-color: #6bfce2;
+}
+#receiver #listenPlanet {
+  font: clamp(15px, 4vw, 18px) Pop;
+  padding: 7px;
+  gap: 7px;
+}
+#receiver #listenPlanet small {
+  font: 700 13px Round;
+  color: #a6fff0;
+}
+#radio.streaming {
+  background: #a62358;
+  border-color: #ffc1e1;
+  color: white;
+}
+#broadcast.portable {
+  inset: clamp(160px, 24vh, 235px) var(--pad) auto auto;
+  width: clamp(220px, 23vw, 354px);
+  height: 244px;
+  pointer-events: auto;
+}
+#broadcast.portable.leftDock {
+  right: auto;
+  left: var(--pad);
+}
+.portable .auditorium {
+  padding: 0;
+  border-radius: 12px;
+  background: #1a1247;
+  box-shadow:
+    0 0 0 2px #bfbcff,
+    0 6px 19px #21084180;
+}
+.portable .venueHead,
+.portable .djBox {
+  display: none;
+}
+#broadcast.portable .screenFrame {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 200px;
+  transform: none;
+  box-shadow: none;
+}
+#broadcast.portable .miniTools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px;
+}
+#broadcast.portable .miniTools button {
+  min-height: 38px;
+  padding: 0 12px;
+}
+#broadcast.portable .miniSync {
+  flex: 1;
+}
+#broadcast.portable .screenRetry b {
+  font-size: 17px;
+}
+#broadcast.portable .screenRetry div {
+  gap: 4px;
+}
+#broadcast.portable .screenRetry button,
+#broadcast.portable .screenRetry a {
+  font-size: 14px;
+  padding: 0 8px;
+}
+body[data-extra]:not([data-extra="concert"]) #broadcast.portable {
+  visibility: hidden;
+}
+@media (min-width: 640px) and (max-height: 510px) {
+  #receiver .tuner {
+    grid-row: 1/6;
+  }
+  #receiver #watchPlanet,
+  #receiver #listenPlanet {
+    min-height: 38px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 600px) {
+  #broadcast.portable {
+    right: 7px;
+    width: 202px;
+    top: min(174px, 29dvh);
+  }
+  #broadcast.portable.leftDock {
+    left: 7px;
+  }
+  .showFoot small {
+    font-size: 12px;
+  }
+  #broadcast .keepRadio {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  #broadcast .keepRadio .charm {
+    display: none;
+  }
+}
+@media (max-height: 550px) and (min-width: 500px) {
+  #broadcast.portable {
+    top: calc(50% - 112px);
+    width: 212px;
+  }
+  #broadcast .showFoot {
+    flex-direction: column;
+    gap: 4px;
+  }
+  #broadcast .showFoot small {
+    font-size: 12px;
+  }
+  #broadcast .keepRadio {
+    width: 100%;
+    min-height: 32px;
+  }
+}
+@media (max-height: 750px) and (min-height: 551px) {
+  #broadcast:not(.portable) .screenFrame {
+    width: min(87vw, 72dvh);
+    top: 35%;
+  }
+}

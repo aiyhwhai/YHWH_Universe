@@ -23,10 +23,11 @@
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
     <link rel="stylesheet" href="src/panels.css?v=9b25bda9fcbd" />
-    <link rel="stylesheet" href="src/radio.css?v=a2e9a20ae9ed" />
+    <link rel="stylesheet" href="src/radio.css?v=bc3d476fd9e3" />
     <link rel="stylesheet" href="src/chat.css?v=e0442fe09da1" />
-    <link rel="stylesheet" href="src/computer.css?v=15c3c56f2330" />
+    <link rel="stylesheet" href="src/computer.css?v=b86fa77ba72a" />
     <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
+    <link rel="stylesheet" href="src/projects.css?v=a13954f2fa4e" />
   </head>
   <body>
     <div id="stage">
@@ -177,6 +178,7 @@
           <i data-icon="up"></i>
         </button>
       </section>
+      <section id="broadcast" hidden></section>
       <section id="expedition" hidden></section>
       <div id="toast" role="status"></div>
     </div>
@@ -196,7 +198,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=c8de5c265229")
+      import("./src/app.js?v=9cf04074e37e")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

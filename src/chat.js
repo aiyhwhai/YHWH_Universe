@@ -1,5 +1,5 @@
-import { voiceRoom } from "./voice.js?v=e021db110bc9";
-import { alias, hex } from "./room.js?v=7fd780b40d31";
+import { voiceRoom } from "./voice.js?v=da134e0fc2f6";
+import { alias, hex } from "./room.js?v=51109f749f8d";
 import { charm } from "./charms.js?v=0137473be930";
 
 const safeId = (s) => typeof s === "string" && /^[0-9a-f]{24}$/.test(s);

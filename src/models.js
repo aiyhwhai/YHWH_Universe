@@ -1,4 +1,5 @@
-import { creature } from "./wild.js?v=5ea8726b7ad5";
+import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
+import { creature } from "./wild.js?v=8bf84430640c";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 const small = new T.SphereGeometry(1, 12, 9),
@@ -904,6 +905,8 @@ export function sheep(p, style = "god", walking = false) {
     );
   }
   if (w) ornaments(head, body, w);
+  if (style === "mahdiya")
+    vivaOutfit(head, body, { ball, box, ring, line, star });
   const props = new Map();
   g.carry = (kit) => {
     for (const obj of props.values()) obj.visible = false;

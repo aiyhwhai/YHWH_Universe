@@ -21,7 +21,7 @@ const headerMeter =
 
 // The external playlist is always controlled by YouTube. Only our own
 // instrumental stations go through the local audio graph and its controls.
-export function radio() {
+export function radio(stopStation = () => {}) {
   const button = document.getElementById("radio");
   const root = document.querySelector("article");
   let station = 0,
@@ -68,6 +68,7 @@ export function radio() {
  <div class="presets">${stations.map((s, i) => `<button type="button" data-radio="${i}" aria-label="Tune to ${s.name}">${s.dial} FM</button>`).join("")}</div></div>
  <div class="transport">${action("prev", "Previous station", "skipBack")}${action("play", "Play radio", "play")}${action("next", "Next station", "skipNext")}</div>
  <div class="radioGain">${action("mute", "Mute radio", "sound")}<input type="range" min="0" max="100" step="1" aria-label="Radio volume"><output></output></div>
+ <button data-panel="listen" id="listenPlanet">${charm("radio")} ${button.classList.contains("streaming") ? "Stop YouTube radio" : "Listen while playing"}<small>YouTube Planet</small></button>
  <button data-panel="watch" id="watchPlanet">${charm("screen")} Watch together on YouTube Planet ${charm("next")}</button>
  <div class="mixRow">
  <a id="openMix" href="${mix}" target="_blank" rel="noopener noreferrer">
@@ -119,22 +120,41 @@ export function radio() {
     }
     anim = requestAnimationFrame(frame);
   }
+  button.addEventListener("stationchange", refresh);
   function refresh() {
     const s = stations[station],
       active = !!source;
-    button.title = active ? "Rocket Radio · " + s.name : "Rocket Radio";
+    const streaming = button.classList.contains("streaming");
+    button.title = streaming
+      ? "Rocket Radio · YouTube Planet"
+      : active
+        ? "Rocket Radio · " + s.name
+        : "Rocket Radio";
     button.ariaLabel = button.title;
-    button.dataset.on = String(active);
+    button.dataset.on = String(active || streaming);
     button.innerHTML = active ? headerMeter : charm("radio");
     meter();
     const panel = root.querySelector("#receiver");
     if (!panel) return;
+    const listen = panel.querySelector("#listenPlanet");
+    if (listen)
+      listen.innerHTML =
+        charm("radio") +
+        (streaming ? "Stop YouTube radio" : "Listen while playing") +
+        "<small>YouTube Planet</small>";
     panel.dataset.on = String(active);
     panel.dataset.station = station;
     panel.style.setProperty("--needle", ((1 + station * 2) * 100) / 6 + "%");
     panel.querySelector(".cover img").src = "img/" + s.art;
     panel.querySelector(".radioState").textContent =
-      error || (loading ? "Tuning…" : active ? "On air" : "Off air");
+      error ||
+      (loading
+        ? "Tuning…"
+        : active
+          ? "On air"
+          : streaming
+            ? "YouTube selected"
+            : "Off air");
     panel.querySelector(".stationCopy strong").textContent = s.name;
     panel.querySelector(".stationCopy small").textContent =
       s.style + "  ·  " + s.bpm + " BPM";
@@ -167,6 +187,7 @@ export function radio() {
   // Resume on the initiating gesture. A superseded render may finish later,
   // but its version can never start a second station.
   async function tune(next = station) {
+    stopStation();
     pause();
     if (next !== station) {
       offset = 0;
@@ -227,6 +248,7 @@ export function radio() {
   });
   root.addEventListener("click", async (e) => {
     if (e.target.closest("#openMix")) {
+      stopStation();
       pause();
       return;
     }
@@ -283,7 +305,7 @@ export function radio() {
     refresh,
     pause,
     get active() {
-      return !!source;
+      return !!source || button.classList.contains("streaming");
     },
   };
 }
