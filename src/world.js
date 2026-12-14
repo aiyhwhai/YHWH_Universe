@@ -1,11 +1,12 @@
-import { frontier } from "./frontier.js?v=bab79352213b";
+import { waterfall, islandAir, currents } from "./atmosphere.js?v=195d511ed6f9";
+import { frontier } from "./frontier.js?v=5c67083d49b9";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=6d71350e90f5";
+} from "./kingdom.js?v=0d4e5fc51f46";
 import {
   T,
   group,
@@ -103,17 +104,7 @@ function island(parent, x, y, z, k, fort = true) {
     ball(g, "#72ffce", u, -0.065, v, 0.94, 0.403, 0.98);
   }
   cyl(g, "#67fbcb", 0, 0, 0, 3.56, 0.39);
-  for (let j = 0; j < 5; j++)
-    cyl(
-      g,
-      j % 2 ? "!#7cffff" : "#17beff",
-      0.53 + j * 0.244,
-      -3.3,
-      3.71,
-      0.155,
-      7.15,
-      0.22,
-    );
+  waterfall(g);
   for (let i = 0; i < 27; i++) {
     let a = i * 2.4;
     ball(
@@ -177,6 +168,7 @@ export function scenery(parent) {
       });
     },
     tick(t) {
+      currents(t);
       sparks.forEach(({ o }, i) => (o.rotation.y = Math.sin(i + t) * 0.62));
     },
   };
@@ -402,6 +394,7 @@ export function build(parent, id) {
   const shade = group(g, x, 0, z);
   shadow(shade, 0, 0, 0.88);
   batch(g);
+  const air = id ? null : islandAir(g);
   if (!id) guests = outerLands(g, obstacles, targets, candy, castle);
   if (!id) expand = frontier(g, obstacles, targets, castle, candy);
   let npc = sheep(g, p.style, true);
@@ -421,6 +414,8 @@ export function build(parent, id) {
     targets,
     expand,
     tick(t, player, collected, dt) {
+      currents(t);
+      air?.(t, player);
       guests?.(t, player);
       const near = Math.hypot(player.x - guide.x, player.z - guide.z) < 3.35;
       const moving = !near && (phase + id) % 8 < 5;

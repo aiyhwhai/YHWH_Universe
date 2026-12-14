@@ -31,29 +31,34 @@ export async function readMarket(force = false) {
   if (request) return request;
   if (!force && snapshot && Date.now() - snapshot.at < 30000) return snapshot;
   request = (async () => {
-    const controller = new AbortController(),
-      timer = setTimeout(() => controller.abort(), 10000);
-    try {
-      const response = await fetch(
-        "https://api.dexscreener.com/token-pairs/v1/solana/" + mint,
-        { signal: controller.signal, cache: "no-store" },
-      );
-      if (!response.ok) throw Error();
-      const pair = quote(await response.json());
-      if (!pair) throw Error();
-      snapshot = {
-        at: Date.now(),
-        rows: metrics(pair),
-        dex: String(pair.dexId || "Solana"),
-        address: pair.pairAddress,
-      };
-      return snapshot;
-    } catch {
-      snapshot = null;
-      return null;
-    } finally {
-      clearTimeout(timer);
+    const feeds = ["token-pairs/v1/solana/", "latest/dex/tokens/"];
+    for (const feed of feeds) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6700);
+      try {
+        const response = await fetch(
+          "https://api.dexscreener.com/" + feed + mint,
+          { signal: controller.signal, cache: "no-store", credentials: "omit" },
+        );
+        if (!response.ok) continue;
+        const data = await response.json();
+        const pair = quote(Array.isArray(data) ? data : data?.pairs);
+        if (!pair) continue;
+        snapshot = {
+          at: Date.now(),
+          rows: metrics(pair),
+          dex: String(pair.dexId || "Solana"),
+          address: pair.pairAddress,
+        };
+        return snapshot;
+      } catch {
+        // A timeout or malformed response from one route should not hide a valid pool.
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    snapshot = null;
+    return null;
   })().finally(() => (request = null));
   return request;
 }

@@ -1,0 +1,171 @@
+// The private capability exists only in this tab. The relay publishes a short
+// digest as a display ID. No account, wallet, microphone or direct peer link.
+export const endpoint =
+  "https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1";
+export const hex = (n) =>
+  Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) =>
+    x.toString(16).padStart(2, "0"),
+  ).join("");
+const validID = (id) => typeof id === "string" && /^[0-9a-f]{24}$/.test(id);
+const inside = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
+export function validGuest(p) {
+  return (
+    !!p &&
+    validID(p.id) &&
+    Number.isSafeInteger(p.seq) &&
+    p.seq > 0 &&
+    inside(p.age, 0, 11500) &&
+    [p.p, p.zone, p.pose, p.trail].every(Number.isInteger) &&
+    inside(p.p, 0, 7) &&
+    inside(p.zone, 0, 4) &&
+    inside(p.pose, 0, 4) &&
+    inside(p.trail, 0, 2) &&
+    inside(p.x, -345, 345) &&
+    inside(p.z, -345, 345) &&
+    inside(p.y, -5, 150) &&
+    inside(p.yaw, -3.15, 3.15) &&
+    inside(p.lean, -1.7, 1.7)
+  );
+}
+export const alias = (p) =>
+  [
+    "Nova",
+    "Frost",
+    "Berry",
+    "Sunny",
+    "Cosmo",
+    "Luna",
+    "Mochi",
+    "Orbit",
+    "Spark",
+    "Peach",
+    "Jelly",
+    "Puff",
+    "Clover",
+    "Skye",
+    "Honey",
+    "Peppy",
+  ][parseInt(p.id[0], 16)] +
+  " " +
+  p.id.slice(-3).toUpperCase();
+export function createRoom(read, receive) {
+  const room = {
+    id: "",
+    number: 0,
+    peers: [],
+    status: "offline",
+    start,
+    stop,
+    wake,
+  };
+  let token,
+    seq = 0,
+    generation = 0,
+    lastSeen = 0,
+    lastReply = 0,
+    flight = 0,
+    timer,
+    failed = 0,
+    lastSent = 0;
+  const post = (state, ticket, signal) =>
+    fetch(endpoint, {
+      method: "POST",
+      body: JSON.stringify({ token, seq: ticket, state }),
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+      keepalive: !state,
+      signal,
+    });
+  function start() {
+    if (token) return;
+    token = hex(32);
+    lastReply = seq = lastSeen = lastSent = failed = 0;
+    room.status = "connecting";
+    receive(room);
+    send();
+  }
+  function stop() {
+    generation++;
+    clearTimeout(timer);
+    if (token) post(null, ++seq).catch(() => {});
+    token = null;
+    flight = 0;
+    Object.assign(room, { id: "", number: 0, status: "offline", peers: [] });
+    receive(room);
+  }
+  function plan(ms) {
+    clearTimeout(timer);
+    if (token) timer = setTimeout(send, ms);
+  }
+  function wake() {
+    if (token) plan(Math.max(0, lastSent + 145 - Date.now()));
+  }
+  async function send() {
+    if (!token) return;
+    const now = Date.now();
+    if (lastSeen && now - lastSeen > 11500) {
+      room.peers = [];
+      room.status = "reconnecting";
+      lastSeen = 0;
+      receive(room);
+    }
+    if (flight >= 2 || (!room.id && flight)) return plan(260);
+    const state = read();
+    if (!state) return stop();
+    const ticket = ++seq,
+      id = generation,
+      abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 17000);
+    flight++;
+    lastSent = now;
+    plan(
+      failed
+        ? Math.min(9000, 700 * 2 ** failed)
+        : state.link
+          ? 175
+          : !room.peers.length
+            ? 1550
+            : state.pose || room.peers.some((p) => p.pose)
+              ? 187
+              : 425,
+    );
+    try {
+      const response = await post(state, ticket, abort.signal);
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (
+        !validID(result.id) ||
+        !Number.isInteger(result.room) ||
+        !Array.isArray(result.peers)
+      )
+        throw Error();
+      if (id !== generation || ticket <= lastReply) return;
+      failed = 0;
+      lastReply = ticket;
+      lastSeen = Date.now();
+      const fresh = !room.id || (!room.peers.length && result.peers.length);
+      Object.assign(room, {
+        id: result.id,
+        number: result.room,
+        peers: result.peers.filter(validGuest).slice(0, 11),
+        status: "online",
+      });
+      receive(room);
+      if (fresh) wake();
+    } catch {
+      if (id === generation && ticket > lastReply) {
+        failed++;
+        if (!lastSeen || Date.now() - lastSeen > 5500) {
+          room.status = "reconnecting";
+          receive(room);
+        }
+        plan(Math.min(9000, 700 * 2 ** Math.min(4, failed)));
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (id === generation) flight--;
+    }
+  }
+  return room;
+}

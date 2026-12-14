@@ -103,3 +103,25 @@ The race calendar includes Aurora Rush and four orbital circuits. Each route kee
 ### Release checks
 
 Run `node tests/versions.test.mjs --write` after source changes, then `npm test`. With Playwright and a local server on port 8021, run `python3 tests/orbits.py` for courts, controls, navigation, platforming and racing. Use `python3 tests/training.py` to play the full target drill and check training after a reload. Pass a deployed URL as the first argument to test Pages. Set SHOTS to an output directory. The pre-release code is preserved at `rollback/pre-orbital-games-ac22941`.
+
+## Live Flock
+
+Use Live or press L in the kingdom. Tap a name above a sheep to wave, dance, cheer, exchange a high five, meet up or invite the pilot to a tennis match. A mutual high five within six metres triggers a shared celebration. Meet works between interiors, islands and flight. Friends can open the same game link. The service fills public rooms in order, so the link does not reserve a place in a particular room.
+
+Sky Tennis friendlies are first to three. Every pilot plays from the near baseline. The receiver simulates the incoming shot and calls the point. Unranked friendlies give no credits or XP. The first player can cancel an invitation and the other can decline. Leaving a match returns the other player to the plaza. Racing, training and story challenges remain single-player.
+
+Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. It uses no wallet, player-supplied names, free text, chat or direct network connections between players. Local saves, equipment and currency stay on your device.
+
+### Hosting and tests
+
+GitHub Pages serves the client. A separate [Live Flock worker](https://rocketsheep-live-flock.safepesto5.chatgpt.site/) accepts versioned HTTPS snapshots from the production origin. Each public room holds up to twelve pilots. The worker stores a short hash of the tab's random identifier and the latest snapshot. It drops inactive guests from the room after 11.5 seconds and prunes old rows on the next request. The client limits in-flight requests and retries with backoff. Lost connectivity does not stop local play. Friendly scoring trusts the players and is unsuitable for competitive rankings.
+
+- `src/room.js` handles guest sessions, request ordering and reconnects.
+- `src/visitors.js` animates nearby guests, reuses their models and keeps their nameplates clear of destination labels.
+- `src/flock.js` manages the roster, invitations, gestures and solo preference.
+- `src/friendly.js` exchanges numbered contacts and points over the shared tennis engine.
+- `src/atmosphere.js` draws the cascades, portal lights, clouds and floating particles. Walking outdoors, press jump again in midair to fire the pack once. It recharges on landing.
+
+Localhost stays solo. Run `python3 tests/plaza.py` against a server on port 8021 to check movement and controls at five viewport sizes. Run `python3 tests/live.py` to pair two independent Chromium sessions through the production service. With `CHECKOUT=1` the same test substitutes local game files only. Both variants join a real public room and interact with each other. Use `SHOTS` to select the screenshot folder.
+
+The rollback branch for this release is `rollback/pre-live-flock-8d5227e`. Reverting the Live Flock client commit on main triggers a fresh Pages deployment. The previous client never contacts the worker.

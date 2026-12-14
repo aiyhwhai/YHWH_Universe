@@ -54,6 +54,8 @@ export function fresh() {
     brake: false,
     bank: 0,
     impact: 0,
+    packReady: true,
+    flare: 0,
   };
 }
 export function groundMove(m, p, dt, input, canWalk, course = false) {
@@ -62,6 +64,22 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
     speed = ((fast ? 8.6 : 6.25) * (input.pace || 1)) / Math.max(1, mag);
   if (m.ground) m.grace = 0.115;
   const jump = m.buffer > 0 && m.grace > 0;
+  m.flare = Math.max(0, m.flare - dt);
+  const pulse =
+    !!input.jet &&
+    !course &&
+    m.packReady &&
+    !m.ground &&
+    !jump &&
+    m.buffer > 0 &&
+    p.y > 0.24;
+  if (pulse) {
+    m.packReady = false;
+    m.flare = 0.34;
+    m.vy = clamp(m.vy * 0.24 + 7.85, 7.2, 9.3);
+    m.spring = true;
+    m.buffer = m.grace = 0;
+  }
   if (jump) {
     m.vy = 8.4 + (input.jumpBonus || 0);
     m.buffer = m.grace = 0;
@@ -72,17 +90,19 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
   const k = m.ground ? (mag ? 16 : 24) : 10;
   m.vx = ease(m.vx, x * speed, k, dt);
   m.vz = ease(m.vz, z * speed, k, dt);
-  if (canWalk(p.x + m.vx * dt, p.z)) p.x += m.vx * dt;
-  else m.vx = 0;
-  if (canWalk(p.x, p.z + m.vz * dt)) p.z += m.vz * dt;
-  else m.vz = 0;
+  const nx = p.x + m.vx * dt,
+    nz = p.z + m.vz * dt;
+  if (canWalk(nx, nz)) {
+    p.x = nx;
+    p.z = nz;
+  } else slide(m, p, dt, canWalk, input.obstacles || []);
   m.steps += Math.hypot(m.vx, m.vz) * dt * 2.39;
   if (!held && m.vy > 4.6 && !m.spring) m.vy = Math.max(4.6, m.vy - 32 * dt);
   m.impact = ease(m.impact, 0, 13, dt);
   const wasGround = m.ground;
   m.vy -= 20 * dt;
   const previous = p.y;
-  p.y += m.vy * dt;
+  p.y += (m.vy + (course ? 0 : 10 * dt)) * dt;
   let floor = course ? -Infinity : 0,
     index = -1;
   if (course)
@@ -102,8 +122,15 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
     p.y = floor;
     m.vy = 0;
     m.spring = false;
+    m.packReady = true;
+    m.flare = 0;
   }
-  return { jump, land: m.ground && !wasGround, index: m.ground ? index : -1 };
+  return {
+    jump,
+    pulse,
+    land: m.ground && !wasGround,
+    index: m.ground ? index : -1,
+  };
 }
 // The flight controller requests lift against gravity. The pack brakes before
 // reaching a target height, with a limited rate of climb and a softer flare.
@@ -233,5 +260,50 @@ export function flightMove(m, p, dt, input, racing) {
       if (hit) racing.score++;
       return hit ? "hit" : "miss";
     }
+  }
+}
+
+// Shorten the walking camera boom at the first silhouette along its ray.
+// Low chairs and moving sheep stay below the lens.
+export function boomRange(x, z, sx, sz, length, obstacles) {
+  const horizontal = Math.hypot(sx, sz);
+  if (horizontal < 0.01) return length;
+  for (const [a, b, r] of obstacles) {
+    if (r !== 0.22 && r < 1.24) continue;
+    const u = a - x,
+      v = b - z,
+      along = (sx * u + sz * v) / horizontal;
+    if (along < 0) continue;
+    const side = (sz * u - sx * v) / horizontal,
+      radius = r === 0.22 ? 1.26 : r + 0.33;
+    if (Math.abs(side) >= radius) continue;
+    const edge =
+      (along - Math.sqrt(radius * radius - side * side)) / horizontal;
+    length = Math.min(length, Math.max(1.7, edge - 0.32));
+  }
+  return length;
+}
+
+// Remove the inward velocity at round walls. The remaining tangent component
+// lets the player round corners without gaining speed or passing through gaps.
+function slide(m, p, dt, canWalk, obstacles) {
+  for (const [x, z, r] of obstacles) {
+    const dx = p.x - x,
+      dz = p.z - z;
+    if (Math.hypot(dx + m.vx * dt, dz + m.vz * dt) >= r + 0.42) continue;
+    const dot = dx * m.vx + dz * m.vz;
+    if (dot >= 0) continue;
+    const f = dot / Math.max(0.00001, dx * dx + dz * dz);
+    m.vx -= f * dx;
+    m.vz -= f * dz;
+  }
+  if (canWalk(p.x + m.vx * dt, p.z + m.vz * dt)) {
+    p.x += m.vx * dt;
+    p.z += m.vz * dt;
+  } else {
+    if (canWalk(p.x + m.vx * dt, p.z)) p.x += m.vx * dt;
+    else m.vx = 0;
+    if (canWalk(p.x, p.z + m.vz * dt)) p.z += m.vz * dt;
+    else m.vz = 0;
   }
 }

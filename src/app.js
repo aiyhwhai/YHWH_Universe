@@ -1,4 +1,4 @@
-import { choice, eventMenu } from "./leagues.js?v=3ec1a4a2e6da";
+import { choice, eventMenu } from "./leagues.js?v=1abf199ffbd3";
 import {
   portGames,
   tracks,
@@ -6,10 +6,10 @@ import {
   raceKey,
   restartRace,
 } from "./galaxy.js?v=0bb0faf2cd3b";
-import { chapters } from "./capers.js?v=6083e585c71e";
+import { chapters } from "./capers.js?v=f5b68a3f0d43";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
 import { worlds } from "./space.js?v=b82a8ae025bd";
-import { tour } from "./tennis.js?v=d10c10cc2f93";
+import { tour } from "./tennis.js?v=4e3369b7f103";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -21,7 +21,7 @@ import {
 } from "./progression.js?v=5e1dafaa6618";
 import { venues } from "./rules.js?v=6dd92c4c8a33";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=426ad5d05c1e";
+import { renderMarket } from "./market.js?v=ee5defa8649b";
 import { lands, jupiterURL } from "./rules.js?v=6dd92c4c8a33";
 import { isles, cast, places, mint } from "./rules.js?v=6dd92c4c8a33";
 import { paint } from "./sky.js?v=b25c33e72fb8";
@@ -451,6 +451,7 @@ function panel(key) {
     resize();
     key = "menu";
   }
+  if (key === "live-settings" && game) return $("#live").click();
   if (key === "motion") {
     still = !still;
     key = "menu";
@@ -877,7 +878,7 @@ function panel(key) {
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Outdoors, tap again in midair for a jet jump. Landing recharges the pack. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Open Live or press L to meet another player, send a wave, challenge them to tennis or play solo. Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
   } else if (key === "token" || key === "jupiter") {
     title = key === "token" ? "WallSheep" : "Jupiter Station";
@@ -1028,6 +1029,7 @@ function panel(key) {
       (room >= 0
         ? go("Home", -1) + b("Map", "map") + b("Missions", "missions")
         : "") +
+      (game ? b("Live Flock · Multiplayer", "live-settings") : "") +
       b("Skills, crafting & store", "profile") +
       b("How to play", "help") +
       b("The Flock", "flock") +
@@ -1076,7 +1078,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=fddb34461467");
+    const { start } = await import("./game.js?v=7154d577cff0");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

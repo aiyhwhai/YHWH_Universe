@@ -208,7 +208,7 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=426ad5d05c1e";
+import { readMarket } from "./market.js?v=ee5defa8649b";
 function exchange(parent) {
   const c = document.createElement("canvas");
   c.width = 1024;

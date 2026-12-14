@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="src/style.css?v=a3951a347072" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
+    <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
   </head>
   <body>
     <canvas id="sky"></canvas
@@ -125,6 +126,22 @@
         <button id="brake" title="Brake to hover (B)">Brake</button>
       </div>
       <div id="labels"></div>
+      <div id="guestTags"></div>
+      <button id="live" title="Live Flock (L)">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8" r="3.5" />
+          <path
+            d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"
+          /></svg
+        ><span id="liveTitle">Live</span>
+      </button>
       <div id="deck">
         <button id="launch">Fly · F</button
         ><button data-panel="trials" id="trials">Missions</button
@@ -148,7 +165,7 @@
       <article></article>
     </dialog>
     <script type="module">
-      import("./src/app.js?v=4e57c2255d97").catch((error) => {
+      import("./src/app.js?v=0ebac1bd0922").catch((error) => {
         console.warn("RocketSheep startup", error);
         const play = document.getElementById("play");
         document.querySelector("#intro p").textContent =

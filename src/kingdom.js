@@ -12,7 +12,7 @@ import {
   batch,
   sheep,
 } from "./models.js?v=42c856f75c9a";
-import { isles } from "./rules.js?v=6dd92c4c8a33";
+import { isles, gates, places } from "./rules.js?v=6dd92c4c8a33";
 const palette = [
   "#ff3883",
   "#ff954c",
@@ -61,13 +61,23 @@ export function garden(root) {
     c.save();
     c.rotate((i * Math.PI) / 4);
     for (let j = 0; j < 8; j++) {
-      c.fillStyle = ["#ffd3c5", "#fff1e0", "#ffd8f1"][j % 3];
+      const tile = c.createLinearGradient(0, -254 - j * 67, 0, -194 - j * 67);
+      const color = ["#ffd3c5", "#fff1e0", "#ffd8f1"][j % 3];
+      tile.addColorStop(0, "#fff8df");
+      tile.addColorStop(0.18, color);
+      tile.addColorStop(0.79, color);
+      tile.addColorStop(1, "#ec89a8");
+      c.shadowColor = "#542064a0";
+      c.shadowBlur = 6;
+      c.shadowOffsetY = 6;
+      c.fillStyle = tile;
       c.strokeStyle = "#ffae30";
       c.lineWidth = 4;
       c.beginPath();
       if (c.roundRect) c.roundRect(-74, -254 - j * 67, 148, 60, 24);
       else c.rect(-74, -254 - j * 67, 148, 60);
       c.fill();
+      c.shadowColor = "transparent";
       c.stroke();
     }
     c.restore();
@@ -99,6 +109,21 @@ export function garden(root) {
   c.lineJoin = "round";
   c.stroke();
   c.fill();
+  function spill(x, z, r, stretch, tint) {
+    c.save();
+    c.translate(x * 63, z * 63);
+    c.scale(1, stretch);
+    const glow = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    glow.addColorStop(0, tint);
+    glow.addColorStop(1, tint.slice(0, 7) + "00");
+    circle(0, 0, r, glow);
+    c.restore();
+  }
+  gates.forEach(([x, z], i) => {
+    spill(x, z - 0.55, 216, 0.63, "#381352db");
+    spill(x, z + 0.69, 152, 0.53, places[i + 1].color + "c7");
+    for (const side of [-1, 1]) spill(x + side * 1.52, z, 45, 0.8, "#51186cdf");
+  });
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
@@ -125,6 +150,7 @@ export function garden(root) {
     [-8, -7],
     [8, -7],
   ]) {
+    spill(x + 0.1, z - 0.14, 110, 0.65, "#381b6dcf");
     for (let j = 0; j < 13; j++) {
       let u = x + (rand() - 0.5) * 2,
         v = z + (rand() - 0.5) * 1.1,

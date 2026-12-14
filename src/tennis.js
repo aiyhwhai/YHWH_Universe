@@ -1,6 +1,6 @@
 import { courts } from "./galaxy.js?v=0bb0faf2cd3b";
 import { targetFor } from "./academy.js?v=a25eea2b87de";
-import { clamp, ease } from "./motion.js?v=3b74586b7f9c";
+import { clamp, ease } from "./motion.js?v=6ae531ba42e9";
 export const tour = [
   {
     name: "Sunny",
@@ -45,7 +45,8 @@ export const tour = [
 ];
 const baseline = 5.8,
   ground = 0.18;
-export const opponentFor = (s) => courts[s.venue] || tour[s.stage || 0];
+export const opponentFor = (s) =>
+  s.duel?.plan || courts[s.venue] || tour[s.stage || 0];
 export function armDrive(s) {
   if (s.drill || s.drive < 100 || s.saving || s.phase === "point") return false;
   s.armed = !s.armed;
@@ -57,11 +58,14 @@ export function match(
   opponent = 0,
   venue = 0,
   drill = false,
+  duel = null,
 ) {
-  const cpuServe = drill || Math.floor((score + opponent) / 2) % 2 === 1,
+  const cpuServe =
+      drill || (Math.floor((score + opponent) / 2) % 2 === 1) !== !!duel?.guest,
     side = (score + opponent) % 2 ? -1 : 1;
   return {
     stage,
+    duel,
     venue,
     drill,
     drive: 0,
@@ -116,6 +120,7 @@ export function match(
   };
 }
 export function gameOver(s) {
+  if (s.duel) return Math.max(s.score, s.opponent) >= 3;
   if (s.drill) return s.score + s.opponent >= 10;
   return s.stage
     ? Math.max(s.score, s.opponent) >= 4 && Math.abs(s.score - s.opponent) >= 2
@@ -135,7 +140,14 @@ function call(s, word, time = 0.64) {
   s.call = word;
   s.callTime = time;
 }
-function point(s, won, why) {
+export function point(s, won, why) {
+  // A local prediction cannot award a point while a reply is in transit.
+  if (s.duel && !s.incoming && why !== "remote") {
+    s.phase = "wait";
+    s.ball.y = ground;
+    return;
+  }
+  if (why === "remote") why = undefined;
   if (won) {
     s.score++;
     s.winners++;
@@ -153,7 +165,7 @@ function point(s, won, why) {
 }
 // Solve a ballistic arc to a chosen spot. Lift and side spin affect the entire
 // trajectory. A shorter touch shot must still clear the tape on a legal return.
-function strike(s, aim, depth, shot, seconds, player, quality = 0) {
+export function strike(s, aim, depth, shot, seconds, player, quality = 0) {
   const b = s.ball,
     dir = player ? -1 : 1;
   const f = Math.abs(b.z) / (Math.abs(b.z) + depth);
@@ -248,6 +260,7 @@ function serve(s, dt, swing, axis) {
         false,
       );
     }
+    if (cpu && s.duel) return;
     if (cpu ? s.timer < 1.12 : !swing) return;
     s.phase = "toss";
     s.timer = 0;
@@ -498,7 +511,14 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
     s.timer -= dt;
     if (s.timer <= 0) {
       if (gameOver(s)) return "finish";
-      const next = match(s.stage, s.score, s.opponent, s.venue, s.drill);
+      const next = match(
+        s.stage,
+        s.score,
+        s.opponent,
+        s.venue,
+        s.drill,
+        s.duel,
+      );
       for (const k of carry) next[k] = s[k];
       Object.assign(s, next);
     }
@@ -590,6 +610,7 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
       : ease(s.vz, set || s.saving ? 0 : spin * speed * 0.86, 18, dt);
   s.x = clamp(s.x + s.v * dt, -5.22, 5.22);
   s.z = clamp(s.z + s.vz * dt, 0.94, 7.23);
+  if (s.phase === "wait") return;
   const b = s.ball,
     oldZ = b.z;
   s.remaining = Math.max(0, (s.remaining || 0) - dt);
@@ -639,7 +660,7 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
           slice || s.slice,
           ability,
         )
-      : s.drill
+      : s.drill || s.duel
         ? undefined
         : opponentMove(s, dt)) || event
   );

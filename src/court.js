@@ -1,5 +1,5 @@
-import { grandstand } from "./stadium.js?v=7bbb72d12bc2";
-import { opponentFor, intercept, points } from "./tennis.js?v=d10c10cc2f93";
+import { grandstand } from "./stadium.js?v=9227012bed82";
+import { opponentFor, intercept, points } from "./tennis.js?v=4e3369b7f103";
 import {
   T,
   group,
@@ -80,8 +80,9 @@ export function court(scene) {
         last = idx;
         const plan = idx;
         if (rival) rival.visible = false;
-        if (!team.has(idx)) team.set(idx, sheep(root, plan.pilot, true));
-        rival = team.get(idx);
+        if (!team.has(plan.pilot))
+          team.set(plan.pilot, sheep(root, plan.pilot, true));
+        rival = team.get(plan.pilot);
         rival.scale.setScalar(0.64);
         rival.visible = true;
       }
@@ -198,6 +199,7 @@ export function court(scene) {
 // timely cue even after the initial contact announcement has faded.
 export function courtCue(s) {
   const count = "RALLY " + s.rally;
+  if (s.phase === "wait") return ["Their return", count];
   const direction = s.target?.x > 0 ? "RIGHT" : "LEFT";
   if (s.phase === "point") {
     const deuce = s.stage && s.score === s.opponent && s.score >= 3;
@@ -212,8 +214,10 @@ export function courtCue(s) {
   }
   if (s.phase === "serve" && !s.drill) {
     const high = Math.max(s.score, s.opponent);
-    const decider = !s.stage && s.score === 4 && s.opponent === 4;
-    const matchPoint = high >= (s.stage ? 3 : 4) && s.score !== s.opponent;
+    const decider =
+      !s.stage && s.score === (s.duel ? 2 : 4) && s.opponent === s.score;
+    const matchPoint =
+      high >= (s.duel ? 2 : s.stage ? 3 : 4) && s.score !== s.opponent;
     return [
       s.cpuServe ? "Receive" : "Serve",
       decider
@@ -283,13 +287,15 @@ export function scoreboard(s, $) {
   );
   text(
     "#leagueName",
-    s.drill
-      ? "TRAINING"
-      : s.venue
-        ? opponentFor(s).court.toUpperCase()
-        : s.stage
-          ? "CUP " + s.stage + " / 3"
-          : "QUICK PLAY",
+    s.duel
+      ? "LIVE · TO 3"
+      : s.drill
+        ? "TRAINING"
+        : s.venue
+          ? opponentFor(s).court.toUpperCase()
+          : s.stage
+            ? "CUP " + s.stage + " / 3"
+            : "QUICK PLAY",
   );
   const [call, note] = courtCue(s);
   text("#courtCall", call);

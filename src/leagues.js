@@ -7,7 +7,7 @@ import {
   restartRace,
 } from "./galaxy.js?v=0bb0faf2cd3b";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=6083e585c71e";
+import { chapters } from "./capers.js?v=f5b68a3f0d43";
 import { worlds } from "./space.js?v=b82a8ae025bd";
 export function choice(key, done) {
   const [kind, part] = key.split("-");
