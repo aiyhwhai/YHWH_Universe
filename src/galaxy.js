@@ -1,4 +1,4 @@
-import { events, entry } from "./festival.js?v=24e2eb3bf0ba";
+import { events, entry } from "./festival.js?v=03d2c254a474";
 // Port indices are stable save IDs. Index zero in each sport is the home stadium.
 export const tracks = [
   {

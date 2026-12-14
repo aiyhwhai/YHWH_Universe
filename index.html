@@ -16,12 +16,12 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=e0bbe1e9d7b8" />
-    <link rel="modulepreload" href="src/game.js?v=aaea21511287" />
-    <link rel="modulepreload" href="src/models.js?v=9f4f2f7f9211" />
-    <link rel="modulepreload" href="src/world.js?v=9f9bddd4afb7" />
-    <link rel="modulepreload" href="src/rules.js?v=abaecb75b776" />
-    <link rel="modulepreload" href="src/cosmos.js?v=28ab4afb9c6f" />
+    <link rel="modulepreload" href="src/app.js?v=f0d0dc34d38a" />
+    <link rel="modulepreload" href="src/game.js?v=45d8bd4c70f4" />
+    <link rel="modulepreload" href="src/models.js?v=2269f6bd9abc" />
+    <link rel="modulepreload" href="src/world.js?v=df5bf5c39c6a" />
+    <link rel="modulepreload" href="src/rules.js?v=35ac435dfafd" />
+    <link rel="modulepreload" href="src/cosmos.js?v=741dbcd1e87a" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="src/accounts.css?v=692cd5e9c346" />
     <link rel="stylesheet" href="src/odyssey.css?v=485392366a82" />
     <link rel="stylesheet" href="src/festival.css?v=73fcf575e3da" />
+    <link rel="stylesheet" href="src/experience.css?v=e944cb984669" />
   </head>
   <body>
     <div id="stage">
@@ -102,6 +103,7 @@
       </footer>
       <section id="game" hidden>
         <section id="wingHUD" hidden></section>
+        <div id="trickKeys"><button id="grabTrick" title="Hold to grab, ride a tube or grind (X)">Grab</button><button id="spinTrick" title="Spin in the air (Z)">Spin</button></div>
         <section id="eventHUD" hidden></section>
         <button id="raceItem" title="Use item (E)">Taffy</button>
         <div id="raceHUD">
@@ -175,6 +177,7 @@
           <button id="launch">Fly · F</button
           ><button data-panel="trials" id="trials">Games</button
           ><button id="bag">Bag</button>
+          <button id="openStudio" aria-label="Photo mode (P)" title="Photo mode (P)"></button>
         </div>
         <button id="exitRun" hidden>Exit</button
         ><strong id="score" hidden></strong>
@@ -191,6 +194,7 @@
           <i data-icon="up"></i>
         </button>
       </section>
+      <section id="studio" aria-label="Photo mode" hidden></section>
       <section id="broadcast" hidden></section>
       <section id="expedition" hidden></section>
       <div id="toast" role="status"></div>
@@ -211,7 +215,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=e0bbe1e9d7b8")
+      import("./src/app.js?v=f0d0dc34d38a")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

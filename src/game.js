@@ -1,5 +1,6 @@
-import { formation } from "./formation.js?v=7bc572470a05";
-import { wingView } from "./starwing-view.js?v=eb20e57a2b1d";
+import { studio } from "./studio.js?v=4c792d0661e0";
+import { formation } from "./formation.js?v=88773b08a88e";
+import { wingView } from "./starwing-view.js?v=0a254e1e1bc7";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
@@ -7,29 +8,29 @@ import {
   startEvent,
   guideAt,
   guides,
-} from "./festival.js?v=24e2eb3bf0ba";
-import { eventView } from "./festival-view.js?v=192bc58b0b96";
+} from "./festival.js?v=03d2c254a474";
+import { eventView } from "./festival-view.js?v=1a1a9fa3c515";
 import { objective } from "./objectives.js?v=4e74c1c5eb37";
 import { sceneryDetail } from "./detail.js?v=83c97febf6b2";
-import { computer } from "./computer.js?v=e873c3f85228";
-import { concert } from "./concert.js?v=7b4022a23515";
-import { viewport } from "./music.js?v=0a293b50edf7";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=dc5c6c034108";
-import { habitats } from "./habitats.js?v=96edea634e35";
-import { wildBattle } from "./wild-battle.js?v=5aa8e68ca42f";
-import { lyra } from "./lyra.js?v=6ece08bfdb59";
-import { flock } from "./flock.js?v=6f44adbc0842";
-import { friendlyStep } from "./friendly.js?v=115f6d1684ef";
-import { cast } from "./rules.js?v=abaecb75b776";
+import { computer } from "./computer.js?v=d67598f99f6b";
+import { concert } from "./concert.js?v=d5d2f0994f6a";
+import { viewport } from "./music.js?v=a063d3f50b45";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=636aae6eef51";
+import { habitats } from "./habitats.js?v=0a1730ee3e5c";
+import { wildBattle } from "./wild-battle.js?v=0711de1cf414";
+import { lyra } from "./lyra.js?v=a00f395cc4f3";
+import { flock } from "./flock.js?v=4cee0034f7ef";
+import { friendlyStep } from "./friendly.js?v=375a5cff1ad4";
+import { cast } from "./rules.js?v=35ac435dfafd";
 import { adventure, capersStep, chapters } from "./capers.js?v=f6bf28979ab5";
-import { capersView } from "./capers-view.js?v=b6565bdc660c";
+import { capersView } from "./capers-view.js?v=b0e060ca3e8b";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=339847a104e1";
+} from "./galaxy.js?v=a30067a1b502";
 import { useCandy } from "./candy-race.js?v=581af2449739";
-import { cosmos } from "./cosmos.js?v=28ab4afb9c6f";
+import { cosmos } from "./cosmos.js?v=741dbcd1e87a";
 import {
   worlds,
   approachVelocity,
@@ -40,7 +41,7 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=e1ace96ce950";
-import { scoreboard } from "./court.js?v=71b0d443357f";
+import { scoreboard } from "./court.js?v=281b293adefa";
 import {
   bearing,
   roll,
@@ -48,7 +49,7 @@ import {
   crossed,
   hoops,
 } from "./aerobatics.js?v=5bc6e66a7b40";
-import { airspace } from "./airspace.js?v=15b2bdbdc456";
+import { airspace } from "./airspace.js?v=3a2294055542";
 import {
   fresh,
   approach,
@@ -62,17 +63,17 @@ import {
   ease,
   clamp,
 } from "./motion.js?v=bf834d1f79ae";
-import { districts } from "./districts.js?v=c74a6e2c557b";
-import { raceStep, startRace } from "./aurora.js?v=558b1c41977c";
-import { raceView } from "./race-view.js?v=f7d8d86d3a74";
-import { venues } from "./rules.js?v=abaecb75b776";
-import { armDrive, match, tennisStep } from "./tennis.js?v=2053d1ecbddf";
-import { routes, beacon, direction } from "./routes.js?v=4b715761c3a0";
-import { sparks, traffic, tracks } from "./skyways.js?v=5684dcf96f4c";
-import { region, lands, items } from "./rules.js?v=abaecb75b776";
-import { T, group, ball, pilot, sheep } from "./models.js?v=9f4f2f7f9211";
-import { scenery, build } from "./world.js?v=9f9bddd4afb7";
-import { allowed, onPad, isles } from "./rules.js?v=abaecb75b776";
+import { districts } from "./districts.js?v=81d2833680f0";
+import { raceStep, startRace } from "./aurora.js?v=dce472f13fd3";
+import { raceView } from "./race-view.js?v=77ac11b528c2";
+import { venues } from "./rules.js?v=35ac435dfafd";
+import { armDrive, match, tennisStep } from "./tennis.js?v=0d9994ce683e";
+import { routes, beacon, direction } from "./routes.js?v=c66846ce39ec";
+import { sparks, traffic, tracks } from "./skyways.js?v=b212a7f1cb2d";
+import { region, lands, items } from "./rules.js?v=35ac435dfafd";
+import { T, group, ball, pilot, sheep } from "./models.js?v=2269f6bd9abc";
+import { scenery, build } from "./world.js?v=df5bf5c39c6a";
+import { allowed, onPad, isles } from "./rules.js?v=35ac435dfafd";
 export function start({
   gl,
   bag,
@@ -197,6 +198,7 @@ export function start({
     limit = 1.6;
   let dirty = true;
   function resize() {
+    photos.invalidate();
     dirty = true;
     let w = Math.max(1, viewport.width),
       h = Math.max(1, viewport.height),
@@ -223,7 +225,9 @@ export function start({
     hero.rotation.set(0.035, -0.31, 0.315);
     decor.layout(W, H, m);
   }
+  let spinRequest = false;
   function reset() {
+    spinRequest = false;
     swing = false;
     keys.clear();
     touch.clear();
@@ -429,6 +433,12 @@ export function start({
     }
   }
   function enter(i, side) {
+    photos.close();
+    if (room >= 0 && room !== i && !settings().still)
+      canvas.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 320,
+        easing: "ease-out",
+      });
     tracking = null;
     district = side;
     compass();
@@ -624,6 +634,29 @@ export function start({
   if (gateIndex < 0) gateIndex = 0;
   const airborne = () => mode === "fly" || mode === "race" || !!routes[mode];
   const inTrial = () => mode !== "walk" && mode !== "fly";
+  const photos = studio({
+    renderer,
+    scene,
+    camera,
+    canvas,
+    pos,
+    reset,
+    tone,
+    read: () => ({
+      room,
+      angle,
+      player,
+      obstacles: current?.obstacles || [],
+      fly: mode === "fly",
+      centers,
+      exit: current?.exit,
+      time,
+      trail: settings().trail,
+      ready:
+        room >= 0 && !watching && !extra && !inTrial() && !$("dialog").open,
+    }),
+  });
+  $("dialog").addEventListener("focusin", photos.close);
   const round = (n) => Math.round(n * 100) / 100;
   const labels = [];
   const social = flock({
@@ -748,12 +781,15 @@ export function start({
       el.setPointerCapture(e.pointerId);
       touch.set(key, e.pointerId);
       if (key === " ") jump();
+      if (key === "z") spinRequest = true;
       if (key === "x" && mode === "tennis") swing = "slice";
     };
     el.onlostpointercapture = el.onpointercancel = (e) => {
       if (touch.get(key) === e.pointerId) touch.delete(key);
     };
   };
+  button("#grabTrick", "x");
+  button("#spinTrick", "z");
   button("#slice", "x");
   button("#brake", "b");
   button("#jump", " ");
@@ -793,6 +829,7 @@ export function start({
     $("#jump").classList.remove("pack");
     $("#game").dataset.mode = mode;
     $("#game").dataset.stage = run?.stage || 0;
+    $("#game").dataset.freestyle = run?.freestyle ? "yes" : "no";
     $("#launch").hidden = room !== 0 || inTrial();
     $("#launch").textContent = mode === "fly" ? "Land · F" : "Fly · F";
     $("#lower").hidden = mode !== "fly" && !routes[mode];
@@ -1043,6 +1080,7 @@ export function start({
         stage,
         1 + Math.floor(Math.random() * 2147483645),
         ability,
+        venue === 1,
       );
       current.g.visible = currentSky.visible = false;
       pos.set(0, 0, 0);
@@ -1091,6 +1129,11 @@ export function start({
       score: run.score,
       goal: run.goal,
       style: run.style,
+      freestyle: run.freestyle,
+      styleGoal: run.styleGoal,
+      peak: run.peak,
+      barrelTime: run.barrelTime,
+      grindTime: run.grindTime,
       stars: mode === "wing" ? run.stars : gameAt(mode) ? medals(run) : 0,
       trace: run.trace,
       penalty: run.penalty || 0,
@@ -1143,6 +1186,11 @@ export function start({
     }
     if (k === " " || k.startsWith("arrow")) e.preventDefault();
     if (e.repeat) return;
+    if (k === "p" && !inTrial() && !extra) {
+      e.preventDefault();
+      photos.open();
+      return;
+    }
     keys.add(k);
     if (extra) {
       extra.key(k);
@@ -1151,6 +1199,7 @@ export function start({
     if (k === "h" && !inTrial()) panel("guide");
     if (mode === "bloom" && /^[1-4]$/.test(k)) festival.press(Number(k) - 1);
     if (k === " ") jump();
+    if (k === "z" && (mode === "snow" || mode === "surf")) spinRequest = true;
     if (k === "x" && mode === "tennis") swing = "slice";
     if (k === "e" && mode === "tennis") $("#drive").click();
     if (k === "e" && mode === "circuit") $("#raceItem").click();
@@ -1172,7 +1221,14 @@ export function start({
     }
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-  let tap;
+  let tap, lastPoint;
+  const gaze = { x: 0, y: 0 };
+  window.addEventListener("pointermove", (e) => {
+    if (room < 0 && e.pointerType === "mouse") {
+      gaze.x = (2 * e.clientX) / innerWidth - 1;
+      gaze.y = (2 * e.clientY) / innerHeight - 1;
+    }
+  });
   canvas.onpointerup = (e) => {
     if (
       !tap ||
@@ -1208,9 +1264,9 @@ export function start({
       panel("viva-app");
   };
   canvas.onpointerdown = (e) => {
-    if (room < 0 || inTrial() || extra || watching) return;
+    if (photos.active || room < 0 || inTrial() || extra || watching) return;
     if (drag != null) return;
-    tap = { x: e.clientX, y: e.clientY };
+    lastPoint = tap = { x: e.clientX, y: e.clientY };
     drag = e.pointerId;
     canvas.setPointerCapture(drag);
     canvas.style.cursor = "grabbing";
@@ -1220,9 +1276,12 @@ export function start({
       if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= 8) return;
       tap = null;
       nav = null;
-      angle -= e.movementX * 0.006 * settings().sensitivity;
+      const dx = e.clientX - lastPoint.x,
+        dy = e.clientY - lastPoint.y;
+      lastPoint = { x: e.clientX, y: e.clientY };
+      angle -= dx * 0.006 * settings().sensitivity;
       pitch = T.MathUtils.clamp(
-        pitch + e.movementY * 0.004 * settings().sensitivity,
+        pitch + dy * 0.004 * settings().sensitivity,
         mode === "fly" ? -1.42 : room ? 0.16 : -0.12,
         mode === "fly" ? 1.42 : 0.91,
       );
@@ -1259,6 +1318,8 @@ export function start({
   };
   const goal = new T.Vector3(),
     v = new T.Vector3();
+  const focal = new T.Vector3(),
+    focusGoal = new T.Vector3();
   function follow(speed) {
     const flight = mode === "fly";
     const velocity = flight ? Math.hypot(motion.vx, motion.vz) : 0;
@@ -1322,7 +1383,7 @@ export function start({
         .normalize();
     }
     const ahead = airborne() ? 2.8 : mode === "hop" ? 2.24 : 0.94;
-    camera.lookAt(
+    focusGoal.set(
       pos.x - x * ahead,
       pos.y +
         (airborne()
@@ -1336,6 +1397,8 @@ export function start({
                 : 1.65),
       pos.z - z * ahead,
     );
+    focal.lerp(focusGoal, Math.min(1, speed * 1.7));
+    camera.lookAt(focal);
     camera.updateMatrixWorld();
     if (current.exit)
       current.exit.visible =
@@ -1384,8 +1447,11 @@ export function start({
         swing,
         down("shift"),
         settings().still,
+        down("x"),
+        spinRequest || down("z"),
       );
       swing = false;
+      spinRequest = false;
       if (complete) finish();
       return;
     }
@@ -2086,6 +2152,11 @@ export function start({
       last = now;
       return;
     }
+    if (photos.active) {
+      last = now;
+      photos.frame();
+      return;
+    }
     let { still, eco } = settings();
     if (room < 0 && still && !dirty) return;
     if (now - last < (eco ? 32 : 15)) return;
@@ -2111,6 +2182,11 @@ export function start({
       fieldLife.root.visible = room === 0 && ["walk", "fly"].includes(mode);
     particles.rotation.y = time * 0.024;
     if (room < 0) {
+      const ease = still ? 1 : 1 - Math.exp(-dt * 5);
+      hero.rotation.y +=
+        (-0.31 + (still ? 0 : gaze.x * 0.16) - hero.rotation.y) * ease;
+      hero.rotation.x +=
+        (0.035 + (still ? 0 : gaze.y * 0.1) - hero.rotation.x) * ease;
       hero.position.y = baseY + 0.079 * Math.sin(time * 1.74);
       hero.animate(time);
       decor.tick(time);
@@ -2189,6 +2265,7 @@ export function start({
     stopStation,
     community: social,
     shutdown() {
+      photos.close();
       watching?.leave();
       stopStation();
       social.toggle(false);

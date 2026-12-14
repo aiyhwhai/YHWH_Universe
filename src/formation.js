@@ -1,5 +1,5 @@
-import { sheep, group, ball, T } from "./models.js?v=9f4f2f7f9211";
-import { cast, allowed } from "./rules.js?v=abaecb75b776";
+import { sheep, group, ball, T } from "./models.js?v=2269f6bd9abc";
+import { cast, allowed } from "./rules.js?v=35ac435dfafd";
 
 // A local companion. It has its own articulated model and never occupies a multiplayer slot.
 export function formation(scene) {

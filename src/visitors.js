@@ -1,7 +1,7 @@
-import { viewport } from "./music.js?v=0a293b50edf7";
-import { T, group, ring, sheep } from "./models.js?v=9f4f2f7f9211";
-import { cast } from "./rules.js?v=abaecb75b776";
-import { alias } from "./room.js?v=b26712d6a018";
+import { viewport } from "./music.js?v=a063d3f50b45";
+import { T, group, ring, sheep } from "./models.js?v=2269f6bd9abc";
+import { cast } from "./rules.js?v=35ac435dfafd";
+import { alias } from "./room.js?v=56da87c94f73";
 export const greetings = ["Wave", "Dance", "Cheer", "High five"];
 // Keep a small pool of articulated pilots and draw a single selectable tag
 // for each nearby guest. Distant players remain accessible from the roster.

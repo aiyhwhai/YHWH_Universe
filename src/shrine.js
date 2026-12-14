@@ -1,4 +1,4 @@
-import { realms } from "./campaign.js?v=09d1483f1fbd";
+import { realms } from "./campaign.js?v=f7ef59c5cd2b";
 const clamp = (v, n) => Math.max(-n, Math.min(v, n));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const chambers = [

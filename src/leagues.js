@@ -1,12 +1,12 @@
-import { gameAt, openStage } from "./festival.js?v=24e2eb3bf0ba";
-import { cast } from "./rules.js?v=abaecb75b776";
+import { gameAt, openStage } from "./festival.js?v=03d2c254a474";
+import { cast } from "./rules.js?v=35ac435dfafd";
 import {
   courts,
   tracks,
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=339847a104e1";
+} from "./galaxy.js?v=a30067a1b502";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
 import { chapters } from "./capers.js?v=f6bf28979ab5";
 import { worlds } from "./space.js?v=e1ace96ce950";
@@ -18,6 +18,8 @@ export function choice(key, done) {
     openStage(gameAt(part), Number(key.split("-")[2]), done)
   )
     return [part, Number(key.split("-")[2])];
+  if (/^style-(snow|surf)-[012]$/.test(key))
+    return [part, Number(key.at(-1)), 1];
   if (key === "training") return ["tennis", 0, 0, true];
   if (kind === "match" && courts[i]) return ["tennis", 0, i];
   if ((kind === "race" || kind === "pulse") && tracks[i])

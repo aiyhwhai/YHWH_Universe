@@ -1,3 +1,5 @@
+import { lineAt, rideStep, setupRide } from "./freestyle.js?v=47fd80b31571";
+export { lineAt };
 export const guides = [
   [
     "Bonbon",
@@ -57,7 +59,7 @@ export const events = [
     kind: "Snow",
     label: "Gates",
     levels: ["Bunny slope", "Pine chutes", "Diamond ridge"],
-    tips: "Carve through the blue gates with the stick or A and D. Jump the red barriers with Space. Hold Shift to tuck, or pull back to brake. Land a spin for bonus style.",
+    tips: "Steer through blue gates and jump the red bars. Hit striped kickers for big air. Hold Grab on a gold rail to slide, then jump off.",
   },
   {
     id: "pulse",
@@ -91,7 +93,7 @@ export const events = [
     kind: "Surf",
     label: "Pearls",
     levels: ["First swell", "Coral point", "Sunset barrel"],
-    tips: "Carve left and right to catch the pearls. Follow the mint line to keep your balance. Jump over reefs with Space. Hold Shift to pump for speed or pull back to slow down.",
+    tips: "Follow the mint trail and jump the reefs. Hold Grab inside a curling wave to ride the barrel. Carve up the left wall, reverse for a cutback or jump off the lip.",
   },
 ];
 export const gameAt = (id) => events.find((v) => v.id === id);
@@ -112,12 +114,6 @@ export const targetFor = (id, stage) =>
   })[id][stage];
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const chase = (v, goal, k, dt) => v + (goal - v) * (1 - Math.exp(-k * dt));
-export function lineAt(id, d, k) {
-  return id === "surf"
-    ? (2.5 + k * 0.46) * Math.sin(d * (0.042 + k * 0.004)) +
-        0.76 * Math.sin(d * 0.079)
-    : 0;
-}
 export function courseAt(id, k) {
   const surf = id === "surf";
   const result = [];
@@ -159,7 +155,13 @@ function placeStar(s) {
   const r = [3.9, 3.3, 4.4, 2.4, 4.1][s.score % 5];
   s.star = { x: Math.cos(a) * r, z: Math.sin(a) * r };
 }
-export function startEvent(id, stage, seed = 1, skills = {}) {
+export function startEvent(
+  id,
+  stage,
+  seed = 1,
+  skills = {},
+  freestyle = false,
+) {
   const s = {
     mode: id,
     stage,
@@ -217,6 +219,7 @@ export function startEvent(id, stage, seed = 1, skills = {}) {
     s.air = 0;
     s.spin = 0;
     s.tuck = false;
+    setupRide(s, freestyle);
   }
   return s;
 }
@@ -332,83 +335,20 @@ function nova(s, h, u, v, boost, e) {
   }
   return e;
 }
-function board(s, h, u, v, fast, e) {
-  const surf = s.mode === "surf";
-  s.tuck = fast || v < -0.5;
-  const speed = (surf ? 14 : 16.5) + s.stage * 2.7;
-  s.speed = chase(
-    s.speed,
-    speed * (v > 0.45 ? 0.62 : s.tuck ? 1.26 : 1),
-    2.6,
-    h,
-  );
-  s.vx = chase(
-    s.vx,
-    u * (surf ? 9.8 : 11.5),
-    s.y > 0
-      ? 4
-      : surf
-        ? 6 + 0.45 * (s.skills.Balance || 0)
-        : 8 + 0.82 * (s.skills.Carve || 0),
-    h,
-  );
-  s.x = clamp(s.x + h * s.vx, -6.15, 6.15);
-  if (Math.abs(s.x) === 6.15) s.vx = 0;
-  s.d += h * s.speed;
-  if (s.y > 0) {
-    s.air += h;
-    s.spin = Math.min(1, s.air / 0.765);
-  } else if (s.air > 0) {
-    if (s.air > 0.73 && s.inv === 0) {
-      s.style += 50;
-      e = "land";
-    }
-    s.air = s.spin = 0;
-  }
-  if (surf) {
-    const off = Math.abs(s.x - lineAt(s.mode, s.d, s.stage));
-    if (!s.y)
-      s.balance = clamp(
-        s.balance +
-          h *
-            (off < 2.32 + 0.12 * (s.skills.Balance || 0)
-              ? 20
-              : -15 - s.stage * 4 + 1.6 * (s.skills.Balance || 0)),
-        0,
-        100,
-      );
-    if (s.balance <= 0) {
-      e = hurt(s) || e;
-      s.balance = 75;
-    }
-  }
-  const line = s.lines[s.next];
-  if (line && s.d >= line.d) {
-    line.passed = true;
-    s.next++;
-    const dx = Math.abs(s.x - line.lane);
-    const reach =
-      (surf
-        ? 2.23 + 0.13 * (s.skills.Balance || 0)
-        : 2.08 + 0.12 * (s.skills.Carve || 0)) -
-      s.stage * 0.14;
-    if (line.hazard && s.y < 0.58) {
-      if (dx < 2.04) e = hurt(s) || e;
-      s.combo = 0;
-    } else if (dx < reach) {
-      line.hit = true;
-      e = gain(s);
-      if (line.hazard) s.style += 75;
-    } else s.combo = 0;
-  }
-  return e;
-}
 // Inputs are edge-triggered for jumping and notes. Run physics in small steps
 // even on a phone that only renders a handful of frames per second.
 export function stepEvent(
   s,
   h,
-  { u = 0, v = 0, boost = false, jump = false, note = -1 } = {},
+  {
+    u = 0,
+    v = 0,
+    boost = false,
+    jump = false,
+    note = -1,
+    grab = false,
+    spin = false,
+  } = {},
 ) {
   if (s.ended) return "finish";
   s.inv = Math.max(0, s.inv - h);
@@ -421,15 +361,26 @@ export function stepEvent(
   let e;
   if (s.mode === "bloom") e = echo(s, h, note);
   else {
-    e = hop(s, h, jump);
     e =
       s.mode === "pulse"
-        ? nova(s, h, u, v, boost, e)
-        : board(s, h, clamp(u, -1, 1), v, boost, e);
+        ? nova(s, h, u, v, boost, hop(s, h, jump))
+        : rideStep(
+            s,
+            h,
+            clamp(u, -1, 1),
+            v,
+            boost,
+            jump,
+            grab,
+            spin,
+            gain,
+            hurt,
+          );
   }
   const stop = riding(s.mode) ? s.d >= s.end : s.score >= s.goal;
   if (stop || s.life === 0 || s.time >= s.limit) {
-    s.cleared = s.life > 0 && s.score >= s.goal;
+    s.cleared =
+      s.life > 0 && (s.freestyle ? s.style >= s.styleGoal : s.score >= s.goal);
     s.ended = true;
     return "finish";
   }
@@ -437,6 +388,12 @@ export function stepEvent(
 }
 export function medals(s) {
   if (!s.cleared) return 0;
+  if (s.freestyle)
+    return (
+      1 +
+      Number(s.style >= 1.5 * s.styleGoal) +
+      Number(s.style >= 2 * s.styleGoal)
+    );
   const full = riding(s.mode)
     ? s.score >= s.lines.length - 1
     : s.life === 3 + s.extra;

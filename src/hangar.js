@@ -1,6 +1,6 @@
-import { charm } from "./charms.js?v=ebaf7e697195";
-import { cast } from "./rules.js?v=abaecb75b776";
-import { canPilot } from "./wild.js?v=dc5c6c034108";
+import { charm } from "./charms.js?v=77fbe68f92ee";
+import { cast } from "./rules.js?v=35ac435dfafd";
+import { canPilot } from "./wild.js?v=636aae6eef51";
 import { courses, replay } from "./starwing.js?v=68db5bf9b1f2";
 
 const medalBar = (n) =>

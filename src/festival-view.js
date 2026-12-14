@@ -8,17 +8,18 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=9f4f2f7f9211";
-import { plant } from "./festival-islands.js?v=3d4720c14ca6";
-import { boardwalk } from "./boardwalk.js?v=f0d97c2fdb48";
+} from "./models.js?v=2269f6bd9abc";
+import { plant } from "./festival-islands.js?v=260d9df7f585";
+import { barrel, lineAt } from "./freestyle.js?v=47fd80b31571";
+import { boardwalk } from "./boardwalk.js?v=4f646b2cbd0a";
 import {
   gameAt,
   notes,
   pitch,
   riding,
   stepEvent,
-} from "./festival.js?v=24e2eb3bf0ba";
-import { charm } from "./charms.js?v=ebaf7e697195";
+} from "./festival.js?v=03d2c254a474";
+import { charm } from "./charms.js?v=77fbe68f92ee";
 const TAU = Math.PI * 2;
 function arena(root, bloom) {
   const arch = group(root);
@@ -164,7 +165,12 @@ export function eventView(scene, camera, walker, hud, tone) {
     hint,
     bar,
     stat,
-    keys;
+    keys,
+    points,
+    meter,
+    hot,
+    ribbon,
+    power;
   const say = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -193,6 +199,17 @@ export function eventView(scene, camera, walker, hud, tone) {
     hud.style.setProperty("--shine", e.color);
     hud.innerHTML = `<div class="raceBar">${charm(e.icon)}<span><small>${e.levels[s.stage]}</small><b></b></span><i></i><strong></strong><div><em></em></div></div><div class="racePrompt" role="status"></div>
    ${e.id === "bloom" ? `<div class="petals">${notes.map((c, i) => `<button data-note="${i}" style="--note:${c}">${i + 1}</button>`).join("")}</div>` : ""}`;
+    if (riding(e.id)) {
+      hud.insertAdjacentHTML(
+        "beforeend",
+        `<div class="rideScore"><small>${s.freestyle ? "Freestyle" : "Style"}</small><b></b><span></span><div><em></em></div><small class="driveLabel"></small></div><div class="moveCall" role="status"></div>`,
+      );
+      points = hud.querySelector(".rideScore b");
+      meter = hud.querySelector(".rideScore em");
+      hot = hud.querySelector(".rideScore span");
+      ribbon = hud.querySelector(".moveCall");
+      power = hud.querySelector(".driveLabel");
+    }
     goal = hud.querySelector("b");
     life = hud.querySelector("strong");
     bar = hud.querySelector("em");
@@ -204,7 +221,9 @@ export function eventView(scene, camera, walker, hud, tone) {
   function press(n) {
     if (active?.mode === "bloom" && !active.listen) note = n;
   }
-  function frame(s, player, dt, t, u, v, jump, boost, still) {
+  function frame(s, player, dt, t, u, v, jump, boost, still, grab, spin) {
+    const before = s.moves,
+      hadSurge = s.surge;
     const parts = Math.max(1, Math.ceil(dt * 120));
     for (let j = 0; j < parts; j++) {
       const cue = stepEvent(s, dt / parts, {
@@ -212,6 +231,8 @@ export function eventView(scene, camera, walker, hud, tone) {
         v,
         jump: jump && j === 0,
         boost,
+        grab,
+        spin,
         note,
       });
       note = -1;
@@ -220,15 +241,41 @@ export function eventView(scene, camera, walker, hud, tone) {
       else if (cue)
         tone({ ready: 750, gain: 990, hurt: 157, land: 610, jump: 430 }[cue]);
     }
+    if (s.moves > before) tone(440 * 2 ** ((s.mult * 2) / 12), s.x / 8);
+    if (!hadSurge && s.surge) tone(1240);
     const fov = camera.aspect < 0.7 ? 73 : 57;
-    if (camera.fov !== fov) {
+    if (!riding(s.mode) && camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     stage.draw(s, walker, player, camera, t, still);
     const e = gameAt(s.mode),
       board = riding(s.mode);
-    say(goal, e.label + " " + s.score + " / " + s.goal);
+    say(
+      goal,
+      s.freestyle
+        ? "Goal " + s.styleGoal
+        : e.label + " " + s.score + " / " + s.goal,
+    );
+    if (board) {
+      say(points, s.style.toLocaleString("en-US"));
+      say(hot, "×" + s.mult);
+      hot.style.setProperty("--link", Math.ceil((s.link / 3.1) * 100) + "%");
+      meter.style.transform =
+        "scaleX(" + (s.surge ? s.surge / 2 : s.drive) + ")";
+      say(
+        power,
+        s.surge
+          ? "Boost!"
+          : s.drive >= 1
+            ? s.mode === "snow"
+              ? "Tuck · Boost"
+              : "Pump · Boost"
+            : "Boost",
+      );
+      say(ribbon, s.show ? s.highlight : "");
+      ribbon.classList.toggle("lost", !!s.slide || !!s.recover);
+    }
     say(life, "♥ " + s.life);
     say(
       stat,
@@ -260,9 +307,13 @@ export function eventView(scene, camera, walker, hud, tone) {
         s.mode === "bloom"
           ? "Watch the petals"
           : s.mode === "snow"
-            ? "Blue gates · Jump red bars"
+            ? s.freestyle
+              ? "Kicker ahead · Spin in the air"
+              : "Blue gates · Jump red bars"
             : s.mode === "surf"
-              ? "Stay on the mint line"
+              ? s.freestyle
+                ? "Carve the wave · Jump & spin"
+                : "Follow the mint trail"
               : "Jump the pink rings";
     else if (s.inv > 0.5)
       msg = s.mode === "bloom" ? "Listen again" : "Heart lost";
@@ -280,9 +331,40 @@ export function eventView(scene, camera, walker, hud, tone) {
       s.lines[s.next].d - s.d < s.speed * 0.7
     )
       msg = "Jump!";
-    else if (s.balance < 38) msg = "Follow the mint line";
+    else if (s.balance < 38) msg = "Follow the mint trail";
+    else if (board && s.air > 0)
+      msg = s.spinning
+        ? s.rot
+          ? "720"
+          : s.flip
+            ? "Flip"
+            : "Spin"
+        : s.hand
+          ? "Release to land"
+          : s.rot
+            ? "Spot the landing"
+            : s.vy > 1
+              ? "Spin · Grab"
+              : "";
+    else if (s.rail) msg = "Slide · Jump off!";
+    else if (
+      s.mode === "snow" &&
+      s.rails.some((r) => s.d > r.d - 10 && s.d < r.end - 5)
+    )
+      msg = "Hold Grab to grind";
+    else if (s.mode === "surf" && barrel(s.d, s.stage) > 0.55)
+      msg = s.tube
+        ? "Tube · " + s.barrelTime.toFixed(1) + "s"
+        : "Hold Grab on the trail";
+    else if (s.mode === "surf" && s.x - lineAt("surf", s.d, s.stage) < -1.35)
+      msg = "Lip · Jump!";
+    else if (
+      s.mode === "snow" &&
+      s.ramps.some((r) => r.d > s.d && r.d - s.d < 12)
+    )
+      msg = "Ride the striped ramp";
     else if (s.flash && s.combo > 1) msg = "×" + s.combo + " streak!";
-    else if (s.air > 0.18) msg = "Air spin";
+
     say(hint, msg);
     return false;
   }

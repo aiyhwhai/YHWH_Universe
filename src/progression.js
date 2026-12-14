@@ -1,9 +1,9 @@
 import { activityBoost } from "./activity.js?v=bba53591caa6";
-import { charm } from "./charms.js?v=ebaf7e697195";
-import { campaign } from "./campaign.js?v=09d1483f1fbd";
-import { wild, tools, availableTool, ballMax } from "./wild.js?v=dc5c6c034108";
+import { charm } from "./charms.js?v=77fbe68f92ee";
+import { campaign } from "./campaign.js?v=f7ef59c5cd2b";
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=636aae6eef51";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=abaecb75b776";
+import { cast } from "./rules.js?v=35ac435dfafd";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],

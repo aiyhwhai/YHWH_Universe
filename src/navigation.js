@@ -1,14 +1,14 @@
-import { events as festivalEvents } from "./festival.js?v=24e2eb3bf0ba";
-import { charm, badge } from "./charms.js?v=ebaf7e697195";
+import { events as festivalEvents } from "./festival.js?v=03d2c254a474";
+import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
   places,
   lands,
   isles,
   venues,
   region,
-} from "./rules.js?v=abaecb75b776";
+} from "./rules.js?v=35ac435dfafd";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { portGames, courts, tracks } from "./galaxy.js?v=339847a104e1";
+import { portGames, courts, tracks } from "./galaxy.js?v=a30067a1b502";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];

@@ -1,5 +1,9 @@
 // Vector badges use the same silhouettes at HUD and panel sizes.
 const paths = {
+  camera: "M2 7H7L9 4H15L17 7H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13",
+  grid: "M8 3V21M16 3V21M3 8H21M3 16H21",
+  minus: "M6 12H18",
+  plus: "M5 12H19M12 5V19",
   mic: "M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v4M9 22h6",
   chat: "M3 4H21V17H11L5 21V17H3ZM7 9H17M7 13H14",
   radio: "M4 8L19 2M2 8H22V21H2ZM6 12H18M6 17H10M16 15a2 2 0 1 0 .01 0",

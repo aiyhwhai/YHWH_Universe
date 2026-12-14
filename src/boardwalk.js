@@ -8,14 +8,21 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=9f4f2f7f9211";
-import { plant } from "./festival-islands.js?v=3d4720c14ca6";
-import { lineAt } from "./festival.js?v=24e2eb3bf0ba";
+} from "./models.js?v=2269f6bd9abc";
+import { barrel } from "./freestyle.js?v=47fd80b31571";
+import {
+  breakers,
+  horizon,
+  waterHeight,
+  parkProps,
+} from "./breakers.js?v=0581db1c60ad";
+import { plant } from "./festival-islands.js?v=260d9df7f585";
+import { lineAt } from "./festival.js?v=03d2c254a474";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.
 const bend = (d, surf) =>
   Math.sin(d * 0.022) * (surf ? 4 : 9) + Math.sin(d * 0.053) * 1.6;
-function sheet(root, surf) {
+function snowSheet(root) {
   const nx = 48,
     nz = 80,
     geometry = new T.BufferGeometry();
@@ -26,8 +33,8 @@ function sheet(root, surf) {
   const colors = new T.BufferAttribute(new Float32Array(pos.array.length), 3);
   const indices = [],
     c = new T.Color(),
-    light = new T.Color(surf ? "#41ffdf" : "#ffffff"),
-    deep = new T.Color(surf ? "#0072bd" : "#79b3f9");
+    light = new T.Color("#ffffff"),
+    deep = new T.Color("#79b3f9");
   for (let j = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++) {
       const k = j * (nx + 1) + i;
@@ -36,13 +43,8 @@ function sheet(root, surf) {
       const x = (i - nx / 2) * 0.63;
       c.copy(deep).lerp(
         light,
-        surf
-          ? 0.29 + 0.26 * Math.sin(x * 0.7) + 0.23 * Math.cos(j * 2.7)
-          : Math.abs(x) > 7.8
-            ? 0.29
-            : 0.61 + 0.08 * Math.sin(i * 1.35),
+        Math.abs(x) > 7.8 ? 0.29 : 0.61 + 0.08 * Math.sin(i * 1.35),
       );
-      if (surf && i < 6) c.set(i % 2 ? "#98fff5" : "#e7ffff");
       colors.setXYZ(k, c.r, c.g, c.b);
     }
   geometry.setAttribute("position", pos);
@@ -54,25 +56,19 @@ function sheet(root, surf) {
     new T.MeshStandardMaterial({
       vertexColors: true,
       side: T.DoubleSide,
-      roughness: surf ? 0.23 : 0.91,
+      roughness: 0.91,
     }),
   );
   m.frustumCulled = false;
   return function (s, level) {
-    const current = bend(s.d, surf);
+    const current = bend(s.d, false);
     for (let j = 0; j <= nz; j++) {
       const a = j * 1.65 - 17,
         d = a + s.d,
-        off = bend(d, surf) - current;
+        off = bend(d, false) - current;
       for (let i = 0; i <= nx; i++) {
         const x = (i - nx / 2) * 0.63;
-        const lip = surf ? Math.max(0, -x - 10.1) : 0;
-        pos.setXYZ(
-          j * (nx + 1) + i,
-          off + x + lip * lip * 0.35,
-          level(x, a),
-          -a,
-        );
+        pos.setXYZ(j * (nx + 1) + i, off + x, level(x, a), -a);
       }
     }
     pos.needsUpdate = true;
@@ -184,7 +180,10 @@ function rideBoard(root, surf) {
   return { deck, upgrade, decals };
 }
 export function boardwalk(root, surf) {
-  const drawSheet = sheet(root, surf),
+  const drawSheet = surf ? null : snowSheet(root),
+    wave = surf ? breakers(root) : null,
+    park = surf ? null : parkProps(root),
+    sky = horizon(root, surf),
     side = group(root);
   const { deck, upgrade, decals } = rideBoard(root, surf);
   const shade = ball(
@@ -220,9 +219,14 @@ export function boardwalk(root, surf) {
         0.19,
       );
   batch(finish);
-  const spray = Array.from({ length: 24 }, () =>
-    ball(root, "!#f3ffff", 0, 0, 0, 0.073),
-  );
+  const spray = new T.InstancedMesh(
+      new T.SphereGeometry(1, 6, 4),
+      new T.MeshBasicMaterial(),
+      24,
+    ),
+    puff = new T.Matrix4();
+  spray.frustumCulled = false;
+  root.add(spray);
   const marks = Array.from({ length: 6 }, () => marker(root, surf));
   const path = Array.from({ length: 52 }, (_, i) =>
     box(
@@ -252,21 +256,78 @@ export function boardwalk(root, surf) {
       }
       plant(bank, surf ? "surf" : "snow", i, 1.16 + (i % 3) * 0.28).rotation.y =
         i;
-      if (!surf) ball(bank, "#c8dfff", k * 3, 0, -0.8, 4.2, 1.36, 5.2);
+      if (!surf) {
+        ball(bank, "#c8dfff", k * 3, 0, -0.8, 4.2, 1.36, 5.2);
+        // Snow gathers on the tips of individual branches.
+        const tree = group(bank);
+        tree.scale.setScalar(1.16 + (i % 3) * 0.28);
+        for (let l = 0; l < 3; l++)
+          for (let j = 0; j < 7; j++) {
+            const a = (j * 6.283) / 7 + l * 0.83 + i,
+              reach = 1.04 - l * 0.23;
+            const branch = group(
+              tree,
+              Math.sin(a) * reach,
+              0.94 + l * 1.05,
+              Math.cos(a) * reach,
+            );
+            branch.rotation.y = a;
+            ball(
+              branch,
+              l % 2 ? "#246293" : "#147687",
+              0,
+              0,
+              0,
+              0.47,
+              0.29,
+              0.61,
+            ).rotation.x = 0.29;
+            ball(
+              branch,
+              "#f9fcff",
+              0,
+              0.24,
+              0.084,
+              0.44,
+              0.26,
+              0.56,
+            ).rotation.x = 0.25;
+            if (i % 3 === 0 && j % 2)
+              ball(
+                branch,
+                j % 3 ? "!#ffcb36" : "!#ff4994",
+                0,
+                -0.17,
+                0.54,
+                0.127,
+              );
+          }
+        if (i % 3 === 0) star(tree, 0, 5.08, 0, 0.41);
+      }
     }
     batch(p);
     return p;
   });
   for (let i = 0; i < 22; i++) {
-    const x = (i % 2 ? 1 : -1) * (9 + i * 3.1),
+    const x = (i % 2 ? 1 : -1) * (16 + i * 3.1),
       h = 14 + Math.abs(13 * Math.sin(32 * i));
     const ridge = group(side, x, -11, -81 - 12 * Math.sin(i * 27));
     if (surf) {
       ball(ridge, "#3364a0", 0, -2.25, 0, 13, h * 0.53, 10);
       ball(ridge, "#138e8c", 0, 0, 0, 9, h * 0.51, 9);
     } else {
-      cyl(ridge, "#7662c4", 0, 0, 0, 0.02, h * 2, 22);
-      cyl(ridge, "#fafaff", 0, h * 0.66, 0, 0.02, h * 0.77, 8.35);
+      cyl(
+        ridge,
+        i % 3 ? "#7067b3" : "#9381c6",
+        0,
+        0,
+        0,
+        0.03,
+        h * 1.6,
+        17,
+      ).rotation.z = Math.sin(i) * 0.1;
+      cyl(ridge, "#fff6ff", 0, h * 0.54, 0, 0.02, h * 0.548, 5.97).rotation.z =
+        Math.sin(i) * 0.1;
     }
   }
   batch(side);
@@ -285,7 +346,14 @@ export function boardwalk(root, surf) {
   );
   root.add(particles);
   particles.visible = !surf;
+  const local = new T.Quaternion(),
+    stance = new T.Euler(),
+    pivot = new T.Vector3(),
+    cam = new T.Vector3();
+  let prev = null,
+    last = 0;
   return (s, walker, player, camera, t, still) => {
+    sky(s.stage, t);
     const bonus = surf ? s.skills.Balance : s.skills.Carve;
     upgrade.visible = !!bonus;
     decals.forEach((g, i) => (g.visible = bonus > i + 1));
@@ -298,28 +366,25 @@ export function boardwalk(root, surf) {
           0.46 * Math.sin(d * 0.11) +
           Math.max(0, Math.abs(x) - 6.5) ** 2 * 0.087
         );
-      const curl = Math.max(0, -x - 5.3);
-      return (
-        0.1 * Math.cos(d * 0.8 - x) +
-        0.41 * Math.sin(x * 0.51 + d * 0.088) +
-        0.22 * Math.sin(d * 0.13 + t * 2) +
-        curl * curl * (0.09 + 0.016 * Math.sin(d * 0.13)) +
-        Math.sin(x * 0.25 - t * 1.65) * 0.25
-      );
+      return waterHeight(x, d, lineAt("surf", d, s.stage), t);
     }
-    drawSheet(s, level);
+    if (surf) wave(s, t, offset);
+    else {
+      drawSheet(s, level);
+      park(s, level, offset);
+    }
     const remaining = s.end - s.d;
     finish.visible = remaining < 96;
     if (finish.visible)
       finish.position.set(offset(remaining), level(0, remaining), -remaining);
     for (let i = 0; i < marks.length; i++) {
-      // Keep a gate behind the rider until it leaves the camera.
+      // Retire a crossed gate before it blocks the chase camera.
       const m = marks[i],
         l = s.lines[s.next + i - 1];
       m.root.visible = !!l;
       if (!l) continue;
       const a = l.d - s.d;
-      if (a < -5 || a > 101) {
+      if (a < -0.45 || a > 101) {
         m.root.visible = false;
         continue;
       }
@@ -353,38 +418,116 @@ export function boardwalk(root, surf) {
     shade.rotation.x = Math.atan(level(s.x, 1) - level(s.x, 0));
     shade.rotation.z = Math.atan(level(s.x + 0.5, 0) - level(s.x - 0.5, 0));
     shade.material.opacity = 0.36 / (1 + s.y);
-    deck.position.set(s.x, floor + s.y + 0.105, 0);
+    let lift = 0;
+    if (s.rail) {
+      const r = s.rail,
+        a = r.d - s.d,
+        b = r.end - s.d,
+        f = -a / (b - a);
+      lift = 1.09 + (1 - f) * level(r.x, a) + f * level(r.to, b) - floor;
+    } else if (!surf && !s.y)
+      for (const r of s.ramps) {
+        const gap = r.d - s.d;
+        if (gap > 0 && gap < 5 && Math.abs(s.x - r.x) < 1.9)
+          lift = 1.13 * (1 - gap / 5);
+      }
+    const spin = still ? 0 : s.spin * s.rotDir * Math.PI * 2;
+    const bank = surf
+      ? Math.atan((level(s.x + 0.12, 0) - level(s.x - 0.12, 0)) / 0.24)
+      : 0;
+    const lean = -s.vx * 0.028 + bank * (s.y > 0 ? 0.16 : 0.86);
+    const side = s.rail ? 1.38 : s.cut ? Math.sin(s.cut * 6.98) * 0.7 : 0;
+    const tuck = s.tuck || s.hand || s.tube > 0;
+    const crouch = (tuck ? 0.43 : 0.57) - s.drop * 0.48;
+    const takeOff =
+      s.airName === "Kicker air" || s.airName === "Rail air"
+        ? Math.max(0, 1 - s.air * 1.6) * 1.13
+        : 0;
+    const height = floor + s.y + 0.11 + lift + takeOff;
+    const pitch = s.y
+      ? Math.min(0.48, s.vy * 0.039)
+      : Math.atan(level(s.x, 0.6) - level(s.x, -0.4));
     deck.rotation.set(
-      s.spin ? Math.sin(s.spin * Math.PI * 2) * 0.38 : 0,
-      yaw + (still ? 0 : s.spin * Math.PI * 2),
-      -s.vx * 0.035,
+      pitch + (s.flip ? spin : 0) + (s.hand ? s.grabSide * 0.37 : 0),
+      yaw + side + (s.flip ? 0 : spin),
+      lean + (s.hand ? 0.34 : 0) + s.slide * 1.36,
+      "YXZ",
     );
-    walker.position.copy(deck.position);
-    walker.position.y += 0.19;
-    player.rotation.set(-0.09, 2.1 + deck.rotation.y, -s.vx * 0.032);
-    player.position.y = s.tuck ? 0.44 : 0.57;
-    player.animate(t, s.y > 0, 0);
+    // Rotate the board and rider about their shared centre of mass.
+    pivot.set(s.x, height + 0.81, 0);
+    deck.position.set(0, -0.81, 0).applyQuaternion(deck.quaternion).add(pivot);
+    walker.position
+      .set(0, crouch + 0.19 - 0.81, 0)
+      .applyQuaternion(deck.quaternion)
+      .add(pivot);
+    player.position.y = 0;
+    stance.set(
+      tuck ? -0.33 : -0.08,
+      s.rail ? 1.65 : 2.08,
+      s.hand ? -0.52 * (s.grabSide || 1) : -s.vx * 0.013,
+      "YXZ",
+    );
+    player.quaternion
+      .copy(deck.quaternion)
+      .multiply(local.setFromEuler(stance));
+    player.animate(t, s.y > 0 && !s.hand, 0);
     player.scale.setScalar(0.7);
-    spray.forEach((p, i) => {
-      const phase = (t * 2.3 + i / 24) % 1;
-      p.visible = !still && s.y < 0.24 && s.speed > 1;
-      p.position.set(
-        s.x +
-          (i % 2 ? 1 : -1) * (0.4 + phase * (0.95 + 0.58 * Math.sin(i * 13))),
-        floor + 0.2 + phase * (1 - phase) * 3,
-        0.6 + phase * 2.9,
+    spray.visible = !still && s.y < 0.24 && s.speed > 1;
+    if (spray.visible) {
+      spray.material.color.set(
+        s.rail ? "#ffdb50" : s.surge ? "#61ffff" : "#ecffff",
       );
-      p.scale.setScalar((1 - phase) * 0.153);
-    });
+      for (let i = 0; i < 24; i++) {
+        const phase = (t * 2.3 + i / 24) % 1;
+        const r = (1 - phase) * 0.153;
+        puff
+          .makeScale(r, r, r)
+          .setPosition(
+            s.x +
+              (i % 2 ? 1 : -1) *
+                (0.4 + phase * (0.95 + 0.58 * Math.sin(i * 13))),
+            floor +
+              lift +
+              0.2 +
+              phase * (1 - phase) * (3 + Math.abs(s.vx) * 0.27),
+            0.6 + phase * 2.9,
+          );
+        spray.setMatrixAt(i, puff);
+      }
+      spray.instanceMatrix.needsUpdate = true;
+    }
     particles.position.y = still ? 0 : Math.sin(t * 0.65) * 2;
     const tight = camera.aspect < 0.88;
-    const distance = tight ? 9.5 : 7;
-    camera.position.set(
-      s.x * (tight ? 0.9 : 0.7) - offset(3) * 0.27,
-      5.36 + floor * 0.43 + s.y * 0.33,
-      distance,
+    const distance = tight ? 8.65 : 6.85;
+    const tube = surf ? barrel(s.d, s.stage) : 0;
+    const ease =
+      prev !== s ? 1 : 1 - Math.exp(-11 * Math.max(0, s.time - last));
+    const focus = surf ? lineAt("surf", s.d, s.stage) : 0;
+    const floorCam = surf ? Math.min(1.7, floor) : floor;
+    cam.set(
+      s.x * 0.86 + focus * 0.14 + (surf ? 0.84 : 0) - offset(3) * 0.22,
+      (surf ? 3.93 - 1.42 * tube : 4.27) +
+        floorCam * 0.62 +
+        s.y * 0.39 +
+        lift * 0.33,
+      distance + (s.surge ? 0.65 : 0),
     );
-    camera.lookAt(s.x * 0.66 + offset(9) * 0.32, surf ? 0.84 : 0.13, -6.7);
-    if (!still) camera.rotateZ(-s.vx * 0.004);
+    if (prev !== s || s.delay) camera.position.copy(cam);
+    else camera.position.lerp(cam, ease);
+    camera.lookAt(
+      s.x * 0.66 + offset(9) * 0.32 + (surf ? focus * 0.34 : 0),
+      (surf ? 1.5 : 0.96) + floorCam * 0.53 + s.y * 0.54 + lift * 0.42,
+      -6.7,
+    );
+    if (!still) camera.rotateZ(-s.vx * 0.005 - s.cut * 0.084);
+    const base = tight ? 70 : 56;
+    camera.fov +=
+      (base +
+        (still ? 0 : Math.min(10, s.speed * 0.16 + (s.surge ? 5 : 0))) -
+        camera.fov) *
+      (s.delay ? 1 : ease);
+    camera.updateProjectionMatrix();
+    prev = s;
+    last = s.time;
   };
 }

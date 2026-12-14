@@ -5,7 +5,7 @@ import {
   wingFinish,
   buddyPage,
   soloPause,
-} from "./hangar.js?v=328133428f4e";
+} from "./hangar.js?v=7c5dd517dfa8";
 import { training, mountTraining } from "./activity.js?v=bba53591caa6";
 import {
   gameAt,
@@ -13,47 +13,47 @@ import {
   guides,
   gift,
   entry,
-} from "./festival.js?v=24e2eb3bf0ba";
+} from "./festival.js?v=03d2c254a474";
 import {
   arcade,
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=0706019628f4";
-import { accounts } from "./accounts.js?v=c4c94343e03b";
+} from "./arcade.js?v=7361e19d34d1";
+import { accounts } from "./accounts.js?v=fd9c1dbbd9b1";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=6e2fa49e3ce9";
+} from "./navigation.js?v=9b623ae1f7d3";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=b41ac22a431f";
-import { createProjects } from "./projects.js?v=59b1a72a635d";
+} from "./quests.js?v=6b5b3db3509f";
+import { createProjects } from "./projects.js?v=36f912417505";
 import {
   forge,
   forgeMenu,
   realms,
   unlocked,
-} from "./campaign.js?v=09d1483f1fbd";
-import { viewport, radio, measure } from "./music.js?v=0a293b50edf7";
+} from "./campaign.js?v=f7ef59c5cd2b";
+import { viewport, radio, measure } from "./music.js?v=a063d3f50b45";
 import {
   panels,
   dashboard,
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=25fbdfb72946";
+} from "./panels.js?v=e0bd0229644c";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=c31dc2170e36";
+} from "./field-guide.js?v=fb258e117b74";
 import {
   wild,
   availableTool,
@@ -61,18 +61,18 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=dc5c6c034108";
-import { choice, eventMenu } from "./leagues.js?v=f0ea052fbb09";
+} from "./wild.js?v=636aae6eef51";
+import { choice, eventMenu } from "./leagues.js?v=dc3c72141474";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=339847a104e1";
+} from "./galaxy.js?v=a30067a1b502";
 import { chapters } from "./capers.js?v=f6bf28979ab5";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { tour } from "./tennis.js?v=2053d1ecbddf";
+import { tour } from "./tennis.js?v=0d9994ce683e";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -82,12 +82,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=e096080afb0d";
-import { venues } from "./rules.js?v=abaecb75b776";
+} from "./progression.js?v=5fd4545253ad";
+import { venues } from "./rules.js?v=35ac435dfafd";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=d7a836263bb0";
-import { lands, jupiterURL } from "./rules.js?v=abaecb75b776";
-import { isles, cast, places, mint } from "./rules.js?v=abaecb75b776";
+import { renderMarket } from "./market.js?v=6e757fb439ba";
+import { lands, jupiterURL } from "./rules.js?v=35ac435dfafd";
+import { isles, cast, places, mint } from "./rules.js?v=35ac435dfafd";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -480,7 +480,16 @@ function report(run) {
     if (run.pb && ghost) rememberFlight(run.stage, seconds, run.trace);
     delete run.trace;
   }
-  if (festival && won) {
+  if (festival && run.freestyle && run.style) {
+    const tag = "style" + mode + run.stage;
+    run.record = run.style > (best[tag] || 0);
+    best[tag] = Math.max(best[tag] || 0, run.style);
+  }
+  if (run.freestyle && won) {
+    const tag = "style" + mode + run.stage;
+    done.add(tag);
+    best["stars" + tag] = Math.max(best["stars" + tag] || 0, run.stars);
+  } else if (festival && won) {
     const key = mode + run.stage;
     done.add(key);
     best[key] = Math.min(best[key] || Infinity, seconds);
@@ -829,8 +838,13 @@ function panel(key) {
       $("#game").dataset.mode,
       Number($("#game").dataset.stage),
       b,
+      $("#game").dataset.freestyle === "yes",
     );
-  else if (key.startsWith("event-") && gameAt(key.slice(6))?.levels) {
+  else if (/^freestyle-(snow|surf)$/.test(key)) {
+    const e = gameAt(key.slice(10));
+    title = e.name;
+    body = eventPage(e, done, best, bag.pilots[chosen], bag, true);
+  } else if (key.startsWith("event-") && gameAt(key.slice(6))?.levels) {
     const e = gameAt(key.slice(6));
     title = e.name;
     body = eventPage(e, done, best, bag.pilots[chosen], bag);
@@ -1363,7 +1377,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=aaea21511287");
+    const { start } = await import("./game.js?v=45d8bd4c70f4");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1409,7 +1423,10 @@ async function boot() {
     panel("starwing");
   } else if (params.has("festival") && !modal.open) {
     visit(0);
-    panel("trials");
+    const sport = params.get("festival");
+    panel(
+      sport === "snow" || sport === "surf" ? "freestyle-" + sport : "trials",
+    );
   } else if (params.get("project") === "vivapath" && !modal.open)
     panel("island-viva");
   else if (params.has("play") && !modal.open) visit(0);

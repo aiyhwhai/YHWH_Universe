@@ -1,9 +1,9 @@
-import { cupLink } from "./hangar.js?v=328133428f4e";
+import { cupLink } from "./hangar.js?v=7c5dd517dfa8";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
-import { badge, charm } from "./charms.js?v=ebaf7e697195";
-import { cast } from "./rules.js?v=abaecb75b776";
-import { stats } from "./progression.js?v=e096080afb0d";
-import { wild, power, elements } from "./wild.js?v=dc5c6c034108";
+import { badge, charm } from "./charms.js?v=77fbe68f92ee";
+import { cast } from "./rules.js?v=35ac435dfafd";
+import { stats } from "./progression.js?v=5fd4545253ad";
+import { wild, power, elements } from "./wild.js?v=636aae6eef51";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -78,6 +78,7 @@ export function controls() {
         ["E", "Talk or interact"],
         ["T", "Open room chat in Live Flock"],
         ["C", "Reset the camera. Drag to turn"],
+        ["P", "Photo mode while exploring. Drag to orbit and pinch to zoom"],
         ["B", "Use your pickup"],
         ["M", "World map"],
         ["L", "Live Flock"],
@@ -225,6 +226,8 @@ export function panels(dialog, article, open) {
     const type = group(key);
     if (!dialog.open) reset();
     const same = group(current) === type;
+    const direction = returning ? -1 : 1,
+      slide = dialog.open && !same;
     const oldY = dialog.scrollTop;
     if (current && !same && !returning) {
       const earlier = history.findIndex((h) => group(h.key) === type);
@@ -253,6 +256,14 @@ export function panels(dialog, article, open) {
       );
     (focused || h).focus({ preventScroll: true });
     dialog.scrollTop = restore;
+    if (slide && !document.body.classList.contains("limitedMotion"))
+      article.animate?.(
+        [
+          { opacity: 0.65, transform: `translateX(${direction * 13}px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 165, easing: "ease-out" },
+      );
   }
   return { show, reset };
 }

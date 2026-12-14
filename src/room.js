@@ -1,4 +1,4 @@
-import { cast } from "./rules.js?v=abaecb75b776";
+import { cast } from "./rules.js?v=35ac435dfafd";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. Voice is a separate, opt-in peer connection.
 import {

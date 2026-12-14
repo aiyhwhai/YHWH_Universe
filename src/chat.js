@@ -1,6 +1,6 @@
-import { voiceRoom } from "./voice.js?v=0a4f73077abc";
-import { alias, hex } from "./room.js?v=b26712d6a018";
-import { charm } from "./charms.js?v=ebaf7e697195";
+import { voiceRoom } from "./voice.js?v=af3fe41d41e0";
+import { alias, hex } from "./room.js?v=56da87c94f73";
+import { charm } from "./charms.js?v=77fbe68f92ee";
 
 const safeId = (s) => typeof s === "string" && /^[0-9a-f]{24}$/.test(s);
 export function communications({ net, peers, muted, open, showPanel, $ }) {

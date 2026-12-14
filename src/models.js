@@ -1,5 +1,5 @@
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
-import { creature } from "./wild.js?v=dc5c6c034108";
+import { creature } from "./wild.js?v=636aae6eef51";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 import { small, sphere } from "./detail.js?v=83c97febf6b2";

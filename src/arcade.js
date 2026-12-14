@@ -1,4 +1,5 @@
-import { cupLink } from "./hangar.js?v=328133428f4e";
+import { styleTarget } from "./freestyle.js?v=47fd80b31571";
+import { cupLink } from "./hangar.js?v=7c5dd517dfa8";
 import {
   events,
   entry,
@@ -6,10 +7,10 @@ import {
   openStage,
   targetFor,
   riding,
-} from "./festival.js?v=24e2eb3bf0ba";
+} from "./festival.js?v=03d2c254a474";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { charm } from "./charms.js?v=ebaf7e697195";
-import { gear } from "./progression.js?v=e096080afb0d";
+import { charm } from "./charms.js?v=77fbe68f92ee";
+import { gear } from "./progression.js?v=5fd4545253ad";
 
 const slot = {
   bloom: "Chime",
@@ -60,39 +61,51 @@ const medals = (n) =>
   `<span class="prizes" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? "won" : ""}">${charm("star")}</span>`).join("")}</span>`;
 const gameBanner = (e) =>
   `<div class="eventTile eventStory ${e.id}" style="--shine:${e.color}"><span class="festScape"></span><img src="img/${e.art}.webp" alt=""><span class="caption"><small>${charm(e.icon)} ${worlds[e.host].name}</small><b>${e.kind} · 3 levels</b></span></div>`;
-export function eventPage(e, done, best, pilot, bag) {
+function trickGuide(e) {
+  if (!riding(e.id)) return "";
+  return `<details class="trickGuide"><summary>Trick guide & controls</summary>
+  <p>Steer with the stick or A and D. Pull back to brake. Shift or ${e.id === "snow" ? "Tuck" : "Pump"} builds speed and uses a full boost meter.</p>
+  <p>Jump with Space. Tap Spin (Z) early for a 360. Push forward while spinning for a flip. Hold Spin off a high launch for a 720. Hold Grab (X) in the air and steer left or right for nose and tail grabs. Release before landing.</p>
+  <p>${e.id === "snow" ? "Hold Grab on a gold rail to grind. Jump off for extra height." : "Hold Grab near the mint trail inside the barrel. Turn back at the top or bottom of the wave to gain speed."} Link different moves within three seconds to build a ×5 multiplier. Repeats earn less. A late rotation breaks the chain.</p></details>`;
+}
+export function eventPage(e, done, best, pilot, bag, free = false) {
   const id = pilot.slots[slot[e.id]];
   const equip = gear[id]
     ? gear[id].name + " · Rank " + bag.ranks[id]
     : "Craft " + gear.find((g) => g.recipe && g.slot === slot[e.id]).name;
   return `<section class="arcade">${gameBanner(e)}
- <p>${e.tips}</p>
+ ${riding(e.id) ? `<div class="gameShort rideTabs"><button aria-pressed="${!free}" data-panel="event-${e.id}">Course</button><button aria-pressed="${free}" data-panel="freestyle-${e.id}">Freestyle</button></div>` : ""}
+ <p>${free ? "Finish with the target style score. Link tricks, grabs and clean landings. " + (e.id === "surf" ? "Ride inside barrels to earn extra points." : "Grind the gold rails and launch off kickers.") : e.tips}</p>
  <div class="festivalLevels">${e.levels
    .map((name, i) => {
-     const key = e.id + i,
-       unlocked = openStage(e, i, done);
+     const key = (free ? "style" : "") + e.id + i,
+       unlocked = free || openStage(e, i, done);
+     if (free)
+       return `<button data-panel="style-${e.id}-${i}"><b>${i + 1}</b><span>${name}<small>${styleTarget(e.id, i)} pts${best[key] ? " · best " + best[key] : ""}</small></span>${medals(best["stars" + key] || 0)}</button>`;
      return `<button data-panel="start-${e.id}-${i}" ${unlocked ? "" : "disabled"}>
  <b>${i + 1}</b><span>${name}<small>${unlocked ? targetFor(e.id, i) + " " + e.label.toLowerCase() + (best[key] ? " · best " + best[key].toFixed(1) + "s" : "") : "Finish " + e.levels[i - 1]}</small></span>${unlocked ? medals(best["stars" + key] || 0) : charm("lock")}</button>`;
    })
    .join("")}</div>
+ ${trickGuide(e)}
  <div class="gameShort"><button data-panel="land-${e.host}">${charm("warp")} Visit island</button><button data-panel="trials">All games</button></div>
  <button class="equipEvent" data-panel="craft">${charm("bag")} ${equip} ${charm("next")}</button>
- <small>${riding(e.id) ? "Earn three stars by finishing with full hearts and missing at most one target." : "Keep all your hearts for three stars."}</small>
+ <small>${free ? "Reach the target for bronze, 1½ times for silver or double it for gold." : riding(e.id) ? "Earn three stars by finishing with full hearts and missing at most one target." : "Keep all your hearts for three stars."}</small>
  </section>`;
 }
 export function eventSummary(r, b, best) {
   const e = gameAt(r.mode),
     key = r.mode + r.stage;
-  return `<section class="arcade"><div class="festivalRecap">${medals(r.stars)}<b>${e.levels[r.stage]}</b><span>${e.label} ${r.score}/${r.goal} · ${r.seconds.toFixed(1)}s</span>
- <small>${r.style ? r.style + " style · " : ""}Best streak ${r.longest}${best[key] ? " · Best time " + best[key].toFixed(1) + "s" : ""}</small></div>
- ${r.won && r.stage < 2 ? b("Next · " + e.levels[r.stage + 1], "start-" + e.id + "-" + (r.stage + 1)) : ""}
- <div class="gameShort">${b("Try again", "start-" + e.id + "-" + r.stage)}${b("Level select", entry(e))}</div>
+  return `<section class="arcade"><div class="festivalRecap">${medals(r.stars)}<b>${e.levels[r.stage]}</b><span>${r.freestyle ? r.style + " / " + r.styleGoal + " pts" : e.label + " " + r.score + "/" + r.goal} · ${r.seconds.toFixed(1)}s</span>
+ <small>${r.freestyle ? (r.record ? "New style record" : "Best · " + (best["style" + key] || 0) + " pts") : (r.style ? r.style + " style · " : "") + "Best streak " + r.longest}${!r.freestyle && best[key] ? " · Best time " + best[key].toFixed(1) + "s" : ""}</small></div>
+ ${riding(e.id) ? `<p>${r.bestMove || "Best trick"} · ${r.peak || 0} pts &nbsp; ${e.id === "surf" ? "Barrel" : "Rail"} time · ${(r.barrelTime || r.grindTime || 0).toFixed(1)}s</p>` : ""}
+ ${r.won && r.stage < 2 ? b("Next · " + e.levels[r.stage + 1], (r.freestyle ? "style-" : "start-") + e.id + "-" + (r.stage + 1)) : ""}
+ <div class="gameShort">${b("Try again", (r.freestyle ? "style-" : "start-") + e.id + "-" + r.stage)}${b("Level select", r.freestyle ? "freestyle-" + e.id : entry(e))}</div>
  ${b("All games", "trials")}</section>`;
 }
-export function eventPause(mode, stage, b) {
+export function eventPause(mode, stage, b, free = false) {
   const e = gameAt(mode);
   return [
     e.name,
-    `<section class="arcade">${gameBanner(e)}<p>${e.tips}</p>${b("Resume · " + e.levels[stage], "resume")}<div class="gameShort">${b("Restart", "start-" + mode + "-" + stage)}${b("All games", "trials")}</div>${b("Leave for " + worlds[e.host].name, "land-" + e.host)}</section>`,
+    `<section class="arcade">${gameBanner(e)}<p>${e.tips}</p>${trickGuide(e)}${b("Resume · " + e.levels[stage], "resume")}<div class="gameShort">${b("Restart", (free ? "style-" : "start-") + mode + "-" + stage)}${b("All games", "trials")}</div>${b("Leave for " + worlds[e.host].name, "land-" + e.host)}</section>`,
   ];
 }

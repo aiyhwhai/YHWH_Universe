@@ -1,9 +1,9 @@
-import { events } from "./festival.js?v=24e2eb3bf0ba";
-import { award } from "./progression.js?v=e096080afb0d";
-import { lands, places, venues } from "./rules.js?v=abaecb75b776";
+import { events } from "./festival.js?v=03d2c254a474";
+import { award } from "./progression.js?v=5fd4545253ad";
+import { lands, places, venues } from "./rules.js?v=35ac435dfafd";
 import { worlds } from "./space.js?v=e1ace96ce950";
 import { hoops } from "./aerobatics.js?v=5bc6e66a7b40";
-import { badge, charm } from "./charms.js?v=ebaf7e697195";
+import { badge, charm } from "./charms.js?v=77fbe68f92ee";
 
 // Objectives read the same persistent flags as pickups and badges. A returning
 // player can redeem earlier adventures without re-collecting one-time items.

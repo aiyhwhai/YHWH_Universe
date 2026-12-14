@@ -1,12 +1,12 @@
-import { waterfall, islandAir, currents } from "./atmosphere.js?v=28d9315ed06f";
-import { frontier } from "./frontier.js?v=bbf72014b560";
+import { waterfall, islandAir, currents } from "./atmosphere.js?v=89e071c372ce";
+import { frontier } from "./frontier.js?v=da64f43a12ab";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=f8d647737a4c";
+} from "./kingdom.js?v=4145d5269632";
 import {
   T,
   group,
@@ -22,8 +22,8 @@ import {
   white,
   gold,
   red,
-} from "./models.js?v=9f4f2f7f9211";
-import { places, gates } from "./rules.js?v=abaecb75b776";
+} from "./models.js?v=2269f6bd9abc";
+import { places, gates } from "./rules.js?v=35ac435dfafd";
 const pink = "#ff54a8",
   blue = "#6642db",
   aqua = "#42efe4";

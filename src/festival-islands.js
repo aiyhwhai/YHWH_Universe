@@ -9,8 +9,8 @@ import {
   box,
   batch,
   white,
-} from "./models.js?v=9f4f2f7f9211";
-import { events, guideAt } from "./festival.js?v=24e2eb3bf0ba";
+} from "./models.js?v=2269f6bd9abc";
+import { events, guideAt } from "./festival.js?v=03d2c254a474";
 const tau = Math.PI * 2;
 const ground = ["#6b48b2", "#9bd6ff", "#ab355d", "#6645ae", "#28cbce"];
 export function plant(root, kind, index, scale = 1) {

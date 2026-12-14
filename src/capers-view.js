@@ -10,7 +10,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=9f4f2f7f9211";
+} from "./models.js?v=2269f6bd9abc";
 import { chapters } from "./capers.js?v=f6bf28979ab5";
 import { ease } from "./motion.js?v=bf834d1f79ae";
 const candy = ["#ff74a1", "#4cf8d7", "#ffd286", "#bd84fa"];

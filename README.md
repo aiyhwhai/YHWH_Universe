@@ -138,6 +138,14 @@ Open [Games](https://aiyhwhai.github.io/HWYH/?festival=1) for the four solo even
 
 Use the stick or A and D to carve. Press Jump or Space to clear red hazards. Hold Shift to accelerate and pull back to brake. Follow the mint trail on water. In Nova Bounce jump through the pink waves. Echo Bloom uses the numbered pads or keys 1–4.
 
+**Board sports** — [Snowboard Downhill](https://aiyhwhai.github.io/HWYH/?festival=snow) and [Surf](https://aiyhwhai.github.io/HWYH/?festival=surf) each offer three Freestyle challenges alongside the existing Course progression. Freestyle stages are open from the start. Style records and medals save independently from course times. Bronze requires reaching the target with a heart left. Silver requires 1.5 times the target and gold requires twice the target.
+
+Jump with Space. Tap Z early to spin or press forward with Z to flip. Hold Z after a big launch to turn twice. Hold X while airborne to grab the board and release before touchdown. Steer when starting a grab to choose the nose or tail. Link distinct moves within three seconds to build the multiplier. Repeating one move loses the bonus. Hold Shift to use a full boost gauge. Touch players can use Jump, Spin, Grab and Tuck or Pump.
+
+On snow, the striped ramps provide extra airtime. Hold X on gold rails to slide and jump from the rail for more height. On water, turn back at either edge of the wave face for extra drive. Hold X on the mint line under the curling wave to ride the barrel. Jump from the left lip for a higher aerial.
+
+**Photo mode** — Use the camera icon or P while walking or flying. Drag to orbit, pinch or scroll to zoom, toggle the pose and grid, and save a PNG locally. Escape or P returns to the original camera. Photo mode suspends local gameplay. It does not pause other players.
+
 Open Bag → Skills & equipment to switch gear. Craft with wool and ore or spend earned candy credits at the store. All sixteen pieces of equipment have three ranks. Upgrades increase the first stat shown on the item. The pilot’s loadout controls which bonuses apply. Choose a board for each sport, a racket for tennis, Storm fins for flight and racing, Petal bells for Echo Bloom, a Halo shield for Nova Bounce and Lyra or Jump springs for platforming. Use the Star forge for swords.
 
 ### Optional activity
@@ -159,6 +167,8 @@ Use the stick or A and D, hold Shift to run and press Space or Jump again in the
 The race calendar includes Aurora Rush and four orbital circuits. Each route keeps separate standard and Pulse times. Road geometry, rivals, pickups, the minimap and handling all sample the same course.
 
 ### Release checks
+
+Run `python3 tests/studio.py` to test photo downloads, `python3 tests/ride.py` for end-to-end Freestyle runs and `python3 tests/lines.py` for rail and barrel play. Pass a server URL as the first argument and set `CHROME` to a Chromium executable if needed.
 
 Use `python3 tests/festival.py` to check the games, level menus, coach rewards, crafting, all sixteen destinations and simulated motion permission in a temporary browser profile. The pre-festival version is preserved at `rollback/before-festival-f0a6d40`.
 
