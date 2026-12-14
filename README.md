@@ -2,7 +2,7 @@
 
 [Play on GitHub Pages](https://aiyhwhai.github.io/HWYH/)
 
-Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No build step or runtime CDN is required. The old universe.html entry launches play mode.
+Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No runtime CDN is required. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
 
 ## Controls
 
@@ -53,7 +53,11 @@ Fly with the twin pack on the active pilot. Release movement to brake, use Space
 Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also links to the Candy Store in Candy Grove and the Workshop in Crystal Mine. Find eight eggs around the districts. Open Missions for the challenges and current pilot skills.
 
 - Sky Tennis is a first-to-five singles game against Sunny Sheep. Steer sideways, serve and swing with Space or Hit. A tap slices, a hold charges, forward adds topspin and back lobs. Three successful returns ready Star Smash for the next shot. Shift or Dash covers the sidelines.
-- Rocket Circuit accelerates automatically for two laps. Steer, brake with Space and boost with Shift. Red bumpers remove life. Mint pads grant extra bursts. Finish first to earn Circuit Champion.
+- Rocket Circuit launches Aurora Rush, a two-lap race against four sheep on a 1.43 km skyway. Steer with A/D, the arrows or the stick. The jetpack accelerates automatically. Hold Shift or Boost for a burst. Air brake with Z/X or steer while holding Space or Brake. Follow a rival to recharge. Mint pads accelerate, pink cells restore shield and charge, and steering on takeoff from a gold ramp earns a roll boost. Wall strikes cost shield. Escape pauses, R restarts. Finish first for Circuit Champion. The new best time is stored separately from the previous course.
 - Each pilot gains XP separately. Level increases every 60 XP up to level 10. The shared inventory starts with 30 candy credits, two wool and one ore. Credits are fictional game points. No wallet, purchase with real money or token ownership is required. Finishing challenges and collecting crystals, starlights or hidden eggs earns supplies. Equipment applies to one slot per pilot. The localStorage.odyssey save includes profiles and equipment.
-- src/tennis.js and src/court.js handle match rules and visuals. src/circuit.js handles racing. src/progression.js manages stats and inventory. src/districts.js connects stadiums and shops to the world.
+- src/tennis.js and src/court.js handle match rules and visuals. src/circuit.js builds the launch arena. src/aurora.js defines the shared course, opponents and physics. src/speedway.js and src/race-view.js render the track, riders and instruments. src/progression.js manages stats and inventory. src/districts.js connects stadiums and shops to the world.
 - Additional Playwright checks are in tests/jetpack.py and tests/league.py. The release before these changes is rollback/pre-jetpack-37dbb05.
+
+## Graphics and release recovery
+
+Run `python3 tests/startup.py` against the local server to simulate a mismatched module, context creation failures, restricted canvas APIs and graphics interruption. Use `?play&safe=1` for a lower resolution session without multisample antialiasing. If a browser cannot provide a WebGL 2 context, the cinema and album still work. Retry requests a new page without deleting local progress. The previous source release is preserved at rollback/pre-aurora-8ec8fba.

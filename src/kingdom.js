@@ -11,8 +11,8 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js";
-import { isles } from "./rules.js";
+} from "./models.js?v=fe71fea0ae1a";
+import { isles } from "./rules.js?v=0400d578adee";
 const palette = [
   "#ff3883",
   "#ff954c",
@@ -65,7 +65,8 @@ export function garden(root) {
       c.strokeStyle = "#ffae30";
       c.lineWidth = 4;
       c.beginPath();
-      c.roundRect(-74, -254 - j * 67, 148, 60, 24);
+      if (c.roundRect) c.roundRect(-74, -254 - j * 67, 148, 60, 24);
+      else c.rect(-74, -254 - j * 67, 148, 60);
       c.fill();
       c.stroke();
     }

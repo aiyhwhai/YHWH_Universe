@@ -11,11 +11,11 @@ import {
   batch,
   white,
   gold,
-} from "./models.js";
-import { clamp, ease } from "./motion.js";
+} from "./models.js?v=fe71fea0ae1a";
+// The open-world launch arena stays walkable. Aurora Rush loads only on entry.
 const radius = 13,
   lap = 2 * Math.PI * radius;
-export const gates = [
+const gates = [
   [9, 0, 1],
   [18, 0, 0],
   [25, 2, 1],
@@ -26,73 +26,6 @@ export const gates = [
   [69, 0, 0],
   [75, -2, 1],
 ];
-export function startRace(skills) {
-  return {
-    life: skills.Life,
-    time: 0,
-    distance: 0,
-    lane: 0,
-    lateral: 0,
-    speed: 0,
-    boost: 0,
-    cool: 0,
-    hit: 0,
-    delay: 2.6,
-    place: 3,
-    pads: 0,
-    skills,
-  };
-}
-export function raceStep(r, dt, axis, boost, brake) {
-  if (r.delay > 0) {
-    r.delay -= dt;
-    return;
-  }
-  r.time += dt;
-  r.cool = Math.max(0, r.cool - dt);
-  r.hit = Math.max(0, r.hit - dt);
-  r.boost = Math.max(0, r.boost - dt);
-  if (boost && !r.cool && !r.hit) {
-    r.boost = 0.77;
-    r.cool = 3.45 - 0.105 * r.skills.Boost;
-  }
-  r.lateral = ease(r.lateral, axis * 7.9, 14, dt);
-  r.lane = clamp(r.lane + r.lateral * dt, -3.04, 3.04);
-  const target = r.hit
-    ? 4
-    : brake
-      ? 6
-      : 9.5 + r.skills.Speed * 0.12 + (r.boost ? 6 : 0);
-  r.speed = ease(r.speed, target, 6, dt);
-  const old = r.distance;
-  r.distance += r.speed * dt;
-  r.place =
-    1 +
-    Number(r.distance < 11.94 * r.time) +
-    Number(r.distance < 10.42 * r.time);
-  let event;
-  for (const [d, x, pad] of gates) {
-    const at = d + lap * Math.floor(old / lap);
-    if (
-      at > old &&
-      at <= r.distance &&
-      Math.abs(x - r.lane) < (pad ? 1.12 : 1.04)
-    ) {
-      if (pad) {
-        r.boost = 1.05;
-        r.pads++;
-        event = "pad";
-      } else {
-        r.life--;
-        r.hit = 0.69;
-        r.boost = 0;
-        event = "hit";
-      }
-    }
-  }
-  if (!r.life || r.distance >= lap * 2) return "finish";
-  return event;
-}
 export function track(parent) {
   const root = group(parent),
     base = group(root);
@@ -191,7 +124,7 @@ export function track(parent) {
     );
   star(base, 0, 4.15, 0, 1.66);
   batch(base);
-  const shadows = [0, 1, 2].map(() =>
+  const shadows = [0, 1].map(() =>
     ball(root, "#261962", 0, 0.1, 0, 0.68, 0.018, 0.49),
   );
   const riders = ["party", "lab"].map((key) => {
@@ -201,18 +134,9 @@ export function track(parent) {
   });
   return {
     root,
-    draw(r, t) {
-      shadows[2].visible = !!r;
-      if (r)
-        shadows[2].position.set(
-          Math.cos(r.distance / radius) * (radius + r.lane),
-          0.105,
-          Math.sin(r.distance / radius) * (radius + r.lane),
-        );
+    draw(t) {
       riders.forEach((pilot, i) => {
-        const a = r
-          ? ((i ? 10.42 : 11.94) * r.time) / radius
-          : t * (i ? 0.69 : 0.79) + i * Math.PI;
+        const a = t * (i ? 0.69 : 0.79) + i * Math.PI;
         const distance = radius + (i ? -2.13 : 2.13);
         pilot.position.set(
           Math.cos(a) * distance,
@@ -226,33 +150,3 @@ export function track(parent) {
     },
   };
 }
-export function renderRace(r, pos, player, camera, t, trail) {
-  const a = r.distance / radius,
-    dist = radius + r.lane;
-  pos.set(
-    Math.cos(a) * dist,
-    31.72 + (r.hit ? 0.47 * Math.sin(r.hit * 5) : 0),
-    Math.sin(a) * dist,
-  );
-  player.rotation.set(
-    r.boost ? 0.79 : 0.54,
-    -a,
-    0.205 + r.lateral * 0.032,
-    "YXZ",
-  );
-  player.position.y = 0.54;
-  player.fly(t, r.boost ? 1.69 : 0.89, 0.24, trail);
-  const back = a - 0.56,
-    front = a + 0.31;
-  camera.position.set(
-    (dist + 1.48) * Math.cos(back),
-    36.18,
-    (dist + 1.48) * Math.sin(back),
-  );
-  camera.lookAt(
-    Math.cos(front) * (radius + 0.85 + r.lane * 0.62),
-    30.95,
-    Math.sin(front) * (radius + 0.85 + r.lane * 0.62),
-  );
-}
-export const lapNumber = (r) => Math.min(2, 1 + Math.floor(r.distance / lap));

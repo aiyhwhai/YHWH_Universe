@@ -8,18 +8,22 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js";
-import { districts } from "./districts.js";
-import { raceStep, startRace, renderRace, lapNumber } from "./circuit.js";
-import { venues } from "./rules.js";
-import { match, tennisStep } from "./tennis.js";
-import { routes, beacon, direction } from "./routes.js";
-import { sparks, traffic, tracks } from "./skyways.js";
-import { region, lands, items } from "./rules.js";
-import { T, group, ball, pilot, sheep } from "./models.js";
-import { scenery, build } from "./world.js";
-import { allowed, onPad, isles } from "./rules.js";
+} from "./motion.js?v=273c7809ff18";
+import { districts } from "./districts.js?v=44f5883d1aee";
+import { raceStep, startRace } from "./aurora.js?v=eb45f52a8dd9";
+import { raceView } from "./race-view.js?v=23a2b70e23f6";
+import { venues } from "./rules.js?v=0400d578adee";
+import { match, tennisStep } from "./tennis.js?v=1a41368e265c";
+import { routes, beacon, direction } from "./routes.js?v=39623e2ff81b";
+import { sparks, traffic, tracks } from "./skyways.js?v=de3987ad3b77";
+import { region, lands, items } from "./rules.js?v=0400d578adee";
+import { T, group, ball, pilot, sheep } from "./models.js?v=fe71fea0ae1a";
+import { scenery, build } from "./world.js?v=0f0d2f3749c9";
+import { allowed, onPad, isles } from "./rules.js?v=0400d578adee";
 export function start({
+  gl,
+  fail,
+  motor,
   $,
   visit,
   panel,
@@ -37,8 +41,7 @@ export function start({
     renderer = new T.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
-      powerPreference: "high-performance",
+      context: gl,
     });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(40, 1, 0.1, 110);
@@ -77,9 +80,12 @@ export function start({
   scene.add(particles);
   const walker = group(scene),
     pos = walker.position;
-  let player = avatar(initial, true);
+  let player = avatar(initial, true),
+    pilotKey = initial,
+    speedway;
   walker.add(player);
   function equip(key) {
+    pilotKey = key;
     hero.equip(avatar(key));
     ability = skills();
     const angle = player.rotation.y;
@@ -131,8 +137,8 @@ export function start({
   let dirty = true;
   function resize() {
     dirty = true;
-    let w = innerWidth,
-      h = innerHeight,
+    let w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight),
       a = w / h,
       m = a <= 0.8;
     renderer.setPixelRatio(
@@ -170,6 +176,7 @@ export function start({
   $("dialog").addEventListener("close", () => (ability = skills()));
   function enter(i, side) {
     reset();
+    motor();
     room = i;
     mode = "walk";
     run = null;
@@ -272,6 +279,8 @@ export function start({
   const jumpIcon = $("#jump").innerHTML;
   function controls() {
     stadium?.display(mode);
+    speedway?.toggle(mode === "circuit" ? run : null);
+    particles.visible = mode !== "circuit";
     if (marker) marker.visible = !!routes[mode];
     $("#jump").innerHTML =
       mode === "tennis" ? "Hit" : mode === "circuit" ? "Brake" : jumpIcon;
@@ -298,7 +307,8 @@ export function start({
             : "Jump";
     $("#bag").hidden = room !== 0 || mode !== "walk";
     $("#exitRun").hidden = !inTrial();
-    $("#score").hidden = !inTrial();
+    $("#exitRun").textContent = mode === "circuit" ? "Pause" : "Exit";
+    $("#score").hidden = !inTrial() || mode === "circuit";
     $("#mission").hidden = inTrial();
     $("#labels").hidden = mode !== "walk";
     action.hidden = true;
@@ -364,7 +374,8 @@ export function start({
     tone(690);
   }
   $("#launch").onclick = changeFlight;
-  $("#exitRun").onclick = () => visit(0);
+  $("#exitRun").onclick = () =>
+    mode === "circuit" ? panel("race-pause") : visit(0);
   function useItem() {
     if (room !== 0 || mode !== "walk") return;
     if (heldItem < 0) {
@@ -416,9 +427,10 @@ export function start({
     };
     ability = skills();
     if (name === "circuit") {
-      run = startRace(ability);
+      speedway ??= raceView(scene, walker, camera);
+      run = startRace(ability, pilotKey);
       current.g.visible = currentSky.visible = false;
-      pos.set(13, 31.72, 0);
+      fx.tick(1);
     } else if (name === "tennis") {
       run = match();
       current.g.visible = currentSky.visible = false;
@@ -446,6 +458,8 @@ export function start({
       life: run.life,
       place: run.place,
       pads: run.pads,
+      splits: run.splits,
+      rolls: run.rolls,
       opponent: run.opponent,
       longest: run.longest,
       seconds: run.time + (run.penalty || 0),
@@ -480,7 +494,7 @@ export function start({
       angle = 0;
       pitch = 0.24;
     }
-    if (k === "escape" && inTrial()) visit(0);
+    if (k === "escape" && inTrial()) $("#exitRun").click();
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   canvas.onpointerdown = (e) => {
@@ -509,11 +523,12 @@ export function start({
     let r = stick.getBoundingClientRect(),
       x = e.clientX - r.left - r.width / 2,
       z = e.clientY - r.top - r.height / 2,
-      k = Math.max(36, Math.hypot(x, z));
+      span = Math.min(33, r.width * 0.29),
+      k = Math.max(span + 3, Math.hypot(x, z));
     dx = x / k;
     dz = z / k;
     stick.firstElementChild.style.transform =
-      "translate(" + dx * 33 + "px," + dz * 33 + "px)";
+      "translate(" + dx * span + "px," + dz * span + "px)";
   };
   stick.onlostpointercapture = () => {
     joy = null;
@@ -574,30 +589,32 @@ export function start({
         const event = raceStep(
           run,
           dt / steps,
-          clamp(-u, -1, 1),
-          down("shift"),
-          down(" "),
+          clamp(u + Number(down("x")) - Number(down("z")), -1, 1),
+          down("shift") || w < -0.6,
+          down(" ") || down("z") || down("x") || w > 0.62,
         );
         if (event === "finish") {
           finish();
           return;
         }
-        if (event) tone(event === "pad" ? 1030 : 175);
+        if (event)
+          tone(
+            {
+              tick: 500,
+              go: 920,
+              boost: 665,
+              cell: 1120,
+              wall: 170,
+              pad: 1030,
+              roll: 1230,
+              ramp: 850,
+              lap: 1300,
+            }[event],
+            run.lane / 8,
+          );
       }
-      stadium.circuit.draw(run, t);
-      renderRace(run, pos, player, camera, t, settings().trail);
-      $("#game").style.setProperty(
-        "--charge",
-        100 * (1 - run.cool / (3.45 - 0.105 * ability.Boost)) + "%",
-      );
-      $("#score").textContent =
-        run.delay > 0
-          ? "Ready · " + Math.ceil(run.delay)
-          : ["", "1st", "2nd", "3rd"][run.place] +
-            " · " +
-            lapNumber(run) +
-            "/2 · ♥ " +
-            run.life;
+      speedway.draw(run, player, dt, t, settings());
+      motor(run);
       return;
     }
     if (mode === "tennis") {
@@ -1041,6 +1058,14 @@ export function start({
     renderer.render(scene, camera);
   }
   enter(-1);
-  renderer.setAnimationLoop(frame);
+  renderer.setAnimationLoop((now) => {
+    if (gl.isContextLost()) return;
+    try {
+      frame(now);
+    } catch (error) {
+      renderer.setAnimationLoop(null);
+      fail("scene", error);
+    }
+  });
   return { visit: enter, resize, equip, trial, changeFlight };
 }

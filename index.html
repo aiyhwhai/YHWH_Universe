@@ -12,9 +12,13 @@
       name="description"
       content="Fly with RocketSheep through the Candy Cosmos. Meet the flock, explore the castle and catch an original short in the cinema."
     />
-    <link rel="modulepreload" href="assets/three.module.min.js" />
+    <link
+      rel="modulepreload"
+      href="assets/three.module.min.js?v=f7cee3c75334"
+    />
     <link rel="icon" href="img/mark.png" />
-    <link rel="stylesheet" href="src/style.css" />
+    <link rel="stylesheet" href="src/style.css?v=a3951a347072" />
+    <link rel="stylesheet" href="src/race.css?v=386625f16651" />
   </head>
   <body>
     <canvas id="sky"></canvas
@@ -68,6 +72,31 @@
       </button>
     </footer>
     <section id="game" hidden>
+      <div id="raceHUD">
+        <div class="racePlace">
+          <small>POSITION</small><strong id="raceRank">5</strong
+          ><span> / 5</span>
+        </div>
+        <div class="raceClock">
+          <small>LAP <b id="raceLap">1</b> / 2</small
+          ><strong id="raceTimer">0.00</strong>
+        </div>
+        <svg
+          id="courseMap"
+          aria-label="Circuit map"
+          viewBox="-163 -207 348 475"
+        ></svg>
+        <div id="raceInfo"></div>
+        <div class="telemetry">
+          <small id="raceSector">Prism Heights</small>
+          <strong id="raceSpeed">0</strong><span> KM/H</span>
+          <div class="bar power"></div>
+          <div class="bar shield"></div>
+          <div class="readout">
+            <span>BOOST</span><span>SHIELD <b id="raceLife"></b></span>
+          </div>
+        </div>
+      </div>
       <div id="labels"></div>
       <div id="deck">
         <button id="launch">Fly · F</button
@@ -91,6 +120,15 @@
       <button id="close" class="circle" aria-label="Close">×</button>
       <article></article>
     </dialog>
-    <script type="module" src="src/app.js"></script>
+    <script type="module">
+      import("./src/app.js?v=4674b15e9d6d").catch((error) => {
+        console.warn("RocketSheep startup", error);
+        const play = document.getElementById("play");
+        document.querySelector("#intro p").textContent =
+          "The game files couldn’t load. Check your connection and retry.";
+        play.textContent = "Retry";
+        play.onclick = () => location.replace("?play&retry=" + Date.now());
+      });
+    </script>
   </body>
 </html>

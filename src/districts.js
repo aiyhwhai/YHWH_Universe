@@ -8,10 +8,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js";
-import { venues } from "./rules.js";
-import { court } from "./court.js";
-import { track } from "./circuit.js";
+} from "./models.js?v=fe71fea0ae1a";
+import { venues } from "./rules.js?v=0400d578adee";
+import { court } from "./court.js?v=aef53f5b878b";
+import { track } from "./circuit.js?v=d458a7cf8c19";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),
     circuit = track(scene);
@@ -98,17 +98,16 @@ export function districts(scene, root, targets, obstacles) {
     return g;
   });
   function display(mode) {
-    const match = mode === "tennis",
-      race = mode === "circuit";
+    const match = mode === "tennis";
     field.root.position.set(...(match ? [0, 30, 0] : [-48, 0, 2]));
-    circuit.root.position.set(...(race ? [0, 30, 0] : [53, 0, 2]));
+    circuit.root.position.set(53, 0, 2);
     field.root.visible = match;
-    circuit.root.visible = race;
+    circuit.root.visible = false;
   }
   function tick(p, t, done, collect, discover) {
     field.root.visible = Math.hypot(p.x + 48, p.z - 2) < 43;
     circuit.root.visible = Math.hypot(p.x - 53, p.z - 2) < 48;
-    if (circuit.root.visible) circuit.draw(null, t);
+    if (circuit.root.visible) circuit.draw(t);
     if (field.root.visible)
       field.draw(
         {
@@ -130,5 +129,5 @@ export function districts(scene, root, targets, obstacles) {
       if (collect && d < 1.31 && p.y < 1.8) discover(i);
     });
   }
-  return { field, circuit, display, tick };
+  return { field, display, tick };
 }

@@ -9,7 +9,7 @@ import {
   white,
   gold,
   star,
-} from "./models.js";
+} from "./models.js?v=fe71fea0ae1a";
 export function court(scene) {
   const root = group(scene, 0, 30, 0);
   const base = group(root);

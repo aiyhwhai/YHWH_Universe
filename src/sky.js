@@ -5,7 +5,8 @@ export function paint(canvas, w, h) {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   canvas.width = w * d;
   canvas.height = h * d;
-  const c = canvas.getContext("2d");
+  const c = canvas.getContext("2d", { willReadFrequently: true });
+  if (!c) return;
   c.scale(d, d);
   function gradient(x, y, X, Y, ...colors) {
     let g = c.createLinearGradient(x, y, X, Y);
@@ -210,7 +211,13 @@ export function paint(canvas, w, h) {
       }
     }
   }
-  const pixel = c.getImageData(0, 0, canvas.width, canvas.height);
+  // Film grain is optional when canvas readback is restricted.
+  let pixel;
+  try {
+    pixel = c.getImageData(0, 0, canvas.width, canvas.height);
+  } catch {
+    return;
+  }
   for (let i = 0; i < pixel.data.length; i += 4) {
     const n = (rand() - 0.5) * 12;
     pixel.data[i] += n;

@@ -2,7 +2,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cast, allowed } from "../src/rules.js";
 import { inventory, stats, award, acquire, gear } from "../src/progression.js";
-import { startRace, raceStep, lapNumber, gates } from "../src/circuit.js";
+import {
+  startRace,
+  raceStep,
+  lapNumber,
+  path,
+  length,
+  bendAt,
+  items,
+  frameAt,
+} from "../src/aurora.js";
 import { tennisStep, match } from "../src/tennis.js";
 
 test("Each pilot trains independently and the group shares materials and credits", () => {
@@ -58,35 +67,87 @@ test("Both stadium roads connect to the existing islands", () => {
   assert(allowed(66, 1.58, 0, []));
   assert(!allowed(32, 6, 0, []));
 });
-for (const steer of [true, false])
-  test(
-    steer
-      ? "Steering and boosts beat both rivals over two laps"
-      : "Impacts consume life and end a run",
-    () => {
-      const r = startRace(stats(inventory(), 0));
-      let event;
-      for (let i = 0; i < 6000; i++) {
-        const gate =
-          gates.find(([d]) => d > r.distance % (26 * Math.PI)) || gates[0];
-        const target = gate[2] ? gate[1] : gate[1] > 0 ? -2 : 2;
-        event = raceStep(
-          r,
-          1 / 120,
-          steer ? Math.max(-1, Math.min(1, (target - r.lane) * 0.9)) : 0,
-          true,
-          false,
-        );
-        if (event === "finish") break;
-      }
-      assert.equal(event, "finish");
-      if (steer) {
-        assert.equal(r.place, 1);
-        assert.equal(lapNumber(r), 2);
-        assert(r.life > 0 && r.pads >= 6);
-      } else assert.equal(r.life, 0);
-    },
-  );
+const grid = () => startRace(stats(inventory(), 0));
+const running = (fields = {}) =>
+  Object.assign(grid(), { delay: 0, speed: 51, ...fields });
+test("Closed course has continuous frames and banks into turns", () => {
+  assert(length > 1400 && length < 1460);
+  assert(frameAt(0).p.distanceTo(frameAt(length).p) < 1e-6);
+  for (let i = 0; i < path.length; i++) {
+    const a = path[i],
+      b = path[(i + 1) % path.length];
+    assert(Math.abs(a.f.dot(a.right)) < 1e-6);
+    assert(a.right.y * a.bend <= 0);
+    assert(a.p.distanceTo(b.p) < 1.5);
+    assert(a.up.dot(b.up) > 0.99);
+  }
+  for (const [key] of cast) {
+    const r = startRace(stats(inventory(), 0), key);
+    assert.equal(new Set([key, ...r.rivals.map((o) => o.key)]).size, 5);
+  }
+});
+for (const fps of [30, 60, 120])
+  test("Boosts, rolls and a clean two-lap victory at " + fps + " Hz", () => {
+    const r = grid();
+    let event;
+    for (let i = 0; i < fps * 80; i++) {
+      const d = r.distance % length;
+      const goal = items.find((a) => a[0] > d);
+      const target = goal && goal[0] - d < 52 ? goal[1] : 0;
+      const axis = (target - r.lane) * 0.25 + bendAt(d + 10) * 0.6;
+      event = raceStep(
+        r,
+        1 / fps,
+        Math.max(-1, Math.min(1, axis)),
+        true,
+        false,
+      );
+      if (event === "finish") break;
+    }
+    assert.equal(event, "finish");
+    assert.equal(r.place, 1);
+    assert.equal(lapNumber(r), 2);
+    assert.equal(r.splits.length, 2);
+    assert(r.splits[0] > 17 && r.splits[0] < 25);
+    assert.equal(r.splits[1], r.time);
+    assert(r.time > 39 && r.time < 46);
+    assert(r.life > 0 && r.pads >= 6 && r.rolls >= 1);
+  });
+test("Steering into an air brake tightens the line, drafting restores boost", () => {
+  const left = running(),
+    brake = running();
+  for (let i = 0; i < 30; i++) {
+    raceStep(left, 1 / 120, -1, false, false);
+    raceStep(brake, 1 / 120, -1, false, true);
+  }
+  assert(brake.speed < left.speed && brake.lane < left.lane);
+  const r = running({ energy: 0 });
+  r.rivals[0].lane = 0;
+  raceStep(r, 1 / 120, 0, false, false);
+  assert(r.draft && r.energy > 0.001);
+});
+test("Shield hits have a cooldown, pink cells repair and an idle pilot eventually loses", () => {
+  const r = running({ lane: 7.5, lateral: 8 });
+  assert.equal(raceStep(r, 1 / 120, 1, false, false), "wall");
+  const hurt = r.life;
+  r.lane = 7.5;
+  raceStep(r, 1 / 120, 1, false, false);
+  assert.equal(r.life, hurt);
+  Object.assign(r, { distance: 200.95, lane: -4 });
+  assert.equal(raceStep(r, 1 / 120, 0, false, false), "cell");
+  assert.equal(r.life, hurt + 1);
+  const idle = grid();
+  for (let i = 0; i < 120 * 50; i++)
+    if (raceStep(idle, 1 / 120, 0, false, false) === "finish") break;
+  assert.equal(idle.life, 0);
+});
+test("Earlier finishes count in fifth-place results", () => {
+  const r = running({ distance: length * 2 - 0.08, splits: [34], time: 72 });
+  for (const rival of r.rivals) rival.distance = length * 2;
+  assert.equal(raceStep(r, 1 / 120, 0, false, false), "finish");
+  assert.equal(r.place, 5);
+  assert(r.time > 72 && r.time < 72.01);
+});
 for (const [shot, spin, power, charge] of [
   ["Star Smash", 0, 3, 0],
   ["Slice", 0, 0, 0],

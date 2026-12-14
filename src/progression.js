@@ -1,4 +1,4 @@
-import { cast } from "./rules.js";
+import { cast } from "./rules.js?v=0400d578adee";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],

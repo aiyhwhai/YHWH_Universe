@@ -1,3 +1,4 @@
+import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
   acquire,
@@ -5,13 +6,13 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js";
-import { venues } from "./rules.js";
+} from "./progression.js?v=229d2e78a628";
+import { venues } from "./rules.js?v=0400d578adee";
 let bag = inventory();
-import { renderMarket } from "./market.js";
-import { lands, jupiterURL } from "./rules.js";
-import { isles, cast, places, mint } from "./rules.js";
-import { paint } from "./sky.js";
+import { renderMarket } from "./market.js?v=b1fddb9d76c2";
+import { lands, jupiterURL } from "./rules.js?v=0400d578adee";
+import { isles, cast, places, mint } from "./rules.js?v=0400d578adee";
+import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   article = $("article");
@@ -97,12 +98,56 @@ function tone(f = 660, pan = 0) {
   o.start();
   o.stop(sound.currentTime + 0.6);
 }
+// Both engines glide in pitch as the pack accelerates. Release them when
+// leaving the course, pausing, muting or moving this tab to the background.
+let engines;
+function motor(run) {
+  if (!enabled || !run || document.hidden || modal.open) {
+    if (!engines) return;
+    const { gain, voices } = engines;
+    gain.gain.setTargetAtTime(0, sound.currentTime, 0.033);
+    for (const voice of voices) voice.stop(sound.currentTime + 0.2);
+    engines = null;
+    return;
+  }
+  if (!engines) {
+    const gain = sound.createGain();
+    gain.gain.value = 0;
+    gain.connect(sound.destination);
+    const voices = ["triangle", "sine"].map((type) => {
+      const v = sound.createOscillator();
+      v.type = type;
+      v.connect(gain);
+      v.start();
+      return v;
+    });
+    engines = { gain, voices };
+  }
+  const at = sound.currentTime;
+  const pitch = 43 + run.speed * 1.22 + (run.boost ? 22 : 0);
+  engines.voices[0].frequency.setTargetAtTime(pitch, at, 0.09);
+  engines.voices[1].frequency.setTargetAtTime(
+    pitch * 1.5 + run.turn * 4,
+    at,
+    0.08,
+  );
+  engines.gain.gain.setTargetAtTime(
+    run.boost ? 0.031 : run.speed ? 0.019 : 0.009,
+    at,
+    0.08,
+  );
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) motor();
+});
+modal.addEventListener("focusin", () => motor());
 $("#audio").innerHTML = icon("off");
 $("#audio").onclick = () => {
   try {
     sound ??= new AudioContext();
     sound.resume();
     enabled = !enabled;
+    if (!enabled) motor();
     $("#audio").innerHTML = icon(enabled ? "on" : "off");
     $("#audio").ariaLabel = enabled ? "Mute sound" : "Enable sound";
     tone();
@@ -121,20 +166,68 @@ function status() {
     $("#mission").textContent = "★ " + count() + "/3 · " + places[room].name;
 }
 let loading = true,
-  pending;
+  pending,
+  failure,
+  lost = false;
+const params = new URLSearchParams(location.search);
+let lightMode = params.has("safe");
+const failures = {
+  files: [
+    "Game files didn’t load",
+    "One or more 3D files could not load. Retry to fetch a fresh copy. Your saved progress stays on this device.",
+  ],
+  context: [
+    "Graphics could not start",
+    "The browser couldn’t open a WebGL 2 drawing surface for this tab. Try closing other 3D tabs, then retry.",
+  ],
+  scene: [
+    "The 3D scene stopped",
+    "The game encountered an error while setting up or drawing the world. Try again with lighter graphics.",
+  ],
+  lost: [
+    "Graphics paused",
+    "The browser interrupted the 3D session. The game will resume when the connection returns.",
+  ],
+};
+function fail(stage, error) {
+  console.warn("RocketSheep", stage, error);
+  motor();
+  failure = stage;
+  loading = false;
+  const playing = room >= 0;
+  game = undefined;
+  room = -1;
+  $("#intro").hidden = $("footer").hidden = false;
+  $("#game").hidden = $("#view").hidden = true;
+  $("#game").dataset.mode = "walk";
+  document.body.classList.add("fallback");
+  if (pending !== undefined || playing || params.has("play")) panel("offline");
+}
+function retry(safe) {
+  const url = new URL(location.href);
+  url.searchParams.set("play", "1");
+  url.searchParams.set("retry", Date.now());
+  if (safe) url.searchParams.set("safe", "1");
+  location.replace(url);
+}
+
 function visit(i, side) {
   if (loading) {
-    pending = i;
+    pending = [i, side];
     toast("Loading the Candy Cosmos…");
     return;
   }
-  if (!game) return panel("offline");
+  if (!game || lost) return panel("offline");
   modal.close();
   room = i;
   status();
   $("#intro").hidden = $("footer").hidden = i >= 0;
   $("#game").hidden = i < 0;
-  game.visit(i, side);
+  try {
+    game.visit(i, side);
+  } catch (error) {
+    return fail("scene", error);
+  }
   if (side !== undefined) {
     toast(
       isles[side]?.place || lands[side - 2]?.name || venues[side - 8]?.name,
@@ -183,11 +276,16 @@ function report(run) {
   if (mode === "tennis" && won && run.opponent === 0) done.add("ace");
   if (won) {
     done.add(mode);
-    best[mode] = Math.min(best[mode] || Infinity, seconds);
+    if (mode !== "circuit")
+      best[mode] = Math.min(best[mode] || Infinity, seconds);
   }
   if (mode === "race" && score === 10) done.add("perfect");
   if (mode === "race" && won && seconds < 15.16) done.add("champion");
-  if (mode === "circuit" && run.pads >= 6) done.add("turbo");
+  if (mode === "circuit") {
+    if (run.pads >= 6) done.add("turbo");
+    if (run.splits.length === 2 && run.life > 0)
+      best.aurora = Math.min(best.aurora || Infinity, seconds);
+  }
   const payout = won ? [45, 24, 3, 2] : [15, 8, 1, 1];
   earn(...payout);
   result = { ...run, won, payout };
@@ -198,9 +296,9 @@ function report(run) {
 const record = (key) =>
   best[key] ? " · best " + Number(best[key]).toFixed(1) + "s" : "";
 const challengeList = () =>
-  b("Rocket Circuit" + record("circuit"), "grid") +
+  b("Rocket Circuit · Aurora Rush" + record("aurora"), "grid") +
   b("Sky Tennis" + (done.has("tennis") ? " ★" : ""), "serve") +
-  "<p>Race two pilots on the candy circuit or challenge Sunny Sheep to a match.</p>" +
+  "<p>Outfly four pilots on a banked skyway or challenge Sunny Sheep to a match.</p>" +
   b("Sky Mail" + record("mail"), "play-mail") +
   "<p>Deliver four stars in 48 seconds. Follow the compass to each golden beacon. North is forward. Your backpack holds altitude when you release the controls.</p>" +
   b("Comet Chase" + record("dash"), "play-dash") +
@@ -234,6 +332,13 @@ function showPilot() {
 }
 showPilot();
 function panel(key) {
+  if (key === "retry" || key === "safe") return retry(key === "safe");
+  if (key === "resume") return modal.close();
+  if (key === "race-audio") {
+    $("#audio").click();
+    key = "race-pause";
+  }
+  if (key === "race-pause" && $("#game").dataset.mode !== "circuit") return;
   if (key !== "copy") clearInterval(refresh);
   if (key.startsWith("kit-")) {
     const [, tab, id] = key.split("-");
@@ -253,13 +358,17 @@ function panel(key) {
       "play-hop",
     ].includes(key)
   ) {
-    if (!game) return panel("offline");
+    if (!game || lost) return panel("offline");
     modal.close();
     room = 0;
     status();
     $("#intro").hidden = $("footer").hidden = true;
     $("#game").hidden = false;
-    game.trial(key.slice(5));
+    try {
+      game.trial(key.slice(5));
+    } catch (error) {
+      fail("scene", error);
+    }
     return;
   }
 
@@ -277,7 +386,8 @@ function panel(key) {
     return;
   }
   if (key === "eco") {
-    eco = !eco;
+    eco = !(eco || lightMode);
+    lightMode = false;
     save();
     resize();
     key = "menu";
@@ -305,14 +415,22 @@ function panel(key) {
     ];
     body = kitPanel(bag, chosen, key);
   } else if (key === "grid") {
-    title = "Rocket Circuit";
+    title = "Aurora Rush";
     body =
-      "<strong>2 laps · 3 racers" +
-      record("circuit") +
-      "</strong><p>Beat Party Sheep and Engineer Sheep. Your pack accelerates automatically. Move left and right to steer. Ride mint arrows for speed and avoid red bumpers. Each impact costs one life.</p><p>Hold Shift or Boost for a burst. Space or Brake slows you down.</p>" +
+      '<div class="brief"><strong>2 laps · 5 pilots · 1.43 km per lap' +
+      record("aurora") +
+      "</strong><p>Your jetpack accelerates automatically. Steer with A / D, arrows or the stick. Slipstream behind a rival to recharge.</p><p>Hold Shift or Boost for a burst. Steer with Space or Brake to turn tighter. Z and X brake left and right.</p><p><b>Mint</b> speeds you up. <b>Pink</b> repairs your shield after a scrape. Steer off a <b>gold</b> ramp for a roll boost.</p></div>" +
       b("Start race", "play-circuit") +
       b("Check equipment", "profile") +
       b("Visit the track", "isle-9");
+  } else if (key === "race-pause") {
+    title = "Race paused";
+    body =
+      "<p>Steer into corners and hold Brake to tighten your line. Follow a rival to recharge Boost.</p>" +
+      b("Resume", "resume") +
+      b("Restart", "play-circuit") +
+      b(enabled ? "Mute sound" : "Enable sound", "race-audio") +
+      go("Exit to plaza", 0);
   } else if (key === "serve") {
     title = "Sky Tennis";
     body =
@@ -323,22 +441,36 @@ function panel(key) {
   } else if (key === "finish") {
     title = result.won ? "Mission complete!" : "So close!";
     if (result.mode === "circuit") {
-      title =
-        result.life === 0
-          ? "Out of lives"
-          : result.won
-            ? "Circuit champion!"
-            : "Finish line";
+      title = !result.life
+        ? "Shield depleted"
+        : result.won
+          ? "Circuit champion!"
+          : "Finish line";
+      const rank = result.life
+        ? ["", "1st", "2nd", "3rd", "4th", "5th"][result.place] + " of 5"
+        : "Did not finish";
+      const laps = result.splits.map(
+        (split, i) =>
+          "Lap " +
+          (i + 1) +
+          " · " +
+          (split - (result.splits[i - 1] || 0)).toFixed(2) +
+          "s",
+      );
       body =
         "<strong>" +
-        ["", "1st", "2nd", "3rd"][result.place] +
+        rank +
         " · " +
         result.seconds.toFixed(2) +
-        "s</strong><p>" +
+        "s</strong>" +
+        (laps.length ? "<p>" + laps.join(" &nbsp; / &nbsp; ") + "</p>" : "") +
+        "<p>" +
         result.pads +
-        " speed pads · " +
+        (result.pads === 1 ? " speed pad · " : " speed pads · ") +
+        result.rolls +
+        (result.rolls === 1 ? " roll · " : " rolls · ") +
         result.life +
-        " life left</p>" +
+        " shield left</p>" +
         b("Race again", "play-circuit") +
         b("More missions", "trials") +
         go("Back to the plaza", 0);
@@ -670,9 +802,20 @@ function panel(key) {
     tone();
     return;
   } else if (key === "offline") {
-    title = "3D unavailable";
+    if (loading) {
+      toast("Loading the Candy Cosmos…");
+      return;
+    }
+    const stage = lost ? "lost" : failure || "scene";
+    title = failures[stage][0];
     body =
-      "<p>Enable WebGL 2 and reload to play. You can still meet the flock and watch both episodes.</p>" +
+      '<p data-failure="' +
+      stage +
+      '">' +
+      failures[stage][1] +
+      "</p>" +
+      b("Retry", "retry") +
+      b("Try lighter graphics", "safe") +
       b("Watch episodes", "cinema") +
       b("The Flock", "flock");
   } else {
@@ -685,7 +828,7 @@ function panel(key) {
       b("How to play", "help") +
       b("The Flock", "flock") +
       b("Watch episodes", "cinema") +
-      b("Graphics · " + (eco ? "Eco" : "Standard"), "eco") +
+      b("Graphics · " + (eco || lightMode ? "Eco" : "Standard"), "eco") +
       b("Ambient motion · " + (still ? "Off" : "On"), "motion") +
       link("Telegram", "https://t.me/+bZVNKXLy4b8zNzI0") +
       link("X · @aiyhwhai", "https://x.com/aiyhwhai") +
@@ -707,38 +850,63 @@ document.addEventListener("click", (e) => {
   if (el?.dataset.go) visit(+el.dataset.go);
 });
 function resize() {
-  paint($("#sky"), innerWidth, innerHeight);
+  paint($("#sky"), Math.max(1, innerWidth), Math.max(1, innerHeight));
   game?.resize();
 }
 resize();
 window.addEventListener("resize", resize);
-try {
-  let { start } = await import("./game.js");
-  game = start({
-    initial: cast[chosen][0],
-    $,
-    visit,
-    panel,
-    tone,
-    done,
-    save,
-    toast,
-    report,
-    earn,
-    skills: () => stats(bag, chosen),
-    settings: () => ({ still, eco, trail }),
-  });
+const canvas = $("#view");
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  lost = true;
+  if (game) panel("offline");
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  lost = false;
+  if (game) {
+    if ($('[data-failure="lost"]')) modal.close();
+    game.resize();
+    toast("Graphics restored");
+  }
+});
+async function boot() {
+  let stage = "files";
+  try {
+    const { start } = await import("./game.js?v=005a05da1e2a");
+    stage = "context";
+    const { gl, lightweight } = graphics(canvas, eco || lightMode);
+    lightMode = lightweight;
+    stage = "scene";
+    game = start({
+      gl,
+      fail,
+      motor,
+      initial: cast[chosen][0],
+      $,
+      visit,
+      panel,
+      tone,
+      done,
+      save,
+      toast,
+      report,
+      earn,
+      skills: () => stats(bag, chosen),
+      settings: () => ({ still, eco: eco || lightMode, trail }),
+    });
+  } catch (error) {
+    fail(stage, error);
+    return;
+  }
   loading = false;
-  if (pending !== undefined) visit(pending);
-  else if (location.search.includes("play")) visit(0);
-  else if (
-    ["cinema", "join", "flock", "token", "lab"].includes(location.hash.slice(1))
-  )
-    panel(location.hash.slice(1).replace("join", "menu"));
-} catch (error) {
-  console.warn(error);
-  loading = false;
-  if (pending !== undefined) panel("offline");
-  $("#view").hidden = true;
-  document.body.classList.add("fallback");
+  if (pending !== undefined) visit(...pending);
+  else if (params.has("play")) visit(0);
 }
+if (
+  ["cinema", "join", "flock", "token", "lab"].includes(
+    location.hash.slice(1),
+  ) &&
+  !params.has("play")
+)
+  panel(location.hash.slice(1).replace("join", "menu"));
+boot();

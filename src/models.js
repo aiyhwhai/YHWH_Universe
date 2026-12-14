@@ -1,4 +1,4 @@
-import * as T from "../assets/three.module.min.js";
+import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 const small = new T.SphereGeometry(1, 12, 9),
   sphere = new T.SphereGeometry(1, 22, 16),
