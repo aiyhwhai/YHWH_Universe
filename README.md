@@ -65,7 +65,7 @@ Run `python3 tests/startup.py` against the local server to simulate a mismatched
 
 ## Star chart and orbital flight
 
-Map → Star chart lists eight walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+Map → Star chart lists ten walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
 
 Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
 
@@ -75,7 +75,7 @@ Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, 
 
 ## Orbital games
 
-Open Missions to play directly. Map → Star chart also flies you to the eight orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
+Open Missions to play directly. Map → Star chart also flies you to the ten orbital outposts. Use the Play prompt on a landing pad or press E. Leaving an orbital game returns you to its host outpost.
 
 | Outpost | Event | What changes |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ Use Live or press L in the kingdom. Tap a name above a sheep to wave, dance, che
 
 Sky Tennis friendlies are first to three. Every pilot plays from the near baseline. The receiver simulates the incoming shot and calls the point. Unranked friendlies give no credits or XP. The first player can cancel an invitation and the other can decline. Leaving a match returns the other player to the plaza. Racing, training and story challenges remain single-player.
 
-Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. It uses no wallet, player-supplied names, free text, chat or direct network connections between players. The two visible equipment IDs travel with each pilot. Inventory ownership, credits and saves stay on your device.
+Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. Opening chat shows recent public messages in your room. Voice requires a separate opt-in. The two visible equipment IDs travel with each pilot. Inventory ownership, credits and saves stay on your device.
 
 ### Hosting and tests
 
@@ -124,7 +124,7 @@ GitHub Pages serves the client. A separate [Live Flock worker](https://rocketshe
 
 Localhost stays solo. Run `python3 tests/plaza.py` against a server on port 8021 to check movement and controls at five viewport sizes. Run `python3 tests/live.py` to pair two independent Chromium sessions through the production service. With `CHECKOUT=1` the same test substitutes local game files only. Both variants join a real public room and interact with each other. Use `SHOTS` to select the screenshot folder.
 
-The rollback branch for this release is `rollback/pre-live-flock-8d5227e`. Reverting the Live Flock client commit on main triggers a fresh Pages deployment. The previous client never contacts the worker.
+The previous game build is on `rollback/pre-radio-a76e9ac`. Revert the client release on main to trigger a fresh Pages deployment. The server accepts previous presence packets.
 
 ## Wild Flock and Lyra
 
@@ -165,10 +165,26 @@ Select a pilot, then open Live and choose a guest in the same room. Flock Duel r
 
 ### Music
 
-In Settings turn on Music to load the YouTube Mix. The player stays visible alongside the game until you stop it or reload. If browser playback needs a tap, press play. Open Mix opens the original radio link if YouTube restricts embedding. The effects slider is independent of YouTube’s volume.
+Use the radio icon or Settings → Music. Three original instrumental stations play in the game with independent volume, mute and tuning. The station and volume are saved locally. Music starts only on request. The radio has no video player. Play YouTube Mix opens YouTube in another tab.
+
+### YouTube Planet
+
+Choose Watch together or Map → YouTube Planet, then press E at the big screen. In live mode the show is shared across rooms. An empty venue starts with the [requested Mix](https://youtube.com/playlist?list=RDkj2qdrFnrYg&playnext=1&si=1wDD7Xj_53eOtsyZ). Play for all accepts a YouTube video link or ID. Default Mix restores the original selection. Changes are spaced at least 4.5 seconds apart. Screens exchange a video ID and time samples. One playing browser leads, and a new leader can take over after a missed heartbeat. The channel resets after 25 seconds without viewers.
+
+Tap Play if required, or Sync to rejoin after pausing. The chat icon opens your room conversation. Each viewer controls their own sound. Playback and Mix recommendations depend on YouTube. Regional restrictions, unavailable videos, ads and buffering can prevent exact alignment. The YouTube link opens the original destination. Solo mode has a private screen.
+
+### Big Computer Island
+
+Choose the island on the map or fly there and use the computer. Its default address opens ChatGPT in a new tab because ChatGPT restricts framing. Type a public HTTPS address and press Go to load a sandboxed preview. Previous address and Home navigate the local address list. New tab opens the submitted URL, including for websites that block framing. Previews lack camera, microphone, same-origin storage and popup privileges. The relay never receives browsing addresses. The temporary address list is cleared on exit.
+
+### Room chat and voice
+
+Press T or choose Live → Room chat & voice. Messages are public within the room, limited to 160 characters and delivered as plain text. The server stops returning messages after one minute and prunes expired records during subsequent requests. Hide a pilot to remove them from your roster and conversation. Avoid sharing sensitive information.
+
+Join voice requests your microphone. Joining connects to other voice participants in your room. You can mute yourself, silence an individual, or leave. Leaving, hiding the page and switching to Solo release the microphone. Voice uses WebRTC and direct connections can expose your network address to other participants. Where direct audio fails, the game can send short encrypted mono audio frames over HTTPS. This has more delay than a direct call. The game uses temporary keys and includes only the intended participants in each frame. The relay handles ephemeral signaling and the latest encrypted frames. No permanent recordings or voice profiles are created by the game. This is a public room without verified identities or human moderation.
 
 ### Additional checks
 
-Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for player loading, layout and removal. The music test reports playback separately because YouTube controls media availability. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
+Serve the checkout and run the Playwright scripts in tests. Use panels.py for desktop, phone, landscape and tablet layouts, gear.py for persistence and switching, guardians.py for late-game gate saves, and music.py for radio playback, volume, layout and external handoff. Use planet.py for two viewers, computer.py for private browsing and chat.py for a two-way conversation using Chromium test microphones. These scripts use the live service. Run them sequentially in an empty test room. Keep SWITCH unset unless the shared screening is empty. For two isolated sessions on the live site use python3 tests/partners.py followed by PAIR=coop python3 tests/partners.py. CHECKOUT=1 loads client files locally while using the public relay.
 
 Restore the tree at rollback/pre-starlight-3bb4903 in a new commit to roll this client back. The relay continues to support pre-update pilots.

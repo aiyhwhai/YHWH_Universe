@@ -11,8 +11,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=46664d1ef16b";
-import { slalom, pads, padX } from "./motion.js?v=6ae531ba42e9";
+} from "./models.js?v=bb20b25185a5";
+import { slalom, pads, padX } from "./motion.js?v=140145fc241d";
 const pink = "#ff2073",
   mint = "#15f7eb";
 export function traffic(parent) {

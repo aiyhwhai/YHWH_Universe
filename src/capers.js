@@ -1,4 +1,4 @@
-import { clamp, ease } from "./motion.js?v=6ae531ba42e9";
+import { clamp, ease } from "./motion.js?v=140145fc241d";
 // [left edge, right edge, top, behaviour]. A rocket pack provides one second
 // jump per landing. The checkpoint restores both the footing and the pack.
 export const chapters = [

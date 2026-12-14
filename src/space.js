@@ -1,6 +1,13 @@
 // The foreground and navigation use metres. The star field is effectively
 // infinitely distant and has no translation as the player moves.
 export const extent = 340;
+export const youtubePlanet = {
+  name: "YouTube Planet",
+  x: 0,
+  z: -248,
+  color: "#ff4973",
+  type: "concert",
+};
 export const worlds = [
   {
     name: "Luna Observatory",
@@ -16,6 +23,14 @@ export const worlds = [
   { name: "Aurora Spires", x: -207, z: -23, color: "#68c9fc", type: "reef" },
   { name: "Solstice Crown", x: 242, z: 217, color: "#ffb843", type: "port" },
   { name: "Vega Station", x: -227, z: -214, color: "#56faff", type: "scope" },
+  youtubePlanet,
+  {
+    name: "Big Computer Island",
+    x: 145,
+    z: -242,
+    color: "#53ffde",
+    type: "computer",
+  },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -37,6 +52,8 @@ export const bodies = [
   [-233, 52, -67, 22, ["#366d9b", "#75d5ff", "#ebffff"], "rock"],
   [251, 76, 267, 32, ["#fd4236", "#ff8429", "#ffbf52", "#fee999"], "sun"],
   [-248, 71, -260, 29, ["#4367eb", "#3494fe", "#68edff", "#e1ffff"], "sun"],
+  [17, 54, -285, 22, ["#3f125d", "#ed1c5c", "#ff884d", "#ffd399"], "rings"],
+  [187, 49, -267, 21, ["#3f4883", "#1680bf", "#36dacc", "#ccfaed"], "rock"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {

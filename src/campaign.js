@@ -1,4 +1,4 @@
-import { gearBadge } from "./charms.js?v=bc5a0aabf563";
+import { gearBadge } from "./charms.js?v=0137473be930";
 export const realms = [
   {
     name: "Sunken Shrine",

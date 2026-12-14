@@ -229,6 +229,10 @@ export function portGames(port) {
     });
   if (port === 3)
     games.unshift({ name: "Comet Capers", link: "capers", kind: "Adventure" });
+  if (port === 9)
+    games.push({ name: "Browse the web", kind: "Computer", link: "browse" });
+  if (port === 8)
+    games.push({ name: "Big screen", kind: "Music", link: "concert" });
   return games;
 }
 export const raceKey = (id, stage) =>

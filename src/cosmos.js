@@ -10,8 +10,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=46664d1ef16b";
-import { worlds, bodies } from "./space.js?v=b82a8ae025bd";
+} from "./models.js?v=bb20b25185a5";
+import { worlds, bodies } from "./space.js?v=1cccaef53137";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -382,11 +382,108 @@ export function cosmos(scene) {
       if (
         mode === "walk" &&
         prize.visible &&
-        Math.hypot(p.x - w.x, p.z - w.z + 4) < 1.9
+        Math.hypot(p.x - w.x - prize.position.x, p.z - w.z + 4) < 1.9
       )
         collect(i);
     });
   };
+}
+function amphitheatre(base) {
+  // Front plane is 14.4 metres across. The seated camera aligns the native
+  // player with this face without covering or sampling any YouTube pixels.
+  const g = group(base, 0, 5.45, -8.25);
+  box(g, "#21134b", 0, 0, -0.28, 15.75, 9.33, 0.79);
+  box(g, "!#ff4886", 0, 0, 0.14, 15.33, 9.01, 0.11);
+  box(g, "#3d287b", 0, 0, 0.21, 15, 8.69, 0.06);
+  box(g, "!#14112e", 0, 0, 0.25, 14.4, 8.1, 0.04);
+  for (let s of [-1, 1]) {
+    for (let i = 0; i < 15; i++)
+      ball(
+        g,
+        i % 2 ? "!#7bfff5" : "!#fff1c1",
+        s * (i * 0.5),
+        4.56,
+        0.36,
+        0.078,
+      );
+    for (let i = 0; i < 11; i++)
+      ball(g, "!#fff0ae", s * 7.7, 4 - i * 0.8, 0.36, 0.067);
+    box(g, "#271647", s * 8.98, -1.45, 0, 2.1, 8, 2);
+    for (let j = 0; j < 3; j++) {
+      ring(
+        g,
+        j % 2 ? "!#ff5582" : "!#61ebff",
+        s * 8.98,
+        -3.96 + j * 2.52,
+        1.05,
+        0.8,
+        0.079,
+      );
+      ball(g, "#433971", s * 8.98, -3.96 + j * 2.52, 1.03, 0.72, 0.72, 0.22);
+      ball(g, "#161537", s * 8.98, -3.96 + j * 2.52, 1.21, 0.39, 0.39, 0.22);
+    }
+    for (let i = 0; i < 6; i++) {
+      const n = 8 + i * 0.8;
+      const h = 1.1 + 1.4 * Math.cos(i * 1.3) ** 2;
+      box(base, "#392778", s * n, h / 2, -3, h * 0.04 + 0.46, h, 0.51);
+      box(base, "!#9effef", s * n, h, -3, 0.46, 0.12, 0.65);
+    }
+    star(g, s * 8.95, 3.54, 0, 1.03, gold);
+    for (let j = 0; j < 7; j++) {
+      const col = j % 2 ? "!#ff5998" : "!#6fe8ff";
+      box(base, col, s * 4, 0.035, j * 2.3 - 5, 0.15, 0.058, 1.36);
+    }
+  }
+  for (let i = 0; i < 3; i++)
+    ring(
+      base,
+      ["!#ff5db7", "!#d4adff", "!#51faff"][i],
+      0,
+      0.04,
+      2,
+      2 + i * 0.32,
+      0.047,
+    ).rotation.x = Math.PI / 2;
+  const art = texture(1024, 576, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#331e89");
+    bg.addColorStop(0.5, "#a0227c");
+    bg.addColorStop(1, "#201e78");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    for (let j = 0; j < 52; j++) {
+      c.fillStyle = j % 3 ? "#ff8fd266" : "#83f5fb77";
+      const a = 20 + Math.abs(Math.cos(j * 0.54)) ** 2 * 95;
+      c.fillRect(j * 20, h - a, 14, a);
+      c.fillRect(j * 20, 0, 14, a * 0.56);
+    }
+    c.fillStyle = "white";
+    c.textAlign = "center";
+    c.font = "76px Pop, sans-serif";
+    c.fillText("YouTube Planet", 512, 367);
+    c.font = "bold 32px sans-serif";
+    c.fillStyle = "#9fffee";
+    c.fillText("W A T C H   T O G E T H E R", 512, 430);
+    c.fillStyle = "#fe153b";
+    c.beginPath();
+    c.roundRect(410, 110, 204, 135, 34);
+    c.fill();
+    c.fillStyle = "white";
+    c.beginPath();
+    c.moveTo(493, 142);
+    c.lineTo(493, 212);
+    c.lineTo(552, 177);
+    c.fill();
+  });
+  if (art)
+    mesh(
+      g,
+      new T.PlaneGeometry(14.4, 8.1),
+      new T.MeshBasicMaterial({ map: art }),
+      0,
+      0,
+      0.28,
+    );
 }
 function outpostModel(land, w, index) {
   const root = group(land, w.x, 0, w.z),
@@ -461,33 +558,146 @@ function outpostModel(land, w, index) {
     );
   }
   // A walk-up event gate occupies the same coordinates as the interaction target.
-  const gate = group(base, 5, 1.77, -4);
-  gate.rotation.y = -0.54;
-  ring(gate, "#291654", 0, 0, 0, 1.756, 0.32);
-  ring(gate, "!" + w.color, 0, 0, 0.25, 1.756, 0.109);
-  ring(gate, "!#fffdeb", 0, 0, 0.03, 1.46, 0.049);
-  ball(gate, "#1f1646", 0, 0, 0, 1.55, 1.55, 0.14);
-  if ([0, 2, 4, 7].includes(index)) {
-    ball(gate, "!#defa47", 0, 0, 0.22, 0.71);
-    for (const s of [-1, 1]) ring(gate, white, s * 0.73, 0, 0.68, 0.5, 0.04);
-  } else if (index === 3) star(gate, 0, 0, 0.31, 0.98);
-  else
-    for (let j = -1; j < 2; j++)
-      for (const k of [-1, 1])
-        box(
-          gate,
-          "!" + w.color,
-          j * 0.61,
-          k * 0.24,
-          0.3,
-          0.74,
-          0.212,
-          0.12,
-        ).rotation.z = -k * 0.78;
-  cyl(gate, "#402868", 0, -1.7, 0, 1.945, 0.29);
+  if (w.type === "computer") workstation(base);
+  else if (w.type === "concert") amphitheatre(base);
+  else {
+    const gate = group(base, 5, 1.77, -4);
+    gate.rotation.y = -0.54;
+    ring(gate, "#291654", 0, 0, 0, 1.756, 0.32);
+    ring(gate, "!" + w.color, 0, 0, 0.25, 1.756, 0.109);
+    ring(gate, "!#fffdeb", 0, 0, 0.03, 1.46, 0.049);
+    ball(gate, "#1f1646", 0, 0, 0, 1.55, 1.55, 0.14);
+    if ([0, 2, 4, 7].includes(index)) {
+      ball(gate, "!#defa47", 0, 0, 0.22, 0.71);
+      for (const s of [-1, 1]) ring(gate, white, s * 0.73, 0, 0.68, 0.5, 0.04);
+    } else if (index === 3) star(gate, 0, 0, 0.31, 0.98);
+    else
+      for (let j = -1; j < 2; j++)
+        for (const k of [-1, 1])
+          box(
+            gate,
+            "!" + w.color,
+            j * 0.61,
+            k * 0.24,
+            0.3,
+            0.74,
+            0.212,
+            0.12,
+          ).rotation.z = -k * 0.78;
+    cyl(gate, "#402868", 0, -1.7, 0, 1.945, 0.29);
+  }
   batch(base);
-  const prize = group(root, 0, 1.48, -4);
+  const prize = group(root, w.type === "computer" ? -8 : 0, 1.48, -4);
   star(prize, 0, 0, 0, 1.01, gold);
   ring(prize, "!#fff7af", 0, 0, 0, 1.59, 0.07);
   return { base, prize };
+}
+function workstation(base) {
+  const shell = group(base, 0, 5.45, -8.25);
+  for (const [z, color, w, h, d] of [
+    [-0.7, "#502f88", 16.5, 10, 1.3],
+    [0, "#c0beff", 16.2, 9.7, 0.3],
+    [0.17, "!#85fdeb", 15.6, 9.14, 0.11],
+    [0.23, "#201846", 15.14, 8.85, 0.06],
+  ])
+    box(shell, color, 0, 0, z, w, h, d);
+  for (let s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const n = 9.6 + i * 1.1,
+        height = 4 + 2.7 * Math.cos(i);
+      box(base, "#292055", s * n, height / 2, -7, 1, height, 2);
+      for (let j = 0; j < 4; j++)
+        box(
+          base,
+          j % 2 ? "!#a2ffe5" : "!#ea90f1",
+          s * n,
+          height - 1 - j * 0.3,
+          -5.95,
+          0.58,
+          0.08,
+          0.08,
+        );
+      ball(base, "!#ffdd8e", s * n, height - 0.4, -5.95, 0.12);
+    }
+    for (let k = 0; k < 8; k++)
+      box(
+        base,
+        k % 2 ? "!#ff8cc2" : "!#70ffe6",
+        s * 6.7,
+        0.05,
+        -2 + k * 1.7,
+        0.12,
+        0.08,
+        1.1,
+      );
+  }
+  box(base, "#292057", 0, 0.14, -3.15, 12, 0.3, 3.8);
+  box(base, "#79ffed", 0, 0.26, -3.15, 11.8, 0.15, 3.7);
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 13; i++) {
+      if (j === 3 && i >= 4 && i <= 8) continue;
+      box(
+        base,
+        i === 12 ? "#ff82b7" : j === 0 ? "#9fe4ff" : "#e6dfff",
+        (i - 6) * 0.87,
+        0.4,
+        -4.42 + j * 0.84,
+        0.78,
+        0.28,
+        0.7,
+      );
+    }
+  box(base, "#bdabff", 0, 0.4, -1.89, 4.23, 0.28, 0.7);
+  ball(base, "#a897ff", 7, 0.27, -3, 0.72, 0.44, 1.14);
+  box(base, "!#fcdd7e", 7, 0.7, -3.3, 0.14, 0.12, 0.43);
+  for (let j = 0; j < 3; j++)
+    ball(
+      shell,
+      ["!#ff6a8a", "!#ffe370", "!#5cffc5"][j],
+      6.1 + 0.44 * j,
+      -4.48,
+      0.3,
+      0.11,
+    );
+  const art = texture(1024, 576, (c, w, h) => {
+    const bg = c.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#313199");
+    bg.addColorStop(1, "#008f88");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "#87eede";
+    c.fillRect(0, 0, w, 55);
+    c.fillStyle = "#151341";
+    c.font = "bold 25px monospace";
+    c.fillText("RocketSheep  /  Big Computer Island", 25, 37);
+    for (let j = 0; j < 100; j++) {
+      c.fillStyle = "#eefffe88";
+      c.fillRect(
+        (j * 877) % w,
+        65 + ((j * 31) % 490),
+        (j % 4) + 1,
+        (j % 4) + 1,
+      );
+    }
+    c.textAlign = "center";
+    c.fillStyle = "#fff";
+    c.font = "106px Pop, sans-serif";
+    c.fillText("ChatGPT", 512, 268);
+    c.fillStyle = "#162045";
+    c.beginPath();
+    c.roundRect(174, 328, 676, 84, 42);
+    c.fill();
+    c.fillStyle = "#abfff3";
+    c.font = "bold 31px monospace";
+    c.fillText("https://chatgpt.com/", 512, 380);
+  });
+  if (art)
+    mesh(
+      shell,
+      new T.PlaneGeometry(14.4, 8.1),
+      new T.MeshBasicMaterial({ map: art }),
+      0,
+      0,
+      0.28,
+    );
 }

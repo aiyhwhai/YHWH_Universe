@@ -4,7 +4,7 @@ import {
   back,
   pads,
   chimes,
-} from "./shrine.js?v=33322c13d32f";
+} from "./shrine.js?v=fb57e6aca681";
 // Position, direction and local action timers in hundredths. A complete
 // bounded room snapshot lets a partner resume after a missed update.
 const quant = (n) => Math.round(n * 100);

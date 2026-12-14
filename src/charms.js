@@ -1,5 +1,15 @@
 // Vector badges use the same silhouettes at HUD and panel sizes.
 const paths = {
+  mic: "M9 5a3 3 0 0 1 6 0v7a3 3 0 1 1-6 0ZM5 11a7 7 0 1 0 14 0M12 18v4M9 22h6",
+  chat: "M3 4H21V17H11L5 21V17H3ZM7 9H17M7 13H14",
+  radio: "M4 8L19 2M2 8H22V21H2ZM6 12H18M6 17H10M16 15a2 2 0 1 0 .01 0",
+  quiet: "M3 9H7L12 4V20L7 15H3ZM16 9 22 15M16 15 22 9",
+  pause: "M8 5V19M16 5V19",
+  skipBack: "M5 5V19M19 5 9 12 19 19Z",
+  skipNext: "M19 5V19M5 5 15 12 5 19Z",
+  external: "M6 18 18 6M7 6H18V17",
+  copy: "M9 9H20V21H9ZM15 5V3H4V15H5",
+
   blade: "M20 3 19 9 10 18 6 14 15 5ZM4 12 12 20M3 21 8 16",
   crystal: "M8 3H16L21 10 12 22 3 10ZM3 10H21M9 10 12 3 15 10 12 22Z",
   flask: "M8 2H16M10 3V9A6.5 6.5 0 1 0 14 9V3M6 15Q9 13 12 15T18 15",

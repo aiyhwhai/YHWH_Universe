@@ -1,7 +1,7 @@
-import { badge, charm } from "./charms.js?v=bc5a0aabf563";
-import { cast } from "./rules.js?v=579086497c27";
-import { stats } from "./progression.js?v=af360f375035";
-import { wild, power, elements } from "./wild.js?v=4f457b9dee82";
+import { badge, charm } from "./charms.js?v=0137473be930";
+import { cast } from "./rules.js?v=218782824248";
+import { stats } from "./progression.js?v=44867d41d7e9";
+import { wild, power, elements } from "./wild.js?v=5ea8726b7ad5";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -45,7 +45,7 @@ export function preferences(opts, eco, still, enabled, music) {
     `<label class="dial"><span>${name}</span><input aria-label="${name}" data-range="${key}" type="range" min="${min}" max="${max}" step="5" value="${opts[key]}" style="--pct:${((opts[key] - min) * 100) / (max - min)}%"><output>${opts[key]}%</output></label>`;
   return `<div class="preferences">
  <section><h3>Sound & camera</h3>
- ${toggle("music", "Music · YouTube Mix", music ? "Close the music player" : "Load YouTube and start the soundtrack", music, "play", "rose")}
+ <button data-panel="music" class="pref radioPref">${badge("radio", "rose")}<span>Music · Rocket Radio<small>${music ? "On air · Tune or pause" : "Game stations and YouTube Mix"}</small></span>${charm("next")}</button>
  ${toggle("sound", "Sound effects", "Flight, moves and rewards", enabled, "sound", "rose")}
  ${slider("volume", "Effects volume", 0, 100)}${slider("sensitivity", "Camera speed", 40, 180)}</section>
  <section><h3>Display</h3>
@@ -139,6 +139,7 @@ export function controls() {
 }
 
 const categories = {
+  music: ["radio", "rose"],
   forge: ["blade", "rose"],
   menu: ["star", "sun"],
   settings: ["settings", "ice"],
@@ -257,6 +258,7 @@ export function decorate(article, type) {
       e.insertAdjacentHTML("afterbegin", badge(mark, color));
     }
   const adorn = {
+    venue: ["screen", "rose"],
     guide: ["ball", "rose"],
     shrine: ["moon", "mint"],
     atlas: ["orbit", "ice"],

@@ -1,4 +1,4 @@
-import { creature } from "./wild.js?v=4f457b9dee82";
+import { creature } from "./wild.js?v=5ea8726b7ad5";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 const small = new T.SphereGeometry(1, 12, 9),

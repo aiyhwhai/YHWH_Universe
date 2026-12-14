@@ -22,7 +22,10 @@
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
-    <link rel="stylesheet" href="src/panels.css?v=3db102f915f1" />
+    <link rel="stylesheet" href="src/panels.css?v=9b25bda9fcbd" />
+    <link rel="stylesheet" href="src/radio.css?v=a2e9a20ae9ed" />
+    <link rel="stylesheet" href="src/chat.css?v=e0442fe09da1" />
+    <link rel="stylesheet" href="src/computer.css?v=15c3c56f2330" />
     <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
   </head>
   <body>
@@ -36,6 +39,14 @@
         <nav>
           <button data-panel="token"><i data-icon="coin"></i>$YHWH</button>
           <button data-panel="flock" id="crew">Pilots</button>
+          <button
+            id="radio"
+            disabled
+            class="circle"
+            data-panel="music"
+            aria-label="Rocket Radio"
+            aria-haspopup="dialog"
+          ></button>
           <button id="audio" aria-label="Enable sound" class="circle"></button>
           <button data-panel="menu" aria-label="Menu" class="circle">
             <i data-icon="menu"></i>
@@ -169,7 +180,6 @@
       <section id="expedition" hidden></section>
       <div id="toast" role="status"></div>
     </div>
-    <aside id="radio" hidden aria-label="Music"></aside>
     <dialog>
       <div class="panelNav">
         <button id="panelBack" hidden aria-label="Back"></button
@@ -186,7 +196,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=68d5c0e3eabb")
+      import("./src/app.js?v=c8de5c265229")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

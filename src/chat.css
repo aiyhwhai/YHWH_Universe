@@ -1,0 +1,236 @@
+#live[data-unread]::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  top: -2px;
+  right: 3px;
+  background: #ff6499;
+  border: 2px solid #fff3fc;
+  border-radius: 50%;
+}
+dialog #livePanel [data-live="chat"] {
+  background: linear-gradient(125deg, #5738d6, #763fd2);
+  border-color: #b49eff;
+}
+#comms {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+#comms .chatRoom,
+#comms form,
+.voiceRow,
+.voiceRow b,
+#speakers > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#comms .chatRoom strong {
+  font: 17px Pop;
+  color: #a9ffed;
+  text-align: right;
+}
+#comms button,
+#voiceDock button {
+  width: auto;
+  min-height: 40px;
+  padding: 0 15px;
+  justify-content: center;
+  white-space: nowrap;
+  font: 17px Pop;
+  border-radius: 18px;
+}
+#comms button:disabled {
+  opacity: 0.6;
+}
+#messages {
+  border: 1px solid #9385ff80;
+  box-shadow: inset 0 3px 8px #130a3480;
+  background: #110d37ab;
+  border-radius: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  padding: 12px;
+  height: clamp(128px, 29dvh, 310px);
+  color: #e6dfff;
+  font: 700 15px Round;
+  user-select: text;
+}
+#messages > div {
+  align-self: flex-start;
+  border-radius: 15px 15px 15px 4px;
+  max-width: 92%;
+  background: #433473;
+  color: white;
+  padding: 8px 13px;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+#messages > .ownChat {
+  align-self: flex-end;
+  background: #5532af;
+  border-radius: 15px 15px 4px 15px;
+}
+#messages b {
+  display: block;
+  color: #89ffdf;
+  margin-bottom: 3px;
+  font-size: 13px;
+  padding-right: 44px;
+}
+#messages .ownChat b {
+  color: #ffe49e;
+}
+#messages button {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  padding: 3px 6px;
+  border: none;
+  min-height: 27px;
+  background: none;
+  color: #ded7fc;
+  box-shadow: none;
+  font: 700 13px Round;
+}
+#comms input {
+  flex: 1;
+  min-width: 0;
+  height: 45px;
+  padding: 0 12px;
+  font: 700 16px Round;
+  color: white;
+  background: #1a113d;
+  border: 1px solid #afaaff99;
+  border-radius: 15px;
+  user-select: text;
+}
+#comms input::placeholder {
+  color: #b4adcb;
+}
+#comms #joinVoice,
+#comms [type="submit"] {
+  background: linear-gradient(150deg, #2c8a9e, #075572);
+  border: 1px solid #76fff4;
+}
+#comms [type="submit"] {
+  min-height: 45px;
+  padding: 0 18px;
+  background: linear-gradient(130deg, #ba2577, #b51b67);
+  border-color: #ff93c2;
+}
+#comms small {
+  display: block;
+  color: #e0d9fc;
+  font: 700 14px/1.35 Round;
+}
+#comms .voiceBar {
+  background: #46327899;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #aeb0ff66;
+  border-radius: 20px;
+}
+.voiceRow b {
+  font: 19px Pop;
+  gap: 6px;
+  margin-right: auto;
+}
+.voiceRow .charm {
+  color: #68ffe6;
+}
+#speakers button {
+  font-size: 15px;
+  min-height: 35px;
+}
+#speakers > div {
+  border-top: 1px solid #f3edff38;
+  padding-top: 7px;
+  font: 700 15px Round;
+}
+#voiceDock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(86px, 11dvh);
+  z-index: 6;
+  border: 1px solid #bbf7ff;
+  border-radius: 25px;
+  display: flex;
+  gap: 3px;
+  background: #201649;
+}
+#voiceDock button:first-child {
+  background: #a22054;
+}
+#voiceDock[data-muted="true"] button:first-child {
+  background: #434981;
+}
+#voiceDock button:last-child {
+  padding: 0 10px;
+}
+body[data-extra] #voiceDock,
+body:has(#game:not([data-mode="walk"])) #voiceDock {
+  top: auto;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: 5px;
+  transform: none;
+}
+body:is([data-extra="concert"], [data-extra="computer"]) #voiceDock {
+  left: auto;
+  right: 4px;
+  bottom: auto;
+  top: 5px;
+}
+@media (max-width: 850px) {
+  #voiceDock {
+    top: max(135px, 17dvh);
+  }
+  #voiceDock button {
+    padding: 0 9px;
+    min-height: 35px;
+    font: 15px Pop;
+  }
+  body:is([data-extra="concert"], [data-extra="computer"]) #voiceDock {
+    top: 11dvh;
+  }
+}
+@media (max-width: 500px) {
+  dialog:has(#comms) {
+    --gutter: 11px;
+  }
+  #comms {
+    gap: 7px;
+  }
+  #comms button {
+    padding: 0 10px;
+    font-size: 16px;
+  }
+  #comms .voiceBar {
+    padding: 9px;
+  }
+  #comms .chatRoom strong {
+    font-size: 15px;
+  }
+  #comms small {
+    font-size: 13px;
+  }
+}
+
+body[data-extra="concert"] #voiceDock {
+  display: none;
+}
+@media (max-width: 850px) {
+  body[data-extra="computer"] #voiceDock {
+    top: auto;
+    bottom: 2px;
+  }
+}

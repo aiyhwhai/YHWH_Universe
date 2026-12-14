@@ -11,8 +11,8 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js?v=46664d1ef16b";
-import { isles, gates, places } from "./rules.js?v=579086497c27";
+} from "./models.js?v=bb20b25185a5";
+import { isles, gates, places } from "./rules.js?v=218782824248";
 const palette = [
   "#ff3883",
   "#ff954c",

@@ -3,21 +3,21 @@ import {
   forgeMenu,
   realms,
   unlocked,
-} from "./campaign.js?v=8502511ddb53";
-import { viewport, radio, measure } from "./music.js?v=4de22e999b3b";
+} from "./campaign.js?v=730c9ac21e7c";
+import { viewport, radio, measure } from "./music.js?v=2530f6822710";
 import {
   panels,
   dashboard,
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=26ecc3ba353c";
+} from "./panels.js?v=9e6bf5d4d249";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=3cf4f19b895d";
+} from "./field-guide.js?v=df5308b1fc72";
 import {
   wild,
   availableTool,
@@ -25,19 +25,19 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=4f457b9dee82";
-import { choice, eventMenu } from "./leagues.js?v=8e85dfc16b67";
+} from "./wild.js?v=5ea8726b7ad5";
+import { choice, eventMenu } from "./leagues.js?v=8728f08be74f";
 import {
   portGames,
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=0bb0faf2cd3b";
-import { chapters } from "./capers.js?v=f5b68a3f0d43";
+} from "./galaxy.js?v=f4487521ea81";
+import { chapters } from "./capers.js?v=722f3965bed0";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=b82a8ae025bd";
-import { tour } from "./tennis.js?v=4e3369b7f103";
+import { worlds } from "./space.js?v=1cccaef53137";
+import { tour } from "./tennis.js?v=3c7e072c5282";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -46,12 +46,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=af360f375035";
-import { venues } from "./rules.js?v=579086497c27";
+} from "./progression.js?v=44867d41d7e9";
+import { venues } from "./rules.js?v=218782824248";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=26ff5d8f257f";
-import { lands, jupiterURL } from "./rules.js?v=579086497c27";
-import { isles, cast, places, mint } from "./rules.js?v=579086497c27";
+import { renderMarket } from "./market.js?v=b455fd0c6c1f";
+import { lands, jupiterURL } from "./rules.js?v=218782824248";
+import { isles, cast, places, mint } from "./rules.js?v=218782824248";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -191,7 +191,9 @@ document.addEventListener("visibilitychange", () => {
 });
 modal.addEventListener("focusin", () => motor());
 $("#audio").innerHTML = icon(opts.enabled ? "on" : "off");
-$("#audio").ariaLabel = opts.enabled ? "Mute sound" : "Enable sound";
+$("#audio").ariaLabel = opts.enabled
+  ? "Mute sound effects"
+  : "Enable sound effects";
 function enable(value) {
   try {
     sound ??= new AudioContext();
@@ -201,7 +203,9 @@ function enable(value) {
     save();
     if (!enabled) motor();
     $("#audio").innerHTML = icon(enabled ? "on" : "off");
-    $("#audio").ariaLabel = enabled ? "Mute sound" : "Enable sound";
+    $("#audio").ariaLabel = enabled
+      ? "Mute sound effects"
+      : "Enable sound effects";
     tone();
   } catch {
     toast("Audio unavailable");
@@ -293,9 +297,9 @@ function retry(safe) {
   location.replace(url);
 }
 
-function visit(i, side) {
+function visit(i, side, joinScreen = false) {
   if (loading) {
-    pending = [i, side];
+    pending = [i, side, joinScreen];
     toast("Loading the Candy Cosmos…");
     return;
   }
@@ -307,6 +311,7 @@ function visit(i, side) {
   $("#game").hidden = i < 0;
   try {
     game.visit(i, side);
+    if (joinScreen) game.watch(() => music.pause());
   } catch (error) {
     return fail("scene", error);
   }
@@ -460,6 +465,19 @@ function showPilot() {
 }
 showPilot();
 function panel(key) {
+  if (key === "terminal") {
+    visit(0, 19);
+    return;
+  }
+  if (key === "browse") {
+    game?.watch(() => music.pause());
+    return;
+  }
+  if (key === "venue" || key === "concert" || key === "watch") {
+    if (key === "concert") game?.watch(() => music.pause());
+    else visit(0, 18, key === "watch");
+    return;
+  }
   if (key.startsWith("wild-") || key === "lyra") {
     game?.encounter(key === "lyra" ? 12 : Number(key.slice(5)));
     return;
@@ -599,11 +617,6 @@ function panel(key) {
     save();
     key = "settings";
   }
-  if (key === "music") {
-    modal.close();
-    music.toggle();
-    return;
-  }
   if (key === "sound") {
     $("#audio").click();
     key = "settings";
@@ -676,7 +689,7 @@ function panel(key) {
         "Restart",
         restartRace(+$("#game").dataset.venue, +$("#game").dataset.stage),
       ) +
-      b(enabled ? "Mute sound" : "Enable sound", "race-audio") +
+      b(enabled ? "Mute sound effects" : "Enable sound effects", "race-audio") +
       go("Exit to plaza", 0);
   } else if (key === "serve") {
     title = "Sky Tennis";
@@ -949,7 +962,9 @@ function panel(key) {
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
       "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
-      b("Star chart · Explore eight outposts", "atlas") +
+      b("YouTube Planet · Big screen", "venue") +
+      b("Big Computer Island · Browse the web", "terminal") +
+      b("Star chart · Explore ten outposts", "atlas") +
       mapGrid() +
       [
         "Circuit champion",
@@ -1022,7 +1037,9 @@ function panel(key) {
       b("Lyra · Chapters", "shrine") +
       "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Tap Play or press E at the landing pad to start a local event. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
       worlds.filter((_, i) => done.has("moon" + i)).length +
-      "/8</strong>" +
+      "/" +
+      worlds.length +
+      "</strong>" +
       worlds
         .map((w, i) =>
           b(
@@ -1047,7 +1064,9 @@ function panel(key) {
     body =
       wildLink(bag) +
       b("Lyra · Chapters", "shrine") +
-      b("Star chart · Explore eight outposts", "atlas") +
+      b("YouTube Planet · Big screen", "venue") +
+      b("Big Computer Island · Browse the web", "terminal") +
+      b("Star chart · Explore ten outposts", "atlas") +
       mapGrid() +
       '<div class="kitnav">' +
       b("Sky Tennis", "isle-8") +
@@ -1065,6 +1084,9 @@ function panel(key) {
   } else if (key === "help") {
     title = "How to play";
     body = controls();
+  } else if (key === "music") {
+    title = "Rocket Radio";
+    body = music.menu();
   } else if (key === "settings") {
     title = "Settings";
     body = preferences(opts, eco || lightMode, still, enabled, music.active);
@@ -1223,6 +1245,7 @@ function panel(key) {
     body = dashboard(bag, chosen, room, game);
   }
   dialogs.show(key, title, body);
+  if (key === "music") music.refresh();
   if (key === "token") {
     renderMarket(true);
     refresh = setInterval(() => {
@@ -1235,7 +1258,8 @@ document.addEventListener("click", (e) => {
   if (el?.dataset.panel) panel(el.dataset.panel);
   if (el?.dataset.go) visit(+el.dataset.go);
 });
-const music = radio(resize);
+const music = radio();
+$("#radio").disabled = false;
 function resize() {
   measure();
   paint($("#sky"), Math.max(1, viewport.width), Math.max(1, viewport.height));
@@ -1260,7 +1284,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=54a95b33180d");
+    const { start } = await import("./game.js?v=d3b8eb096275");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1298,7 +1322,7 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
-  else if (params.has("play")) visit(0);
+  else if (params.has("play") && !modal.open) visit(0);
 }
 if (
   ["cinema", "join", "flock", "token", "lab"].includes(

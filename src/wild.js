@@ -1,5 +1,5 @@
-import { blades } from "./campaign.js?v=8502511ddb53";
-import { worlds } from "./space.js?v=b82a8ae025bd";
+import { blades } from "./campaign.js?v=730c9ac21e7c";
+import { worlds } from "./space.js?v=1cccaef53137";
 // Stable keys back the collection. Keep the starter and guest indices in order.
 export const islands = [
   {

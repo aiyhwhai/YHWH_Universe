@@ -1,14 +1,15 @@
-import { tools, power } from "./wild.js?v=4f457b9dee82";
+import { communications } from "./chat.js?v=00234e8fab34";
+import { tools, power } from "./wild.js?v=5ea8726b7ad5";
 const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
 const describe = [
   "First to 3",
   "Choose moves together · No captures",
   "Two pilots · Shared hearts and bosses",
 ];
-import { cast, places, region } from "./rules.js?v=579086497c27";
-import { createRoom, alias, hex } from "./room.js?v=710a14411d89";
-import { greetings, visitors } from "./visitors.js?v=01811d0bac3e";
-import { friendly, packet } from "./friendly.js?v=b1c9d110b991";
+import { cast, places, region } from "./rules.js?v=218782824248";
+import { createRoom, alias, hex } from "./room.js?v=7fd780b40d31";
+import { greetings, visitors } from "./visitors.js?v=a7d3cce85f57";
+import { friendly, packet } from "./friendly.js?v=4d39b739b7ea";
 
 const nearest = (p) =>
   p.zone === 4
@@ -95,6 +96,7 @@ export function flock({
     if (session && link) link.d = session.data;
     return { ...state, g: current(), link: activeLink() ? link : undefined };
   }, refresh);
+  net.comms = communications({ net, peers, muted, open, showPanel, $ });
   const draw = visitors(scene, camera, open);
   function highFive(p, me) {
     const mine = current();
@@ -122,6 +124,7 @@ export function flock({
     return true;
   }
   function refresh() {
+    net.comms.refresh();
     const now = Date.now(),
       me = read(),
       guests = peers();
@@ -269,6 +272,13 @@ export function flock({
             : "Reconnecting · Keep playing";
     let html = '<div class="liveStatus">' + status + "</div>";
     if (net.id) html += "<p>You fly as <strong>" + alias(net) + "</strong></p>";
+    if (net.status === "online")
+      html += action(
+        "Room chat & voice" +
+          (net.comms.unread ? " · " + net.comms.unread + " new" : "") +
+          "   (T)",
+        "chat",
+      );
     if (activeLink() && link.phase <= 2) {
       const rival = find(link.to);
       html +=
@@ -374,6 +384,7 @@ export function flock({
       refresh();
       return;
     }
+    if (cmd === "chat") return net.comms.show();
     if (cmd === "cancel") {
       cancel();
       return open();
@@ -397,6 +408,7 @@ export function flock({
     if (!p) return open();
     if (cmd === "mute") {
       muted.add(p.id);
+      net.comms.forget(p.id);
       selected = "";
       return refresh();
     }
@@ -485,6 +497,8 @@ export function flock({
   window.addEventListener("keydown", (event) => {
     if (
       enabled &&
+      !net.viewing &&
+      !document.body.dataset.extra &&
       !dialog.open &&
       !event.metaKey &&
       !event.ctrlKey &&
@@ -500,6 +514,7 @@ export function flock({
     end,
     cancel,
     wake: net.wake,
+    network: net,
     draw(dt, t, still, player, reserved) {
       const me = read();
       if (me?.zone !== 4 && me && current() && me.pose !== 2) {

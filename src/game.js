@@ -1,20 +1,22 @@
-import { viewport } from "./music.js?v=4de22e999b3b";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=4f457b9dee82";
-import { habitats } from "./habitats.js?v=c4856358fb3e";
-import { wildBattle } from "./wild-battle.js?v=c781ed75af60";
-import { lyra } from "./lyra.js?v=136e6d9d78b7";
-import { flock } from "./flock.js?v=ab9d14248d1a";
-import { friendlyStep } from "./friendly.js?v=b1c9d110b991";
-import { cast } from "./rules.js?v=579086497c27";
-import { adventure, capersStep } from "./capers.js?v=f5b68a3f0d43";
-import { capersView } from "./capers-view.js?v=fd50e263c933";
+import { computer } from "./computer.js?v=c742a8d749a4";
+import { concert } from "./concert.js?v=411a3ed81032";
+import { viewport } from "./music.js?v=2530f6822710";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=5ea8726b7ad5";
+import { habitats } from "./habitats.js?v=805fa8bea2a6";
+import { wildBattle } from "./wild-battle.js?v=9daa48b446a7";
+import { lyra } from "./lyra.js?v=964ff4665ad9";
+import { flock } from "./flock.js?v=4b2209fe5ea8";
+import { friendlyStep } from "./friendly.js?v=4d39b739b7ea";
+import { cast } from "./rules.js?v=218782824248";
+import { adventure, capersStep } from "./capers.js?v=722f3965bed0";
+import { capersView } from "./capers-view.js?v=8e5aac1ae385";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=0bb0faf2cd3b";
-import { useCandy } from "./candy-race.js?v=d032eed1eac6";
-import { cosmos } from "./cosmos.js?v=17edbf8e631d";
+} from "./galaxy.js?v=f4487521ea81";
+import { useCandy } from "./candy-race.js?v=673fb31b72c9";
+import { cosmos } from "./cosmos.js?v=b69d0d0f4356";
 import {
   worlds,
   approachVelocity,
@@ -23,10 +25,10 @@ import {
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=b82a8ae025bd";
-import { scoreboard } from "./court.js?v=2efc4a501025";
-import { roll, bank, crossed, hoops } from "./aerobatics.js?v=4ebb7eff662f";
-import { airspace } from "./airspace.js?v=48544db51a7d";
+} from "./space.js?v=1cccaef53137";
+import { scoreboard } from "./court.js?v=b3480e6906d5";
+import { roll, bank, crossed, hoops } from "./aerobatics.js?v=f7d7ca81a89c";
+import { airspace } from "./airspace.js?v=1a5b8850f159";
 import {
   fresh,
   approach,
@@ -38,18 +40,18 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js?v=6ae531ba42e9";
-import { districts } from "./districts.js?v=012359578707";
-import { raceStep, startRace } from "./aurora.js?v=8c4495e14420";
-import { raceView } from "./race-view.js?v=d032f03909d7";
-import { venues } from "./rules.js?v=579086497c27";
-import { armDrive, match, tennisStep } from "./tennis.js?v=4e3369b7f103";
-import { routes, beacon, direction } from "./routes.js?v=c0f28c534b0c";
-import { sparks, traffic, tracks } from "./skyways.js?v=beb8e94127bf";
-import { region, lands, items } from "./rules.js?v=579086497c27";
-import { T, group, ball, pilot, sheep } from "./models.js?v=46664d1ef16b";
-import { scenery, build } from "./world.js?v=26c1150b9a6a";
-import { allowed, onPad, isles } from "./rules.js?v=579086497c27";
+} from "./motion.js?v=140145fc241d";
+import { districts } from "./districts.js?v=b9d3be2e3fbd";
+import { raceStep, startRace } from "./aurora.js?v=f0b90e8774f9";
+import { raceView } from "./race-view.js?v=d7ea80438828";
+import { venues } from "./rules.js?v=218782824248";
+import { armDrive, match, tennisStep } from "./tennis.js?v=3c7e072c5282";
+import { routes, beacon, direction } from "./routes.js?v=177440b5bd71";
+import { sparks, traffic, tracks } from "./skyways.js?v=f6975cf6b555";
+import { region, lands, items } from "./rules.js?v=218782824248";
+import { T, group, ball, pilot, sheep } from "./models.js?v=bb20b25185a5";
+import { scenery, build } from "./world.js?v=456212ba3ba2";
+import { allowed, onPad, isles } from "./rules.js?v=218782824248";
 export function start({
   gl,
   bag,
@@ -211,7 +213,45 @@ export function start({
   window.addEventListener("blur", reset);
   $("dialog").addEventListener("focusin", reset);
   $("dialog").addEventListener("close", () => (ability = skills()));
-  let fieldLife, extra;
+  let fieldLife, extra, watching;
+  function watch(stopMusic) {
+    const w = outpost(pos.x, pos.z);
+    if (
+      !["concert", "computer"].includes(w?.type) ||
+      extra ||
+      watching ||
+      mode !== "walk" ||
+      room !== 0
+    )
+      return;
+    reset();
+    motor();
+    social.cancel();
+    stopMusic();
+    const ui = $("#expedition");
+    ui.hidden = false;
+    document.body.dataset.extra = w.type;
+    const net = social.network;
+    const seat = net.id ? (parseInt(net.id.slice(-2), 16) % 7) - 3 : 0;
+    pos.set(w.x + 1.6 * seat, 0, w.z + (w.type === "computer" ? 2.4 : -1.6));
+    player.rotation.y = Math.PI;
+    shadow.position.set(pos.x, 0.07, pos.z);
+    trails.forEach((o) => (o.visible = false));
+    function leave() {
+      if (!watching) return;
+      watching.dispose();
+      watching = null;
+      delete document.body.dataset.extra;
+      ui.hidden = true;
+      camera.clearViewOffset();
+      resize();
+      reset();
+      follow(1);
+      social.wake();
+    }
+    watching = (w.type === "concert" ? concert : computer)(ui, net, leave, w);
+    social.wake();
+  }
   function refreshKit() {
     player.carry(
       room === 0 && mode === "walk" ? bag.pilots[chosen()].carry : null,
@@ -222,11 +262,13 @@ export function start({
       ? { ...shrine, z: shrine.z - 1 }
       : { ...wild[i], x: wild[i].x + 1.73, z: wild[i].z + 3.12 };
   const radius = (t) =>
-    t.wild || t.panel === "lyra"
-      ? 4.1
-      : t.panel?.startsWith("port-")
-        ? 10.5
-        : 2.65;
+    ["concert", "browse"].includes(t.panel)
+      ? 17.65
+      : t.wild || t.panel === "lyra"
+        ? 4.1
+        : t.panel?.startsWith("port-")
+          ? 10.5
+          : 2.65;
   function encounter(i, session = null) {
     const place = current?.targets.find(
       (t) => t.panel === (i === 12 ? "lyra" : "wild-" + i),
@@ -299,6 +341,7 @@ export function start({
     social.wake();
   }
   function enter(i, side) {
+    watching?.leave();
     if (extra) extra.key("escape");
     if (run?.duel) social.cancel();
     reset();
@@ -351,6 +394,22 @@ export function start({
           ]);
         }
       worlds.forEach((w, i) => {
+        if (["concert", "computer"].includes(w.type)) {
+          for (let k = -9; k <= 9; k++)
+            current.obstacles.push([w.x + k, w.z - 8.25, 1.14]);
+          if (w.type === "computer")
+            for (let k = -5; k <= 5; k++)
+              for (let n = 2; n <= 4; n += 2)
+                current.obstacles.push([w.x + k, w.z - n, 1.12]);
+          current.targets.push({
+            x: w.x,
+            z: w.z,
+            y: 2.1,
+            name: w.type === "concert" ? "Join big screen" : "Use computer",
+            panel: w.type === "concert" ? "concert" : "browse",
+          });
+          return;
+        }
         const games = portGames(i);
         current.targets.push({
           x: w.x + 5,
@@ -369,7 +428,12 @@ export function start({
       pos.set(p.x, 0, p.z);
     } else if (!i && side >= 10) {
       const w = worlds[side - 10];
-      pos.set(w.x, 0, w.z + 2.4);
+      pos.set(
+        w.x,
+        0,
+        w.z + (["concert", "computer"].includes(w.type) ? 5.8 : 2.4),
+      );
+      if (["concert", "computer"].includes(w.type)) pitch = 0.086;
     } else if (!i && side !== undefined) {
       const { x, z } = [...isles, ...lands, ...venues][side];
       pos.set(x, 0, z + (side === 6 ? -1.39 : side === 4 ? 1.39 : 2.55));
@@ -862,6 +926,10 @@ export function start({
     if (room < 0 || $("dialog").open || e.altKey || e.ctrlKey || e.metaKey)
       return;
     const k = e.key.toLowerCase();
+    if (watching) {
+      if (k === "escape") watching.leave();
+      return;
+    }
     if (k === " " || k.startsWith("arrow")) e.preventDefault();
     if (e.repeat) return;
     keys.add(k);
@@ -890,7 +958,7 @@ export function start({
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   canvas.onpointerdown = (e) => {
-    if (room < 0 || inTrial() || extra) return;
+    if (room < 0 || inTrial() || extra || watching) return;
     drag = e.pointerId;
     canvas.setPointerCapture(drag);
     canvas.style.cursor = "grabbing";
@@ -938,6 +1006,10 @@ export function start({
     const flight = mode === "fly";
     const velocity = flight ? Math.hypot(motion.vx, motion.vz) : 0;
     const wide = flight && motion.wide;
+    const atScreen =
+      mode === "walk" &&
+      !room &&
+      ["concert", "computer"].includes(outpost(pos.x, pos.z)?.type);
     const tilt = flight
       ? clamp(pitch + (wide ? 0.34 : 0) - motion.vy * 0.012, -1.42, 1.42)
       : pitch;
@@ -951,7 +1023,9 @@ export function start({
             ? 7.55
             : mode === "hop"
               ? 6.8
-              : 7;
+              : atScreen
+                ? 8.6
+                : 7;
     if (room)
       for (let [n, d] of [
         [pos.x, x],
@@ -987,7 +1061,8 @@ export function start({
     const ahead = airborne() ? 2.8 : mode === "hop" ? 2.24 : 0.94;
     camera.lookAt(
       pos.x - x * ahead,
-      pos.y + (airborne() ? 0.72 : mode === "hop" ? 0.48 : 1.65),
+      pos.y +
+        (airborne() ? 0.72 : mode === "hop" ? 0.48 : atScreen ? 2.45 : 1.65),
       pos.z - z * ahead,
     );
     camera.updateMatrixWorld();
@@ -1715,7 +1790,12 @@ export function start({
         rim.color.setRGB(0.69 - 0.34 * noonFactor, 0.52 + 0.45 * noonFactor, 1);
         haze.density = 0.0046 / (1 + 0.012 * pos.y);
       }
-      update(dt, time);
+      if (watching) {
+        watching.frame(camera);
+        player.animate(time);
+        player.position.y =
+          0.6 + (still ? 0 : 0.094 * Math.abs(Math.sin(time * 5)));
+      } else update(dt, time);
     }
     universe?.(
       mode,
@@ -1749,6 +1829,7 @@ export function start({
     }
   });
   return {
+    watch,
     visit: enter,
     resize,
     equip,

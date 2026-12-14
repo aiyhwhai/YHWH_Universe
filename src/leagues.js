@@ -1,14 +1,14 @@
-import { cast } from "./rules.js?v=579086497c27";
+import { cast } from "./rules.js?v=218782824248";
 import {
   courts,
   tracks,
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=0bb0faf2cd3b";
+} from "./galaxy.js?v=f4487521ea81";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=f5b68a3f0d43";
-import { worlds } from "./space.js?v=b82a8ae025bd";
+import { chapters } from "./capers.js?v=722f3965bed0";
+import { worlds } from "./space.js?v=1cccaef53137";
 export function choice(key, done) {
   const [kind, part] = key.split("-");
   const i = Number(part);

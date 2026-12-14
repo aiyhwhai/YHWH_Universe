@@ -1,6 +1,6 @@
-import { cast } from "./rules.js?v=579086497c27";
+import { cast } from "./rules.js?v=218782824248";
 // The private capability exists only in this tab. The relay publishes a short
-// digest as a display ID. No account, wallet, microphone or direct peer link.
+// digest as a display ID. Voice is a separate, opt-in peer connection.
 export const endpoint =
   "https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1";
 export const hex = (n) =>
@@ -120,6 +120,9 @@ export function createRoom(read, receive) {
     if (flight >= 2 || (!room.id && flight)) return plan(260);
     const state = read();
     if (!state) return stop();
+    room.comms?.write(state);
+    const viewing = room.viewing;
+    if (viewing) state.screen = viewing.packet();
     const ticket = ++seq,
       id = generation,
       abort = new AbortController();
@@ -129,13 +132,17 @@ export function createRoom(read, receive) {
     plan(
       failed
         ? Math.min(9000, 700 * 2 ** failed)
-        : state.link
-          ? 175
-          : !room.peers.length
-            ? 1550
-            : state.pose || room.peers.some((p) => p.pose)
-              ? 187
-              : 425,
+        : state.speech
+          ? 204
+          : viewing
+            ? 750
+            : state.link
+              ? 175
+              : !room.peers.length
+                ? 1550
+                : state.pose || room.peers.some((p) => p.pose)
+                  ? 187
+                  : 425,
     );
     try {
       const response = await post(state, ticket, abort.signal);
@@ -158,6 +165,9 @@ export function createRoom(read, receive) {
         peers: result.peers.filter(validGuest).slice(0, 11),
         status: "online",
       });
+      room.comms?.receive(result, state);
+      if (viewing && viewing === room.viewing && result.screen)
+        viewing.receive(result.screen);
       receive(room);
       if (fresh) wake();
     } catch {
