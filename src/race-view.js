@@ -1,13 +1,14 @@
-import { T, group, mesh, ball, sheep } from "./models.js?v=fe71fea0ae1a";
+import { candyView } from "./candy-view.js?v=a6af89b7e5bd";
+import { T, group, mesh, ball, sheep } from "./models.js?v=42c856f75c9a";
 import {
   path,
   frameAt,
   length,
   sector,
   lapNumber,
-} from "./aurora.js?v=eb45f52a8dd9";
-import { speedway } from "./speedway.js?v=9c7e2f1b04a4";
-import { clamp, ease } from "./motion.js?v=273c7809ff18";
+} from "./aurora.js?v=f1230d8a272c";
+import { speedway } from "./speedway.js?v=e47d9c31d322";
+import { clamp, ease } from "./motion.js?v=0462685c5537";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);
 const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];
@@ -200,10 +201,25 @@ function hud() {
   };
   return (r) => {
     label("raceRank", r.place);
+    label("raceItem", r.stars >= 3 ? "Nova" : r.item || "Empty");
+    el("raceItem").style.setProperty("--nova", (r.stars / 3) * 100 + "%");
+    el("raceItem").disabled = (!r.item && r.stars < 3) || r.delay > 0;
+    el("raceItem").dataset.item = r.stars === 3 ? "Nova" : r.item;
+    label(
+      "raceTip",
+      r.warning
+        ? "DODGE · MOVE SIDEWAYS"
+        : r.guard
+          ? "GUARD " + r.guard.toFixed(1)
+          : r.sticky
+            ? "SLOWED"
+            : "",
+    );
+
     label("raceLap", lapNumber(r));
     label("raceSpeed", Math.round(r.speed * 3.6));
     label("raceTimer", r.time.toFixed(2));
-    label("raceSector", sector(r.distance));
+    label("raceSector", (r.stage ? "PULSE · " : "") + sector(r.distance));
     label("raceLife", r.life);
     label(
       "raceInfo",
@@ -232,6 +248,7 @@ function hud() {
 export function raceView(scene, walker, camera) {
   const root = group(scene);
   speedway(root);
+  const candy = candyView(root);
   const own = rider(root, walker),
     hudUpdate = hud();
   const seats = Array.from({ length: 4 }, () => {
@@ -294,6 +311,7 @@ export function raceView(scene, walker, camera) {
     lens = lens ? ease(lens, fov, 6, dt) : fov;
     camera.fov = lens;
     camera.updateProjectionMatrix();
+    candy(run, still ? 0 : t);
     hudUpdate(run);
   }
   return { toggle, draw };

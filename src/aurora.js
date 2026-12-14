@@ -1,6 +1,7 @@
+import { effects, collect, tickCandy } from "./candy-race.js?v=5be859d29b35";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=fe71fea0ae1a";
-import { clamp, ease } from "./motion.js?v=273c7809ff18";
+import { T } from "./models.js?v=42c856f75c9a";
+import { clamp, ease } from "./motion.js?v=0462685c5537";
 const curve = new T.CatmullRomCurve3(
   [
     [0, 20, 90],
@@ -101,11 +102,12 @@ export const teams = [
   "coat",
   "god",
 ];
-export function startRace(skills, pilot = "god") {
+export function startRace(skills, pilot = "god", stage = 0) {
   const rivals = teams
     .filter((key) => key !== pilot)
     .slice(0, 4)
     .map((key, i) => ({
+      ...effects(),
       key,
       distance: [5, 5, 12, 12][i],
       lane: [-4.1, 4.1, -2.5, 2.5][i],
@@ -116,7 +118,11 @@ export function startRace(skills, pilot = "god") {
       air: 0,
     }));
   return {
+    ...effects(),
     rivals,
+    stage,
+    treats: [],
+    item: "Taffy",
     skills,
     distance: 0,
     life: skills.Life,
@@ -172,7 +178,7 @@ function opponents(r, dt) {
     o.air = Math.max(0, o.air - dt);
     o.speed = ease(
       o.speed,
-      o.cruise -
+      o.cruise * (r.stage ? 1.18 : 1) * (o.sticky ? 0.69 : 1) -
         6 * Math.abs(bend) +
         (o.burst ? 15 : 0) +
         1.4 * Math.sin(i + r.time),
@@ -181,6 +187,7 @@ function opponents(r, dt) {
     );
     const old = o.distance;
     o.distance += o.speed * dt;
+    collect(r, o, old, length, i + 1);
     if (o.distance >= length * laps) {
       o.finish = r.time - (o.distance - length * laps) / o.speed;
       o.distance = length * laps;
@@ -189,7 +196,10 @@ function opponents(r, dt) {
     const d = old % length;
     for (const [at, x, type] of items) {
       if (at > d && at <= d + o.distance - old && Math.abs(o.lane - x) < 2.35) {
-        if (type === "pad") o.burst = 1.02;
+        if (type === "pad") {
+          o.burst = 1.02;
+          o.stars++;
+        }
         if (type === "ramp") o.air = 1;
       }
     }
@@ -216,6 +226,7 @@ export function raceStep(r, dt, axis, boost, brake) {
   for (const k of ["cool", "boost", "hit", "flashTime"])
     r[k] = Math.max(0, r[k] - dt);
   opponents(r, dt);
+  tickCandy(r, dt);
   let event;
   if (boost && r.energy >= 0.42 && !r.cool && !r.hit && !brake) {
     r.boost = 1.35;
@@ -234,7 +245,8 @@ export function raceStep(r, dt, axis, boost, brake) {
   r.braking = brake;
   r.turn = ease(r.turn, axis, brake ? 14 : 7.7, dt);
   // Centrifugal drift grows with speed squared. Air brakes tighten the line.
-  const drift = bend * (r.speed / 51) ** 2 * (brake ? 0.19 : 1);
+  const drift =
+    bend * (r.speed / (r.stage ? 56 : 51)) ** 2 * (brake ? 0.19 : 1);
   const side = r.turn * (bracing ? 21 : 15) - drift * 8.6;
   r.lateral = ease(r.lateral, side, brake ? 13 : 6.4, dt);
   r.lane += r.lateral * dt;
@@ -242,7 +254,8 @@ export function raceStep(r, dt, axis, boost, brake) {
     const wall = Math.sign(r.lane);
     r.lane = wall * (width - 1.09);
     if (!r.hit && r.speed > 26) {
-      r.life--;
+      if (r.guard) r.guard = 0;
+      else r.life--;
       r.hit = 1.2;
       r.speed *= 0.65;
       r.boost = 0;
@@ -253,11 +266,17 @@ export function raceStep(r, dt, axis, boost, brake) {
   }
   const thrust =
     48.2 + r.skills.Speed * 0.59 + (r.boost ? 24 : 0) + (r.draft ? 3.5 : 0);
-  const target = brake ? (bracing ? 37 : 27) : thrust - 3 * Math.abs(bend);
+  const target = brake
+    ? bracing
+      ? 37
+      : 27
+    : thrust * (r.stage ? 1.18 : 1) * (r.sticky ? 0.67 : 1) -
+      3 * Math.abs(bend);
   r.speed = ease(r.speed, target, brake ? 4.8 : r.boost ? 4.2 : 2.55, dt);
   const old = r.distance;
   // On the inside of a bend the same travel covers more of the lap.
   r.distance += r.speed * dt * (1 + 0.012 * bend * r.lane);
+  collect(r, r, old, length, 0);
   if (r.air > 0) {
     r.air = Math.max(0, r.air - dt);
     if (r.air > 0.6 && !r.roll && Math.abs(axis) > 0.45)
@@ -279,6 +298,7 @@ export function raceStep(r, dt, axis, boost, brake) {
       r.boost = Math.max(1.05, r.boost);
       r.energy = Math.min(1, r.energy + 0.16);
       r.pads++;
+      r.stars = Math.min(3, r.stars + 1);
       announce(r, "Speed pad");
     } else if (type === "cell") {
       r.energy = Math.min(1, r.energy + 0.42);

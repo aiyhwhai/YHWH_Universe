@@ -11,8 +11,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=fe71fea0ae1a";
-import { slalom, pads, padX } from "./motion.js?v=273c7809ff18";
+} from "./models.js?v=42c856f75c9a";
+import { slalom, pads, padX } from "./motion.js?v=0462685c5537";
 const pink = "#ff2073",
   mint = "#15f7eb";
 export function traffic(parent) {
@@ -24,7 +24,7 @@ export function traffic(parent) {
     g.scale.setScalar(0.82);
     return { g, rider };
   });
-  return (t, p, mode, seconds) => {
+  return (t, p, mode, seconds, camera) => {
     racers.forEach(({ g, rider }, i) => {
       const a = t * (i ? -0.37 : 0.41) + i * 2.65;
       const race = mode === "race";
@@ -47,6 +47,11 @@ export function traffic(parent) {
         g.rotation.y =
           Math.atan2(Math.cos(a), -0.75 * Math.sin(a)) + (i ? Math.PI : 0);
       }
+      if (
+        g.position.distanceTo(p) < 3.9 ||
+        (camera && g.position.distanceTo(camera.position) < 3.8)
+      )
+        g.visible = false;
       g.rotation.z = 0.16 * Math.sin(a * 2);
       rider.rotation.x = 0.45 + 0.075 * Math.cos(a * 3);
       rider.fly(t, race ? 1.26 : 0.96, g.rotation.z, i);

@@ -1,3 +1,17 @@
+import { useCandy } from "./candy-race.js?v=5be859d29b35";
+import { cosmos } from "./cosmos.js?v=3e99ba86b48a";
+import {
+  worlds,
+  approachVelocity,
+  outpost,
+  orbitAt,
+  nearestMoon,
+  cameraClearance,
+  avoidBody,
+} from "./space.js?v=415944dcf8cb";
+import { scoreboard } from "./court.js?v=c6c397b6bc89";
+import { roll, bank, crossed, hoops } from "./aerobatics.js?v=a1167de81284";
+import { airspace } from "./airspace.js?v=a71c0d5c4ada";
 import {
   fresh,
   approach,
@@ -8,18 +22,18 @@ import {
   slalom,
   ease,
   clamp,
-} from "./motion.js?v=273c7809ff18";
-import { districts } from "./districts.js?v=44f5883d1aee";
-import { raceStep, startRace } from "./aurora.js?v=eb45f52a8dd9";
-import { raceView } from "./race-view.js?v=23a2b70e23f6";
-import { venues } from "./rules.js?v=0400d578adee";
-import { match, tennisStep } from "./tennis.js?v=1a41368e265c";
-import { routes, beacon, direction } from "./routes.js?v=39623e2ff81b";
-import { sparks, traffic, tracks } from "./skyways.js?v=de3987ad3b77";
-import { region, lands, items } from "./rules.js?v=0400d578adee";
-import { T, group, ball, pilot, sheep } from "./models.js?v=fe71fea0ae1a";
-import { scenery, build } from "./world.js?v=0f0d2f3749c9";
-import { allowed, onPad, isles } from "./rules.js?v=0400d578adee";
+} from "./motion.js?v=0462685c5537";
+import { districts } from "./districts.js?v=1feaf904f37f";
+import { raceStep, startRace } from "./aurora.js?v=f1230d8a272c";
+import { raceView } from "./race-view.js?v=5515d3251458";
+import { venues } from "./rules.js?v=d577fba92b92";
+import { match, tennisStep } from "./tennis.js?v=d6d4f1dde426";
+import { routes, beacon, direction } from "./routes.js?v=33385988aac2";
+import { sparks, traffic, tracks } from "./skyways.js?v=2a8d442a5fe3";
+import { region, lands, items } from "./rules.js?v=d577fba92b92";
+import { T, group, ball, pilot, sheep } from "./models.js?v=42c856f75c9a";
+import { scenery, build } from "./world.js?v=f1af3bc1f412";
+import { allowed, onPad, isles } from "./rules.js?v=d577fba92b92";
 export function start({
   gl,
   fail,
@@ -184,7 +198,11 @@ export function start({
     landing = null;
     swing = false;
     controls();
-    if (i === 0) flyers ??= traffic(currentSky);
+    nav = null;
+    if (i === 0) {
+      universe ??= cosmos(scene);
+      flyers ??= traffic(currentSky);
+    }
     currentSky.visible = i === 0;
 
     delete $("#mission").dataset.place;
@@ -208,6 +226,16 @@ export function start({
     current.g.visible = true;
     if (!i && !stadium) {
       stadium = districts(scene, current.g, current.targets, current.obstacles);
+      for (const w of worlds)
+        for (let j = 0; j < 28; j++) {
+          if (j % 7 < 2) continue;
+          const a = (j * 2 * Math.PI) / 28;
+          current.obstacles.push([
+            w.x + 16.3 * Math.sin(a),
+            w.z + 16.3 * Math.cos(a),
+            1.68,
+          ]);
+        }
       field = stadium.field;
       stadium.display("walk");
     }
@@ -244,7 +272,13 @@ export function start({
   }
   const currentSky = group(scene),
     fx = sparks(scene);
-  let landing,
+  let orbits = orbitAt(0),
+    centers = orbits.map((o) => o.center);
+  let skyCourse,
+    universe,
+    nav,
+    gateIndex = hoops.findIndex((_, i) => !done.has("hoop" + i)),
+    landing,
     field,
     marker,
     swing = false,
@@ -260,6 +294,7 @@ export function start({
     active = -1,
     expires = 0,
     clock = 0;
+  if (gateIndex < 0) gateIndex = 0;
   const airborne = () => mode === "fly" || mode === "race" || !!routes[mode];
   const inTrial = () => mode !== "walk" && mode !== "fly";
   const button = (id, key) => {
@@ -269,9 +304,12 @@ export function start({
       el.setPointerCapture(e.pointerId);
       touch.add(key);
       if (key === " ") jump();
+      if (key === "x" && mode === "tennis") swing = "slice";
     };
     el.onlostpointercapture = el.onpointercancel = () => touch.delete(key);
   };
+  button("#slice", "x");
+  button("#brake", "b");
   button("#jump", " ");
   button("#lower", "q");
   button("#boost", "shift");
@@ -279,15 +317,20 @@ export function start({
   const jumpIcon = $("#jump").innerHTML;
   function controls() {
     stadium?.display(mode);
+    if (mode === "fly") skyCourse ??= airspace(scene, $);
+    skyCourse?.toggle(mode === "fly");
+    if (mode !== "fly") camera.up.set(0, 1, 0);
     speedway?.toggle(mode === "circuit" ? run : null);
     particles.visible = mode !== "circuit";
     if (marker) marker.visible = !!routes[mode];
     $("#jump").innerHTML =
       mode === "tennis" ? "Hit" : mode === "circuit" ? "Brake" : jumpIcon;
     $("#boost").hidden = false;
+    $("#slice").hidden = mode !== "tennis";
     $("#game").style.removeProperty("--charge");
 
     $("#game").dataset.mode = mode;
+    $("#game").dataset.stage = run?.stage || 0;
     $("#launch").hidden = room !== 0 || inTrial();
     $("#launch").textContent = mode === "fly" ? "Land · F" : "Fly · F";
     $("#lower").hidden = mode !== "fly" && !routes[mode];
@@ -321,7 +364,17 @@ export function start({
     player.position.y = 0.588;
     if (course) course(mode, run, time);
   }
+  function navigate(i) {
+    if (room !== 0 || inTrial()) visit(0);
+    if (landing) changeFlight();
+    if (mode === "walk") changeFlight();
+    nav = worlds[i];
+    motion.cruise = false;
+    pitch = -0.12;
+    toast(nav.name + " · Steer to take control");
+  }
   function changeFlight() {
+    nav = null;
     if (room !== 0 || inTrial()) return;
     if (mode === "walk") {
       mode = "fly";
@@ -329,7 +382,7 @@ export function start({
       motion.vy = Math.max(0, motion.vy);
       pitch = 0.26;
       controls();
-      toast("Jetpack · climb, descend or boost");
+      toast("Fly through the star gates · G to cruise");
     } else if (landing) {
       landing = null;
       motion.altitude = Math.max(pos.y, 5);
@@ -345,6 +398,7 @@ export function start({
       const choices = [
         { x: 0, z: 5 },
         ...isles,
+        ...worlds,
         ...lands,
         { x: -48, z: 8.75 },
         { x: 66, z: -1 },
@@ -367,12 +421,42 @@ export function start({
         ...pad,
         clearance: d(pad) > 3 ? Math.max(14, pos.y) : Math.max(2, pos.y),
       };
-      motion.dash = 0;
+      motion.dash = motion.rollTime = motion.turn = 0;
+      motion.cruise = motion.brake = false;
       $("#launch").textContent = "Cancel · F";
       toast("Landing · " + region(pad.x, pad.z));
     }
     tone(690);
   }
+  function flightCommand(key) {
+    if (mode !== "fly" || landing) return;
+    if (key === "g") {
+      nav = null;
+      motion.cruise = !motion.cruise;
+      toast(
+        motion.cruise
+          ? "Cruise · steer to bank · B to brake"
+          : "Hover controls",
+      );
+    }
+    if (key === "v") {
+      motion.wide = !motion.wide;
+      toast(motion.wide ? "Wide camera" : "Chase camera");
+    }
+    if (key === "e") {
+      const side =
+        dx +
+        Number(down("d") || down("arrowright")) -
+        Number(down("a") || down("arrowleft"));
+      if (roll(motion, side, pos.y)) tone(970, side);
+    }
+  }
+  $("#cruise").onclick = () => flightCommand("g");
+  $("#roll").onclick = () => flightCommand("e");
+  $("#viewMode").onclick = () => flightCommand("v");
+  $("#raceItem").onclick = () => {
+    if (mode === "circuit" && useCandy(run)) tone(1190);
+  };
   $("#launch").onclick = changeFlight;
   $("#exitRun").onclick = () =>
     mode === "circuit" ? panel("race-pause") : visit(0);
@@ -412,7 +496,7 @@ export function start({
         : "Sun crystal · " + total + "/6",
     );
   }
-  function trial(name) {
+  function trial(name, stage = 0) {
     enter(0);
     if (name === "race" || name === "hop") course ??= tracks(scene);
     mode = name;
@@ -428,11 +512,11 @@ export function start({
     ability = skills();
     if (name === "circuit") {
       speedway ??= raceView(scene, walker, camera);
-      run = startRace(ability, pilotKey);
+      run = startRace(ability, pilotKey, stage);
       current.g.visible = currentSky.visible = false;
       fx.tick(1);
     } else if (name === "tennis") {
-      run = match();
+      run = match(stage);
       current.g.visible = currentSky.visible = false;
       pos.set(0, 30, 5.8);
     } else if (routes[name]) {
@@ -460,8 +544,15 @@ export function start({
       pads: run.pads,
       splits: run.splits,
       rolls: run.rolls,
+      hits: run.hits,
+      used: run.used,
       opponent: run.opponent,
       longest: run.longest,
+      stage: run.stage,
+      perfect: run.perfect,
+      volleys: run.volleys,
+      aces: run.aces,
+      smashes: run.smashes,
       seconds: run.time + (run.penalty || 0),
     };
     visit(0);
@@ -485,12 +576,16 @@ export function start({
     if (e.repeat) return;
     keys.add(k);
     if (k === " ") jump();
+    if (k === "x" && mode === "tennis") swing = "slice";
+    if (k === "e" && mode === "circuit") $("#raceItem").click();
     if (k === "e" && !action.hidden) action.click();
     if (k === "m") panel("map");
     if (k === "f") changeFlight();
-    if (k === "b") useItem();
-    if (k === "r" && inTrial()) trial(mode);
+    if (k === "b" && mode === "walk") useItem();
+    if (mode === "fly") flightCommand(k);
+    if (k === "r" && inTrial()) trial(mode, run.stage);
     if (k === "c" && !inTrial()) {
+      nav = null;
       angle = 0;
       pitch = 0.24;
     }
@@ -505,8 +600,13 @@ export function start({
   };
   canvas.onpointermove = (e) => {
     if (e.pointerId === drag) {
+      nav = null;
       angle -= e.movementX * 0.006;
-      pitch = T.MathUtils.clamp(pitch + e.movementY * 0.004, 0.16, 0.91);
+      pitch = T.MathUtils.clamp(
+        pitch + e.movementY * 0.004,
+        mode === "fly" ? -1.42 : room ? 0.16 : -0.12,
+        mode === "fly" ? 1.42 : 0.91,
+      );
     }
   };
   canvas.onlostpointercapture = () => {
@@ -538,9 +638,23 @@ export function start({
   const goal = new T.Vector3(),
     v = new T.Vector3();
   function follow(speed) {
-    let x = Math.sin(angle) * Math.cos(pitch),
-      z = Math.cos(angle) * Math.cos(pitch),
-      range = room ? 5.3 : airborne() ? 7.55 : mode === "hop" ? 6.8 : 7;
+    const flight = mode === "fly";
+    const velocity = flight ? Math.hypot(motion.vx, motion.vz) : 0;
+    const wide = flight && motion.wide;
+    const tilt = flight
+      ? clamp(pitch + (wide ? 0.34 : 0) - motion.vy * 0.012, -1.42, 1.42)
+      : pitch;
+    let x = Math.sin(angle) * Math.cos(tilt),
+      z = Math.cos(angle) * Math.cos(tilt),
+      range = room
+        ? 5.3
+        : flight
+          ? (wide ? 13 : 7.25) + velocity * 0.053
+          : airborne()
+            ? 7.55
+            : mode === "hop"
+              ? 6.8
+              : 7;
     if (room)
       for (let [n, d] of [
         [pos.x, x],
@@ -552,11 +666,25 @@ export function start({
       pos.x + x * range,
       pos.y +
         (airborne() ? 1.84 : 1.56) +
-        Math.sin(pitch) * range +
+        Math.sin(tilt) * range +
         Math.max(0, 3.8 - range),
       pos.z + z * range,
     );
+    if (!room) goal.y = Math.max(0.65, goal.y);
     camera.position.lerp(goal, speed);
+    if (flight) cameraClearance(pos, camera.position, centers);
+    if (!room) {
+      const base = camera.aspect < 0.8 ? 73 : 57;
+      const extra = settings().still
+        ? 0
+        : Math.min(11, velocity * 0.32) + (flight && motion.dash ? 4 : 0);
+      camera.fov += (base + extra - camera.fov) * speed * 0.57;
+      camera.updateProjectionMatrix();
+      const bankAngle = flight && !settings().still ? motion.bank * 0.21 : 0;
+      camera.up
+        .set(Math.cos(angle) * bankAngle, 1, -Math.sin(angle) * bankAngle)
+        .normalize();
+    }
     const ahead = airborne() ? 2.8 : mode === "hop" ? 2.24 : 0.94;
     camera.lookAt(
       pos.x - x * ahead,
@@ -621,7 +749,8 @@ export function start({
       const steps = Math.ceil(dt * 120);
       for (let j = 0; j < steps; j++) {
         const event = tennisStep(run, dt / steps, clamp(u, -1, 1), swing, {
-          held: down(" "),
+          held: down(" ") || down("x"),
+          slice: down("x") || swing === "slice",
           dash: down("shift"),
           spin: w,
           ability,
@@ -631,56 +760,80 @@ export function start({
           finish();
           return;
         }
-        if (event) tone({ hit: 720, bounce: 415, won: 988, lost: 230 }[event]);
+        if (event)
+          tone(
+            {
+              toss: 510,
+              hit: run.shot === "Star Smash" ? 1210 : run.incoming ? 585 : 800,
+              bounce: 340,
+              won: 988,
+              lost: 230,
+            }[event],
+            run.ball.x / 5,
+          );
       }
       pos.x = run.x;
+      pos.z = run.z;
       field.draw(run, player, t);
-      camera.position.set(0, 30 + 10.7, 14.4);
-      camera.lookAt(0, 30, 1.2);
+      const pan = settings().still ? 0 : run.x * 0.125;
+      camera.position.set(pan, 30 + 12.9, 14.4);
+      camera.lookAt(pan, 30, 1.35);
       const fov = Math.max(
-        innerHeight < 490 ? 68 : 57,
-        (2 * Math.atan(5.85 / (camera.aspect * 13)) * 180) / Math.PI,
+        innerHeight < 490 ? 64 : 53,
+        (2 * Math.atan(6.08 / (camera.aspect * 14.6)) * 180) / Math.PI,
       );
       if (camera.fov !== fov) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      $("#game").style.setProperty("--charge", (100 * run.power) / 3 + "%");
-      const dashLabel = run.cool > 0 ? run.cool.toFixed(1) : "Dash";
-      if ($("#boost").textContent !== dashLabel)
-        $("#boost").textContent = dashLabel;
-      const hitLabel =
-        run.phase === "serve" ? "Serve" : run.power === 3 ? "Smash" : "Hit";
-      if ($("#jump").textContent !== hitLabel)
-        $("#jump").textContent = hitLabel;
-      $("#score").textContent =
-        run.score +
-        " – " +
-        run.opponent +
-        "  ·  " +
-        (run.phase === "serve"
-          ? "Serve"
-          : run.phase === "point"
-            ? run.incoming
-              ? "Sunny"
-              : "You!"
-            : run.incoming && run.ball.z > 3
-              ? "Hit!"
-              : run.shot || "Rally " + run.rally);
+      scoreboard(run, $);
       return;
     }
     const route = routes[mode];
     const air = airborne(),
       hop = mode === "hop",
       race = mode === "race";
-    if (!inTrial()) angle += (Number(down("z")) - Number(down("x"))) * dt * 2.3;
+    const free = mode === "fly";
+    if (free) {
+      if (nav && !down("j") && !down("i")) {
+        const distance = Math.hypot(pos.x - nav.x, pos.z - nav.z);
+        pitch = ease(pitch, distance > 39 ? -0.18 : 0.32, 1.9, dt);
+      } else
+        pitch = clamp(
+          pitch + (Number(down("j")) - Number(down("i"))) * dt * 1.25,
+          -1.42,
+          1.42,
+        );
+    }
+    const yaw = Number(down("x")) - Number(down("z"));
+    if (free) {
+      if (
+        u ||
+        w ||
+        yaw ||
+        down("b") ||
+        down(" ") ||
+        down("q") ||
+        motion.rollTime
+      )
+        nav = null;
+      angle -= bank(motion, landing ? 0 : yaw + (motion.cruise ? u : 0), dt);
+      if (motion.cruise) {
+        if (w > 0.45 || down("b")) motion.cruise = false;
+        w = -1;
+        u = 0;
+      }
+    } else if (!inTrial()) angle -= yaw * dt * 2.3;
     const input = {
-      x: race ? u : u * Math.cos(angle) + w * Math.sin(angle),
-      z: race ? w : w * Math.cos(angle) - u * Math.sin(angle),
+      x: race || free ? u : u * Math.cos(angle) + w * Math.sin(angle),
+      z: race || free ? w : w * Math.cos(angle) - u * Math.sin(angle),
       held: down(" "),
       fast: down("shift"),
       lift: Number(down(" ")) - Number(down("q")),
-      angle: 0,
+      angle: free ? angle : 0,
+      brake: free && down("b"),
+      space: free,
+      centers,
       pace: 1 + 0.018 * (ability.Speed - 5),
       aim: (ability.Accuracy - 4) * 0.06,
       recharge: 2.8 - 0.083 * (ability.Boost - 5),
@@ -699,7 +852,9 @@ export function start({
       if (inTrial()) run.time += h;
       if (air) {
         if (landing) {
-          if (approach(m, pos, landing, h)) {
+          const grounded = approach(m, pos, landing, h);
+          avoidBody(pos, m, centers);
+          if (grounded) {
             if (!allowed(pos.x, pos.z, 0, current.obstacles)) {
               landing = null;
               changeFlight();
@@ -707,6 +862,7 @@ export function start({
             }
             landing = null;
             mode = "walk";
+            motor();
             pitch = 0.235;
             motion = fresh();
             motion.impact = 0.85;
@@ -715,6 +871,23 @@ export function start({
             return;
           }
           continue;
+        }
+        if (free && nav) {
+          const { turn, d, x, z } = approachVelocity(nav, pos, angle);
+          angle += clamp(turn * 6, -3.3, 3.3) * h;
+          input.x = x;
+          input.z = z;
+          input.angle = 0;
+          input.fast = d > 42;
+          m.altitude = d > 35 ? 18 : 12;
+          if ((pos.y < 13 && d > 35) || Math.abs(turn) > 0.92) {
+            input.x = 0;
+            input.z = 0;
+          }
+          if (d < 3.12) {
+            changeFlight();
+            continue;
+          }
         }
         if (!race) {
           // Raise the target before crossing the skyline instead of snapping the pilot up.
@@ -732,10 +905,11 @@ export function start({
             Math.abs(z - 44),
             Math.abs(Math.abs(x) - 34),
           );
+          const station = outpost(x, z);
           input.floor = Math.max(
-            floor,
+            station ? 11 : floor,
             Math.min(8, 27 - Math.hypot(x - 53, z - 2)),
-            clamp(16 - ridge, 4.2, 13.2),
+            Math.hypot(x, z) < 77 ? clamp(16 - ridge, 4.2, 13.2) : 4.2,
             Math.min(8.5, 14.5 - Math.hypot(x - 25, z)),
           );
         }
@@ -743,7 +917,28 @@ export function start({
           // Hold a vertical launch until the pilot clears nearby obstacles.
           input.x = input.z = 0;
         }
+        const before = free ? { x: pos.x, y: pos.y, z: pos.z } : null;
         const event = flightMove(m, pos, h, input, race ? run : null);
+        if (free && crossed(before, pos, hoops[gateIndex])) {
+          const key = "hoop" + gateIndex;
+          const first = !done.has(key);
+          if (first) {
+            done.add(key);
+            earn(12, 6, 1, 0);
+            ability = skills();
+          }
+          gateIndex = (gateIndex + 1) % hoops.length;
+          m.cool = 0;
+          if (!settings().still) fx.fire(pos);
+          tone(1060);
+          toast(
+            !gateIndex
+              ? "Skyway complete!"
+              : first
+                ? "Gate cleared · +12 XP · Boost ready"
+                : "Gate cleared · Boost ready",
+          );
+        }
         if (route) {
           const [x, z, y] = route.points[run.score];
           if (Math.hypot(x - pos.x, z - pos.z, y - pos.y) < 2.65) {
@@ -827,12 +1022,17 @@ export function start({
       const delta = desired - player.rotation.y;
       player.rotation.y +=
         Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-9 * dt));
-      player.rotation.z = ease(
-        player.rotation.z,
-        clamp(0.37 * Math.sin(delta) + 0.27 * u, -0.56, 0.56),
-        8,
-        dt,
-      );
+      player.rotation.z = free
+        ? m.bank +
+          (settings().still || !m.rollTime
+            ? 0
+            : m.rollSide * 2 * Math.PI * (1 - m.rollTime / 0.69))
+        : ease(
+            player.rotation.z,
+            clamp(0.37 * Math.sin(delta) + 0.27 * u, -0.56, 0.56),
+            8,
+            dt,
+          );
       player.rotation.x = ease(
         player.rotation.x,
         clamp(speed * 0.043 - m.vy * 0.012, 0.025, 0.79),
@@ -846,7 +1046,37 @@ export function start({
         0.1,
         2.15,
       );
-      player.fly(t, power, player.rotation.z, settings().trail);
+      player.fly(t, power, free ? m.bank : player.rotation.z, settings().trail);
+      if (free) {
+        const moon =
+          !landing && !nav && (pos.y > 31 || Math.hypot(pos.x, pos.z) > 111)
+            ? nearestMoon(orbits, pos, done)
+            : null;
+        if (
+          moon &&
+          Math.hypot(pos.x - moon.x, pos.y - moon.y, pos.z - moon.z) < 5.2
+        ) {
+          done.add("moon" + moon.index);
+          earn(60, 25, 2, 3);
+          ability = skills();
+          tone(1370);
+          if (!settings().still) fx.fire(pos);
+          toast("Moon signal · +60 XP · +25 credits");
+        }
+        skyCourse.tick(
+          pos,
+          m,
+          angle,
+          player,
+          t,
+          gateIndex,
+          landing,
+          settings(),
+          nav,
+          moon,
+        );
+        motor({ speed: speed * 2.45, boost: m.dash, turn: m.bank });
+      }
       $("#game").style.setProperty(
         "--charge",
         100 * (1 - m.cool / input.recharge) + "%",
@@ -901,6 +1131,8 @@ export function start({
       o.scale.setScalar(0.132 * (1 - k));
     });
     if (!room) {
+      if (mode === "walk" || air)
+        current.g.visible = Math.hypot(pos.x, pos.z) < 146;
       stadium.tick(pos, t, done, mode === "walk", (id) => {
         done.add("egg" + id);
         earn(25, 15, 2, 2);
@@ -909,7 +1141,7 @@ export function start({
         fx.fire(pos);
         toast("Secret egg · +25 XP · +15 credits · +2 wool & ore");
       });
-      flyers(t, pos, mode, run?.time || 0);
+      flyers(t, pos, mode, run?.time || 0, camera);
       current.expand(clock, pos, mode === "walk", done, grab);
       if (course) course(mode, run, t);
       if (route) {
@@ -1054,7 +1286,21 @@ export function start({
       hero.position.y = baseY + 0.079 * Math.sin(time * 1.74);
       hero.animate(time);
       decor.tick(time);
-    } else update(dt, time);
+    } else {
+      if (!room && !still) {
+        orbits = orbitAt(time);
+        centers = orbits.map((o) => o.center);
+      }
+      update(dt, time);
+    }
+    universe?.(mode, room, camera, pos, time, orbits, done, (i) => {
+      done.add("port" + i);
+      earn(32, 16, 2, 2);
+      ability = skills();
+      tone(1180);
+      if (!still) fx.fire(pos);
+      toast(worlds[i].name + " · +32 XP · +16 credits");
+    });
     renderer.render(scene, camera);
   }
   enter(-1);
@@ -1067,5 +1313,5 @@ export function start({
       fail("scene", error);
     }
   });
-  return { visit: enter, resize, equip, trial, changeFlight };
+  return { visit: enter, resize, equip, trial, changeFlight, navigate };
 }

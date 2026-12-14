@@ -1,3 +1,4 @@
+import { outpost, portFloor } from "./space.js?v=415944dcf8cb";
 export const mint = "2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump";
 export const places = [
   {
@@ -46,6 +47,7 @@ export function allowed(x, z, room, obstacles) {
   let inside = room
     ? Math.abs(x) < 6.45 && Math.abs(z) < 6.45
     : Math.hypot(x, z) < 11.6 ||
+      portFloor(x, z) ||
       outsidePlaza(x, z) ||
       venues.some((a) => Math.hypot(x - a.x, z - a.z) < a.r) ||
       (Math.abs(x) > 26 && Math.abs(x) < 36 && Math.abs(z - 2) < 1.76) ||
@@ -147,6 +149,8 @@ export function outsidePlaza(x, z) {
 }
 export const items = ["Sugar rush", "Moon boots", "Star magnet"];
 export function region(x, z) {
+  const site = outpost(x, z);
+  if (site) return site.name;
   const arena = venues.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 0.6);
   if (arena) return arena.name;
   const land = lands.find((a) => Math.hypot(x - a.x, z - a.z) < 8);

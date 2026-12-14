@@ -173,6 +173,13 @@ for (const [shot, spin, power, charge] of [
     while (s.ball.z > 0) tennisStep(s, 1 / 120, 0, false);
     assert(s.ball.y > 1.16);
     while (s.bounces === 0) tennisStep(s, 1 / 120, 0, false);
-    assert(Math.abs(s.ball.z + 4.12) < 0.14);
+    const depths = {
+      Lob: 5.68,
+      Topspin: 5.19,
+      Charged: 4.85,
+      "Star Smash": 4.72,
+      Slice: 4.12,
+    };
+    assert(Math.abs(s.ball.z + depths[shot]) < 0.14);
   });
 }

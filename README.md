@@ -14,7 +14,7 @@ Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to ju
 - src/rules.js contains the mint, pool selection, cast, portal coordinates and collision rules.
 - src/game.js owns input, camera, interaction targets, the animation loop and adaptive resolution.
 - src/models.js builds articulated characters, props and local instancing batches.
-- src/world.js creates the landing set, kingdom and lazy room scenes. src/sky.js paints the distant background at bounded resolution.
+- src/world.js creates the landing set, kingdom and lazy room scenes. src/sky.js paints the menu sky. src/cosmos.js renders the outdoor sky, planets and outposts.
 - assets contains the two subtitled originals encoded as H.264/AAC MP4, Three.js r169 and Latin subsets of Lilita One and Nunito with their licenses. The original source archive stays outside the Pages artifact.
 
 The quote panel requests Solana pairs from DEX Screener on open or refresh. Only the exact base mint with a positive USD price and liquidity qualifies. A failed request shows an unavailable state. There is no wallet connection.
@@ -52,8 +52,8 @@ Fly with the twin pack on the active pilot. Release movement to brake, use Space
 
 Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also links to the Candy Store in Candy Grove and the Workshop in Crystal Mine. Find eight eggs around the districts. Open Missions for the challenges and current pilot skills.
 
-- Sky Tennis is a first-to-five singles game against Sunny Sheep. Steer sideways, serve and swing with Space or Hit. A tap slices, a hold charges, forward adds topspin and back lobs. Three successful returns ready Star Smash for the next shot. Shift or Dash covers the sidelines.
-- Rocket Circuit launches Aurora Rush, a two-lap race against four sheep on a 1.43 km skyway. Steer with A/D, the arrows or the stick. The jetpack accelerates automatically. Hold Shift or Boost for a burst. Air brake with Z/X or steer while holding Space or Brake. Follow a rival to recharge. Mint pads accelerate, pink cells restore shield and charge, and steering on takeoff from a gold ramp earns a roll boost. Wall strikes cost shield. Escape pauses, R restarts. Finish first for Circuit Champion. The new best time is stored separately from the previous course.
+- Sky Tennis offers quick play to five points or the three-round Sky Cup. Party, Astro and GodSheep play on different surfaces with advantage scoring. The server changes every two points. Space or Hit tosses. A second tap near the apex adds pace. Move on both axes with the stick or movement keys. Approach the net to volley, hold Hit to aim and charge, press forward with Hit for topspin or pull back to lob. X or Slice adds sidespin. Pull back with Slice to hit a drop shot. Three returns charge Star Smash. Shift or Dash covers wide shots.
+- Rocket Circuit launches Aurora Rush, a two-lap race against four sheep on a 1.43 km skyway. Steer with A/D, the arrows or the stick. The jetpack accelerates automatically. Hold Shift or Boost for a burst. Air brake with Z/X or steer while holding Space or Brake. Follow a rival to recharge. Mint pads accelerate, pink cells restore shield and charge, and steering on takeoff from a gold ramp earns a roll boost. Wall strikes cost shield. Escape pauses, R restarts. Finish first for Circuit Champion. Pulse runs 18% faster and keeps a separate record. Press E or tap the item button to launch Taffy, shield with Bubble, drop Sorbet or break free with Comet. A sidestep or shield counters an incoming sweet. Charge Nova at three speed pads to sweep your lane before using your held item. Rivals collect and use items too.
 - Each pilot gains XP separately. Level increases every 60 XP up to level 10. The shared inventory starts with 30 candy credits, two wool and one ore. Credits are fictional game points. No wallet, purchase with real money or token ownership is required. Finishing challenges and collecting crystals, starlights or hidden eggs earns supplies. Equipment applies to one slot per pilot. The localStorage.odyssey save includes profiles and equipment.
 - src/tennis.js and src/court.js handle match rules and visuals. src/circuit.js builds the launch arena. src/aurora.js defines the shared course, opponents and physics. src/speedway.js and src/race-view.js render the track, riders and instruments. src/progression.js manages stats and inventory. src/districts.js connects stadiums and shops to the world.
 - Additional Playwright checks are in tests/jetpack.py and tests/league.py. The release before these changes is rollback/pre-jetpack-37dbb05.
@@ -61,3 +61,14 @@ Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also link
 ## Graphics and release recovery
 
 Run `python3 tests/startup.py` against the local server to simulate a mismatched module, context creation failures, restricted canvas APIs and graphics interruption. Use `?play&safe=1` for a lower resolution session without multisample antialiasing. If a browser cannot provide a WebGL 2 context, the cinema and album still work. Retry requests a new page without deleting local progress. The previous source release is preserved at rollback/pre-aurora-8ec8fba.
+
+
+## Star chart and orbital flight
+
+Map → Star chart lists six walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+
+Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
+
+- src/space.js defines the shared orbital positions, collision constraints and camera clearance. src/aerobatics.js and src/airspace.js run the gate challenge and flight HUD.
+- src/candy-race.js simulates items and counters. src/candy-view.js draws pickups and effects.
+- Run python3 tests/sky_cup.py with a local server or pass the deployed URL to check interplanetary navigation, Sky Cup and Pulse. The rollback branch for this release is rollback/pre-skycup-aaa16e5.

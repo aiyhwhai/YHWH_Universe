@@ -48,10 +48,10 @@ with sync_playwright() as pw:
     page.set_viewport_size(dict(width=390, height=844))
     check("document.querySelector('#score').innerText.includes('Serve')")
     shot('TennisMobile')
-    for point in range(1, 5):
-        check("document.querySelector('#score').innerText.includes('Serve')")
+    # Sunny takes the middle pair of serves automatically.
+    for point in (1, 4):
+        check(f"document.querySelector('#score').innerText.includes('0 – {point} · Serve')")
         page.locator('#jump').tap()
-        check("!document.querySelector('#score').innerText.includes('Serve')")
     check("document.querySelector('dialog').open")
     assert 'Sunny wins!' in page.locator('article').inner_text()
     print('Five points and touch serve passed')

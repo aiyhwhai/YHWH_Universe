@@ -644,11 +644,12 @@ export function sheep(p, style = "god", walking = false) {
     });
     head.rotation.x = -g.rotation.x * 0.73;
   };
-  g.swing = (t, amount) => {
-    g.animate(t, false);
-    arms[0].rotation.z = -1.05;
-    arms[0].rotation.x = -amount * 1.8;
-    arms[1].rotation.z = 0.82;
+  g.swing = (t, amount, stride = null, side = 1) => {
+    g.animate(t, false, stride);
+    const arm = side === 1 ? 0 : 1;
+    arms[arm].rotation.z = -side * 1.05;
+    arms[arm].rotation.x = -amount * 1.8;
+    arms[1 - arm].rotation.z = side * 0.82;
   };
   const lightning = god && !walking ? bolt(g) : null;
   g.animate = (t, wave, stride = null) => {

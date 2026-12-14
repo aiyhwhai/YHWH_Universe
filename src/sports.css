@@ -1,0 +1,377 @@
+#skyKeys,
+#airReadout {
+  display: none;
+}
+body:has(#game:is([data-mode="tennis"], [data-mode="fly"])) header {
+  display: none;
+}
+#game[data-mode="fly"] :is(#mission, #map) {
+  top: max(env(safe-area-inset-top), 14px);
+}
+#game[data-mode="fly"] #airReadout {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  top: calc(max(env(safe-area-inset-top), 14px) + 52px);
+  left: var(--pad);
+  transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  font: 900 14px Round;
+  color: white;
+  padding: 8px 18px 11px;
+  background: linear-gradient(90deg, #1c164ada, #171645e3);
+  border: 1px solid #fff6;
+  border-radius: 20px;
+  overflow: hidden;
+}
+#airSpeed {
+  color: #8ffffe;
+  letter-spacing: 0.5px;
+}
+#airGuide {
+  font-size: 13px;
+  color: #ffe68d;
+}
+#airReadout:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--lift);
+  height: 3px;
+  background: #ff92bf;
+}
+#game[data-mode="fly"] #skyKeys {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  bottom: var(--bottom);
+  right: var(--pad);
+}
+#skyKeys button {
+  background: #16123cd9;
+  color: #fff;
+  font: 17px Pop;
+  padding: 0 12px;
+  min-height: 44px;
+  touch-action: none;
+  user-select: none;
+}
+#skyKeys [aria-pressed="true"],
+#skyKeys .held {
+  background: #257989;
+  border: 2px solid #91fffd;
+  color: #fffb99;
+}
+#game[data-mode="fly"] #jump {
+  background: #ef2777;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  #game[data-mode="fly"] #skyKeys {
+    right: auto;
+    left: var(--pad);
+    bottom: calc(var(--bottom) + 128px);
+  }
+  #skyKeys button {
+    font: 15px Pop;
+    padding: 0 9px;
+    min-height: 40px;
+  }
+  #game[data-mode="fly"] #deck {
+    bottom: var(--bottom);
+  }
+}
+@media (max-width: 620px) {
+  #game[data-mode="fly"] #airReadout {
+    top: calc(max(env(safe-area-inset-top), 14px) + 54px);
+    font-size: 13px;
+    padding: 6px 11px 8px;
+  }
+  #game[data-mode="fly"] #deck {
+    bottom: calc(var(--bottom) + 140px);
+    right: var(--pad);
+    left: auto;
+    transform: none;
+    display: grid;
+    gap: 6px;
+  }
+  #game[data-mode="fly"] #deck button {
+    min-height: 38px;
+  }
+  #game[data-mode="fly"] #toast {
+    bottom: calc(var(--bottom) + 235px);
+  }
+}
+@media (max-height: 500px) {
+  #game[data-mode="fly"] #skyKeys {
+    bottom: calc(var(--bottom) + 104px);
+    gap: 4px;
+  }
+  #game[data-mode="fly"] #stick {
+    width: 91px;
+    height: 91px;
+  }
+  #game[data-mode="fly"] #toast {
+    bottom: 74px;
+  }
+}
+.cupIntro {
+  background: linear-gradient(110deg, #126d7c, #3547a0);
+  box-shadow: 0 4px #13193a;
+  padding: 15px;
+  text-align: center;
+  letter-spacing: 3px;
+  font: 26px Pop;
+  color: #ffe880;
+  border: 2px solid #6affec;
+  border-radius: 12px;
+}
+#tennisHUD,
+#game[data-mode="tennis"] :is(#map, #score) {
+  display: none;
+}
+#game[data-mode="tennis"] #exitRun {
+  top: max(12px, env(safe-area-inset-top));
+  z-index: 3;
+}
+#game[data-mode="tennis"] #tennisHUD {
+  display: grid;
+  justify-items: center;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pointBar,
+.shotBar {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  background: #15133ff2;
+  box-shadow: 0 4px #090623;
+  color: white;
+  white-space: nowrap;
+  line-height: 1;
+  border: 2px solid #fff9;
+  border-radius: 10px;
+  font: 22px Pop;
+  overflow: hidden;
+}
+.pointBar span {
+  min-width: 107px;
+  padding: 0 10px;
+}
+.pointBar strong {
+  background: #ff4487;
+  font: 33px/1.3 Pop;
+  min-width: 68px;
+}
+.pointBar strong + span {
+  color: #92fff1;
+}
+#awayPoints {
+  background: #0e938f;
+}
+#leagueName {
+  font: 900 12px Round;
+  letter-spacing: 1px;
+  color: #ffe05c;
+  padding: 0 16px;
+}
+.shotBar {
+  margin-top: 7px;
+  gap: 14px;
+  padding: 5px 16px 8px;
+  font: 19px Pop;
+  position: relative;
+  border: 0;
+}
+.shotBar b {
+  color: #ffe374;
+  font-weight: 400;
+}
+.shotBar span {
+  font: 900 12px Round;
+  letter-spacing: 0.8px;
+}
+.shotBar:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  left: 0;
+  width: var(--star);
+  background: linear-gradient(90deg, #ff4692, #ffcc25);
+}
+#game[data-mode="tennis"] #slice {
+  right: calc(var(--pad) + 77px);
+  bottom: var(--bottom);
+  height: 57px;
+  width: 62px;
+  padding: 0;
+  font: 18px Pop;
+  background: #1868be;
+  border: 2px solid white;
+  box-shadow: 0 4px #1c1367;
+  touch-action: none;
+}
+@media (min-width: 901px) and (pointer: fine) {
+  #game[data-mode="tennis"] #boost {
+    display: flex;
+    right: var(--pad);
+    bottom: calc(var(--bottom) + 80px);
+  }
+}
+@media (max-width: 680px), (max-height: 510px) {
+  .pointBar {
+    font-size: 16px;
+  }
+  .pointBar strong {
+    font-size: 22px;
+    min-width: 41px;
+  }
+  .pointBar span {
+    min-width: 55px;
+    padding: 0 6px;
+  }
+  .shotBar {
+    font-size: 15px;
+    padding: 4px 11px 6px;
+  }
+  .shotBar span {
+    font-size: 10px;
+  }
+  #leagueName {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+  #game[data-mode="tennis"] #exitRun {
+    padding: 0 11px;
+    font-size: 14px;
+    min-height: 38px;
+    left: 10px;
+  }
+}
+@media (max-width: 440px) {
+  #game[data-mode="tennis"] #tennisHUD {
+    left: calc(50% + 24px);
+  }
+  #leagueName {
+    display: none;
+  }
+}
+#raceItem {
+  display: none;
+}
+#game[data-mode="circuit"] #raceItem {
+  display: flex;
+  left: var(--pad);
+  top: 132px;
+  height: 53px;
+  min-width: 119px;
+  z-index: 3;
+  font: 21px Pop;
+  background: #752269;
+  border-radius: 11px;
+  border: 2px solid #ffc8ea;
+  box-shadow: 0 4px #280c56;
+  gap: 7px;
+  padding: 0 14px;
+}
+#game[data-mode="circuit"] #raceItem:before {
+  content: "★";
+  color: #fff065;
+}
+#game[data-mode="circuit"] #raceItem[data-item="Bubble"] {
+  background-color: #087dac;
+}
+#game[data-mode="circuit"] #raceItem[data-item="Comet"] {
+  background-color: #af4006;
+}
+#game[data-mode="circuit"] #raceItem[data-item="Sorbet"] {
+  background-color: #5747ce;
+}
+#game[data-mode="circuit"] #raceItem:disabled {
+  background-color: #1b1641b8;
+  color: #ccc;
+}
+#raceTip {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 900 14px Round;
+  color: #a6fff7;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 3px #160732;
+}
+@media (min-width: 901px) and (pointer: fine) {
+  #raceItem:after {
+    content: "E";
+    font: 900 13px Round;
+    border: 1px solid #fff9;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+}
+@media (max-width: 620px), (max-height: 620px) {
+  #game[data-mode="circuit"] #raceItem {
+    min-width: 82px;
+    height: 42px;
+    font: 16px Pop;
+    padding: 0 8px;
+    top: 88px;
+  }
+  #raceTip {
+    top: 8%;
+    font-size: 10px;
+  }
+}
+@media (max-height: 620px) and (min-width: 501px) {
+  #game[data-mode="circuit"] #exitRun {
+    left: calc(var(--pad) + 112px);
+    top: 15px;
+  }
+  #raceTip {
+    top: 13%;
+    font-size: 10px;
+  }
+}
+
+#game[data-mode="circuit"] #raceItem[data-item="Nova"] {
+  box-shadow: 0 0 23px #ffae00;
+  background-color: #7833bf;
+  color: #fff4af;
+  border-color: #ffe86c;
+}
+#game[data-mode="circuit"] #raceItem {
+  background-image: linear-gradient(
+    to right,
+    #ffe862 var(--nova),
+    #42254c var(--nova)
+  );
+  background-size: 100% 4px;
+  background-position: bottom;
+  background-repeat: no-repeat;
+}
+#raceTip:not(:empty) {
+  background: #1b1045d6;
+  border-radius: 8px;
+  padding: 3px 6px;
+}
+@media (max-height: 500px) {
+  #game[data-mode="fly"] #airReadout {
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #game[data-mode="fly"] #deck {
+    bottom: var(--bottom);
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+    display: flex;
+  }
+}

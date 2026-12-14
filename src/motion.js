@@ -1,3 +1,4 @@
+import { extent, avoidBody } from "./space.js?v=415944dcf8cb";
 // Inputs are normalized axes. Speeds are in world units per second.
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -45,6 +46,13 @@ export function fresh() {
     steps: 0,
     thrust: 1,
     altitude: 6,
+    rollTime: 0,
+    rollCool: 0,
+    turn: 0,
+    cruise: false,
+    wide: false,
+    brake: false,
+    bank: 0,
     impact: 0,
   };
 }
@@ -128,11 +136,19 @@ export function flightMove(m, p, dt, input, racing) {
   const { x, z, lift, fast, angle = 0, floor = 4 } = input;
   m.cool = Math.max(0, m.cool - dt);
   m.dash = Math.max(0, m.dash - dt);
-  if (fast && !m.cool && (racing || Math.hypot(x, z) > 0.1)) {
+  m.brake = !!input.brake && !racing;
+  if (m.brake) {
+    m.dash = 0;
+    m.cruise = false;
+  }
+  if (!m.brake && fast && !m.cool && (racing || Math.hypot(x, z) > 0.1)) {
     m.dash = 0.78;
     m.cool = input.recharge || 2.8;
   }
-  const speed = (m.dash ? 22 : 11) * (input.pace || 1);
+  const travel = input.space
+    ? clamp((Math.hypot(p.x, p.z) - 54) / 60, 0, 1)
+    : 0;
+  const speed = (m.dash ? 22 : 11) * (input.pace || 1) * (1 + travel * 0.87);
   if (racing) {
     m.vx = ease(m.vx, x * 8.6, 12, dt);
     m.vz = ease(m.vz, -(m.dash ? 14 : 8.4), 10, dt);
@@ -146,28 +162,64 @@ export function flightMove(m, p, dt, input, racing) {
     );
     p.y = clamp(p.y + m.vy * dt, 12, 22);
   } else {
-    const scale = speed / Math.max(1, Math.hypot(x, z));
-    const dx = (x * Math.cos(angle) + z * Math.sin(angle)) * scale - m.vx;
-    const dz = (z * Math.cos(angle) - x * Math.sin(angle)) * scale - m.vz;
-    const accel = m.dash ? 49 : 35;
+    // Spend some of the dive speed on forward travel, bleed it on climb.
+    const scale =
+      (speed + (m.cruise ? 3.5 : 0) - clamp(m.vy * 0.35, -3, 2.4)) /
+      Math.max(1, Math.hypot(x, z));
+    const rollBurst = m.rollTime
+      ? Math.sin((m.rollTime / 0.69) * Math.PI) * m.rollSide * 10
+      : 0;
+    const dx =
+      (m.brake
+        ? 0
+        : (x * Math.cos(angle) + z * Math.sin(angle)) * scale +
+          Math.cos(angle) * rollBurst) - m.vx;
+    const dz =
+      (m.brake
+        ? 0
+        : (z * Math.cos(angle) - x * Math.sin(angle)) * scale -
+          Math.sin(angle) * rollBurst) - m.vz;
+    const accel = m.brake ? 72 : m.rollTime ? 56 : m.dash ? 49 : 32;
     const factor = Math.min(
-      1 - Math.exp(-7 * dt),
+      1 - Math.exp(-(m.brake ? 16 : 6.7) * dt),
       (dt * accel) / Math.max(0.001, Math.hypot(dx, dz)),
     );
     m.vx += dx * factor;
     m.vz += dz * factor;
-    m.altitude = clamp(m.altitude + lift * dt * 8, floor, 25);
-    liftTo(m, p, dt, m.altitude, false);
+    if (m.lifting && !lift)
+      m.altitude = clamp(p.y + m.vy * 0.08, 4, input.space ? 145 : 30);
+    m.lifting = lift;
+    m.altitude = clamp(
+      m.altitude + lift * dt * (p.y > 24 ? 12 : 8),
+      4,
+      input.space ? 145 : 30,
+    );
+    liftTo(m, p, dt, Math.max(floor, m.altitude), false);
+    const sideways =
+      ((dx * Math.cos(angle) - dz * Math.sin(angle)) * factor) /
+      Math.max(0.001, dt);
+    m.bank = ease(
+      m.bank,
+      clamp(sideways / 48 + 0.19 * m.turn, -0.84, 0.84),
+      7,
+      dt,
+    );
+    m.thrust += Math.min(0.22, Math.hypot(dx, dz) * factor * 0.38) * dt * 10;
   }
   const prev = p.z,
     oldX = p.x,
     oldY = p.y - m.vy * dt;
   const nextX = p.x + m.vx * dt,
     nextZ = p.z + m.vz * dt;
-  p.x = clamp(nextX, racing ? -8 : -64, racing ? 8 : 75);
-  p.z = clamp(nextZ, racing ? -150 : -43, 43);
+  p.x = input.space
+    ? clamp(nextX, -extent, extent)
+    : clamp(nextX, racing ? -8 : -64, racing ? 8 : 75);
+  p.z = input.space
+    ? clamp(nextZ, -extent, extent)
+    : clamp(nextZ, racing ? -150 : -43, 43);
   if (nextX !== p.x) m.vx = 0;
   if (nextZ !== p.z) m.vz = 0;
+  if (input.space) avoidBody(p, m, input.centers);
   if (racing) {
     const gate = slalom[racing.next];
     if (gate && prev > gate.z && p.z <= gate.z) {

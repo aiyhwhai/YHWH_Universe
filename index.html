@@ -19,6 +19,7 @@
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=a3951a347072" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
+    <link rel="stylesheet" href="src/sports.css?v=f0a8b8e129d1" />
   </head>
   <body>
     <canvas id="sky"></canvas
@@ -72,7 +73,9 @@
       </button>
     </footer>
     <section id="game" hidden>
+      <button id="raceItem" title="Use item (E)">Taffy</button>
       <div id="raceHUD">
+        <div id="raceTip"></div>
         <div class="racePlace">
           <small>POSITION</small><strong id="raceRank">5</strong
           ><span> / 5</span>
@@ -96,6 +99,28 @@
             <span>BOOST</span><span>SHIELD <b id="raceLife"></b></span>
           </div>
         </div>
+      </div>
+      <div id="tennisHUD">
+        <div class="pointBar">
+          <span>You</span><strong id="homePoints"></strong
+          ><small id="leagueName"></small><strong id="awayPoints"></strong
+          ><span id="opponent"></span>
+        </div>
+        <div class="shotBar">
+          <b id="courtCall"></b><span id="courtNote"></span>
+        </div>
+      </div>
+      <button id="slice" hidden>Slice</button>
+      <div id="airReadout">
+        <b id="airSpeed"></b><span id="airGuide"></span>
+      </div>
+      <div id="skyKeys">
+        <button id="cruise" title="Toggle automatic forward thrust (G)">
+          Cruise
+        </button>
+        <button id="viewMode" title="Change camera (V)">View</button>
+        <button id="roll" title="Steer and roll (E)">Roll</button>
+        <button id="brake" title="Brake to hover (B)">Brake</button>
       </div>
       <div id="labels"></div>
       <div id="deck">
@@ -121,7 +146,7 @@
       <article></article>
     </dialog>
     <script type="module">
-      import("./src/app.js?v=4674b15e9d6d").catch((error) => {
+      import("./src/app.js?v=950a0698af82").catch((error) => {
         console.warn("RocketSheep startup", error);
         const play = document.getElementById("play");
         document.querySelector("#intro p").textContent =

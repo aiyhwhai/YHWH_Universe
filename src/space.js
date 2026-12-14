@@ -1,0 +1,143 @@
+// The foreground and navigation use metres. The star field is effectively
+// infinitely distant and has no translation as the player moves.
+export const extent = 340;
+export const worlds = [
+  {
+    name: "Luna Observatory",
+    x: -88,
+    z: -146,
+    color: "#ae9aff",
+    type: "scope",
+  },
+  { name: "Jupiter Anchorage", x: 93, z: -151, color: "#ff9067", type: "port" },
+  { name: "Prism Reef", x: 196, z: 39, color: "#39dfd6", type: "reef" },
+  { name: "Comet Orchard", x: 82, z: 195, color: "#fe8bb5", type: "grove" },
+  { name: "Eclipse Gardens", x: -123, z: 171, color: "#9493ff", type: "grove" },
+  { name: "Aurora Spires", x: -207, z: -23, color: "#68c9fc", type: "reef" },
+];
+export function outpost(x, z) {
+  return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
+}
+// Solid bodies are set above the transit lane. The low approach stays clear.
+export const bodies = [
+  [-70, 56, -198, 24, ["#696587", "#a697b4", "#e3d8d1"], "rock"],
+  [
+    102,
+    71,
+    -214,
+    43,
+    ["#923651", "#de6742", "#f89866", "#fff1c6", "#f6b798"],
+    "jupiter",
+  ],
+  [229, 63, -7, 31, ["#144f92", "#468ddd", "#35c9cf", "#acffe4"], "rings"],
+  [48, 72, 234, 37, ["#97235b", "#ef5576", "#ffbf88", "#ffe64d"], "swirl"],
+  [-160, 67, 211, 29, ["#5a36a4", "#b575f0", "#e8e8ff"], "rings"],
+  [-233, 52, -67, 22, ["#366d9b", "#75d5ff", "#ebffff"], "rock"],
+];
+export function avoidBody(p, m, centers = bodies) {
+  for (const [x, y, z, r] of centers) {
+    const dx = p.x - x,
+      dy = p.y - y,
+      dz = p.z - z;
+    const d = Math.hypot(dx, dy, dz);
+    if (d >= r + 5) continue;
+    const ax = d ? dx / d : 0,
+      ay = d ? dy / d : 1,
+      az = d ? dz / d : 0;
+    p.x = x + ax * (r + 5);
+    p.y = y + ay * (r + 5);
+    p.z = z + az * (r + 5);
+    const into = Math.min(0, m.vx * ax + m.vy * ay + m.vz * az);
+    m.vx -= ax * into;
+    m.vy -= ay * into;
+    m.vz -= az * into;
+    m.altitude = p.y;
+  }
+}
+export function approachVelocity(nav, p, angle) {
+  const dx = nav.x - p.x,
+    dz = nav.z - p.z,
+    d = Math.hypot(dx, dz);
+  const steer = Math.atan2(-dx, -dz) - angle;
+  return {
+    d,
+    turn: Math.atan2(Math.sin(steer), Math.cos(steer)),
+    x: dx / Math.max(4, d),
+    z: dz / Math.max(4, d),
+  };
+}
+
+// Advance the whole scene from one clock so physics, chase markers and
+// rendering agree, including when the game is paused or motion is reduced.
+export function orbitAt(t) {
+  return bodies.map(([x, y, z, r], i) => {
+    const phase = t * (0.022 + 0.004 * i);
+    const center = [
+      x + 14 * Math.sin(phase),
+      y + 2.25 * Math.sin(phase * 2),
+      z + 6 * (Math.cos(phase) - 1),
+      r,
+    ];
+    const angle = t * 0.071 + i * 2,
+      tilt = i % 2 ? -0.24 : 0.34,
+      offset = r * 1.67;
+    const moon = {
+      index: i,
+      x: center[0] + Math.cos(angle) * offset * Math.cos(tilt),
+      y: center[1] + Math.cos(angle) * offset * Math.sin(tilt),
+      z: center[2] - Math.sin(angle) * offset,
+    };
+    return { center, moon };
+  });
+}
+export function nearestMoon(orbits, p, done) {
+  let best = Infinity,
+    target = null;
+  for (const { moon } of orbits) {
+    if (done.has("moon" + moon.index)) continue;
+    const d = Math.hypot(moon.x - p.x, moon.y - p.y, moon.z - p.z);
+    if (d < best) {
+      best = d;
+      target = moon;
+    }
+  }
+  return target;
+}
+// Clip the chase arm to the first intersection with a planet's atmosphere.
+export function cameraClearance(p, c, centers) {
+  const dx = c.x - p.x,
+    dy = c.y - p.y,
+    dz = c.z - p.z,
+    len = Math.hypot(dx, dy, dz);
+  if (!len) return;
+  let limit = len;
+  for (const [x, y, z, r] of centers) {
+    const ax = x - p.x,
+      ay = y - p.y,
+      az = z - p.z;
+    const along = (ax * dx + ay * dy + az * dz) / len;
+    if (along <= 0) continue;
+    const disc = (r + 0.8) ** 2 - (ax * ax + ay * ay + az * az - along * along);
+    if (disc >= 0)
+      limit = Math.min(limit, Math.max(0, along - Math.sqrt(disc)));
+  }
+  if (limit < len) {
+    c.x = p.x + (dx * limit) / len;
+    c.y = p.y + (dy * limit) / len;
+    c.z = p.z + (dz * limit) / len;
+  }
+}
+export function portFloor(x, z) {
+  const w = outpost(x, z);
+  if (!w) return false;
+  const dx = x - w.x,
+    dz = z - w.z;
+  if (dx * dx + dz * dz < 14 * 14) return true;
+  const step = Math.PI / 14,
+    j = Math.round(Math.atan2(dx, dz) / step);
+  return (
+    (j + 28) % 7 < 2 ||
+    Math.hypot(dx - 16.3 * Math.sin(j * step), dz - 16.3 * Math.cos(j * step)) >
+      1.7
+  );
+}

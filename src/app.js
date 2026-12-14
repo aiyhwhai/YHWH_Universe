@@ -1,3 +1,5 @@
+import { worlds } from "./space.js?v=415944dcf8cb";
+import { tour } from "./tennis.js?v=d6d4f1dde426";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -6,12 +8,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=229d2e78a628";
-import { venues } from "./rules.js?v=0400d578adee";
+} from "./progression.js?v=33df9ae3d163";
+import { venues } from "./rules.js?v=d577fba92b92";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=b1fddb9d76c2";
-import { lands, jupiterURL } from "./rules.js?v=0400d578adee";
-import { isles, cast, places, mint } from "./rules.js?v=0400d578adee";
+import { renderMarket } from "./market.js?v=6b5535026d19";
+import { lands, jupiterURL } from "./rules.js?v=d577fba92b92";
+import { isles, cast, places, mint } from "./rules.js?v=d577fba92b92";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -264,7 +266,7 @@ function report(run) {
     mode === "circuit"
       ? run.place === 1 && run.life > 0
       : mode === "tennis"
-        ? score === 5
+        ? score > run.opponent
         : mode === "mail"
           ? score === 4
           : mode === "dash"
@@ -273,7 +275,9 @@ function report(run) {
               ? score >= 8
               : score === 7;
   if (mode === "tennis" && run.longest >= 8) done.add("rally");
-  if (mode === "tennis" && won && run.opponent === 0) done.add("ace");
+  if (mode === "tennis" && run.stage && won) done.add("cup" + run.stage);
+  if (mode === "tennis" && won && run.opponent === 0 && score === 5)
+    done.add("ace");
   if (won) {
     done.add(mode);
     if (mode !== "circuit")
@@ -283,8 +287,10 @@ function report(run) {
   if (mode === "race" && won && seconds < 15.16) done.add("champion");
   if (mode === "circuit") {
     if (run.pads >= 6) done.add("turbo");
-    if (run.splits.length === 2 && run.life > 0)
-      best.aurora = Math.min(best.aurora || Infinity, seconds);
+    if (run.splits.length === 2 && run.life > 0) {
+      const key = run.stage ? "pulse" : "aurora";
+      best[key] = Math.min(best[key] || Infinity, seconds);
+    }
   }
   const payout = won ? [45, 24, 3, 2] : [15, 8, 1, 1];
   earn(...payout);
@@ -334,6 +340,12 @@ showPilot();
 function panel(key) {
   if (key === "retry" || key === "safe") return retry(key === "safe");
   if (key === "resume") return modal.close();
+  if (key.startsWith("nav-")) {
+    if (!game) return panel("offline");
+    modal.close();
+    game.navigate(Number(key.slice(4)));
+    return;
+  }
   if (key === "race-audio") {
     $("#audio").click();
     key = "race-pause";
@@ -351,7 +363,11 @@ function panel(key) {
   if (
     [
       "play-circuit",
+      "play-pulse",
       "play-tennis",
+      "play-cup1",
+      "play-cup2",
+      "play-cup3",
       "play-mail",
       "play-dash",
       "play-race",
@@ -365,7 +381,9 @@ function panel(key) {
     $("#intro").hidden = $("footer").hidden = true;
     $("#game").hidden = false;
     try {
-      game.trial(key.slice(5));
+      if (key.startsWith("play-cup")) game.trial("tennis", Number(key.at(-1)));
+      else if (key === "play-pulse") game.trial("circuit", 1);
+      else game.trial(key.slice(5));
     } catch (error) {
       fail("scene", error);
     }
@@ -420,7 +438,9 @@ function panel(key) {
       '<div class="brief"><strong>2 laps · 5 pilots · 1.43 km per lap' +
       record("aurora") +
       "</strong><p>Your jetpack accelerates automatically. Steer with A / D, arrows or the stick. Slipstream behind a rival to recharge.</p><p>Hold Shift or Boost for a burst. Steer with Space or Brake to turn tighter. Z and X brake left and right.</p><p><b>Mint</b> speeds you up. <b>Pink</b> repairs your shield after a scrape. Steer off a <b>gold</b> ramp for a roll boost.</p></div>" +
+      "<p>Use E or tap your item. Taffy chases the next pilot. Sidestep an incoming sweet or block it with Bubble. Sorbet leaves a slippery patch behind you. Comet breaks free and boosts. Fly through star gifts to refill. Three speed pads charge Nova. Use it to send a star wave down your lane, then use your held item. Taffy drops behind you if nobody is in reach.</p>" +
       b("Start race", "play-circuit") +
+      b("Pulse class · 18% faster" + record("pulse"), "play-pulse") +
       b("Check equipment", "profile") +
       b("Visit the track", "isle-9");
   } else if (key === "race-pause") {
@@ -428,14 +448,40 @@ function panel(key) {
     body =
       "<p>Steer into corners and hold Brake to tighten your line. Follow a rival to recharge Boost.</p>" +
       b("Resume", "resume") +
-      b("Restart", "play-circuit") +
+      b(
+        "Restart",
+        $("#game").dataset.stage === "1" ? "play-pulse" : "play-circuit",
+      ) +
       b(enabled ? "Mute sound" : "Enable sound", "race-audio") +
       go("Exit to plaza", 0);
   } else if (key === "serve") {
     title = "Sky Tennis";
     body =
-      "<strong>First to five · Sunny Sheep</strong><p>Move sideways to the yellow marker. Tap Hit or Space to serve, then swing after the bounce. Hold early to charge. Steer left or right to aim.</p><p>Push forward for topspin or pull back for a lob. Tap for a slice. Shift or Dash helps you reach wide shots. Three returns charge an automatic Star Smash.</p>" +
-      b("Play match", "play-tennis") +
+      '<div class="cupIntro">★ SKY CUP ★</div><p>Win a game on grass, clay and the midnight court. Each round uses 15, 30, 40 and deuce. Win by two points.</p>' +
+      tour
+        .slice(1)
+        .map(({ court, name }, i) =>
+          i === 0 || done.has("cup" + i)
+            ? b(
+                (done.has("cup" + (i + 1)) ? "★ " : "") +
+                  (i + 1) +
+                  " · " +
+                  court +
+                  " · " +
+                  name,
+                "play-cup" + (i + 1),
+              )
+            : "<p>" +
+              (i + 1) +
+              " · " +
+              court +
+              " · Beat " +
+              tour[i].name +
+              " to unlock</p>",
+        )
+        .join("") +
+      b("Quick play · Sunny · First to 5", "play-tennis") +
+      "<p>Use the stick or movement keys to cover the full court. Hit or Space tosses the ball. Tap again at the top for extra pace. Hold to charge a return and steer to aim. Shift or Dash covers wide shots.</p><p>Move in for a volley. Forward + Hit adds topspin. Back + Hit lobs. X or Slice adds sidespin. Back + Slice plays a drop shot. Three returns charge Star Smash.</p>" +
       b("Check equipment", "profile") +
       b("Visit the court", "isle-8");
   } else if (key === "finish") {
@@ -471,20 +517,45 @@ function panel(key) {
         (result.rolls === 1 ? " roll · " : " rolls · ") +
         result.life +
         " shield left</p>" +
-        b("Race again", "play-circuit") +
+        "<p>Items used · " +
+        result.used +
+        " &nbsp; Hits · " +
+        result.hits +
+        "</p>" +
+        b("Race again", result.stage ? "play-pulse" : "play-circuit") +
         b("More missions", "trials") +
         go("Back to the plaza", 0);
     } else if (result.mode === "tennis") {
-      title = result.won ? "Match won!" : "Sunny wins!";
+      const stage = result.stage,
+        opponent = tour[stage].name;
+      title = result.won
+        ? stage === 3
+          ? "Sky Cup champion!"
+          : "Match won!"
+        : opponent + " wins!";
       body =
         "<strong>You " +
         result.score +
         " – " +
         result.opponent +
-        " Sunny</strong><p>Longest rally · " +
+        " " +
+        opponent +
+        "</strong><p>Longest rally · " +
         result.longest +
-        " shots</p>" +
-        b("Rematch", "play-tennis") +
+        " shots</p><p>Perfect hits " +
+        result.perfect +
+        " · Volleys " +
+        result.volleys +
+        " · Aces " +
+        result.aces +
+        " · Smashes " +
+        result.smashes +
+        "</p>" +
+        (result.won && stage > 0 && stage < 3
+          ? b("Next · " + tour[stage + 1].court, "play-cup" + (stage + 1))
+          : "") +
+        b("Rematch", stage ? "play-cup" + stage : "play-tennis") +
+        b("Sky Cup", "serve") +
         b("More missions", "trials") +
         go("Back to the plaza", 0);
     } else if (result.mode === "mail" || result.mode === "dash") {
@@ -591,6 +662,7 @@ function panel(key) {
       "<strong>Sun crystals · " +
       lands.filter((_, i) => done.has("relic" + i)).length +
       "/6</strong><p>Find a golden crystal on each outer island. Walk close or use a star magnet.</p>" +
+      b("Star chart · Explore six outposts", "atlas") +
       mapGrid() +
       [
         "Circuit champion",
@@ -629,6 +701,9 @@ function panel(key) {
             "</strong>",
         )
         .join("") +
+      "<strong>Skyway gates · " +
+      Array.from(done).filter((id) => String(id).startsWith("hoop")).length +
+      "/9</strong><p>Launch with F. Climb through the gold rings above the islands to refill boost and earn supplies.</p>" +
       "<strong>Hidden eggs · " +
       Array.from(done).filter((id) => String(id).startsWith("egg")).length +
       "/8</strong><p>Look behind the stands and in the six outer districts. Eggs give wool, ore, credits and XP.</p>" +
@@ -653,9 +728,31 @@ function panel(key) {
       (done.has("party") && done.has("crazy") ? "★" : "☆") +
       " Rainbow Explorer</strong><p>Meet both sheep across the two bridges. Walk east or west from the main plaza.</p>" +
       isles.map((v, i) => b(v.place, "isle-" + i)).join("");
+  } else if (key === "atlas") {
+    title = "Star chart";
+    body =
+      "<p>Select an outpost to fly there. Steer to take control or let your pack land. Walk to each gold star to earn supplies. Take off again and follow the arrow to catch the orbiting moons inside their gold rings. Drag the sky to look around.</p><strong>Moon signals · " +
+      worlds.filter((_, i) => done.has("moon" + i)).length +
+      "/6</strong>" +
+      worlds
+        .map((w, i) =>
+          b(
+            (done.has("port" + i) ? "★ " : "") +
+              (i + 1) +
+              " · " +
+              w.name +
+              " · " +
+              Math.round(Math.hypot(w.x, w.z)) +
+              " m from home",
+            "nav-" + i,
+          ),
+        )
+        .join("") +
+      go("Return to Candy Kingdom", 0);
   } else if (key === "map") {
     title = "Choose a destination";
     body =
+      b("Star chart · Explore six outposts", "atlas") +
       mapGrid() +
       '<div class="kitnav">' +
       b("Sky Tennis", "isle-8") +
@@ -673,7 +770,7 @@ function panel(key) {
   } else if (key === "help") {
     title = "How to play";
     body =
-      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to brake and hover. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
+      "<p>Use WASD, arrow keys or the joystick to move. Drag the sky to turn. Hold Space or ↑ to jump higher. Hold Shift or Run to sprint. C resets the camera. Z and X turn it.</p><p>Use Fly or F outdoors to ignite the twin jetpack. Steer with the joystick or movement keys. Space rises, Q descends and Shift boosts. Release movement to hover. G toggles cruise. Steer to bank in cruise or use Z and X to turn. B brakes, E rolls toward your steering side, V changes camera. Drag or use I and J to look up and down. Map opens the Star chart for inter-island flights. Fly through nine gold gates to refill boost and earn XP. Press F for a guided landing or press it again to cancel. The cyan bar shows boost recharge. Open the bag with B. R retries a challenge. Change pilots from the menu at any time.</p><p>Walk into a portal or open the map. Approach a sheep, screen or star and press E or tap the action button.</p><p>Cross the rainbow bridges to meet the island guides. Collect three starlights in the portal rooms and return to GodSheep. Progress saves on this device.</p>" +
       (room < 0 ? go("Play now", 0) : b("View missions", "missions"));
   } else if (key === "token" || key === "jupiter") {
     title = key === "token" ? "WallSheep" : "Jupiter Station";
@@ -872,7 +969,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=005a05da1e2a");
+    const { start } = await import("./game.js?v=0a1c69b28218");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

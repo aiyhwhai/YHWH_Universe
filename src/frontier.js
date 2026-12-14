@@ -10,8 +10,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=fe71fea0ae1a";
-import { lands, items } from "./rules.js?v=0400d578adee";
+} from "./models.js?v=42c856f75c9a";
+import { lands, items } from "./rules.js?v=d577fba92b92";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
   blue = "#43388d";
@@ -208,7 +208,7 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=b1fddb9d76c2";
+import { readMarket } from "./market.js?v=6b5535026d19";
 function exchange(parent) {
   const c = document.createElement("canvas");
   c.width = 1024;
