@@ -1221,7 +1221,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=11b6b494c8f5");
+    const { start } = await import("./game.js?v=733c2814c325");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

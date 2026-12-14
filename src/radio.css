@@ -706,27 +706,6 @@ body:is([data-extra="concert"], [data-extra="computer"]) #game #stick {
   overflow: clip;
   contain: paint;
 }
-.screenRetry {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 15px;
-  background:
-    radial-gradient(ellipse at 50% 140%, #385ead, transparent 65%),
-    radial-gradient(ellipse at 0% 15%, #722373, transparent 52%), #170e42;
-}
-.screenRetry b {
-  font: clamp(20px, 3vw, 34px) Pop;
-}
-.screenRetry div {
-  display: flex;
-  gap: 9px;
-}
-.screenRetry button {
-  background: #bd276a;
-}
 
 #broadcast {
   position: fixed;
@@ -812,17 +791,6 @@ body:is([data-extra="concert"], [data-extra="computer"]) #game #stick {
 }
 #broadcast.portable .miniSync {
   flex: 1;
-}
-#broadcast.portable .screenRetry b {
-  font-size: 17px;
-}
-#broadcast.portable .screenRetry div {
-  gap: 4px;
-}
-#broadcast.portable .screenRetry button,
-#broadcast.portable .screenRetry a {
-  font-size: 14px;
-  padding: 0 8px;
 }
 body[data-extra]:not([data-extra="concert"]) #broadcast.portable {
   visibility: hidden;

@@ -170,6 +170,7 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
               if (e.data === 1) {
                 if (!covered()) handedOff = false;
                 screenError = "";
+                stalled = 0;
               }
               if (e.data === 0) {
                 trackTimer = setTimeout(() => {
@@ -194,21 +195,11 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
           screenError = "Timing unavailable. Play here or open YouTube.";
       });
   }
-  // A blocked stream may stay at BUFFERING indefinitely without an error.
-  // Remove it completely before displaying the retry card.
-  function unavailable() {
-    ++number;
-    clearTimeout(trackTimer);
-    ready = false;
-    try {
-      player?.destroy?.();
-    } catch {}
-    player = null;
-    screen.innerHTML = `<div class="screenRetry"><b>Playback interrupted</b><div><button type="button">Retry</button><a target="_blank" rel="noopener noreferrer">Open YouTube</a></div></div>`;
-    screen.querySelector("a").href = link.href;
-    screen.querySelector("button").onclick = () => get(".resync").click();
-    screenError = "Try again, open YouTube or pick another video.";
-  }
+  // YouTube owns the frame, including its play prompt and native errors.
+  // Never destroy it for a timer, a buffered segment or an unstarted video.
+  // Offer a manual retry, and clear the warning if playback recovers.
+  const interrupted = () =>
+    !!screenError || (stalled > 0 && now() - stalled > 12000);
   function update() {
     if (disposed) return;
     const s = shared.current,
@@ -258,14 +249,14 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     if (active?.state === 3 || active?.state === -1) {
       if (!stalled) stalled = now();
     } else stalled = 0;
-    if (
-      screen.querySelector("iframe") &&
-      (screenError.startsWith("Unavailable") ||
-        (stalled && now() - stalled > 23000))
-    )
-      unavailable();
-
-    get(".miniSync").textContent = screenError ? "Retry" : "Sync";
+    const retry = interrupted();
+    get(".miniSync").textContent = retry ? "Retry" : "Sync";
+    const sync = get(".resync");
+    if (sync.dataset.retry !== String(retry)) {
+      sync.dataset.retry = String(retry);
+      sync.innerHTML =
+        charm(retry ? "turn" : "play") + (retry ? " Retry" : " Sync");
+    }
     get(".miniSync").title = title;
     label.textContent = shared.waiting
       ? "Sending selection…"
@@ -275,11 +266,13 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     if (now() >= noteUntil) {
       hint.textContent =
         screenError ||
-        (!active?.playing && now() - startTime > 5500
-          ? "Tap Play if needed. If blocked, open YouTube."
-          : solo
-            ? "Solo screening · Join Live Flock to watch together."
-            : "Everyone at the screen can change the video.");
+        (retry
+          ? "Waiting for playback. Try Play, Retry or YouTube."
+          : !active?.playing && now() - startTime > 5500
+            ? "Tap Play if needed. If blocked, open YouTube."
+            : solo
+              ? "Solo screening · Join Live Flock to watch together."
+              : "Everyone at the screen can change the video.");
     }
     if (!solo && !s && !screen.firstChild && now() - entered > 3800)
       load(initial());
@@ -321,12 +314,19 @@ export function concert(ui, net, leave, world, { keep, compact = false } = {}) {
     }
     if (
       read()?.video === s.video &&
-      !screenError &&
+      !interrupted() &&
       player.getPlayerState() !== -1
     ) {
       if (!solo) player.seekTo(shared.position(), true);
       player.playVideo();
-    } else load({ ...s, position: solo ? 0 : shared.position() });
+    } else {
+      const local = read();
+      load({
+        ...s,
+        position: solo ? local?.position || 0 : shared.position(),
+        video: solo && local?.video ? local.video : s.video,
+      });
+    }
   };
   if (!solo)
     get(".showChat").onclick = () => {

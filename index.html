@@ -16,8 +16,8 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=2372ed806c4d" />
-    <link rel="modulepreload" href="src/game.js?v=11b6b494c8f5" />
+    <link rel="modulepreload" href="src/app.js?v=aff1c5638a29" />
+    <link rel="modulepreload" href="src/game.js?v=733c2814c325" />
     <link rel="modulepreload" href="src/models.js?v=2fa8b858044c" />
     <link rel="modulepreload" href="src/world.js?v=42abb7facbc8" />
     <link rel="modulepreload" href="src/rules.js?v=095544fbc059" />
@@ -29,12 +29,12 @@
     <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
     <link rel="stylesheet" href="src/panels.css?v=0ffcbf3df85f" />
-    <link rel="stylesheet" href="src/radio.css?v=bc232f0dcf6e" />
+    <link rel="stylesheet" href="src/radio.css?v=68d5fd6b732e" />
     <link rel="stylesheet" href="src/chat.css?v=e0442fe09da1" />
     <link rel="stylesheet" href="src/computer.css?v=b86fa77ba72a" />
     <link rel="stylesheet" href="src/duel.css?v=e4baed573919" />
     <link rel="stylesheet" href="src/projects.css?v=a13954f2fa4e" />
-    <link rel="stylesheet" href="src/navigation.css?v=92877770eb89" />
+    <link rel="stylesheet" href="src/navigation.css?v=e0271258e5cb" />
   </head>
   <body>
     <div id="stage">
@@ -205,7 +205,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=2372ed806c4d")
+      import("./src/app.js?v=aff1c5638a29")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

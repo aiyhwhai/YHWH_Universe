@@ -1,7 +1,7 @@
 import { objective } from "./objectives.js?v=5621d75f0ab0";
 import { sceneryDetail } from "./detail.js?v=55911eea2b7b";
 import { computer } from "./computer.js?v=25fe254f2e4c";
-import { concert } from "./concert.js?v=98a7aa37f3d1";
+import { concert } from "./concert.js?v=6dab9c781807";
 import { viewport } from "./music.js?v=4a3350e75a87";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=0e6cf870bbcc";
 import { habitats } from "./habitats.js?v=f1f813417965";

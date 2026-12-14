@@ -618,6 +618,7 @@ dialog .atlasUI .ready button {
   font: 19px/1.1 Pop;
 }
 .routeBanner img {
+  height: auto;
   width: 26%;
   max-width: 84px;
   aspect-ratio: 1;

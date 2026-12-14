@@ -34,6 +34,7 @@ with sync_playwright() as pw:
         p.set_default_timeout(95000)
         if os.getenv('CHECKOUT'):p.route(base+'**',route_game)
         p.on('pageerror',lambda e: errors.append(str(e)))
+        p.on('requestfailed',lambda r:print("Stream request failed",r.failure) if 'googlevideo.com' in r.url else None)
         p.on('response',lambda r:print('http',r.status,r.url[:135]) if r.status>=400 else None)
         p.add_init_script("""if(self===top)localStorage.odyssey=JSON.stringify({options:{fast:true},eco:true,pilot:'"""+('bonbon' if n else 'sleet')+"""',bag:{caught:['bonbon','sleet'],blades:[1,0,0],pilots:Array.from({length:10},()=>({carry:[3,1]}))}})""")
         p.goto(base+'?play&v='+release,wait_until='domcontentloaded')
@@ -84,9 +85,6 @@ with sync_playwright() as pw:
                 print(name,frame.evaluate("()=>[document.title,document.querySelector('video')?.currentTime,document.querySelector('video')?.readyState]"))
         for w,h in [(844,390),(320,568)]:
             b.set_viewport_size(dict(width=w,height=h));fit(b);shot(b,"Screen"+str(w))
-        if b.locator('.screenRetry').count():
-            b.locator('.screenRetry button').click()
-            b.wait_for_selector('.screenFrame iframe')
         b.locator('.showChat').click()
         b.wait_for_selector('#comms')
         b.locator('#close').click()
@@ -105,6 +103,7 @@ with sync_playwright() as pw:
         assert b.evaluate('window.viewer===document.querySelector(".screenFrame iframe")')
         assert b.locator('.openTrack').get_attribute('href').startswith('https://www.youtube.com/watch?')
         print('Same live player in pause menu')
+        shot(b,"RadioMenu")
         b.locator('#close').click()
         b.locator('#map').click()
         b.locator('[data-panel=island-viva]').first.click()
