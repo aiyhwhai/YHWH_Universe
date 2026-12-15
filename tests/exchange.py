@@ -39,6 +39,7 @@ with sync_playwright() as pw:
  setup(p)
  p.goto(base,wait_until="domcontentloaded")
  click('[data-panel="token"]')
+ p.wait_for_selector("#price")
  shot("WallMenu")
  panel("isle-6")
  p.wait_for_selector('#action')

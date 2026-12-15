@@ -25,4 +25,16 @@ with sync_playwright() as pw:
     assert 'Play now' in page.locator('#play').inner_text()
     assert not errors,errors
     print('One early tap started play, then returning home restored the original button.')
+    waiting.clear()
+    page.goto(url,wait_until='domcontentloaded')
+    page.locator('#help').tap()
+    token = page.locator('header [data-panel=token]')
+    token.tap()
+    assert token.get_attribute("aria-busy")=="true"
+    assert page.locator('#help').get_attribute("aria-busy") is None
+    waiting[0].continue_()
+    page.wait_for_selector('dialog[open] #price')
+    assert token.get_attribute("aria-busy") is None
+    assert not errors,errors
+    print("The last menu tap opened WallSheep once during a cold start.")
     browser.close()

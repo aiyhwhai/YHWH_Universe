@@ -1078,3 +1078,9 @@ body:has(#action:not([hidden])) #toast {
     font-size: 14px;
   }
 }
+
+button[data-panel][aria-busy="true"] {
+  outline: 2px solid #a3fff5;
+  outline-offset: 3px;
+  cursor: progress;
+}

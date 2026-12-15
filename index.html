@@ -23,7 +23,7 @@
     <link rel="modulepreload" href="src/rules.js?v=102ef7895264" />
     <link rel="modulepreload" href="src/cosmos.js?v=967941e2954c" />
     <link rel="icon" href="img/mark.png" />
-    <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
+    <link rel="stylesheet" href="src/style.css?v=ba627f6aa6fb" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
     <link rel="stylesheet" href="src/flock.css?v=b585c935f646" />
@@ -225,7 +225,8 @@
       <section id="studio" aria-label="Photo mode" hidden></section>
       <section id="broadcast" hidden></section>
       <section id="expedition" hidden></section>
-      <div id="heatBadge" hidden></div><div id="toast" role="status"></div>
+      <div id="heatBadge" hidden></div>
+      <div id="toast" role="status"></div>
     </div>
     <dialog>
       <div class="panelNav">
@@ -237,22 +238,35 @@
     <script>
       // The title screen can paint before the module graph has arrived.
       const play = document.getElementById("play");
-      let requested = false;
-      play.onclick = () => {
-        requested = true;
-        play.setAttribute("aria-busy", "true");
-        play.lastChild.textContent = "Loading…";
-      };
+      // Keep the last intent, including menu taps during cold starts.
+      let requested = null;
+      function resetIntent() {
+        requested?.removeAttribute("aria-busy");
+        if (requested === play) play.lastChild.textContent = "Play now";
+      }
+      function queueIntent(event) {
+        const button = event.target.closest("#play, button[data-panel]");
+        if (!button || button.disabled) return;
+        event.stopImmediatePropagation();
+        resetIntent();
+        requested = button;
+        button.setAttribute("aria-busy", "true");
+        if (button === play) play.lastChild.textContent = "Loading…";
+      }
+      document.addEventListener("click", queueIntent, true);
+      function detachQueue() {
+        document.removeEventListener("click", queueIntent, true);
+        resetIntent();
+      }
       import("./src/app.js?v=01ccf6606c75")
         .then(() => {
-          if (!requested) return;
-          play.removeAttribute("aria-busy");
-          play.lastChild.textContent = "Play now";
-          play.click();
+          detachQueue();
+          requested?.click();
+          requested = null;
         })
         .catch((error) => {
           console.warn("RocketSheep startup", error);
-          play.removeAttribute("aria-busy");
+          detachQueue();
           document.querySelector("#intro p").textContent =
             "The game files couldn’t load. Check your connection and retry.";
           play.textContent = "Retry";
