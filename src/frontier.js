@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=f40fd57c91b3";
 import { crystalAt } from "./objectives.js?v=4e74c1c5eb37";
 import {
   T,
@@ -11,7 +12,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { lands, items } from "./rules.js?v=35ac435dfafd";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
@@ -97,7 +98,12 @@ export function frontier(root, obstacles, targets, castle, candy) {
     const land = group(root, x, 0, z);
     islands.push(land);
     cyl(land, color, 0, -0.32, 0, 7.88, 0.654, 7.65);
-    cyl(land, blue, 0, -2.36, 0, 7.68, 3.55, 3.41);
+    if (!piece(land, "Cliff", 0, -0.17, 0, 2.025, "stone"))
+      cyl(land, blue, 0, -2.36, 0, 7.68, 3.55, 3.41);
+    for (const sign of [-1, 1]) {
+      piece(land, "Lantern", sign * 5.442, 0, sign * 4.947, 0.863);
+      piece(land, "Bloom", sign * 5.54, 0, sign * 4.7, 1);
+    }
     ring(land, white, 0, 0.012, 0, 6.6, 0.049).rotation.x = Math.PI / 2;
     ring(land, gold, 0, 0.012, 0, 2.97, 0.062).rotation.x = Math.PI / 2;
     if (i === 4) {

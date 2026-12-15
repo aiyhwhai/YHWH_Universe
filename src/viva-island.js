@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=f40fd57c91b3";
 import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
 import {
   T,
@@ -10,7 +11,7 @@ import {
   batch,
   sheep,
   star,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 const teal = "#13c8b3",
   ink = "#122857",
   white = "#e4faff",
@@ -89,7 +90,12 @@ function welcome() {
 export function vivaIsland(land, w) {
   const root = group(land, w.x, 0, w.z),
     base = group(root);
-  cyl(root, "#433978", 0, -6, 0, 18, 11, 7);
+  if (!piece(root, "Cliff", 0, -0.253, 0, 4.694, "stone"))
+    cyl(root, "#433978", 0, -6, 0, 18, 11, 7);
+  for (const sign of [-1, 1]) {
+    piece(base, "Willow", sign * 11.87, 0, -6, 1.98);
+    piece(base, "Bloom", sign * 11.43, 0, -4, 1.888);
+  }
   cyl(root, teal, 0, -0.55, 0, 18.24, 1.06, 18);
   cyl(base, "#36588c", 0, -0.22, 0, 14.4, 0.43);
   for (const r of [6.8, 14.1, 17.92])

@@ -9,10 +9,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { venues } from "./rules.js?v=35ac435dfafd";
-import { court } from "./court.js?v=281b293adefa";
-import { track } from "./circuit.js?v=a915fce25bbf";
+import { court } from "./court.js?v=981765413838";
+import { track } from "./circuit.js?v=587958144a8d";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),
     circuit = track(scene);

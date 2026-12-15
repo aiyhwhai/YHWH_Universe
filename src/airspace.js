@@ -8,7 +8,7 @@ import {
   box,
   batch,
   mesh,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { extent } from "./space.js?v=e1ace96ce950";
 import { hoops, bearing } from "./aerobatics.js?v=5bc6e66a7b40";
 import { clamp } from "./motion.js?v=bf834d1f79ae";

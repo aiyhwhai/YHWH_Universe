@@ -9,6 +9,8 @@ const speck = new T.SphereGeometry(1, 5, 4),
 export const small = new T.SphereGeometry(1, 12, 9),
   sphere = new T.SphereGeometry(1, 22, 16);
 const original = new WeakMap();
+export const hasDetail = (geo) =>
+  geo === small || geo === sphere || Boolean(geo.odysseyLevels);
 const reduced = new Set([speck, tiny, low, mid]);
 export function levelFor(pixels, base) {
   if (pixels < 2.25) return speck;
@@ -19,6 +21,7 @@ export function levelFor(pixels, base) {
 }
 export function sceneryDetail(scene, context) {
   const eye = new T.Vector3(),
+    matrix = new T.Matrix4(),
     center = new T.Vector3();
   let last = -Infinity,
     previous;
@@ -35,9 +38,11 @@ export function sceneryDetail(scene, context) {
     scene.traverseVisible((o) => {
       if (!o.isMesh) return;
       const geo = o.geometry;
-      if (geo !== small && geo !== sphere && !reduced.has(geo)) return;
-      if (!original.has(o)) original.set(o, geo);
-      const base = original.get(o);
+      const levels = geo.odysseyLevels;
+      if (!levels && geo !== small && geo !== sphere && !reduced.has(geo))
+        return;
+      if (!levels && !original.has(o)) original.set(o, geo);
+      const base = levels?.near ?? original.get(o);
       if (mode === "close") {
         o.geometry = base;
         return;
@@ -49,19 +54,33 @@ export function sceneryDetail(scene, context) {
         if (!sizes) return;
         const matrices = o.instanceMatrix.array;
         for (let i = 0; i < o.count; i++) {
-          center.fromArray(matrices, 16 * i + 12).applyMatrix4(o.matrixWorld);
+          if (levels)
+            center
+              .copy(base.boundingSphere.center)
+              .applyMatrix4(matrix.fromArray(matrices, 16 * i))
+              .applyMatrix4(o.matrixWorld);
+          else
+            center.fromArray(matrices, 16 * i + 12).applyMatrix4(o.matrixWorld);
           const distance = center.distanceTo(eye);
           pixels = Math.max(
             pixels,
             (factor * scale * sizes[i]) / Math.max(0.01, distance),
           );
-          if (pixels > 25) break;
+          if (pixels > (levels ? 41 : 25)) break;
         }
       } else {
-        center.setFromMatrixPosition(o.matrixWorld);
-        pixels = (factor * scale) / Math.max(0.01, center.distanceTo(eye));
+        if (levels)
+          center.copy(base.boundingSphere.center).applyMatrix4(o.matrixWorld);
+        else center.setFromMatrixPosition(o.matrixWorld);
+        pixels =
+          (factor * scale * (levels ? base.boundingSphere.radius : 1)) /
+          Math.max(0.01, center.distanceTo(eye));
       }
-      o.geometry = levelFor(pixels, base);
+      o.geometry = levels
+        ? pixels < (geo === levels.far ? 41 : 34)
+          ? levels.far
+          : base
+        : levelFor(pixels, base);
     });
   };
 }

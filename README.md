@@ -80,7 +80,23 @@ Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also link
 
 ## Graphics and release recovery
 
-Run `python3 tests/startup.py` against the local server to simulate a mismatched module, context creation failures, restricted canvas APIs and graphics interruption. Use `?play&safe=1` for a lower resolution session without multisample antialiasing. If a browser cannot provide a WebGL 2 context, the cinema and album still work. Retry requests a new page without deleting local progress. The previous source release is preserved at rollback/pre-aurora-8ec8fba.
+Run `python3 tests/startup.py` against the local server to simulate a mismatched module, context creation failures, restricted canvas APIs and graphics interruption. Use `?play&safe=1` for a lower resolution session without multisample antialiasing. If a browser cannot provide a WebGL 2 context, the cinema and album still work. Retry requests a new page without deleting local progress. The last pre-Blender build is on `rollback/before-blender-02e4c25`.
+
+### Blender workshop
+
+The browser reads six static, indexed GLB packs. The game positions the separate local-coordinate parts on its animated joints. For the posed scene, use the Blender source below. The viewport includes a linked library underneath the framed shot.
+
+Run these commands from the repository root with Blender 4.3.2 and Node. Choose a new destination for the editable file. The script runs in a fresh background process and regenerates the files in `assets/`. Do not run it inside an open Blender project.
+
+```sh
+blender -b -t 6 --factory-startup --python-exit-code 1 -P art/build.py -- /tmp/RocketSheep.blend
+node tests/versions.test.mjs --write
+npm test
+```
+
+`art/flock.py` defines the fleece, face, hooves and hard surfaces. `art/places.py` defines the architecture, botanical models and furniture. `art/workshop.py` bakes ambient occlusion into vertex colors and writes the compact GLBs. `art/display.py` poses linked instances for a Cycles illustration. `src/atelier.js` decodes this specific format, without support for arbitrary user files. `src/detail.js` swaps resolution based on projected size. A missing pack falls back independently of other downloads.
+
+Serve the root on localhost port 8021 and run `python3 tests/atelier.py` with Playwright and Chromium. It checks all six requests, desktop and touch layouts, three rooms and a local-only corrupted-download test. Set `CHROME` to a custom browser executable if needed.
 
 
 ## Star chart and orbital flight

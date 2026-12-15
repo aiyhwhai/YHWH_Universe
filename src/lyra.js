@@ -20,9 +20,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=2269f6bd9abc";
-import { landmark } from "./habitats.js?v=0a1730ee3e5c";
-import { stage } from "./wild-battle.js?v=0711de1cf414";
+} from "./models.js?v=b091acae56f7";
+import { landmark } from "./habitats.js?v=997456a09036";
+import { stage } from "./wild-battle.js?v=588d176212aa";
 import { cast } from "./rules.js?v=35ac435dfafd";
 
 import {

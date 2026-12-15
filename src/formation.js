@@ -1,4 +1,4 @@
-import { sheep, group, ball, T } from "./models.js?v=2269f6bd9abc";
+import { sheep, group, ball, T } from "./models.js?v=b091acae56f7";
 import { cast, allowed } from "./rules.js?v=35ac435dfafd";
 
 // A local companion. It has its own articulated model and never occupies a multiplayer slot.

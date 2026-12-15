@@ -8,10 +8,10 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=2269f6bd9abc";
-import { plant } from "./festival-islands.js?v=260d9df7f585";
+} from "./models.js?v=b091acae56f7";
+import { plant } from "./festival-islands.js?v=bf63bfc2e6f7";
 import { barrel, lineAt } from "./freestyle.js?v=47fd80b31571";
-import { boardwalk } from "./boardwalk.js?v=4f646b2cbd0a";
+import { boardwalk } from "./boardwalk.js?v=c59fc6d59957";
 import {
   gameAt,
   notes,

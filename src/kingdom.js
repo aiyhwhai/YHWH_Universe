@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=f40fd57c91b3";
 import {
   T,
   mesh,
@@ -11,7 +12,7 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { isles, gates, places } from "./rules.js?v=35ac435dfafd";
 const palette = [
   "#ff3883",
@@ -28,12 +29,39 @@ export function garden(root) {
   const c = canvas.getContext("2d");
   c.translate(768, 768);
   const grad = c.createRadialGradient(0, 0, 70, 0, 0, 760);
-  grad.addColorStop(0, "#ffb5ce");
-  grad.addColorStop(0.4, "#c760cb");
-  grad.addColorStop(0.65, "#9555cc");
-  grad.addColorStop(1, "#4c429f");
+  grad.addColorStop(0, "#baacfc");
+  grad.addColorStop(0.4, "#7e72cb");
+  grad.addColorStop(0.65, "#42899e");
+  grad.addColorStop(1, "#276c91");
   c.fillStyle = grad;
   c.fillRect(-768, -768, 1536, 1536);
+  for (let i = 0; i < 48; i++) {
+    c.rotate(Math.PI / 24);
+    c.strokeStyle = i % 2 ? "#e1faff42" : "#ffe6b242";
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(0, -288);
+    c.lineTo(0, -763);
+    c.stroke();
+    if (i % 6 === 3) {
+      c.beginPath();
+      c.moveTo(0, -375);
+      c.lineTo(-45, -486);
+      c.lineTo(0, -694);
+      c.lineTo(45, -486);
+      c.closePath();
+      c.fillStyle = "#99f1d937";
+      c.fill();
+      c.stroke();
+    }
+  }
+  for (const r of [308, 315, 553, 560, 706, 716, 753]) {
+    c.strokeStyle = "#fff3be8c";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.stroke();
+  }
   let seed = 5;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function circle(x, y, r, fill) {
@@ -66,13 +94,13 @@ export function garden(root) {
       tile.addColorStop(0, "#fff8df");
       tile.addColorStop(0.18, color);
       tile.addColorStop(0.79, color);
-      tile.addColorStop(1, "#ec89a8");
+      tile.addColorStop(1, "#c680b8");
       c.shadowColor = "#542064a0";
       c.shadowBlur = 6;
       c.shadowOffsetY = 6;
       c.fillStyle = tile;
-      c.strokeStyle = "#ffae30";
-      c.lineWidth = 4;
+      c.strokeStyle = "#fff0c1";
+      c.lineWidth = 2.6;
       c.beginPath();
       if (c.roundRect) c.roundRect(-74, -254 - j * 67, 148, 60, 24);
       else c.rect(-74, -254 - j * 67, 148, 60);
@@ -83,13 +111,13 @@ export function garden(root) {
     c.restore();
   }
   for (let [r, col] of [
-    [288, "#7c3b9f"],
+    [288, "#433999"],
     [283, "#ffb32b"],
     [273, "#fffcdd"],
-    [266, "#f971b1"],
+    [266, "#655ac3"],
     [235, "#fff2dc"],
-    [231, "#c152aa"],
-    [202, "#fd98be"],
+    [231, "#4e56b6"],
+    [202, "#707bdb"],
   ])
     circle(0, 0, r, col);
   for (let i = 0; i < 40; i++) {
@@ -130,7 +158,7 @@ export function garden(root) {
   mesh(
     root,
     new T.CircleGeometry(12.2, 96),
-    new T.MeshBasicMaterial({ map }),
+    new T.MeshStandardMaterial({ map, roughness: 0.74, metalness: 0.02 }),
     0,
     0.01,
     0,
@@ -151,6 +179,20 @@ export function garden(root) {
     [8, -7],
   ]) {
     spill(x + 0.1, z - 0.14, 110, 0.65, "#381b6dcf");
+    const flower = piece(
+      bloom,
+      "Bloom",
+      x,
+      0,
+      z,
+      1.027,
+      "glaze",
+      z > 2 ? "#fff1c7" : "#e7fcff",
+    );
+    if (flower) {
+      flower.rotation.y = 0.772 * Math.sin(z);
+      continue;
+    }
     for (let j = 0; j < 13; j++) {
       let u = x + (rand() - 0.5) * 2,
         v = z + (rand() - 0.5) * 1.1,
@@ -214,7 +256,8 @@ export function outerLands(g, obstacles, targets, candy, castle) {
     bridge(g, s);
     const land = group(g, x, 0, z);
     cyl(land, i ? "#ffa1d6" : "#91f7ea", 0, -0.205, 0, 5.17, 0.44);
-    cyl(land, "#652eaf", 0, -2.07, 0, 5.1, 3.54, 1.36);
+    if (!piece(land, "Cliff", 0, -0.092, 0, 1.343, "stone"))
+      cyl(land, "#652eaf", 0, -2.07, 0, 5.1, 3.54, 1.36);
     for (let j = 0; j < 30; j++) {
       const a = (j * Math.PI) / 15,
         u = 4.94 * Math.sin(a),
@@ -270,6 +313,7 @@ export function portalWindow(g, id) {
   return glass;
 }
 export function cushions(g, x, z) {
+  if (piece(g, "Velvet", x, 0, z)) return;
   const p = group(g, x, 0, z);
   cyl(p, "#3d164f", 0, 0.256, 0, 0.48, 0.487);
   ball(p, "#df195c", 0, 0.63, 0, 0.704, 0.24, 0.578);

@@ -1,8 +1,9 @@
+import { piece, available } from "./atelier.js?v=f40fd57c91b3";
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
 import { creature } from "./wild.js?v=636aae6eef51";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
-import { small, sphere } from "./detail.js?v=83c97febf6b2";
+import { small, sphere, hasDetail } from "./detail.js?v=2fe475c08b80";
 // Plain colour materials can share a draw call via linear instance colours.
 // Bespoke shaders, animated uniforms and mapped surfaces keep their own material.
 const plain = new WeakSet();
@@ -146,7 +147,7 @@ export function batch(root) {
       : o.material;
     let id = o.geometry.uuid + paint.uuid;
     // Keep far islands out of the plaza's instance bounds.
-    if (o.geometry === small || o.geometry === sphere) {
+    if (hasDetail(o.geometry)) {
       const local = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
       const cell = (n) => Math.round(n / 22);
       id += "/" + cell(local.elements[12]) + "/" + cell(local.elements[14]);
@@ -164,13 +165,13 @@ export function batch(root) {
         : whitePaint
       : base;
     let m = new T.InstancedMesh(list[0].geometry, material, list.length);
-    const sizes =
-      m.geometry === sphere || m.geometry === small
-        ? new Float32Array(list.length)
-        : null;
+    const sizes = hasDetail(m.geometry) ? new Float32Array(list.length) : null;
     list.forEach((o, i) => {
       const transform = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      if (sizes) sizes[i] = transform.getMaxScaleOnAxis();
+      if (sizes)
+        sizes[i] =
+          transform.getMaxScaleOnAxis() *
+          (o.geometry.boundingSphere?.radius ?? 1);
       if (painted) m.setColorAt(i, o.material.color);
       m.setMatrixAt(i, transform);
       o.removeFromParent();
@@ -241,7 +242,7 @@ function bolt(arm) {
   const zap = group(arm);
   zap.rotation.z = -0.264;
   zap.rotation.x = 0.52;
-  zap.scale.setScalar(1.09);
+  zap.scale.setScalar(1.2);
   mesh(
     zap,
     geometry(
@@ -687,66 +688,83 @@ export function sheep(p, style = "god", walking = false) {
   const w = creature[style];
   const cream = w ? dyed(w.wool) : fleece,
     hoof = crazy ? "#191930" : "#481d28";
-  ball(body, cream, 0, 0, 0, 0.785, 0.825, 0.659);
-  for (let i = 0; i < 38; i++) {
-    let y = 1 - (2 * (i + 0.5)) / 38,
-      a = i * 2.4,
-      r = Math.sqrt(1 - y * y);
-    ball(
-      body,
-      cream,
-      0.696 * r * Math.sin(a),
-      y * 0.694,
-      0.59 * r * Math.cos(a),
-      0.215 + 0.05 * Math.sin(i * 9),
-    );
-  }
-  ball(head, cream, 0, 0.05, 0, 1.025, 1, 0.902);
-  for (let j = 0; j < 4; j++)
-    for (let i = 0; i < 17; i++) {
-      let a = ((i + j * 0.48) * Math.PI * 2) / 17,
-        r = 0.238 + 0.048 * Math.sin(i * 31.7 + j * 3),
-        k = [0.81, 0.94, 0.88, 0.565][j];
+  const sculpt = available("Crown"),
+    dyecolor = w?.wool || "#fffaf3",
+    ears = [];
+  if (sculpt) {
+    piece(body, "Coat", 0, 0, 0, 1, "wool", dyecolor);
+    piece(head, "Crown", 0, 0, 0, 1, "wool", dyecolor);
+    piece(head, "Face", 0, 0, 0, 1, "skin", skin);
+  } else {
+    ball(body, cream, 0, 0, 0, 0.785, 0.825, 0.659);
+    for (let i = 0; i < 38; i++) {
+      let y = 1 - (2 * (i + 0.5)) / 38,
+        a = i * 2.4,
+        r = Math.sqrt(1 - y * y);
+      ball(
+        body,
+        cream,
+        0.696 * r * Math.sin(a),
+        y * 0.694,
+        0.59 * r * Math.cos(a),
+        0.215 + 0.05 * Math.sin(i * 9),
+      );
+    }
+    ball(head, cream, 0, 0.05, 0, 1.025, 1, 0.902);
+    for (let j = 0; j < 4; j++)
+      for (let i = 0; i < 17; i++) {
+        let a = ((i + j * 0.48) * Math.PI * 2) / 17,
+          r = 0.238 + 0.048 * Math.sin(i * 31.7 + j * 3),
+          k = [0.81, 0.94, 0.88, 0.565][j];
+        ball(
+          head,
+          cream,
+          k * Math.sin(a),
+          0.048 + k * Math.cos(a),
+          0.59 - j * 0.431,
+          r,
+          r * 1.14,
+          r,
+        );
+      }
+    ball(head, skin, 0, -0.01, 0.636, 0.823, 0.787, 0.472);
+    for (let i = -3; i <= 3; i++)
       ball(
         head,
         cream,
-        k * Math.sin(a),
-        0.048 + k * Math.cos(a),
-        0.59 - j * 0.431,
-        r,
-        r * 1.14,
-        r,
+        i * 0.219,
+        0.746 - i * i * 0.021,
+        0.829 - Math.abs(i) * 0.041,
+        0.22 + 0.051 * Math.cos(i * 4),
       );
-    }
-  ball(head, skin, 0, -0.01, 0.636, 0.823, 0.787, 0.472);
-  for (let i = -3; i <= 3; i++)
-    ball(
-      head,
-      cream,
-      i * 0.219,
-      0.746 - i * i * 0.021,
-      0.829 - Math.abs(i) * 0.041,
-      0.22 + 0.051 * Math.cos(i * 4),
-    );
-  for (let i = -2; i <= 2; i++)
-    ball(head, cream, i * 0.258, 0.941 - i * i * 0.019, 0.61, 0.232);
-  if (god || crazy || party) grin(head, crazy);
+    for (let i = -2; i <= 2; i++)
+      ball(head, cream, i * 0.258, 0.941 - i * i * 0.019, 0.61, 0.232);
+  }
+  const smiling = (god || party) && piece(head, "Laugh");
+  if (!smiling && (god || crazy || party)) grin(head, crazy);
+  if (god) piece(head, "Horn", 0, 0, 0, 1, "metal");
+
   const arms = [],
     feet = [];
   for (const s of [-1, 1]) {
     const ear = group(head, s * 1.01, 0.072, 0.317);
     ear.rotation.z = s * (crazy || style === "sunny" ? 0.485 : -0.278);
-    ball(ear, skin, s * 0.205, 0, 0, 0.532, 0.225, 0.153);
-    ball(
-      ear,
-      crazy ? "#7b2459" : "#eb5460",
-      s * 0.27,
-      0.013,
-      0.082,
-      0.362,
-      0.151,
-      0.093,
-    );
+    if (sculpt) {
+      ears.push([ear, ear.rotation.z]);
+      piece(ear, "Ear", 0, 0, 0, 1, "skin", skin).scale.x = s;
+    } else {
+      ball(ear, skin, s * 0.205, 0, 0, 0.532, 0.225, 0.153);
+      ball(
+        ear,
+        crazy ? "#7b2459" : "#eb5460",
+        s * 0.27,
+        0.013,
+        0.082,
+        0.362,
+        0.151,
+        0.093,
+      );
+    }
     if (shades) frames(head, s, style);
     else if (!astro) {
       let eye = group(eyes, s * 0.366, 0.091, 1.051);
@@ -779,8 +797,8 @@ export function sheep(p, style = "god", walking = false) {
       }
       ball(eye, "!#ffffff", -0.058, 0.088, crazy ? 0.315 : 0.16, 0.051);
     }
-    if (god) curl(head, s);
-    if (god || party || lab) {
+    if (god && !sculpt) curl(head, s);
+    if (!smiling && (god || party || lab)) {
       ball(
         head,
         lab ? "#fff9e6" : "#ffe3bd",
@@ -806,9 +824,22 @@ export function sheep(p, style = "god", walking = false) {
         );
     const arm = group(g, s * 0.714, 0.132, 0.423);
     arms.push(arm);
-    ball(arm, coat ? "#574862" : cream, 0, -0.225, 0.143, 0.213, 0.416, 0.207);
-    ball(arm, cream, 0, -0.369, 0.196, 0.231, 0.155, 0.235);
-    ball(arm, hoof, 0, -0.539, 0.239, 0.181, 0.184, 0.198);
+    if (sculpt && !coat && !w && !crazy)
+      piece(arm, "Mitten", 0, 0, 0, 1, "skin");
+    else {
+      ball(
+        arm,
+        coat ? "#574862" : cream,
+        0,
+        -0.225,
+        0.143,
+        0.213,
+        0.416,
+        0.207,
+      );
+      ball(arm, cream, 0, -0.369, 0.196, 0.231, 0.155, 0.235);
+      ball(arm, hoof, 0, -0.539, 0.239, 0.181, 0.184, 0.198);
+    }
     if (god && s === -1 && !walking) {
       arm.scale.y = 1.56;
       arm.rotation.x = -0.59;
@@ -819,8 +850,11 @@ export function sheep(p, style = "god", walking = false) {
       -0.42,
       walking ? 0 : 0.47,
     );
-    ball(foot, cream, 0, -0.067, 0, 0.251, 0.235, 0.212);
-    ball(foot, hoof, 0, -0.277, 0.044, 0.208, 0.165, 0.249);
+    if (sculpt && !crazy) piece(foot, "Boot");
+    else {
+      ball(foot, cream, 0, -0.067, 0, 0.251, 0.235, 0.212);
+      ball(foot, hoof, 0, -0.277, 0.044, 0.208, 0.165, 0.249);
+    }
     if (astro) box(foot, gold, 0, -0.238, 0.274, 0.215, 0.074, 0.043);
     feet.push(foot);
   }
@@ -888,7 +922,7 @@ export function sheep(p, style = "god", walking = false) {
       0.018,
     );
     ball(smile, "#5d2432", 0, 0.106, 0.017, 0.089, 0.057, 0.044);
-  } else
+  } else if (!smiling)
     ball(
       head,
       crazy ? "#17142c" : "#682537",
@@ -918,7 +952,7 @@ export function sheep(p, style = "god", walking = false) {
   } else if (!coat && !crazy)
     ring(body, party ? "#00dfff" : red, 0, 0.255, 0, 0.797, 0.081).rotation.x =
       Math.PI / 2;
-  if (walking) {
+  if (walking && !piece(body, "Pack")) {
     box(body, ink, 0, -0.02, -0.75, 0.91, 0.67, 0.38);
     for (const side of [-1, 1]) {
       const pack = group(body, side * 0.37, 0, -0.86);
@@ -935,18 +969,19 @@ export function sheep(p, style = "god", walking = false) {
     body.scale.set(1.36, 1.18, 1.18);
     head.scale.setScalar(0.85);
   }
-  for (let i = 0; i < 18; i++) {
-    const a = i * 2.4,
-      r = Math.sqrt(i / 18) * 0.65;
-    ball(
-      head,
-      cream,
-      r * Math.cos(a),
-      r * Math.sin(a),
-      -0.84 + r * r * 0.48,
-      0.176 + 0.04 * Math.cos(i),
-    );
-  }
+  if (!sculpt)
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4,
+        r = Math.sqrt(i / 18) * 0.65;
+      ball(
+        head,
+        cream,
+        r * Math.cos(a),
+        r * Math.sin(a),
+        -0.84 + r * r * 0.48,
+        0.176 + 0.04 * Math.cos(i),
+      );
+    }
   if (w) ornaments(head, body, w);
   if (style === "mahdiya")
     vivaOutfit(head, body, { ball, box, ring, line, star });
@@ -1024,13 +1059,26 @@ export function sheep(p, style = "god", walking = false) {
       if (walking) arms[i].rotation.x = -f.rotation.x * 0.66;
     });
     head.rotation.z = 0.074 * Math.sin(t * 1.5);
+    for (const [ear, base] of ears) {
+      const phase = t * 2.7 + Math.sign(base) * 0.83;
+      ear.rotation.z =
+        base +
+        0.05 * Math.sin(phase) +
+        0.17 * Math.pow(Math.max(0, Math.sin(phase * 0.68)), 19);
+    }
+    const hop = stride === null ? 0 : Math.pow(Math.sin(stride), 2);
+    head.position.y = 1.045 + 0.018 * Math.sin(t * 2.36) + hop * 0.042;
+    body.scale.y =
+      (crazy ? 1.18 : 1) * (1 + 0.017 * Math.sin(t * 2.36) - 0.031 * hop);
+    head.rotation.y = 0.048 * Math.sin(t * 1.14);
+
     eyes.scale.y = 1 - 0.96 * Math.pow(Math.max(0, Math.cos(t * 2 + 0.9)), 140);
     arms[0].rotation.z = wave ? -1.94 + 0.155 * Math.sin(t * 5) : -0.32;
     if (lightning) {
       arms[0].updateMatrix();
       lightning.position.set(0, -0.54, 0.284).applyMatrix4(arms[0].matrix);
-      lightning.position.z += 0.083;
-      lightning.rotation.z = -0.09 + 0.066 * Math.sin(t * 5);
+      lightning.position.z += 0.21;
+      lightning.rotation.z = 0.195 + 0.042 * Math.sin(t * 5);
     }
     arms[1].rotation.z = 0.32 + 0.12 * Math.sin(t * 3);
   };
@@ -1039,39 +1087,49 @@ export function sheep(p, style = "god", walking = false) {
 export function pilot(p, style) {
   let g = group(p),
     rocket = group(g, 0, -1.03, 0);
-  const hull = group(rocket);
-  hull.rotation.z = -Math.PI / 2;
-  ball(hull, "#eaf6ff", 0, 0, 0, 0.744, 1.87, 0.744);
-  let pts = [];
-  for (let i = 0; i <= 24; i++) {
-    let u = i / 24;
-    pts.push(new T.Vector2(0.648 * (1 - u ** 1.65), 0.98 + 1.21 * u));
-  }
-  mesh(hull, new T.LatheGeometry(pts, 48), red);
-  for (let [y, r, c, w] of [
-    [0.98, 0.647, gold, 0.045],
-    [-1.21, 0.57, red, 0.105],
-    [-1.47, 0.47, gold, 0.052],
-  ])
-    ring(hull, c, 0, y, 0, r, w).rotation.x = Math.PI / 2;
-  cyl(hull, "#504496", 0, -1.59, 0, 0.395, 0.37, 0.53);
-  for (let s of [-1, 1])
-    ball(rocket, red, -1.28, s * 0.56, 0, 0.74, 0.205, 0.157).rotation.z =
-      -s * 0.52;
-  ball(rocket, red, -1.32, -0.22, 0.47, 0.67, 0.156, 0.17).rotation.z = 0.23;
-  ring(rocket, gold, 0.26, 0, 0.725, 0.383, 0.081);
-  ball(rocket, "#128dff", 0.26, 0, 0.732, 0.364, 0.364, 0.151);
-  ball(rocket, "!#86faff", 0.17, 0.115, 0.869, 0.134, 0.061, 0.03).rotation.z =
-    0.62;
-  for (let i = 0; i < 8; i++)
+  if (!piece(rocket, "Booster")) {
+    const hull = group(rocket);
+    hull.rotation.z = -Math.PI / 2;
+    ball(hull, "#eaf6ff", 0, 0, 0, 0.744, 1.87, 0.744);
+    let pts = [];
+    for (let i = 0; i <= 24; i++) {
+      let u = i / 24;
+      pts.push(new T.Vector2(0.648 * (1 - u ** 1.65), 0.98 + 1.21 * u));
+    }
+    mesh(hull, new T.LatheGeometry(pts, 48), red);
+    for (let [y, r, c, w] of [
+      [0.98, 0.647, gold, 0.045],
+      [-1.21, 0.57, red, 0.105],
+      [-1.47, 0.47, gold, 0.052],
+    ])
+      ring(hull, c, 0, y, 0, r, w).rotation.x = Math.PI / 2;
+    cyl(hull, "#504496", 0, -1.59, 0, 0.395, 0.37, 0.53);
+    for (let s of [-1, 1])
+      ball(rocket, red, -1.28, s * 0.56, 0, 0.74, 0.205, 0.157).rotation.z =
+        -s * 0.52;
+    ball(rocket, red, -1.32, -0.22, 0.47, 0.67, 0.156, 0.17).rotation.z = 0.23;
+    ring(rocket, gold, 0.26, 0, 0.725, 0.383, 0.081);
+    ball(rocket, "#128dff", 0.26, 0, 0.732, 0.364, 0.364, 0.151);
     ball(
       rocket,
-      white,
-      0.26 + 0.38 * Math.cos(i * 0.785),
-      0.38 * Math.sin(i * 0.785),
-      0.81,
-      0.022,
-    );
+      "!#86faff",
+      0.17,
+      0.115,
+      0.869,
+      0.134,
+      0.061,
+      0.03,
+    ).rotation.z = 0.62;
+    for (let i = 0; i < 8; i++)
+      ball(
+        rocket,
+        white,
+        0.26 + 0.38 * Math.cos(i * 0.785),
+        0.38 * Math.sin(i * 0.785),
+        0.81,
+        0.022,
+      );
+  }
   const badge = new T.TextureLoader().load("img/god.gif");
   badge.colorSpace = T.SRGBColorSpace;
   mesh(

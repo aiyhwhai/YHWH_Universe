@@ -1,12 +1,13 @@
-import { waterfall, islandAir, currents } from "./atmosphere.js?v=89e071c372ce";
-import { frontier } from "./frontier.js?v=da64f43a12ab";
+import { piece, available } from "./atelier.js?v=f40fd57c91b3";
+import { waterfall, islandAir, currents } from "./atmosphere.js?v=afa6236a0ae7";
+import { frontier } from "./frontier.js?v=28a9fb971070";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=4145d5269632";
+} from "./kingdom.js?v=abf8888705cf";
 import {
   T,
   group,
@@ -22,7 +23,7 @@ import {
   white,
   gold,
   red,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { places, gates } from "./rules.js?v=35ac435dfafd";
 const pink = "#ff54a8",
   blue = "#6642db",
@@ -32,6 +33,7 @@ function candy(g, x, y, z, k) {
   let p = group(g, x, y, z);
   p.scale.setScalar(k);
   p.rotation.z = Math.sin(x) * 0.25;
+  if (piece(p, "Twist")) return;
   cyl(p, white, 0, 0.85, 0, 0.055, 1.7);
   ball(p, pink, 0, 1.8, 0, 0.54, 0.54, 0.14);
   let a = [];
@@ -53,6 +55,7 @@ function candy(g, x, y, z, k) {
   );
 }
 function castle(g) {
+  if (piece(g, "Palace")) return;
   for (let [x, z, k] of [
     [-2, 0, 0.74],
     [2, 0, 0.74],
@@ -95,15 +98,22 @@ function castle(g) {
 function island(parent, x, y, z, k, fort = true) {
   let g = group(parent, x, y, z);
   g.scale.setScalar(k);
-  cyl(g, "#8e48ca", 0, -2, 0, 3.8, 4, 0.65);
-  for (let i = 0; i < 16; i++) {
-    let a = i * 0.393,
-      u = Math.cos(a) * 3.12,
-      v = Math.sin(a) * 3.12;
-    ball(g, i % 2 ? pink : "#ee8dff", u, -0.52, v, 1, 0.76, 1);
-    ball(g, "#72ffce", u, -0.065, v, 0.94, 0.403, 0.98);
+  if (!piece(g, "Cliff", 0, 0.155, 0, 1, "stone")) {
+    cyl(g, "#8e48ca", 0, -2, 0, 3.8, 4, 0.65);
+    for (let i = 0; i < 16; i++) {
+      let a = i * 0.393,
+        u = Math.cos(a) * 3.12,
+        v = Math.sin(a) * 3.12;
+      ball(g, i % 2 ? pink : "#ee8dff", u, -0.52, v, 1, 0.76, 1);
+      ball(g, "#72ffce", u, -0.065, v, 0.94, 0.403, 0.98);
+    }
+  } else {
+    for (const s of [-1, 1]) {
+      piece(g, "Willow", s * 2.52, 0.118, -1.27, 0.78);
+      piece(g, "Bloom", s * 1.72, 0.133, 2.184, 0.78);
+    }
   }
-  cyl(g, "#67fbcb", 0, 0, 0, 3.56, 0.39);
+  cyl(g, "#65d8ac", 0, 0, 0, 3.72, 0.39);
   waterfall(g);
   for (let i = 0; i < 27; i++) {
     let a = i * 2.4;
@@ -127,7 +137,7 @@ function rainbow(p, x, y, z, r) {
   [red, "#ff912d", "#ffe44c", "#44ffcb", "#40bfff", "#b07bff"].forEach((c, i) =>
     mesh(
       g,
-      new T.TorusGeometry(r - i * r * 0.065, r * 0.038, 10, 48, Math.PI),
+      new T.TorusGeometry(r - i * r * 0.042, r * 0.026, 10, 48, Math.PI),
       c,
     ),
   );
@@ -189,8 +199,46 @@ function shadow(p, x, z, r) {
     r * 0.77,
   );
 }
+let gateTime = 0;
 function portal(p, x, z, color, id = 0) {
   let g = group(p, x, 1.72, z);
+  if (piece(g, "Halo")) {
+    piece(g, ["Club", "Movies", "Atom", "Club"][id], 0, 0, 0.24, 1.14);
+    for (const s of [-1, 1]) piece(g, "Bloom", 2.032 * s, -1.704, 0.314, 0.787);
+    const field = mesh(
+      g,
+      new T.CircleGeometry(1.571, 64),
+      new T.ShaderMaterial({
+        uniforms: { tint: { value: new T.Color(color) }, clock: { value: 0 } },
+        side: T.DoubleSide,
+        vertexShader: `varying vec2 p;
+        void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+        fragmentShader: `varying vec2 p;
+        uniform vec3 tint;
+        uniform float clock;
+        void main(){
+          float r=length(p);
+          float theta=atan(p.y,p.x+.00001)+r*5.-clock*.79;
+          float spin=.54+.28*cos(theta*3.)+.18*sin(5.*theta+clock);
+          float edge=smoothstep(.15,1.,r);
+          vec3 color=mix(vec3(.021,.009,.12),tint,edge*(.40+.56*spin));
+          color+=vec3(.18,.37,.45)*pow(max(0.,spin),4.)*edge;
+          color+=vec3(.53,.71,1.)*pow(r,12.);
+          float glint=pow(.5+.5*cos(31.*theta+r*169.),23.)*pow(.5+.5*cos(32.*r-clock),9.);
+          gl_FragColor=vec4(color+glint*edge,1.);
+          #include <colorspace_fragment>
+        }`,
+      }),
+      0,
+      0,
+      0.003,
+    );
+    field.onBeforeRender = () => {
+      field.material.uniforms.clock.value = gateTime;
+    };
+    shadow(p, x, z, 2.12);
+    return g;
+  }
   ring(g, blue, 0, 0, 0, 1.69, 0.265);
   ring(g, "!" + color, 0, 0, 0.19, 1.58, 0.114);
   ring(g, gold, 0, 0, 0.247, 1.78, 0.04);
@@ -225,6 +273,19 @@ function roomSet(g, id, obstacles) {
   for (let i = 0; i < 4; i++) {
     let side = group(g);
     side.rotation.y = (i * Math.PI) / 2;
+    for (const x of [-5.073, -1.735, 1.735, 5.073]) {
+      if (!i) continue;
+      piece(
+        side,
+        "Window",
+        x,
+        0,
+        -6.76,
+        1,
+        "glaze",
+        id === 1 ? "#ffbbcb" : id === 2 ? "#b8ffff" : "#fff7fd",
+      );
+    }
     box(side, blue, 0, 0.52, -7, 14, 1, 0.4);
     box(side, "!" + c, 0, 1.07, -7, 14, 0.1, 0.5);
     box(side, blue, 0, 6.6, -7, 14, 1.4, 0.4);
@@ -268,10 +329,11 @@ function roomSet(g, id, obstacles) {
     for (let x of [-5, 0, 5]) {
       let z = x ? -1 : -5;
       obstacles.push([x, z, 1.15]);
-      for (let y of [0.48, 4.52]) {
-        cyl(g, blue, x, y, z, 1.13, 0.91);
-        cyl(g, "!" + aqua, x, y + 0.31, z, 1.18, 0.107);
-      }
+      if (!piece(g, "Incubator", x, 0, z))
+        for (let y of [0.48, 4.52]) {
+          cyl(g, blue, x, y, z, 1.13, 0.91);
+          cyl(g, "!" + aqua, x, y + 0.31, z, 1.18, 0.107);
+        }
       cyl(
         g,
         new T.MeshStandardMaterial({
@@ -298,10 +360,14 @@ function roomSet(g, id, obstacles) {
     }
   } else {
     for (let s of [-1, 1]) {
-      box(g, pink, s * 5, 0.67, 0, 1.74, 1.31, 4);
-      box(g, "#ff91c4", s * 5.61, 1.42, 0, 0.58, 1.5, 4);
+      const sofa = piece(g, "Sofa", s * 5, 0, 0);
+      if (sofa) sofa.rotation.y = s > 0 ? Math.PI : 0;
+      else {
+        box(g, pink, s * 5, 0.67, 0, 1.74, 1.31, 4);
+        box(g, "#ff91c4", s * 5.61, 1.42, 0, 0.58, 1.5, 4);
+      }
       for (let i = -1; i <= 1; i++) {
-        ball(g, i ? gold : aqua, s * 5, 1.51, i * 1.18, 0.52);
+        if (!sofa) ball(g, i ? gold : aqua, s * 5, 1.51, i * 1.18, 0.52);
         obstacles.push([s * 5, i * 1.33, 1.1]);
       }
     }
@@ -330,6 +396,7 @@ export function build(parent, id) {
     targets = [],
     p = places[id];
   if (!id) {
+    piece(g, "Cliff", 0, -0.116, 0, 3.21, "stone");
     cyl(g, "#7339ab", 0, -0.39, 0, 12.21, 0.77);
     garden(g);
     for (let i = 0; i < 24; i++) {
@@ -337,6 +404,25 @@ export function build(parent, id) {
         x = Math.sin(a) * 11.88,
         z = Math.cos(a) * 11.88;
       if (Math.abs(z - 2) < 2.57 || Math.abs(x) < 2.1) continue;
+      if (available("Willow")) {
+        if (i % 3 === 1) {
+          candy(g, x, 0, z, 1.23);
+          obstacles.push([x, z, 0.21]);
+        } else if (z < -3 || Math.abs(x) > 8.95) {
+          const tree = piece(
+            g,
+            "Willow",
+            x,
+            0,
+            z,
+            0.764 + 0.36 * (0.5 + 0.5 * Math.cos(i * 13)),
+          );
+          tree.rotation.y = i * 1.68;
+          obstacles.push([x, z, 0.295]);
+        }
+        piece(g, "Bloom", x * 0.96, 0, z * 0.96, 1.22);
+        continue;
+      }
       ball(g, i % 2 ? pink : "#fc94f2", x, -0.55, z, 1.72, 0.84, 1.72);
       if (i % 3 === 1) {
         candy(g, x, 0, z, 1.36);
@@ -354,7 +440,22 @@ export function build(parent, id) {
           0.16,
         );
     }
-    island(g, 0, -1.32, -52, 1.9);
+    island(g, 0, 2.232, -52, 2.08);
+    if (available("Lantern")) {
+      for (const s of [-1, 1]) {
+        for (const [u, z] of [
+          [3.46, -5.58],
+          [9.798, -2.163],
+          [4.3, 6.6],
+        ]) {
+          const x = s * u;
+          piece(g, "Lantern", x, 0, z, z > 0 ? 0.76 : 1.074);
+          obstacles.push([x, z, 0.2]);
+          shadow(g, x, z, 0.445);
+        }
+        island(g, s * 17.82, 1.57, -29.4, 1.1, false);
+      }
+    }
     island(g, -15, 0.47, 42, 1.73);
     island(g, 15, 0.17, 42, 1.42, false);
     rainbow(g, 0, -0.8, 44, 12);
@@ -365,8 +466,11 @@ export function build(parent, id) {
     }
     island(g, -35, -1, -39, 1.32, false);
     island(g, 35, -1, -39, 1.3);
-    rainbow(g, -11.5, -1, -15, 9);
-    rainbow(g, 11.5, -1, -16, 9);
+    for (const s of [-1, 1]) {
+      const arc = rainbow(g, s * 18.6, -1.35, -31.44, 12.25);
+      arc.scale.y = 0.847;
+      arc.rotation.y = -s * 0.337;
+    }
     gates.forEach(([x, z], i) => {
       portal(g, x, z, places[i + 1].color, i + 1);
       targets.push({ x, z, name: places[i + 1].name, dest: i + 1, y: 3.98 });
@@ -414,6 +518,7 @@ export function build(parent, id) {
     targets,
     expand,
     tick(t, player, collected, dt) {
+      gateTime = t;
       currents(t);
       air?.(t, player);
       guests?.(t, player);

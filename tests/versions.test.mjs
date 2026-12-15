@@ -9,11 +9,11 @@ const fingerprints = new Map();
 const modified = [];
 function fingerprint(file) {
   if (fingerprints.has(file)) return fingerprints.get(file);
-  const code = readFileSync(file, "utf8");
+  const code = readFileSync(file, file.endsWith(".glb") ? null : "utf8");
   const next = file.startsWith("assets/")
     ? code
     : code.replace(
-        /(["'])([.\w/-]+\.(?:js|css))(?:\?v=[\da-f]+)?\1/g,
+        /(["'])([.\w/-]+\.(?:js|css|glb))(?:\?v=[\da-f]+)?\1/g,
         (_, quote, relative) =>
           quote +
           relative +

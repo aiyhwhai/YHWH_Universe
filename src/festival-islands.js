@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=f40fd57c91b3";
 import {
   T,
   group,
@@ -9,7 +10,7 @@ import {
   box,
   batch,
   white,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { events, guideAt } from "./festival.js?v=03d2c254a474";
 const tau = Math.PI * 2;
 const ground = ["#6b48b2", "#9bd6ff", "#ab355d", "#6645ae", "#28cbce"];
@@ -106,7 +107,19 @@ export function eventIsland(land, w) {
   const root = group(land, w.x, 0, w.z),
     base = group(root);
   cyl(root, ground[w.festival], 0, -0.69, 0, 18, 1.36, 17.4);
-  cyl(root, "#452158", 0, -6, 0, 17.4, 10, 6);
+  if (
+    !piece(
+      root,
+      "Cliff",
+      0,
+      -0.51,
+      0,
+      4.538,
+      "stone",
+      type === "snow" ? "#c9e8ff" : "#fff7e2",
+    )
+  )
+    cyl(root, "#452158", 0, -6, 0, 17.4, 10, 6);
   ring(root, "!" + f.color, 0, -1.34, 0, 17.32, 0.19).rotation.x = Math.PI / 2;
   const prize = group(root, 0, 1.48, -4);
   star(prize, 0, 0, 0, 0.9);

@@ -1,6 +1,7 @@
-import { eventIsland } from "./festival-islands.js?v=260d9df7f585";
+import { piece } from "./atelier.js?v=f40fd57c91b3";
+import { eventIsland } from "./festival-islands.js?v=bf63bfc2e6f7";
 import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
-import { vivaIsland } from "./viva-island.js?v=f31eb217481c";
+import { vivaIsland } from "./viva-island.js?v=15de737a05ba";
 import {
   T,
   group,
@@ -13,7 +14,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=2269f6bd9abc";
+} from "./models.js?v=b091acae56f7";
 import { worlds, bodies } from "./space.js?v=e1ace96ce950";
 const tau = 2 * Math.PI;
 function seeded(state) {
@@ -113,7 +114,7 @@ function surface(colors, style, index) {
         c.stroke();
       }
     } else {
-      for (let y = -20; y < h + 20;) {
+      for (let y = -20; y < h + 20; ) {
         const height = rand() ** 2 * 23 + 1;
         c.fillStyle = colors[Math.floor(rand() * colors.length)];
         c.beginPath();
@@ -511,7 +512,25 @@ function outpostModel(land, w, index) {
   const root = group(land, w.x, 0, w.z),
     base = group(root);
   const rand = seeded(350 + index);
-  cyl(root, "#443161", 0, -6, 0, 18, 11, 7);
+  if (
+    !piece(
+      root,
+      "Cliff",
+      0,
+      -0.284,
+      0,
+      4.694,
+      "stone",
+      index % 2 ? "#ffeae2" : "#dceaff",
+    )
+  )
+    cyl(root, "#443161", 0, -6, 0, 18, 11, 7);
+  for (const s of [-1, 1]) {
+    piece(base, "Lantern", s * 7.38, 0, 10.837, 1.486);
+    piece(base, "Bloom", s * 7.49, 0, 10.966, 1.287);
+    if (w.type === "grove" || w.type === "reef")
+      piece(base, "Willow", s * 10.2, 0, -7.42, 2.266);
+  }
   cyl(root, w.color, 0, -0.55, 0, 18.24, 1.06, 18);
   cyl(base, "#49307d", 0, -0.19, 0, 15, 0.36);
   for (const d of [5, 14.8, 17.92])

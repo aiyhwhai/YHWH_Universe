@@ -16,12 +16,12 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=f0d0dc34d38a" />
-    <link rel="modulepreload" href="src/game.js?v=45d8bd4c70f4" />
-    <link rel="modulepreload" href="src/models.js?v=2269f6bd9abc" />
-    <link rel="modulepreload" href="src/world.js?v=df5bf5c39c6a" />
+    <link rel="modulepreload" href="src/app.js?v=4df568844f1a" />
+    <link rel="modulepreload" href="src/game.js?v=cbd8843d1cce" />
+    <link rel="modulepreload" href="src/models.js?v=b091acae56f7" />
+    <link rel="modulepreload" href="src/world.js?v=17f1ffdc4efd" />
     <link rel="modulepreload" href="src/rules.js?v=35ac435dfafd" />
-    <link rel="modulepreload" href="src/cosmos.js?v=741dbcd1e87a" />
+    <link rel="modulepreload" href="src/cosmos.js?v=720ad448f491" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
@@ -215,7 +215,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=f0d0dc34d38a")
+      import("./src/app.js?v=4df568844f1a")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");
