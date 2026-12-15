@@ -84,6 +84,10 @@ async function install(path) {
     clearTimeout(timeout);
   }
 }
+let summoning;
+export function summonAureus() {
+  return (summoning ??= install("../assets/cloudspire.glb?v=ff73f7c3ecfa"));
+}
 export const artReady =
   typeof window === "undefined"
     ? Promise.resolve()

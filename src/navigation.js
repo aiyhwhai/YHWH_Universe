@@ -1,3 +1,4 @@
+import { byCloud } from "./cloud-travel.js?v=29609b389777";
 import { events as festivalEvents } from "./festival.js?v=03d2c254a474";
 import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
@@ -34,7 +35,12 @@ const destination = (i) =>
 export function locationIndex({ where, room, peers = [] }) {
   const at = (zone, pos) =>
     zone === 0 && pos ? region(pos.x, pos.z) : places[zone]?.name;
-  const here = room === 0 && where?.y > 3 ? "In flight" : at(room, where);
+  const here =
+    room === 0 && where && byCloud(where)
+      ? "Cloudspire"
+      : room === 0 && where?.y > 3
+        ? "In flight"
+        : at(room, where);
   const visitors = new Map();
   for (const p of peers) {
     const place = at(p.zone, p);
@@ -74,6 +80,7 @@ export function worldMap(state) {
   };
   return `<section class="atlasUI">
  <div class="mapTop"><div>${charm("point")}${index.here || "Candy Cosmos"}</div><button class="chartLink" data-panel="atlas">${charm("orbit")} Star chart ${charm("next")}</button></div>
+ <div class="cloudRoute"><button data-panel="cloudspire"><img src="img/aureus.gif" alt=""><span>Cloudspire <small>Make a wish with Aureus</small></span></button>${index.here === "Cloudspire" ? '<button data-go="0">To plaza</button>' : '<button data-panel="cloud-flight">Fly there</button>'}</div>
  <div class="mapLayout">
  <div class="homeGrid"><div class="cosmic board">
  <svg class="bridges" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">

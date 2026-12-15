@@ -1,3 +1,6 @@
+import { cloud } from "./cloud-travel.js?v=29609b389777";
+import { decode } from "./wishes.js?v=4999973a1def";
+import { audience } from "./audience.js?v=aacb85d9411a";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -25,14 +28,14 @@ import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=9b623ae1f7d3";
+} from "./navigation.js?v=6c06bb3370ac";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=6b5b3db3509f";
+} from "./quests.js?v=fa23c3faa2dc";
 import { createProjects } from "./projects.js?v=36f912417505";
 import {
   forge,
@@ -62,17 +65,17 @@ import {
   shrine,
   ballMax,
 } from "./wild.js?v=636aae6eef51";
-import { choice, eventMenu } from "./leagues.js?v=dc3c72141474";
+import { choice, eventMenu } from "./leagues.js?v=dfaf66c220f4";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
 } from "./galaxy.js?v=a30067a1b502";
-import { chapters } from "./capers.js?v=f6bf28979ab5";
+import { chapters } from "./capers.js?v=73e6f2443620";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
 import { worlds } from "./space.js?v=e1ace96ce950";
-import { tour } from "./tennis.js?v=0d9994ce683e";
+import { tour } from "./tennis.js?v=90a4fd9158aa";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -392,6 +395,10 @@ function visit(i, side, joinScreen = false) {
   } catch (error) {
     return fail("scene", error);
   }
+  if (side === cloud.side) {
+    toast("Cloudspire · Talk to Aureus");
+    return;
+  }
   if (side !== undefined) {
     toast(
       (side >= 100 ? wild[side - 100]?.place || shrine.name : null) ||
@@ -559,6 +566,29 @@ const login = accounts({
   pilotImage: () => cast[chosen][2],
 });
 function panel(key) {
+  if (key === "cloudspire") return visit(0, cloud.side);
+  if (key === "cloud-flight") {
+    if (!game || lost) return panel("offline");
+    modal.close();
+    if (room !== 0 || game.atCloud()) visit(0);
+    return game.navigate(cloud.side);
+  }
+  if (key === "aureus") {
+    if (!game?.atCloud()) return visit(0, cloud.side);
+    const code = location.hash.startsWith("#wish=")
+      ? decode(location.hash.slice(6))
+      : null;
+    if (code)
+      history.replaceState(null, "", location.pathname + location.search);
+    return audience({
+      game,
+      modal,
+      article,
+      show: dialogs.show,
+      imported: code,
+      visit,
+    });
+  }
   if (key === "account") return login.open();
   if (key === "island-viva") {
     if ((!game && !loading) || lost) return projects.open("viva");
@@ -1377,7 +1407,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=cbd8843d1cce");
+    const { start } = await import("./game.js?v=ebca383aae6a");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1418,7 +1448,10 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
-  else if (params.has("starwing") && !modal.open) {
+  else if (params.has("cloudspire") && !modal.open) {
+    visit(0, cloud.side);
+    if (location.hash.startsWith("#wish=") && game && !lost) panel("aureus");
+  } else if (params.has("starwing") && !modal.open) {
     visit(0);
     panel("starwing");
   } else if (params.has("festival") && !modal.open) {

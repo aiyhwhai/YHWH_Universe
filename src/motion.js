@@ -80,7 +80,7 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
     !m.ground &&
     !jump &&
     m.buffer > 0 &&
-    p.y > 0.24;
+    p.y > (input.surface ?? 0) + 0.24;
   if (pulse) {
     m.packReady = false;
     m.flare = 0.34;
@@ -111,7 +111,7 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
   m.vy -= 20 * dt;
   const previous = p.y;
   p.y += (m.vy + (course ? 0 : 10 * dt)) * dt;
-  let floor = course ? -Infinity : 0,
+  let floor = course ? -Infinity : (input.surface ?? 0),
     index = -1;
   if (course)
     for (let [i, pad] of pads.entries()) {
@@ -159,9 +159,10 @@ export function approach(m, p, target, dt) {
   m.vz = ease(m.vz, dz * rate, 10, dt);
   p.x += m.vx * dt;
   p.z += m.vz * dt;
-  liftTo(m, p, dt, d > 0.32 ? target.clearance : 0, true);
-  if (p.y < 0.045 && d < 0.06) {
-    p.y = 0;
+  const floor = target.y ?? 0;
+  liftTo(m, p, dt, d > 0.32 ? target.clearance : floor, true);
+  if (Math.abs(p.y - floor) < 0.045 && d < 0.06) {
+    p.y = floor;
     m.vx = m.vz = m.vy = 0;
     return true;
   }

@@ -1,4 +1,5 @@
-import { sheep, group, ball, T } from "./models.js?v=b091acae56f7";
+import { cloud, byCloud, cloudWalk } from "./cloud-travel.js?v=29609b389777";
+import { sheep, group, ball, T } from "./models.js?v=3ea8284f45bb";
 import { cast, allowed } from "./rules.js?v=35ac435dfafd";
 
 // A local companion. It has its own articulated model and never occupies a multiplayer slot.
@@ -61,8 +62,16 @@ export function formation(scene) {
       pos.z - offset * Math.sin(yaw) + lag * Math.cos(yaw),
     );
     // Tuck in near walls and bridge edges so the companion stays beside its pilot.
+    const island = byCloud(pos) && !free;
     if (!hover)
-      for (let i = 0; i < 4 && !allowed(goal.x, goal.z, 0, obstacles); i++) {
+      for (
+        let i = 0;
+        i < 4 &&
+        !(island
+          ? cloudWalk(goal.x, goal.z)
+          : allowed(goal.x, goal.z, 0, obstacles));
+        i++
+      ) {
         goal.x += (pos.x - goal.x) * 0.34;
         goal.z += (pos.z - goal.z) * 0.34;
       }
@@ -71,7 +80,7 @@ export function formation(scene) {
     if (change || d > 6) p.copy(goal);
     else p.lerp(goal, 1 - Math.exp(-dt * (free ? 12 : 7)));
     const running = speed > 0.35,
-      air = hover || p.y > 0.54;
+      air = hover || p.y > (island ? cloud.y : 0) + 0.54;
     const facing =
       running || air ? Math.atan2(motion.vx, motion.vz) : yaw - 0.68;
     const a = facing - current.rotation.y;
@@ -94,6 +103,6 @@ export function formation(scene) {
           : 0.028 * (running ? Math.abs(Math.sin(steps)) : Math.sin(t * 3)));
     }
     shadow.visible = !air;
-    shadow.position.set(p.x, 0.056, p.z);
+    shadow.position.set(p.x, (island ? cloud.y : 0) + 0.056, p.z);
   };
 }

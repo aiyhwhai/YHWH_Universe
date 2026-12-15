@@ -1,7 +1,18 @@
-import { artReady } from "./atelier.js?v=f40fd57c91b3";
-import { studio } from "./studio.js?v=6e24308a36b7";
-import { formation } from "./formation.js?v=a59b817e17db";
-import { wingView } from "./starwing-view.js?v=cc881a9ca1b2";
+import {
+  cloud,
+  cloudWalk,
+  byCloud,
+  cloudPad,
+  approachCloud,
+  altitudeDistance,
+  respectCloud,
+} from "./cloud-travel.js?v=29609b389777";
+import { cloudspire } from "./cloudspire.js?v=396cd758895f";
+import { wonderland } from "./celestial.js?v=d208497b528d";
+import { artReady } from "./atelier.js?v=19fa43244366";
+import { studio } from "./studio.js?v=af9ce6c98486";
+import { formation } from "./formation.js?v=bfcfaf8f721c";
+import { wingView } from "./starwing-view.js?v=402446a32b69";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
@@ -10,28 +21,28 @@ import {
   guideAt,
   guides,
 } from "./festival.js?v=03d2c254a474";
-import { eventView } from "./festival-view.js?v=f28603e97873";
+import { eventView } from "./festival-view.js?v=bd21b4d1e3f7";
 import { objective } from "./objectives.js?v=4e74c1c5eb37";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
 import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=636aae6eef51";
-import { habitats } from "./habitats.js?v=997456a09036";
-import { wildBattle } from "./wild-battle.js?v=588d176212aa";
-import { lyra } from "./lyra.js?v=4a08e6fdeae9";
-import { flock } from "./flock.js?v=6ad54e8ec5d9";
-import { friendlyStep } from "./friendly.js?v=375a5cff1ad4";
+import { habitats } from "./habitats.js?v=1ad659104ae6";
+import { wildBattle } from "./wild-battle.js?v=9ad3c4a5017d";
+import { lyra } from "./lyra.js?v=d138f95bf366";
+import { flock } from "./flock.js?v=9663aa1eee93";
+import { friendlyStep } from "./friendly.js?v=61e047ff8b9e";
 import { cast } from "./rules.js?v=35ac435dfafd";
-import { adventure, capersStep, chapters } from "./capers.js?v=f6bf28979ab5";
-import { capersView } from "./capers-view.js?v=46e57a0a5159";
+import { adventure, capersStep, chapters } from "./capers.js?v=73e6f2443620";
+import { capersView } from "./capers-view.js?v=e2f09c6fc668";
 import {
   tracks as circuits,
   courts,
   portGames,
 } from "./galaxy.js?v=a30067a1b502";
-import { useCandy } from "./candy-race.js?v=581af2449739";
-import { cosmos } from "./cosmos.js?v=720ad448f491";
+import { useCandy } from "./candy-race.js?v=5f72f85ab4cd";
+import { cosmos } from "./cosmos.js?v=75e8785ebc93";
 import {
   worlds,
   approachVelocity,
@@ -42,15 +53,15 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=e1ace96ce950";
-import { scoreboard } from "./court.js?v=981765413838";
+import { scoreboard } from "./court.js?v=fe17ecec5883";
 import {
   bearing,
   roll,
   bank,
   crossed,
   hoops,
-} from "./aerobatics.js?v=5bc6e66a7b40";
-import { airspace } from "./airspace.js?v=35dbc3724f77";
+} from "./aerobatics.js?v=ca1767f1bd7d";
+import { airspace } from "./airspace.js?v=978d8bc133eb";
 import {
   fresh,
   approach,
@@ -63,17 +74,17 @@ import {
   stickAxes,
   ease,
   clamp,
-} from "./motion.js?v=bf834d1f79ae";
-import { districts } from "./districts.js?v=a48937b287da";
-import { raceStep, startRace } from "./aurora.js?v=93263761e5e5";
-import { raceView } from "./race-view.js?v=54308a737d42";
+} from "./motion.js?v=39f78c35d52a";
+import { districts } from "./districts.js?v=011e8b5016af";
+import { raceStep, startRace } from "./aurora.js?v=072edd3bf27f";
+import { raceView } from "./race-view.js?v=db95a5990772";
 import { venues } from "./rules.js?v=35ac435dfafd";
-import { armDrive, match, tennisStep } from "./tennis.js?v=0d9994ce683e";
-import { routes, beacon, direction } from "./routes.js?v=dfc6e08f7c60";
-import { sparks, traffic, tracks } from "./skyways.js?v=22772896c870";
+import { armDrive, match, tennisStep } from "./tennis.js?v=90a4fd9158aa";
+import { routes, beacon, direction } from "./routes.js?v=f3cab5e11ada";
+import { sparks, traffic, tracks } from "./skyways.js?v=e74a2e06a71f";
 import { region, lands, items } from "./rules.js?v=35ac435dfafd";
-import { T, group, ball, pilot, sheep } from "./models.js?v=b091acae56f7";
-import { scenery, build } from "./world.js?v=17f1ffdc4efd";
+import { T, group, ball, pilot, sheep } from "./models.js?v=3ea8284f45bb";
+import { scenery, build } from "./world.js?v=84e9f86d1161";
 import { allowed, onPad, isles } from "./rules.js?v=35ac435dfafd";
 await artReady;
 export function start({
@@ -141,6 +152,20 @@ export function start({
   );
   scene.add(particles);
   const companion = formation(scene);
+  const wishes = wonderland(scene);
+  let spire,
+    high = false,
+    audience = false,
+    lastWish = -100;
+  const meetGuardian = () => room === 0 && mode === "walk" && high;
+  function resetAudience() {
+    if (!audience) return;
+    audience = false;
+    camera.clearViewOffset();
+    walker.visible = shadow.visible = room >= 0;
+    resize();
+    if (room >= 0) follow(1);
+  }
   const walker = group(scene),
     pos = walker.position;
   let player = avatar(initial, true),
@@ -242,6 +267,7 @@ export function start({
   window.addEventListener("blur", reset);
   document.addEventListener("visibilitychange", reset);
   $("dialog").addEventListener("focusin", reset);
+  $("dialog").addEventListener("close", resetAudience);
   $("dialog").addEventListener("close", () => (ability = skills()));
   let fieldLife, extra, watching, station;
   function stopStation() {
@@ -435,6 +461,8 @@ export function start({
     }
   }
   function enter(i, side) {
+    resetAudience();
+    high = i === 0 && side === cloud.side;
     photos.close();
     if (room >= 0 && room !== i && !settings().still)
       canvas.animate?.([{ opacity: 0.55 }, { opacity: 1 }], {
@@ -460,6 +488,7 @@ export function start({
     nav = null;
     if (i === 0) {
       universe ??= cosmos(scene);
+      spire ??= cloudspire(scene);
       flyers ??= traffic(currentSky);
     }
     currentSky.visible = i === 0;
@@ -497,6 +526,15 @@ export function start({
             1.68,
           ]);
         }
+      current.targets.push({
+        x: cloud.x,
+        y: cloud.y + 8.9,
+        z: cloud.z - 1,
+        name: "Talk to Aureus",
+        panel: "aureus",
+        reach: 12,
+        high: true,
+      });
       worlds.forEach((w, i) => {
         if (w.type === "vivapath") {
           for (let k = -8; k <= 8; k++)
@@ -566,7 +604,10 @@ export function start({
       stadium.display("walk");
     }
     pos.set(0, 0, i ? 2.45 : 5);
-    if (!i && side >= 100) {
+    if (high) {
+      pos.set(cloudPad.x, cloudPad.y, cloudPad.z);
+      pitch = cloudPad.pitch;
+    } else if (!i && side >= 100) {
       const p = trip(side - 100);
       pos.set(p.x, 0, p.z);
     } else if (!i && side >= 10) {
@@ -710,6 +751,7 @@ export function start({
       };
     },
     meet(p, name) {
+      if (!p.zone && p.pose !== 2 && byCloud(p)) return visit(0, cloud.side);
       visit(p.zone);
       if (!p.zone && p.pose === 2) {
         changeFlight();
@@ -883,7 +925,7 @@ export function start({
     if (room !== 0 || inTrial()) visit(0);
     if (landing) changeFlight();
     if (mode === "walk") changeFlight();
-    nav = i >= 100 ? trip(i - 100) : arrival(i);
+    nav = i === cloud.side ? cloudPad : i >= 100 ? trip(i - 100) : arrival(i);
     motion.cruise = false;
     pitch = -0.12;
     toast(nav.name + " · Steer to take control");
@@ -893,7 +935,8 @@ export function start({
     if (room !== 0 || inTrial()) return;
     if (mode === "walk") {
       mode = "fly";
-      motion.altitude = Math.max(6, pos.y);
+      motion.altitude = high ? cloud.y + 6 : Math.max(6, pos.y);
+      high = false;
       motion.vy = Math.max(0, motion.vy);
       pitch = 0.26;
       controls();
@@ -931,19 +974,28 @@ export function start({
       }
       const d = (o) => Math.hypot(o.x - pos.x, o.z - pos.z);
       const pad =
-        guided && safe(guided.x, guided.z)
-          ? guided
-          : choices
-              .filter((o) => safe(o.x, o.z))
-              .sort((a, b) => d(a) - d(b))[0];
+        guided === cloudPad || (!guided && approachCloud(pos))
+          ? cloudPad
+          : guided && safe(guided.x, guided.z)
+            ? guided
+            : choices
+                .filter((o) => safe(o.x, o.z))
+                .sort((a, b) => d(a) - d(b))[0];
       landing = {
         ...pad,
-        clearance: d(pad) > 3 ? Math.max(14, pos.y) : Math.max(2, pos.y),
+        clearance:
+          pad === cloudPad
+            ? Math.max(cloud.y + 5, pos.y)
+            : d(pad) > 3
+              ? Math.max(14, pos.y)
+              : Math.max(2, pos.y),
       };
       motion.dash = motion.rollTime = motion.turn = 0;
       motion.cruise = motion.brake = false;
       $("#launch").textContent = "Cancel · F";
-      toast("Landing · " + region(pad.x, pad.z));
+      toast(
+        "Landing · " + (pad === cloudPad ? cloud.name : region(pad.x, pad.z)),
+      );
     }
     tone(690);
   }
@@ -1337,21 +1389,25 @@ export function start({
       : pitch;
     let x = Math.sin(angle) * Math.cos(tilt),
       z = Math.cos(angle) * Math.cos(tilt),
-      range = room
-        ? 5.3
-        : flight
-          ? (wide ? 13 : 7.25) + velocity * 0.053
-          : airborne()
-            ? 7.55
-            : mode === "hop"
-              ? 6.8
-              : atScreen
-                ? atProject
-                  ? camera.aspect < 0.8
-                    ? 12.4
-                    : 10.4
-                  : 8.6
-                : 7;
+      range = high
+        ? camera.aspect < 0.8
+          ? 10.3
+          : 8.6
+        : room
+          ? 5.3
+          : flight
+            ? (wide ? 13 : 7.25) + velocity * 0.053
+            : airborne()
+              ? 7.55
+              : mode === "hop"
+                ? 6.8
+                : atScreen
+                  ? atProject
+                    ? camera.aspect < 0.8
+                      ? 12.4
+                      : 10.4
+                    : 8.6
+                  : 7;
     if (room)
       for (let [n, d] of [
         [pos.x, x],
@@ -1359,17 +1415,21 @@ export function start({
       ])
         if (Math.abs(d) > 0.001)
           range = Math.min(range, (6.78 - Math.sign(d) * n) / Math.abs(d));
-    if (!room && mode === "walk")
+    if (high)
+      range = boomRange(pos.x, pos.z, x, z, range, [
+        [cloud.x, cloud.z - 1, 2.4],
+      ]);
+    else if (!room && mode === "walk")
       range = boomRange(pos.x, pos.z, x, z, range, current.obstacles);
     goal.set(
       pos.x + x * range,
       pos.y +
-        (airborne() ? 1.84 : 1.56) +
+        (high ? 2.64 : airborne() ? 1.84 : 1.56) +
         Math.sin(tilt) * range +
         Math.max(0, 3.8 - range),
       pos.z + z * range,
     );
-    if (!room) goal.y = Math.max(0.65, goal.y);
+    if (!room) goal.y = Math.max(high ? cloud.y + 1.23 : 0.65, goal.y);
     camera.position.lerp(goal, speed);
     if (flight) cameraClearance(pos, camera.position, centers);
     if (!room) {
@@ -1388,15 +1448,17 @@ export function start({
     focusGoal.set(
       pos.x - x * ahead,
       pos.y +
-        (airborne()
-          ? 0.72
-          : mode === "hop"
-            ? 0.48
-            : atScreen
-              ? 2.45
-              : viewport.height <= 620 && viewport.width < 390
-                ? 1.19
-                : 1.65),
+        (high
+          ? 3.05
+          : airborne()
+            ? 0.72
+            : mode === "hop"
+              ? 0.48
+              : atScreen
+                ? 2.45
+                : viewport.height <= 620 && viewport.width < 390
+                  ? 1.19
+                  : 1.65),
       pos.z - z * ahead,
     );
     focal.lerp(focusGoal, Math.min(1, speed * 1.7));
@@ -1656,7 +1718,8 @@ export function start({
       z: race || free ? w : w * Math.cos(angle) - u * Math.sin(angle),
       held: down(" "),
       jet: mode === "walk" && !room,
-      obstacles: hop ? [] : current.obstacles,
+      surface: high ? cloud.y : 0,
+      obstacles: hop || high ? [] : current.obstacles,
       fast: down("shift"),
       lift: Number(down(" ")) - Number(down("q")),
       angle: free ? angle : 0,
@@ -1689,11 +1752,15 @@ export function start({
           const grounded = approach(m, pos, landing, h);
           avoidBody(pos, m, centers);
           if (grounded) {
-            if (!allowed(pos.x, pos.z, 0, current.obstacles)) {
+            if (
+              landing.y !== cloud.y &&
+              !allowed(pos.x, pos.z, 0, current.obstacles)
+            ) {
               landing = null;
               changeFlight();
               return;
             }
+            high = landing.y === cloud.y;
             pitch = landing.pitch ?? 0.235;
             landing = null;
             mode = "walk";
@@ -1713,12 +1780,24 @@ export function start({
           input.z = z;
           input.angle = 0;
           input.fast = d > 42;
-          m.altitude = d > 35 ? 18 : 12;
-          if ((pos.y < 13 && d > 35) || Math.abs(turn) > 0.92) {
+          m.altitude = nav === cloudPad ? cloud.y + 6 : d > 35 ? 18 : 12;
+          if (
+            nav === cloudPad &&
+            pos.y < cloud.y - 5 &&
+            altitudeDistance(pos.x, pos.z) < 18.4
+          ) {
+            // Exit from below the hull before trying to climb through the deck.
+            input.x = 0;
+            input.z = 1;
+          } else if (
+            (nav === cloudPad && pos.y < cloud.y + 3 && d < 25) ||
+            (pos.y < 13 && d > 35) ||
+            Math.abs(turn) > 0.92
+          ) {
             input.x = 0;
             input.z = 0;
           }
-          if (d < 3.12) {
+          if (d < 3.12 && (nav !== cloudPad || pos.y >= cloud.y + 2)) {
             changeFlight(nav);
             continue;
           }
@@ -1741,7 +1820,11 @@ export function start({
           );
           const station = outpost(x, z) || havenAt(x, z);
           input.floor = Math.max(
-            station ? 11 : floor,
+            pos.y > cloud.y - 4 && altitudeDistance(x, z) < 18
+              ? cloud.y + 5
+              : station
+                ? 11
+                : floor,
             Math.min(8, 27 - Math.hypot(x - 53, z - 2)),
             Math.hypot(x, z) < 77 ? clamp(16 - ridge, 4.2, 13.2) : 4.2,
             Math.min(8.5, 14.5 - Math.hypot(x - 25, z)),
@@ -1753,6 +1836,7 @@ export function start({
         }
         const before = free ? { x: pos.x, y: pos.y, z: pos.z } : null;
         const event = flightMove(m, pos, h, input, race ? run : null);
+        if (free) respectCloud(pos, m, before);
         if (free && crossed(before, pos, hoops[gateIndex])) {
           const key = "hoop" + gateIndex;
           const first = !done.has(key);
@@ -1810,7 +1894,10 @@ export function start({
           pos,
           h,
           input,
-          (x, z) => hop || allowed(x, z, room, current.obstacles),
+          (x, z) =>
+            high
+              ? cloudWalk(x, z)
+              : hop || allowed(x, z, room, current.obstacles),
           hop ? run : null,
         );
         if (event.pulse) {
@@ -1939,7 +2026,11 @@ export function start({
         ? 0.086 * Math.min(1, speed / 4) * Math.sin(m.steps)
         : -0.09 * u;
       const pack =
-        mode === "walk" && !room && m.packReady && !m.ground && pos.y > 0.24;
+        mode === "walk" &&
+        !room &&
+        m.packReady &&
+        !m.ground &&
+        pos.y > (high ? cloud.y : 0) + 0.24;
       $("#jump").classList.toggle("pack", pack);
       if (!hop) $("#jump").ariaLabel = pack ? "Jet jump" : "Jump";
       player.rotation.x = ease(
@@ -1960,7 +2051,7 @@ export function start({
           m.ground ? (speed < 0.1 ? 0 : m.steps) : 1.25,
         );
     }
-    let floor = 0;
+    let floor = high ? cloud.y : 0;
     if (hop) {
       const beneath = pads.findIndex(
         (a, i) =>
@@ -2023,7 +2114,9 @@ export function start({
       } else {
         const label = air
           ? "Flying · " + Math.round(pos.y) + " m"
-          : region(pos.x, pos.z);
+          : high
+            ? cloud.name
+            : region(pos.x, pos.z);
         const title =
           "★ " +
           [1, 2, 3].filter((i) => done.has("star" + i)).length +
@@ -2055,7 +2148,7 @@ export function start({
       item.displayed = false;
       let d = distance(item),
         el = item.el;
-      if (item.gone || (!room && d > 17)) continue;
+      if (!!item.high !== high || item.gone || (!room && d > 17)) continue;
       if (
         d < 2.64 &&
         ["token", "jupiter", "grid", "serve", "shop", "craft"].includes(
@@ -2081,7 +2174,9 @@ export function start({
         tracking?.point !== target;
       if (d < radius(item) && (!target || d < distance(target) || preferGate))
         target = item;
-      if (["viva", "viva-app", "browse", "concert"].includes(item.panel))
+      if (
+        ["aureus", "viva", "viva-app", "browse", "concert"].includes(item.panel)
+      )
         continue;
       v.set(item.x, item.y, item.z).project(camera);
       let a = ((v.x + 1) * viewport.width) / 2,
@@ -2150,7 +2245,12 @@ export function start({
   }
   let last = 0;
   function frame(now) {
-    if (document.hidden || $("dialog").open) {
+    const talking =
+      $("dialog").open &&
+      $("dialog").dataset.page === "aureus" &&
+      meetGuardian();
+    if (audience && !talking) resetAudience();
+    if (document.hidden || ($("dialog").open && !talking)) {
       last = now;
       return;
     }
@@ -2205,13 +2305,41 @@ export function start({
         rim.color.setRGB(0.69 - 0.34 * noonFactor, 0.52 + 0.45 * noonFactor, 1);
         haze.density = 0.0046 / (1 + 0.012 * pos.y);
       }
-      if (watching) {
+      if (talking) {
+        audience = true;
+        const w = viewport.width,
+          h = viewport.height,
+          vertical = w < 699 && h > 540;
+        const pane = $("dialog").getBoundingClientRect();
+        const fraction = vertical
+          ? Math.max(0.26, (h - pane.height) / h)
+          : Math.max(0.38, (w - pane.width) / w);
+        const scale = vertical
+          ? Math.min(fraction, w / h)
+          : Math.min(1, (fraction * w) / h);
+        camera.fov = (2 * Math.atan(0.41 / scale) * 180) / Math.PI;
+        camera.position.set(cloud.x, cloud.y + 4.41, cloud.z + 11.5);
+        camera.lookAt(cloud.x, cloud.y + 4.04, cloud.z - 1);
+        camera.setViewOffset(
+          w,
+          h,
+          vertical ? 0 : (pane.width + 12) / 2,
+          vertical ? pane.height / 2 : 0,
+          w,
+          h,
+        );
+        walker.visible = shadow.visible = false;
+      } else if (watching) {
         watching.frame(camera);
         player.animate(time);
         player.position.y =
           0.6 + (still ? 0 : 0.094 * Math.abs(Math.sin(time * 5)));
       } else update(dt, time);
     }
+    const openWorld = room === 0 && !inTrial() && !watching;
+    const pulse = still ? 0 : Math.max(0, 1 - (time - lastWish) / 1.31);
+    spire?.(time, pos, openWorld, talking, pulse);
+    wishes.update(openWorld, pos, time, eco);
     universe?.(
       mode,
       room,
@@ -2229,6 +2357,8 @@ export function start({
         toast(worlds[i].name + " · +32 XP · +16 credits");
       },
       port(),
+      openWorld ? wishes.book.current().sky : "cosmic",
+      high,
     );
     companion(
       room === 0 && !watching && !inTrial() ? settings().buddy : null,
@@ -2288,5 +2418,11 @@ export function start({
     },
     track,
     where: () => pos,
+    atCloud: meetGuardian,
+    book: wishes.book,
+    bless() {
+      lastWish = time;
+      tone(862);
+    },
   };
 }

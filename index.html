@@ -16,12 +16,12 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=4df568844f1a" />
-    <link rel="modulepreload" href="src/game.js?v=cbd8843d1cce" />
-    <link rel="modulepreload" href="src/models.js?v=b091acae56f7" />
-    <link rel="modulepreload" href="src/world.js?v=17f1ffdc4efd" />
+    <link rel="modulepreload" href="src/app.js?v=a46c39912a3c" />
+    <link rel="modulepreload" href="src/game.js?v=ebca383aae6a" />
+    <link rel="modulepreload" href="src/models.js?v=3ea8284f45bb" />
+    <link rel="modulepreload" href="src/world.js?v=84e9f86d1161" />
     <link rel="modulepreload" href="src/rules.js?v=35ac435dfafd" />
-    <link rel="modulepreload" href="src/cosmos.js?v=720ad448f491" />
+    <link rel="modulepreload" href="src/cosmos.js?v=75e8785ebc93" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="src/odyssey.css?v=485392366a82" />
     <link rel="stylesheet" href="src/festival.css?v=73fcf575e3da" />
     <link rel="stylesheet" href="src/experience.css?v=e944cb984669" />
+    <link rel="stylesheet" href="src/cloudspire.css?v=441c8eb6c4eb" />
   </head>
   <body>
     <div id="stage">
@@ -51,7 +52,14 @@
         <nav>
           <button data-panel="token"><i data-icon="coin"></i>$YHWH</button>
           <button data-panel="flock" id="crew">Pilots</button>
-          <button id="signIn" data-panel="account" aria-haspopup="dialog" aria-label="Sign in"><span>Sign in</span></button>
+          <button
+            id="signIn"
+            data-panel="account"
+            aria-haspopup="dialog"
+            aria-label="Sign in"
+          >
+            <span>Sign in</span>
+          </button>
           <button
             id="radio"
             disabled
@@ -72,9 +80,14 @@
         <button id="play" class="primary">
           <i data-icon="play"></i>Play now
         </button>
-        <button id="help" data-panel="help">
-          <i data-icon="help"></i>How to play
-        </button>
+        <div class="introLinks">
+          <button id="help" data-panel="help">
+            <i data-icon="help"></i>How to play
+          </button>
+          <button data-panel="cloudspire" id="summon">
+            <img src="img/aureus.gif" alt="" />Meet Aureus
+          </button>
+        </div>
       </main>
       <footer>
         <button id="pilot" data-panel="flock">
@@ -103,7 +116,11 @@
       </footer>
       <section id="game" hidden>
         <section id="wingHUD" hidden></section>
-        <div id="trickKeys"><button id="grabTrick" title="Hold to grab, ride a tube or grind (X)">Grab</button><button id="spinTrick" title="Spin in the air (Z)">Spin</button></div>
+        <div id="trickKeys">
+          <button id="grabTrick" title="Hold to grab, ride a tube or grind (X)">
+            Grab</button
+          ><button id="spinTrick" title="Spin in the air (Z)">Spin</button>
+        </div>
         <section id="eventHUD" hidden></section>
         <button id="raceItem" title="Use item (E)">Taffy</button>
         <div id="raceHUD">
@@ -177,7 +194,11 @@
           <button id="launch">Fly · F</button
           ><button data-panel="trials" id="trials">Games</button
           ><button id="bag">Bag</button>
-          <button id="openStudio" aria-label="Photo mode (P)" title="Photo mode (P)"></button>
+          <button
+            id="openStudio"
+            aria-label="Photo mode (P)"
+            title="Photo mode (P)"
+          ></button>
         </div>
         <button id="exitRun" hidden>Exit</button
         ><strong id="score" hidden></strong>
@@ -186,7 +207,11 @@
         <button id="guide" data-panel="guide" title="Field guide (H)">
           ✦ Wild Flock
         </button>
-        <button id="mission" aria-label="Missions and badges" data-panel="missions"></button>
+        <button
+          id="mission"
+          aria-label="Missions and badges"
+          data-panel="missions"
+        ></button>
         <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
         <button id="action" class="primary" hidden></button>
         <div id="stick" aria-label="Move"><div></div></div>
@@ -215,7 +240,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=4df568844f1a")
+      import("./src/app.js?v=a46c39912a3c")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

@@ -4,6 +4,20 @@
 
 Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No runtime CDN is required. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
 
+## Cloudspire
+
+Choose **Meet Aureus** at launch or **Map** → **Cloudspire**. **Fly there** takes the guided route to the deck at 68 m. Talk with the action button or E. Ask for “a rose sky with shooting stars”, “build a temple and grow crystals”, “no rainbows”, or “where is Mahdiya?”. Check the displayed result, then explore or use Undo. You can also travel directly with `?cloudspire`.
+
+The five personal settings cover sky, weather, gardens, architecture and arches. Sky and weather follow the player in open space. The decorative objects appear in Candy Kingdom and on Cloudspire. They leave the existing paths, scores, inventory and multiplayer state alone. Undo retains up to 12 changes in local browser storage. Reset restores the defaults.
+
+`src/wishes.js` validates all edits, including model suggestions and shared looks. The built-in phrase interpreter works without a model. An optional English browser model appears only when the Prompt API reports an installed model as available. An AI suggestion needs confirmation and the session is disposed after one request. No API credentials, server-side inference or model downloads are required. The public game has no access to private ChatGPT sessions. **Continue in ChatGPT** copies a user-reviewed request with the five settings. Paste the returned URL into the wish box or open it to preview. A link contains only the five settings from this format.
+
+```text
+https://aiyhwhai.github.io/HWYH/?cloudspire#wish=sunset.fireflies.flowers.palace.rainbow
+```
+
+The Blender model loads separately on approach. Rebuild the NPC with `blender -b -t 6 --factory-startup --python-exit-code 1 -P art/cloudspire.py -- /tmp/Aureus.blend`, choosing an unused output path. Refresh asset fingerprints as described below. The base cast and sky use separate packs. With Playwright and Chromium, run `python3 tests/cloudspire.py`, `python3 tests/ascend.py` and `python3 tests/realm.py` against localhost port 8021. The last test uses a stub for its local-only AI branch.
+
 ## Controls
 
 Use WASD, arrows or the touch joystick to walk. Drag to orbit. Press Space to jump, E for the nearby action or M for the map. Walk through a portal or select a destination. Collect a starlight in each room and talk to GodSheep. The browser stores missions, trail choice and graphics preference under localStorage.odyssey. Clearing site data clears progress. Sound starts off. Settings controls sound effects, music, camera speed, motion and resolution. A WebGL 2 context is required for play, while the album, token and cinema panels remain accessible without it.

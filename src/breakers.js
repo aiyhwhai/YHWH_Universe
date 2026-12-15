@@ -1,4 +1,4 @@
-import { T, mesh, group, box, cyl, batch } from "./models.js?v=b091acae56f7";
+import { T, mesh, group, box, cyl, batch } from "./models.js?v=3ea8284f45bb";
 import { lineAt, barrel, railX, clamp } from "./freestyle.js?v=47fd80b31571";
 
 export function horizon(root, surf) {

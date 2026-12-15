@@ -8,15 +8,15 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=b091acae56f7";
+} from "./models.js?v=3ea8284f45bb";
 import { barrel } from "./freestyle.js?v=47fd80b31571";
 import {
   breakers,
   horizon,
   waterHeight,
   parkProps,
-} from "./breakers.js?v=e69290bea0f7";
-import { plant } from "./festival-islands.js?v=bf63bfc2e6f7";
+} from "./breakers.js?v=88bb3bcde55d";
+import { plant } from "./festival-islands.js?v=3a640de5bd35";
 import { lineAt } from "./festival.js?v=03d2c254a474";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.

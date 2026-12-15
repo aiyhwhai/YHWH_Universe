@@ -1,4 +1,4 @@
-import { piece, available } from "./atelier.js?v=f40fd57c91b3";
+import { piece, available } from "./atelier.js?v=19fa43244366";
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
 import { creature } from "./wild.js?v=636aae6eef51";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";

@@ -1,0 +1,412 @@
+.introLinks {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 18px;
+}
+.introLinks #help,
+.introLinks #summon {
+  margin: 0;
+  white-space: nowrap;
+  position: static;
+  translate: none;
+  font-size: clamp(13px, 1.22vw, 17px);
+  padding: 0 12px;
+  min-height: 37px;
+}
+.introLinks #summon {
+  background: linear-gradient(120deg, #4c2373, #241552);
+  color: #fff3b7;
+  border: 1px solid #ffc556;
+  box-shadow: 0 3px 4px #3912715c;
+  padding-left: 4px;
+  gap: 5px;
+}
+#summon img {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+}
+.fallback #summon {
+  display: none;
+}
+@media (max-aspect-ratio: 4/5) {
+  .introLinks {
+    position: fixed;
+    left: 50%;
+    translate: -50% 0;
+    bottom: calc(15.5% - 52px);
+  }
+}
+@media (max-aspect-ratio: 4/5) and (max-height: 680px) {
+  .introLinks {
+    bottom: calc(17% - 41px);
+  }
+}
+@media (max-height: 500px) {
+  .introLinks {
+    margin-top: 11px;
+    gap: 5px;
+  }
+  .introLinks #help,
+  .introLinks #summon {
+    min-height: 30px;
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  #summon img {
+    width: 23px;
+    height: 23px;
+  }
+}
+.cloudRoute,
+.cloudRoute span,
+.petition,
+.seer > div,
+.petition form {
+  display: grid;
+  min-width: 0;
+}
+.cloudRoute {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border: 1px solid #ffdc727a;
+  border-radius: 20px;
+  padding: 5px;
+  gap: 4px;
+  background: linear-gradient(104deg, #84368d6e, #39329680 77%);
+}
+dialog .cloudRoute button {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  text-align: left;
+  padding: 2px;
+  min-height: 43px;
+  justify-content: flex-start;
+  gap: 8px;
+  color: #ffe9ac;
+}
+.cloudRoute img {
+  width: 44px;
+  height: 44px;
+}
+.cloudRoute small {
+  font: 14px Round;
+  color: white;
+}
+dialog .cloudRoute button + button {
+  background: #463c92;
+  border: 1px solid #b5c5fe5e;
+  font-size: 15px;
+  padding: 7px 12px;
+}
+body:has(dialog[data-page="aureus"][open]) :is(header, #game, #toast) {
+  visibility: hidden;
+}
+dialog[data-page="aureus"]::backdrop {
+  background: linear-gradient(90deg, transparent 5%, #20105226 57%, #1a094baa);
+  backdrop-filter: none;
+}
+dialog[data-page="aureus"] {
+  margin: auto max(2.65vw, env(safe-area-inset-right)) auto auto;
+  inset: 0;
+  max-height: 94dvh;
+  width: min(438px, 44vw);
+  max-width: 96vw;
+  padding: 0;
+  border: 1.6px solid #ffdd89ed;
+  box-shadow:
+    0 12px 66px #1a075493,
+    inset 0 0 33px #5b65ed47;
+  background:
+    radial-gradient(ellipse at 2% 0%, #77367d 0%, transparent 38%),
+    linear-gradient(148deg, #321d70f7, #171451fa 70%);
+  text-align: left;
+}
+dialog[data-page="aureus"] .panelHead {
+  display: none;
+}
+dialog[data-page="aureus"] article {
+  padding: 21px;
+  display: block;
+}
+dialog[data-page="aureus"] .panelNav {
+  z-index: 4;
+}
+.petition {
+  gap: 13px;
+  font: 16px/1.26 Round;
+  color: #f5f5ff;
+}
+.seer {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.seer img {
+  width: 74px;
+  height: 74px;
+  filter: drop-shadow(0 3px 9px #ff9a583b);
+}
+.seer strong {
+  font: 30px/1 Pop;
+  color: #fff4c9;
+}
+.seer small {
+  font: 12px Pop;
+  letter-spacing: 0.2em;
+  color: #ffdd87;
+}
+.seer span {
+  font-size: 14px;
+  color: #e3dafb;
+}
+.seer > div {
+  gap: 3px;
+}
+#reply {
+  padding: 13px 15px;
+  border-radius: 4px 18px 18px 18px;
+  background: #ffffff13;
+  border: 1px solid #ffedc236;
+  line-height: 1.35;
+}
+.petition button {
+  font: 15px/1.13 Round;
+  min-height: 39px;
+  padding: 8px 11px;
+  text-align: center;
+  white-space: normal;
+  color: white;
+  border: 1px solid #ffffff38;
+  background: #ffffff14;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.petition button:disabled {
+  opacity: 0.55;
+}
+.petition #copyRealm {
+  white-space: nowrap;
+}
+.petition .relay textarea {
+  margin-top: 7px;
+  min-height: 68px;
+  background: #100b3bde;
+  padding: 8px;
+}
+
+.petition button:is(:hover, :focus-visible):enabled,
+.cloudRoute button:hover {
+  background: #9e76ff61;
+}
+.proposals,
+.wishTools,
+.decree,
+.offer,
+.wishField,
+.yourWorld {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.proposals {
+  flex-wrap: wrap;
+}
+.petition .wishSample {
+  flex: none;
+  min-height: 33px;
+  padding: 6px 11px;
+  color: #b1faff;
+  background: #21498a55;
+  font-size: 14px;
+  border: 1px solid #65beec61;
+  border-radius: 25px;
+}
+.petition form {
+  gap: 6px;
+}
+.petition label,
+.yourWorld span {
+  color: #d9cfff;
+  font-size: 14px;
+}
+.wishField {
+  border-radius: 16px;
+  padding: 5px 6px 5px 13px;
+  background: #100b3bde;
+  border: 1px solid #aaa2de94;
+}
+.wishField:focus-within {
+  outline: 2px solid #a4ffef;
+}
+.petition textarea {
+  font: 16px/1.23 Round;
+  padding: 6px 0;
+  resize: none;
+  background: none;
+  outline: none;
+  border: none;
+  color: white;
+  min-width: 0;
+  width: 100%;
+  user-select: text;
+  touch-action: auto;
+}
+.petition textarea::placeholder {
+  color: #b2abd4;
+}
+.petition #wishGo,
+.petition #confirmWish,
+.petition #resumeCloud {
+  background: linear-gradient(155deg, #ffed9a, #ffad4b);
+  color: #461d5b;
+  font-family: Pop;
+  border-color: #fff1b1;
+}
+.petition #wishGo {
+  font-size: 18px;
+  min-height: 45px;
+  padding: 0 16px;
+}
+.petition #aiMode {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.petition #aiMode input {
+  accent-color: #e88aff;
+  width: 17px;
+  height: 17px;
+}
+.yourWorld {
+  justify-content: space-between;
+}
+.yourWorld span {
+  white-space: nowrap;
+}
+.yourWorld strong,
+.offer span {
+  font: 15px Round;
+  text-align: right;
+  color: #ffe496;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+.offer span {
+  margin-right: auto;
+  text-align: left;
+}
+.petition :is(.wishTools, .decree) button {
+  flex: 1;
+}
+.petition .wishTools button {
+  min-height: 34px;
+  padding: 6px;
+  background: #1a0f4ca6;
+}
+.petition .relay {
+  font: 14px Round;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: #e5dcff;
+}
+.relay summary {
+  cursor: pointer;
+  padding: 4px;
+}
+.petition .relay p {
+  font-size: 14px;
+  margin: 6px 0;
+}
+.localOnly {
+  font-size: 13px;
+  text-align: center;
+  color: #c5bee4;
+}
+.petition [hidden] {
+  display: none !important;
+}
+@media (max-width: 698px) and (min-height: 541px) {
+  dialog[data-page="aureus"] {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: 56dvh;
+    border-radius: 25px 25px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  dialog[data-page="aureus"]::backdrop {
+    background: linear-gradient(transparent 25%, #17094630 55%, #14063177);
+  }
+  dialog[data-page="aureus"] article {
+    padding: 14px 16px;
+  }
+  .petition {
+    gap: 9px;
+  }
+  .seer img {
+    width: 45px;
+    height: 45px;
+  }
+  .seer small {
+    display: none;
+  }
+  .seer strong {
+    font-size: 23px;
+  }
+  #reply {
+    padding: 9px 12px;
+    font-size: 15px;
+  }
+  .proposals {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding-bottom: 3px;
+  }
+  .petition .wishSample {
+    white-space: nowrap;
+  }
+  .petition label[for="request"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@media (max-height: 540px) {
+  dialog[data-page="aureus"] {
+    width: min(390px, 52vw);
+    margin: auto 1vw auto auto;
+  }
+  dialog[data-page="aureus"] article {
+    padding: 14px;
+  }
+  .petition {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .seer img {
+    width: 48px;
+    height: 48px;
+  }
+  .seer strong {
+    font-size: 22px;
+  }
+  .seer small {
+    display: none;
+  }
+  .proposals {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .petition .wishSample {
+    white-space: nowrap;
+  }
+}

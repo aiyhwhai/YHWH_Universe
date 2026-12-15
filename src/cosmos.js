@@ -1,7 +1,8 @@
-import { piece } from "./atelier.js?v=f40fd57c91b3";
-import { eventIsland } from "./festival-islands.js?v=bf63bfc2e6f7";
+import { skyLight } from "./celestial.js?v=d208497b528d";
+import { piece } from "./atelier.js?v=19fa43244366";
+import { eventIsland } from "./festival-islands.js?v=3a640de5bd35";
 import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
-import { vivaIsland } from "./viva-island.js?v=15de737a05ba";
+import { vivaIsland } from "./viva-island.js?v=0a73085d2ec6";
 import {
   T,
   group,
@@ -14,7 +15,7 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=b091acae56f7";
+} from "./models.js?v=3ea8284f45bb";
 import { worlds, bodies } from "./space.js?v=e1ace96ce950";
 const tau = 2 * Math.PI;
 function seeded(state) {
@@ -160,6 +161,7 @@ export function cosmos(scene) {
       fog: false,
     }),
   );
+  const grade = skyLight(sky);
   sky.renderOrder = -99;
   const rand = seeded(912);
   const fields = Array.from({ length: 3 }, (_, k) => {
@@ -339,7 +341,19 @@ export function cosmos(scene) {
     scene.add(g);
     return g;
   });
-  return (mode, room, camera, p, t, orbits, done, collect, host = -1) => {
+  return (
+    mode,
+    room,
+    camera,
+    p,
+    t,
+    orbits,
+    done,
+    collect,
+    host = -1,
+    palette = "cosmic",
+    high = false,
+  ) => {
     backdrops.forEach((g, i) => {
       g.visible = host === i && room === 0;
       if (!g.visible) return;
@@ -367,6 +381,7 @@ export function cosmos(scene) {
     dome.visible = room === 0;
     celestial.visible = land.visible = space;
     if (!dome.visible) return;
+    grade(palette, t, high);
     dome.position.copy(camera.position);
     dome.rotation.y = t * 0.003;
     fields.forEach(
