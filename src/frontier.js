@@ -1,5 +1,5 @@
-import { piece } from "./atelier.js?v=19fa43244366";
-import { crystalAt } from "./objectives.js?v=4e74c1c5eb37";
+import { piece } from "./atelier.js?v=a4d482954f82";
+import { crystalAt } from "./objectives.js?v=a594a26a4d4e";
 import {
   T,
   group,
@@ -12,8 +12,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { lands, items } from "./rules.js?v=35ac435dfafd";
+} from "./models.js?v=d4f3b1b92c6d";
+import { lands, items } from "./rules.js?v=0ae8478fd9fe";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
   blue = "#43388d";
@@ -216,7 +216,7 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=6e757fb439ba";
+import { readMarket } from "./market.js?v=220d0162edcc";
 function exchange(parent) {
   const c = document.createElement("canvas");
   c.width = 1024;

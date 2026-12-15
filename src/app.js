@@ -1,6 +1,7 @@
 import { cloud } from "./cloud-travel.js?v=29609b389777";
 import { decode } from "./wishes.js?v=4999973a1def";
-import { audience } from "./audience.js?v=aacb85d9411a";
+import { meetGuardian } from "./access.js?v=6ced26387d56";
+import { playPool } from "./moonpool.js?v=22ed9e69afa2";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -8,7 +9,7 @@ import {
   wingFinish,
   buddyPage,
   soloPause,
-} from "./hangar.js?v=7c5dd517dfa8";
+} from "./hangar.js?v=1fe259781f87";
 import { training, mountTraining } from "./activity.js?v=bba53591caa6";
 import {
   gameAt,
@@ -16,27 +17,27 @@ import {
   guides,
   gift,
   entry,
-} from "./festival.js?v=03d2c254a474";
+} from "./festival.js?v=fafd844d0395";
 import {
   arcade,
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=7361e19d34d1";
-import { accounts } from "./accounts.js?v=fd9c1dbbd9b1";
+} from "./arcade.js?v=a924407a7e6e";
+import { accounts } from "./accounts.js?v=7a072f1403e6";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=6c06bb3370ac";
+} from "./navigation.js?v=3aebca7d894e";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=fa23c3faa2dc";
-import { createProjects } from "./projects.js?v=36f912417505";
+} from "./quests.js?v=5cbd569a5cc2";
+import { createProjects } from "./projects.js?v=715edefad47d";
 import {
   forge,
   forgeMenu,
@@ -50,13 +51,13 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=e0bd0229644c";
+} from "./panels.js?v=04cedbfb64be";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=fb258e117b74";
+} from "./field-guide.js?v=be08db2bab11";
 import {
   wild,
   availableTool,
@@ -64,18 +65,18 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=636aae6eef51";
-import { choice, eventMenu } from "./leagues.js?v=dfaf66c220f4";
+} from "./wild.js?v=3415e7b27c00";
+import { choice, eventMenu } from "./leagues.js?v=0300893f68fb";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=a30067a1b502";
-import { chapters } from "./capers.js?v=73e6f2443620";
+} from "./galaxy.js?v=01248921f005";
+import { chapters } from "./capers.js?v=eac616cea92b";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=e1ace96ce950";
-import { tour } from "./tennis.js?v=90a4fd9158aa";
+import { worlds } from "./space.js?v=c34197377331";
+import { tour } from "./tennis.js?v=1bfba0ab445e";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -85,12 +86,12 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=5fd4545253ad";
-import { venues } from "./rules.js?v=35ac435dfafd";
+} from "./progression.js?v=15cf4d210b23";
+import { venues } from "./rules.js?v=0ae8478fd9fe";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=6e757fb439ba";
-import { lands, jupiterURL } from "./rules.js?v=35ac435dfafd";
-import { isles, cast, places, mint } from "./rules.js?v=35ac435dfafd";
+import { renderMarket } from "./market.js?v=220d0162edcc";
+import { lands, jupiterURL } from "./rules.js?v=0ae8478fd9fe";
+import { isles, cast, places, mint } from "./rules.js?v=0ae8478fd9fe";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -359,7 +360,8 @@ function fail(stage, error) {
   $("#game").hidden = $("#view").hidden = true;
   $("#game").dataset.mode = "walk";
   document.body.classList.add("fallback");
-  if (params.get("project") === "vivapath" && !modal.open) panel("viva");
+  if (params.has("pool") && !modal.open) panel("moonpool");
+  else if (params.get("project") === "vivapath" && !modal.open) panel("viva");
   else if (
     pending !== undefined ||
     playing ||
@@ -580,7 +582,7 @@ function panel(key) {
       : null;
     if (code)
       history.replaceState(null, "", location.pathname + location.search);
-    return audience({
+    return meetGuardian({
       game,
       modal,
       article,
@@ -590,6 +592,12 @@ function panel(key) {
     });
   }
   if (key === "account") return login.open();
+  if (key === "island-pool")
+    return lost
+      ? panel("moonpool")
+      : visit(0, 10 + worlds.findIndex((w) => w.type === "pool"));
+  if (key === "moonpool")
+    return playPool({ show: dialogs.show, article, modal });
   if (key === "island-viva") {
     if ((!game && !loading) || lost) return projects.open("viva");
     return visit(0, 10 + worlds.findIndex((w) => w.type === "vivapath"));
@@ -912,7 +920,7 @@ function panel(key) {
       b("All circuits · Choose a world", "races") +
       '<div class="brief"><strong>2 laps · 5 pilots · 1.43 km per lap' +
       record("aurora") +
-      "</strong><p>Your jetpack accelerates automatically. Steer with A / D, arrows or the stick. Slipstream behind a rival to recharge.</p><p>Hold Shift or Boost for a burst. Steer with Space or Brake to turn tighter. Z and X brake left and right.</p><p><b>Mint</b> speeds you up. <b>Pink</b> repairs your shield after a scrape. Steer off a <b>gold</b> ramp for a roll boost.</p></div>" +
+      "</strong><p>Your jetpack accelerates automatically. Steer with A / D, arrows or the stick. Slipstream behind a rival to recharge.</p><p>Hold Shift or Boost for a burst. Steer with Space or Brake to turn tighter. Z and X brake left and right. Brake into a bend and release when the light turns mint for an exit boost.</p><p><b>Mint</b> speeds you up. <b>Pink</b> repairs your shield after a scrape. Steer off a <b>gold</b> ramp for a roll boost.</p></div>" +
       "<p>Use E or tap your item. Taffy chases the next pilot. Sidestep an incoming sweet or block it with Bubble. Sorbet leaves a slippery patch behind you. Comet breaks free and boosts. Fly through star gifts to refill. Three speed pads charge Nova. Use it to send a star wave down your lane, then use your held item. Taffy drops behind you if nobody is in reach.</p>" +
       b("Start race", "play-circuit") +
       b("Pulse class · 18% faster" + record("pulse"), "play-pulse") +
@@ -1153,7 +1161,7 @@ function panel(key) {
       b("Open map", "map");
   } else if (key === "trials") {
     title = "Games";
-    body = arcade(done, best);
+    body = b("Moonpool Club · 8-ball", "island-pool") + arcade(done, best);
   } else if (key === "crazy" || key === "party") {
     const [id, name, art] = cast.find(([k]) => k === key);
     title = name;
@@ -1407,7 +1415,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=ebca383aae6a");
+    const { start } = await import("./game.js?v=57a352fb8db1");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1448,9 +1456,15 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
+  else if (params.has("pool") && !modal.open) panel("island-pool");
   else if (params.has("cloudspire") && !modal.open) {
     visit(0, cloud.side);
-    if (location.hash.startsWith("#wish=") && game && !lost) panel("aureus");
+    if (
+      (location.hash.startsWith("#wish=") || params.has("keeper")) &&
+      game &&
+      !lost
+    )
+      panel("aureus");
   } else if (params.has("starwing") && !modal.open) {
     visit(0);
     panel("starwing");

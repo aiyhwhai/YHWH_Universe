@@ -1,9 +1,9 @@
-import { cupLink } from "./hangar.js?v=7c5dd517dfa8";
+import { cupLink } from "./hangar.js?v=1fe259781f87";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=77fbe68f92ee";
-import { cast } from "./rules.js?v=35ac435dfafd";
-import { stats } from "./progression.js?v=5fd4545253ad";
-import { wild, power, elements } from "./wild.js?v=636aae6eef51";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
+import { stats } from "./progression.js?v=15cf4d210b23";
+import { wild, power, elements } from "./wild.js?v=3415e7b27c00";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;

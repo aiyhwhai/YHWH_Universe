@@ -4,9 +4,9 @@ import {
   point,
   strike,
   tour,
-} from "./tennis.js?v=90a4fd9158aa";
-import { alias } from "./room.js?v=56da87c94f73";
-import { cast } from "./rules.js?v=35ac435dfafd";
+} from "./tennis.js?v=1bfba0ab445e";
+import { alias } from "./room.js?v=00c8ef8fdd57";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
 // Each player faces up court. The receiver simulates the incoming arc in full
 // and is the only one to call its outcome. An unranked match has no XP payout.
 const shots = [

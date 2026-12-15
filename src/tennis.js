@@ -1,6 +1,6 @@
-import { courts } from "./galaxy.js?v=a30067a1b502";
+import { courts } from "./galaxy.js?v=01248921f005";
 import { targetFor } from "./academy.js?v=a25eea2b87de";
-import { clamp, ease } from "./motion.js?v=39f78c35d52a";
+import { clamp, ease } from "./motion.js?v=56e4e92b607c";
 export const tour = [
   {
     name: "Sunny",
@@ -210,7 +210,21 @@ export function strike(s, aim, depth, shot, seconds, player, quality = 0) {
   if (player) {
     s.hitSide = b.x < s.x ? -1 : 1;
     s.arm = 0.34;
+    // Link two different perfect returns inside a single rally.
     if (quality > 0) s.perfect++;
+    const link =
+      !s.drill &&
+      quality &&
+      s.rally > 2 &&
+      s.lastPerfect &&
+      s.lastPerfect !== shot &&
+      shot !== "Comet Drive" &&
+      shot !== "Orbit Save";
+    s.lastPerfect = quality && shot !== "Serve" ? shot : null;
+    if (link) {
+      s.drive = Math.min(100, s.drive + 12);
+      s.chain = (s.chain || 0) + 1;
+    } else s.chain = 0;
     if (!s.drill && shot !== "Comet Drive" && shot !== "Orbit Save")
       s.drive = Math.min(
         100,
@@ -220,7 +234,14 @@ export function strike(s, aim, depth, shot, seconds, player, quality = 0) {
     s.otherSide = b.x < s.cpu ? -1 : 1;
     s.other = 0.34;
   }
-  call(s, (quality ? "Perfect · " : "") + shot);
+  call(
+    s,
+    (player && s.chain
+      ? "Perfect link · +12 Drive · "
+      : quality
+        ? "Perfect · "
+        : "") + shot,
+  );
   return "hit";
 }
 export function intercept(s, z) {

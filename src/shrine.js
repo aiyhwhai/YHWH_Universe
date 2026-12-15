@@ -424,6 +424,31 @@ export function stepShrine(s, dt, x, z) {
     orb.x += orb.vx * dt;
     orb.z += orb.vz * dt;
     if (orb.bad) {
+      const deflector = actors.find(
+        (a) => a.dash > 0.095 && a.roll > 1.27 && dist(orb, a) < 0.81,
+      );
+      if (deflector && !s.shield) {
+        // One counter per roll. Bounce the incoming star back toward a live sentry.
+        const target = s.enemies
+          .filter((e) => e.hp > 0)
+          .sort((a, b) => dist(a, orb) - dist(b, orb))[0];
+        if (target) {
+          const a = Math.atan2(target.x - orb.x, target.z - orb.z);
+          Object.assign(orb, {
+            vx: Math.sin(a) * 10,
+            vz: Math.cos(a) * 10,
+            bad: false,
+            twist: 0,
+            age: 0,
+            seen: new Set(),
+            damage: 2,
+          });
+          deflector.roll = 0.69;
+          deflector.nova = Math.max(0, deflector.nova - 1.25);
+          s.last = "counter";
+          continue;
+        }
+      }
       if (actors.some((a) => dist(orb, a) < 0.53)) {
         hurt(s);
         orb.used = true;

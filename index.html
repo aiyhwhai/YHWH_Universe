@@ -16,12 +16,12 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=a46c39912a3c" />
-    <link rel="modulepreload" href="src/game.js?v=ebca383aae6a" />
-    <link rel="modulepreload" href="src/models.js?v=3ea8284f45bb" />
-    <link rel="modulepreload" href="src/world.js?v=84e9f86d1161" />
-    <link rel="modulepreload" href="src/rules.js?v=35ac435dfafd" />
-    <link rel="modulepreload" href="src/cosmos.js?v=75e8785ebc93" />
+    <link rel="modulepreload" href="src/app.js?v=bfed9736d1d1" />
+    <link rel="modulepreload" href="src/game.js?v=57a352fb8db1" />
+    <link rel="modulepreload" href="src/models.js?v=d4f3b1b92c6d" />
+    <link rel="modulepreload" href="src/world.js?v=e98610e1e280" />
+    <link rel="modulepreload" href="src/rules.js?v=0ae8478fd9fe" />
+    <link rel="modulepreload" href="src/cosmos.js?v=fae2bfd53c3a" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
@@ -39,7 +39,8 @@
     <link rel="stylesheet" href="src/odyssey.css?v=485392366a82" />
     <link rel="stylesheet" href="src/festival.css?v=73fcf575e3da" />
     <link rel="stylesheet" href="src/experience.css?v=e944cb984669" />
-    <link rel="stylesheet" href="src/cloudspire.css?v=441c8eb6c4eb" />
+    <link rel="stylesheet" href="src/moonpool.css?v=6912630b1709" />
+    <link rel="stylesheet" href="src/cloudspire.css?v=c02287dbed08" />
   </head>
   <body>
     <div id="stage">
@@ -240,7 +241,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=a46c39912a3c")
+      import("./src/app.js?v=bfed9736d1d1")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

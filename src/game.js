@@ -7,12 +7,12 @@ import {
   altitudeDistance,
   respectCloud,
 } from "./cloud-travel.js?v=29609b389777";
-import { cloudspire } from "./cloudspire.js?v=396cd758895f";
-import { wonderland } from "./celestial.js?v=d208497b528d";
-import { artReady } from "./atelier.js?v=19fa43244366";
-import { studio } from "./studio.js?v=af9ce6c98486";
-import { formation } from "./formation.js?v=bfcfaf8f721c";
-import { wingView } from "./starwing-view.js?v=402446a32b69";
+import { cloudspire } from "./cloudspire.js?v=0824176ae86b";
+import { wonderland } from "./celestial.js?v=6c6e4a29f54f";
+import { artReady } from "./atelier.js?v=a4d482954f82";
+import { studio } from "./studio.js?v=c14c27dfdf63";
+import { formation } from "./formation.js?v=43ae139a7804";
+import { wingView } from "./starwing-view.js?v=7dcb4f6ff002";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
@@ -20,29 +20,29 @@ import {
   startEvent,
   guideAt,
   guides,
-} from "./festival.js?v=03d2c254a474";
-import { eventView } from "./festival-view.js?v=bd21b4d1e3f7";
-import { objective } from "./objectives.js?v=4e74c1c5eb37";
+} from "./festival.js?v=fafd844d0395";
+import { eventView } from "./festival-view.js?v=ffd66208d6ed";
+import { objective } from "./objectives.js?v=a594a26a4d4e";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
 import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=636aae6eef51";
-import { habitats } from "./habitats.js?v=1ad659104ae6";
-import { wildBattle } from "./wild-battle.js?v=9ad3c4a5017d";
-import { lyra } from "./lyra.js?v=d138f95bf366";
-import { flock } from "./flock.js?v=9663aa1eee93";
-import { friendlyStep } from "./friendly.js?v=61e047ff8b9e";
-import { cast } from "./rules.js?v=35ac435dfafd";
-import { adventure, capersStep, chapters } from "./capers.js?v=73e6f2443620";
-import { capersView } from "./capers-view.js?v=e2f09c6fc668";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=3415e7b27c00";
+import { habitats } from "./habitats.js?v=a8caeabdc14e";
+import { wildBattle } from "./wild-battle.js?v=8f23bd6b903d";
+import { lyra } from "./lyra.js?v=8bdcf14f8dc6";
+import { flock } from "./flock.js?v=dd157c561af0";
+import { friendlyStep } from "./friendly.js?v=75550381d6b5";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
+import { adventure, capersStep, chapters } from "./capers.js?v=eac616cea92b";
+import { capersView } from "./capers-view.js?v=1b05448fd014";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=a30067a1b502";
-import { useCandy } from "./candy-race.js?v=5f72f85ab4cd";
-import { cosmos } from "./cosmos.js?v=75e8785ebc93";
+} from "./galaxy.js?v=01248921f005";
+import { useCandy } from "./candy-race.js?v=9dacfae87fbc";
+import { cosmos } from "./cosmos.js?v=fae2bfd53c3a";
 import {
   worlds,
   approachVelocity,
@@ -52,16 +52,16 @@ import {
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=e1ace96ce950";
-import { scoreboard } from "./court.js?v=fe17ecec5883";
+} from "./space.js?v=c34197377331";
+import { scoreboard } from "./court.js?v=9ffc24c6c22e";
 import {
   bearing,
   roll,
   bank,
   crossed,
   hoops,
-} from "./aerobatics.js?v=ca1767f1bd7d";
-import { airspace } from "./airspace.js?v=978d8bc133eb";
+} from "./aerobatics.js?v=57cc0fa46cde";
+import { airspace } from "./airspace.js?v=dd14c16974fc";
 import {
   fresh,
   approach,
@@ -74,18 +74,18 @@ import {
   stickAxes,
   ease,
   clamp,
-} from "./motion.js?v=39f78c35d52a";
-import { districts } from "./districts.js?v=011e8b5016af";
-import { raceStep, startRace } from "./aurora.js?v=072edd3bf27f";
-import { raceView } from "./race-view.js?v=db95a5990772";
-import { venues } from "./rules.js?v=35ac435dfafd";
-import { armDrive, match, tennisStep } from "./tennis.js?v=90a4fd9158aa";
-import { routes, beacon, direction } from "./routes.js?v=f3cab5e11ada";
-import { sparks, traffic, tracks } from "./skyways.js?v=e74a2e06a71f";
-import { region, lands, items } from "./rules.js?v=35ac435dfafd";
-import { T, group, ball, pilot, sheep } from "./models.js?v=3ea8284f45bb";
-import { scenery, build } from "./world.js?v=84e9f86d1161";
-import { allowed, onPad, isles } from "./rules.js?v=35ac435dfafd";
+} from "./motion.js?v=56e4e92b607c";
+import { districts } from "./districts.js?v=24bde6b8c329";
+import { raceStep, startRace } from "./aurora.js?v=2e9a6b82feac";
+import { raceView } from "./race-view.js?v=cdcf67ad798d";
+import { venues } from "./rules.js?v=0ae8478fd9fe";
+import { armDrive, match, tennisStep } from "./tennis.js?v=1bfba0ab445e";
+import { routes, beacon, direction } from "./routes.js?v=66de23549305";
+import { sparks, traffic, tracks } from "./skyways.js?v=5a2b0613889c";
+import { region, lands, items } from "./rules.js?v=0ae8478fd9fe";
+import { T, group, ball, pilot, sheep } from "./models.js?v=d4f3b1b92c6d";
+import { scenery, build } from "./world.js?v=e98610e1e280";
+import { allowed, onPad, isles } from "./rules.js?v=0ae8478fd9fe";
 await artReady;
 export function start({
   gl,
@@ -536,6 +536,27 @@ export function start({
         high: true,
       });
       worlds.forEach((w, i) => {
+        if (w.type === "pool") {
+          for (let k = -9; k <= 9; k++)
+            current.obstacles.push([w.x + k, w.z - 8.4, 1.15]);
+          for (let k = -2; k <= 2; k++)
+            current.obstacles.push([w.x + k, w.z + 0.5, 1.46]);
+          for (let sign of [-1, 1])
+            current.obstacles.push(
+              [w.x + sign * 7.7, w.z + 0.8, 1.6],
+              [w.x + sign * 10, w.z - 6.5, 1.5],
+            );
+          current.obstacles.push([w.x - 4.9, w.z + 0.6, 1]);
+          current.targets.push({
+            x: w.x,
+            y: 2.1,
+            z: w.z,
+            name: "Play 8-ball",
+            panel: "moonpool",
+            reach: 15,
+          });
+          return;
+        }
         if (w.type === "vivapath") {
           for (let k = -8; k <= 8; k++)
             current.obstacles.push([w.x + k, w.z - 8.25, 1.1]);
@@ -1378,12 +1399,18 @@ export function start({
     const flight = mode === "fly";
     const velocity = flight ? Math.hypot(motion.vx, motion.vz) : 0;
     const wide = flight && motion.wide;
+    const atClub =
+      mode === "walk" && !room && outpost(pos.x, pos.z)?.type === "pool";
     const atProject =
-      mode === "walk" && !room && outpost(pos.x, pos.z)?.type === "vivapath";
+      mode === "walk" &&
+      !room &&
+      ["pool", "vivapath"].includes(outpost(pos.x, pos.z)?.type);
     const atScreen =
       mode === "walk" &&
       !room &&
-      ["concert", "computer", "vivapath"].includes(outpost(pos.x, pos.z)?.type);
+      ["concert", "computer", "vivapath", "pool"].includes(
+        outpost(pos.x, pos.z)?.type,
+      );
     const tilt = flight
       ? clamp(pitch + (wide ? 0.34 : 0) - motion.vy * 0.012, -1.42, 1.42)
       : pitch;
@@ -1424,7 +1451,7 @@ export function start({
     goal.set(
       pos.x + x * range,
       pos.y +
-        (high ? 2.64 : airborne() ? 1.84 : 1.56) +
+        (high ? 2.64 : airborne() ? 1.84 : atClub ? 4.02 : 1.56) +
         Math.sin(tilt) * range +
         Math.max(0, 3.8 - range),
       pos.z + z * range,
@@ -1454,11 +1481,13 @@ export function start({
             ? 0.72
             : mode === "hop"
               ? 0.48
-              : atScreen
-                ? 2.45
-                : viewport.height <= 620 && viewport.width < 390
-                  ? 1.19
-                  : 1.65),
+              : atClub
+                ? 3.15
+                : atScreen
+                  ? 2.45
+                  : viewport.height <= 620 && viewport.width < 390
+                    ? 1.19
+                    : 1.65),
       pos.z - z * ahead,
     );
     focal.lerp(focusGoal, Math.min(1, speed * 1.7));
@@ -2175,7 +2204,14 @@ export function start({
       if (d < radius(item) && (!target || d < distance(target) || preferGate))
         target = item;
       if (
-        ["aureus", "viva", "viva-app", "browse", "concert"].includes(item.panel)
+        [
+          "aureus",
+          "moonpool",
+          "viva",
+          "viva-app",
+          "browse",
+          "concert",
+        ].includes(item.panel)
       )
         continue;
       v.set(item.x, item.y, item.z).project(camera);

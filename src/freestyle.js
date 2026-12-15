@@ -152,6 +152,12 @@ function touchdown(s) {
               : "Grab",
       );
     const clean = !s.hand;
+    const linked =
+      clean &&
+      s.rot &&
+      s.grab > 0.12 &&
+      s.link > 0 &&
+      s.lastMove !== parts.join(" + ");
     const pts =
       40 +
       Math.floor(85 * s.air) +
@@ -159,6 +165,11 @@ function touchdown(s) {
       Math.floor(295 * s.grab);
     if (parts.length || s.airName)
       cash(s, parts.join(" + ") || s.airName, pts * (clean ? 1 : 0.52));
+    if (linked) {
+      s.flow = Math.max(s.flow, 1.3);
+      s.drive = Math.min(1, s.drive + 0.15);
+      s.highlight = "Flow · " + s.highlight;
+    }
     if (!clean) {
       s.recover = 0.29;
       s.highlight = "Heavy landing · " + s.highlight;

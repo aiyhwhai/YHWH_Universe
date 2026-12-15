@@ -1,5 +1,5 @@
-import { teamRun } from "./team.js?v=4c3c414f2c4d";
-import { pads, chimes } from "./shrine.js?v=74129b92c326";
+import { teamRun } from "./team.js?v=88e972b83d72";
+import { pads, chimes } from "./shrine.js?v=bf27c7ea00c2";
 import {
   realms,
   remember,
@@ -20,10 +20,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { landmark } from "./habitats.js?v=1ad659104ae6";
-import { stage } from "./wild-battle.js?v=9ad3c4a5017d";
-import { cast } from "./rules.js?v=35ac435dfafd";
+} from "./models.js?v=d4f3b1b92c6d";
+import { landmark } from "./habitats.js?v=a8caeabdc14e";
+import { stage } from "./wild-battle.js?v=8f23bd6b903d";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
 
 import {
   chambers,
@@ -35,7 +35,7 @@ import {
   enterRoom,
   use,
   stepShrine,
-} from "./shrine.js?v=74129b92c326";
+} from "./shrine.js?v=bf27c7ea00c2";
 const mint = "!#65ffe8",
   ink = "#30234c",
   rose = "#ff567c";
@@ -352,7 +352,7 @@ export function lyra(ctx) {
         s.played.length +
         "/" +
         realms[s.level].song.length,
-      "Clear the orchard · Hold Cast and dodge",
+      "Hold Cast · Roll into a star to reflect it",
       "Dodge the waves · " +
         (s.enemies[0]?.hp || 0) +
         " / " +
@@ -518,6 +518,10 @@ export function lyra(ctx) {
       tell("Seal restored! +2 hearts");
       tone(1450);
     }
+    if (e === "counter") {
+      tone(1230);
+      tell("Star return! · Nova recharges faster");
+    }
     if (e === "hit") tone(176);
     if (s.result && !end.hidden) return;
     if (s.result) {
@@ -662,7 +666,10 @@ export function lyra(ctx) {
         o.rotation.set(-1, t * 3, t);
         o.material = a.bad ? bad : good;
       });
-      setText(ui.querySelector(".templeBar strong"), "♥ " + s.hp + "/" + s.max);
+      setText(
+        ui.querySelector(".templeBar strong"),
+        "♥ " + s.hp + "/" + s.max,
+      );
       setText(tip, hint());
       setText(
         ui.querySelector("[data-cmd=nova]"),

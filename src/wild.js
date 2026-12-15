@@ -1,5 +1,5 @@
 import { blades } from "./campaign.js?v=f7ef59c5cd2b";
-import { worlds } from "./space.js?v=e1ace96ce950";
+import { worlds } from "./space.js?v=c34197377331";
 // Stable keys back the collection. Keep the starter and guest indices in order.
 export const islands = [
   {
@@ -388,7 +388,7 @@ export const catchLine = (s) => Math.floor(s.w.health * 0.3);
 export function chance(s) {
   const ratio = s.foe / s.w.health;
   if (!s.foe || s.foe > catchLine(s)) return 0;
-  if (ratio <= 0.1 || s.misses >= 1) return 100;
+  if (ratio <= 0.1 || s.misses >= 1 || s.focus) return 100;
   return Math.min(
     98,
     Math.round(
@@ -488,7 +488,8 @@ export function turn(s, act, random = Math.random) {
     s.fury = 0;
     if (rival.big) {
       const fx = s.w.effect;
-      if (fx === "drain") s.foe = Math.min(s.w.health, s.foe + 4);
+      if (fx === "drain" && !(act === "rest" && before <= catchLine(s)))
+        s.foe = Math.min(s.w.health, s.foe + 4);
       if (fx === "echo") s.fury = 7;
       if (fx === "shield" || fx === "slow") s.armour = 5;
       if (fx === "burst") loss += 4;
@@ -511,6 +512,10 @@ export function turn(s, act, random = Math.random) {
         ),
     );
   }
+  // A well-timed brace gives exactly one throw window after the rival acts.
+  s.focus =
+    act === "rest" && rival.big && s.foe <= catchLine(s) && !!s.hp && !!s.balls;
+  if (s.focus) out.note = "Perfect brace · next throw 100%";
   out.loss = hp + out.heal - s.hp;
   if (!s.hp) s.result = "lost";
   s.turn++;

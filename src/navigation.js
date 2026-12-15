@@ -1,5 +1,5 @@
 import { byCloud } from "./cloud-travel.js?v=29609b389777";
-import { events as festivalEvents } from "./festival.js?v=03d2c254a474";
+import { events as festivalEvents } from "./festival.js?v=fafd844d0395";
 import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
   places,
@@ -7,9 +7,9 @@ import {
   isles,
   venues,
   region,
-} from "./rules.js?v=35ac435dfafd";
-import { worlds } from "./space.js?v=e1ace96ce950";
-import { portGames, courts, tracks } from "./galaxy.js?v=a30067a1b502";
+} from "./rules.js?v=0ae8478fd9fe";
+import { worlds } from "./space.js?v=c34197377331";
+import { portGames, courts, tracks } from "./galaxy.js?v=01248921f005";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];
@@ -58,6 +58,7 @@ function markers({ here, visitors }, name) {
   );
 }
 const options = [
+  ["island-pool", "ball", "mint", "Moonpool Club", "Play or watch 8-ball"],
   ["island-viva", "leaf", "mint", "VivaPath Island", "Meet Mahdiya"],
   ["venue", "play", "rose", "YouTube Planet", "Watch together"],
   ["terminal", "screen", "ice", "Big Computer Island", "Browse the web"],
@@ -80,7 +81,7 @@ export function worldMap(state) {
   };
   return `<section class="atlasUI">
  <div class="mapTop"><div>${charm("point")}${index.here || "Candy Cosmos"}</div><button class="chartLink" data-panel="atlas">${charm("orbit")} Star chart ${charm("next")}</button></div>
- <div class="cloudRoute"><button data-panel="cloudspire"><img src="img/aureus.gif" alt=""><span>Cloudspire <small>Make a wish with Aureus</small></span></button>${index.here === "Cloudspire" ? '<button data-go="0">To plaza</button>' : '<button data-panel="cloud-flight">Fly there</button>'}</div>
+ <div class="cloudRoute"><button data-panel="cloudspire"><img src="img/aureus.gif" alt=""><span>Cloudspire <small>Aureus · 1M $YHWH</small></span></button>${index.here === "Cloudspire" ? '<button data-go="0">To plaza</button>' : '<button data-panel="cloud-flight">Fly there</button>'}</div>
  <div class="mapLayout">
  <div class="homeGrid"><div class="cosmic board">
  <svg class="bridges" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
@@ -126,6 +127,12 @@ function routePreview(i, done) {
       : race
         ? ["flag", race.name, race.hint, null]
         : {
+            pool: [
+              "ball",
+              "Moonpool Club",
+              "Take a seat, invite a friend or watch the next break on the big screen.",
+              null,
+            ],
             vivapath: [
               "leaf",
               "Meet Mahdiya",
@@ -146,7 +153,8 @@ function routePreview(i, done) {
             ],
           }[w.type];
   const activities = events.filter(
-    (g) => f || ["Tennis", "Race", "Adventure", "Project"].includes(g.kind),
+    (g) =>
+      f || ["Tennis", "Race", "Adventure", "Project", "Pool"].includes(g.kind),
   );
   return `<section class="routePreview" style="--planet:${w.color}">
  <div class="routeBanner">${art ? `<img alt="" src="img/${art}">` : badge(mark, "sun")}<div>${title}<p>${hint}</p></div></div>

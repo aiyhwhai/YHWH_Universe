@@ -1,5 +1,5 @@
-import { piece } from "./atelier.js?v=19fa43244366";
-import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
+import { piece } from "./atelier.js?v=a4d482954f82";
+import { starOffset } from "./objectives.js?v=a594a26a4d4e";
 import {
   T,
   ball,
@@ -11,7 +11,7 @@ import {
   batch,
   sheep,
   star,
-} from "./models.js?v=3ea8284f45bb";
+} from "./models.js?v=d4f3b1b92c6d";
 const teal = "#13c8b3",
   ink = "#122857",
   white = "#e4faff",

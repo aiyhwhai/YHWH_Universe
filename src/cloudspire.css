@@ -410,3 +410,51 @@ dialog[data-page="aureus"] .panelNav {
     white-space: nowrap;
   }
 }
+
+.gate {
+  gap: 14px;
+}
+.gate .threshold {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  justify-content: center;
+  text-align: center;
+  padding: 22px;
+  border: 1px solid #ffc96e99;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at top, #704382, #211442);
+  font-size: clamp(23px, 5vw, 36px);
+  font-weight: 900;
+  color: #fff4cd;
+}
+.gate .threshold span {
+  color: #ffd257;
+}
+.gate .threshold small {
+  font-size: 13px;
+  grid-column: span 2;
+  color: #fce5cc;
+}
+.gate code {
+  overflow-wrap: anywhere;
+  user-select: all;
+  display: block;
+  font-size: 13px;
+}
+.gate a {
+  color: inherit;
+  text-decoration: underline;
+}
+.gate .check {
+  line-height: 1.42;
+  text-align: center;
+}
+.gate #verifyGate {
+  color: #201538;
+  background: linear-gradient(130deg, #ffeeb4, #ffbc48);
+}
+.gate .backCloud {
+  background: #533778;
+  color: #fff;
+}

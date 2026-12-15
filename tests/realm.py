@@ -28,21 +28,23 @@ with sync_playwright() as pw:
     assert not p.locator("body.fallback").count(),name
 
  p.on('console',lambda msg:print(msg.text[:290]) if 'RocketSheep' in msg.text else None)
+ from guardian_fixture import eligible_session,settle
+ calls=eligible_session(p)
  def talk():
     p.wait_for_function("document.querySelector('#action').textContent.includes('Aureus')&&!document.querySelector('#action').hidden")
     click('#action')
     p.wait_for_selector('#request')
  def wish(s):
     p.locator('#request').fill(s)
-    click('#wishGo')
+    click('#wishGo');settle(p)
  try:
-    # A guest receives an allowlisted snapshot, never the sender's chat or save.
+    # A verified holder receives an allowlisted snapshot, never the sender's chat or save.
     url=base.split('?')[0]+'?cloudspire#wish=sunset.fireflies.flowers.palace.rainbow'
     p.goto(url,wait_until='domcontentloaded')
     p.wait_for_selector('#confirmWish')
     assert p.locator('#realm').text_content()=="Original world"
     assert p.locator('.offer span').inner_text().lower().startswith('sunset')
-    click('#confirmWish')
+    click('#confirmWish');settle(p)
     p.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.includes('cloudspire.glb'))")
     shot("Sunset")
     p.reload(wait_until='domcontentloaded')
@@ -51,12 +53,13 @@ with sync_playwright() as pw:
     wish("Build a roller coaster")
     assert "Continue in ChatGPT" in p.locator("#reply").text_content()
     click("summary")
-    click("#copyWish")
+    click("#copyWish");settle(p)
     p.wait_for_function("document.querySelector('#reply').textContent.includes('Cop')")
     click("summary")
     wish("Where is Mahdiya?")
+    p.wait_for_selector("#confirmWish")
     assert "VivaPath" in p.locator('.offer span').inner_text()
-    click('#confirmWish')
+    click('#confirmWish');settle(p)
     p.wait_for_function("document.querySelector('#mission').textContent.includes('VivaPath')")
     shot("Visit")
     if 'localhost' in base:
@@ -67,7 +70,7 @@ with sync_playwright() as pw:
         wish("Make it romantic")
         p.wait_for_selector('#confirmWish')
         assert 'petals' not in p.locator('#realm').text_content()
-        click('#confirmWish')
+        click('#confirmWish');settle(p)
         assert 'petals' in p.locator('#realm').text_content()
         shot('LocalModelStub')
     print("PASS realm preview, refresh, copy, navigation")

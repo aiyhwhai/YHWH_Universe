@@ -1,4 +1,4 @@
-import { clamp, ease } from "./motion.js?v=39f78c35d52a";
+import { clamp, ease } from "./motion.js?v=56e4e92b607c";
 // [left edge, right edge, top, behaviour]. A rocket pack provides one second
 // jump per landing. The checkpoint restores both the footing and the pack.
 export const chapters = [
@@ -288,7 +288,9 @@ export function capersStep(s, h, axis, jump, held, sprint) {
       continue;
     if (s.vy < 0 && last >= bug.y + 0.29) {
       bug.dead = true;
-      s.vy = 10.72;
+      // A held jump converts a stomp into a high rebound without consuming the pack.
+      s.vy = held ? 12.62 : 10.72;
+      if (held) s.flame = 0.17;
       s.charge = true;
       s.stomps++;
       result = "bounce";

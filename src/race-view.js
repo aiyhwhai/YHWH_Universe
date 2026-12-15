@@ -1,8 +1,8 @@
-import { candyView } from "./candy-view.js?v=eb37bb846feb";
-import { T, group, mesh, ball, sheep } from "./models.js?v=3ea8284f45bb";
-import { lapNumber } from "./aurora.js?v=072edd3bf27f";
-import { speedway } from "./speedway.js?v=b40f2f21c739";
-import { clamp, ease } from "./motion.js?v=39f78c35d52a";
+import { candyView } from "./candy-view.js?v=bda1263aee71";
+import { T, group, mesh, ball, sheep } from "./models.js?v=d4f3b1b92c6d";
+import { lapNumber } from "./aurora.js?v=2e9a6b82feac";
+import { speedway } from "./speedway.js?v=b01883cd4880";
+import { clamp, ease } from "./motion.js?v=56e4e92b607c";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);
 const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];
@@ -144,7 +144,9 @@ function rider(root, obj) {
       obj.rotateY(Math.PI - turn * 0.21);
       obj.rotateZ(tilt + rolling);
       rig.rotation.x = boost ? 0.12 : 0;
-      light.color.set(r.braking ? "#ff3e47" : tint);
+      light.color.set(
+        r.carve >= 0.24 ? "#4ffff3" : r.braking ? "#ff3e47" : tint,
+      );
       pilot.rotation.set(r.braking ? 0.27 : boost ? 0.95 : 0.59, 0, 0, "YXZ");
       pilot.position.y = 0.56;
       pilot.fly(
@@ -234,7 +236,11 @@ function hud(course) {
         : r.flashTime
           ? r.flash
           : r.braking
-            ? "Air brake"
+            ? r.carve >= 0.24
+              ? "Release · boost"
+              : r.carve
+                ? "Charging…"
+                : "Air brake"
             : r.draft
               ? "Slipstream"
               : "",

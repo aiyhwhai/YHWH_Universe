@@ -8,7 +8,7 @@ import {
   ring,
   box,
   batch,
-} from "./models.js?v=3ea8284f45bb";
+} from "./models.js?v=d4f3b1b92c6d";
 import {
   courses,
   flyStep,

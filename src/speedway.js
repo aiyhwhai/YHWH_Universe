@@ -8,8 +8,8 @@ import {
   ring,
   star,
   batch,
-} from "./models.js?v=3ea8284f45bb";
-import { width } from "./aurora.js?v=072edd3bf27f";
+} from "./models.js?v=d4f3b1b92c6d";
+import { width } from "./aurora.js?v=2e9a6b82feac";
 const shape = new T.Matrix4();
 export function anchor(course, parent, d, x = 0, h = 0) {
   const { p, right, up, f } = course.frameAt(d);

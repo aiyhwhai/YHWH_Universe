@@ -1,6 +1,6 @@
-import { power } from "./wild.js?v=636aae6eef51";
+import { power } from "./wild.js?v=3415e7b27c00";
 import { charm, element } from "./charms.js?v=77fbe68f92ee";
-import { bench, duel, preview } from "./arena.js?v=6d2d99df21df";
+import { bench, duel, preview } from "./arena.js?v=cee2992cf7b2";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import {
   T,
@@ -13,9 +13,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { rocketBall, landmark } from "./habitats.js?v=1ad659104ae6";
-import { cast } from "./rules.js?v=35ac435dfafd";
+} from "./models.js?v=d4f3b1b92c6d";
+import { rocketBall, landmark } from "./habitats.js?v=a8caeabdc14e";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
 import {
   battle,
   turn,
@@ -27,7 +27,7 @@ import {
   effects,
   intent,
   advantage,
-} from "./wild.js?v=636aae6eef51";
+} from "./wild.js?v=3415e7b27c00";
 
 export function stage() {
   const scene = new T.Scene();
@@ -231,7 +231,7 @@ export function wildBattle(ctx) {
       move("power", sp.move, s.cool ? cool(s.cool) : powerText, s.cool) +
       move(
         "rest",
-        "Brace & heal",
+        !pvp && rate && intent(s).big ? "Brace & focus" : "Brace & heal",
         s.rest
           ? cool(s.rest)
           : "Block · +" +
@@ -253,7 +253,11 @@ export function wildBattle(ctx) {
           ? move(
               "catch",
               "Rocket Ball ×" + s.balls,
-              rate ? rate + "% chance" : "Needs ≤ " + catchLine(s) + " HP",
+              rate
+                ? s.focus
+                  ? "Focused · 100%"
+                  : rate + "% chance"
+                : "Needs ≤ " + catchLine(s) + " HP",
               !rate,
             )
           : move("refill", "Refill balls", "End battle"));
@@ -281,7 +285,7 @@ export function wildBattle(ctx) {
       return;
     }
     const info = what === "info";
-    sheet.innerHTML = `<section><button class="dismiss" data-act="dismiss" aria-label="Close">${charm("close")}</button><h2>${info ? "Battle guide" : "Switch pilot"}</h2>${info ? `<p><b>${s.special.move}</b> · ${pvp ? "Your signature has a two-turn cooldown." : effects[s.special.effect]}</p><p><b>${w.name}</b> · ${w.move}</p><p>Spark beats Mist, Mist beats Bloom and Bloom beats Spark.</p><p>${pvp ? "Choose at the same time. Moves resolve together. Each pilot starts at 100 HP. Highest HP wins after 24 turns. No captures." : "Soft bop leaves at least 1 HP. The mark on the rival’s health bar shows when to throw. At 10% or less you always catch it. Brace before a strong hit."}</p>` : `<p>Bring up to two reserves. Switching takes a turn and blocks most of the next hit.</p>${[...team.slots].map(([i, v]) => `<button data-act="swap-${i}" ${team.allowed(i) ? "" : "disabled"}><img src="img/${cast[i][2]}" alt=""><span>${cast[i][1]} · ${v.hp} HP<small>${elements[v.special.type]} · ${v.special.move}</small></span></button>`).join("")}`}</section>`;
+    sheet.innerHTML = `<section><button class="dismiss" data-act="dismiss" aria-label="Close">${charm("close")}</button><h2>${info ? "Battle guide" : "Switch pilot"}</h2>${info ? `<p><b>${s.special.move}</b> · ${pvp ? "Your signature has a two-turn cooldown." : effects[s.special.effect]}</p><p><b>${w.name}</b> · ${w.move}</p><p>Spark beats Mist, Mist beats Bloom and Bloom beats Spark.</p><p>${pvp ? "Choose at the same time. Moves resolve together. Each pilot starts at 100 HP. Highest HP wins after 24 turns. No captures." : "Soft bop leaves at least 1 HP. The mark on the rival’s health bar shows when to throw. At 10% or less you always catch it. Brace against a strong hit while the rival is in catch range to guarantee your next throw."}</p>` : `<p>Bring up to two reserves. Switching takes a turn and blocks most of the next hit.</p>${[...team.slots].map(([i, v]) => `<button data-act="swap-${i}" ${team.allowed(i) ? "" : "disabled"}><img src="img/${cast[i][2]}" alt=""><span>${cast[i][1]} · ${v.hp} HP<small>${elements[v.special.type]} · ${v.special.move}</small></span></button>`).join("")}`}</section>`;
     sheet.hidden = false;
     ui.dataset.sheet = what;
   }

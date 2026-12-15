@@ -1,4 +1,4 @@
-import { directions } from "./sky-guide.js?v=f7e995ce6cca";
+import { directions } from "./sky-guide.js?v=14dca96b878a";
 import {
   original,
   valid,
@@ -49,7 +49,15 @@ const ui = `<section class="petition">
  <div class="decree"><button data-go="0">See Candy Kingdom</button><button id="resumeCloud">Explore here</button></div>
  <small class="localOnly">Personal changes on this browser. Other players keep their own sky.</small>
  </section>`;
-export function audience({ game, modal, article, show, imported, visit }) {
+export function audience({
+  game,
+  modal,
+  article,
+  show,
+  imported,
+  visit,
+  authorize,
+}) {
   show("aureus", heading, ui);
   const get = (s) => article.querySelector(s),
     book = game.book,
@@ -59,7 +67,8 @@ export function audience({ game, modal, article, show, imported, visit }) {
     offer = get(".offer"),
     submit = get("#wishGo"),
     advanced = get("#aiMode");
-  let preview = null,
+  let revision = 0,
+    preview = null,
     controller = null,
     lastText = "",
     trip = null;
@@ -74,6 +83,7 @@ export function audience({ game, modal, article, show, imported, visit }) {
       : "Storage unavailable. Changes last until reload.";
   };
   function cancel() {
+    revision++;
     controller?.abort();
     controller = null;
     submit.disabled = false;
@@ -89,8 +99,18 @@ export function audience({ game, modal, article, show, imported, visit }) {
     offer.hidden = false;
     announce("This is how your world would look. Shall I change it?");
   }
-  function grant(patch) {
+  async function allowed(intent, patch) {
+    const id = revision;
+    submit.disabled = true;
+    announce("Verifying your wallet…");
+    const ok = await authorize(intent, patch);
+    if (!ok || id !== revision || !alive()) return false;
+    submit.disabled = false;
+    return true;
+  }
+  async function grant(patch) {
     cancel();
+    if (!(await allowed("apply", patch))) return;
     if (book.apply(patch)) {
       game.bless();
       announce(
@@ -101,8 +121,9 @@ export function audience({ game, modal, article, show, imported, visit }) {
     } else announce("That is already part of your world.");
     refresh();
   }
-  function undo() {
+  async function undo() {
     cancel();
+    if (!(await allowed("undo"))) return;
     if (book.undo()) {
       game.bless();
       announce("Your previous world is back.");
@@ -122,6 +143,7 @@ export function audience({ game, modal, article, show, imported, visit }) {
       area.focus();
       return;
     }
+    if (!(await allowed("request"))) return;
     lastText = raw;
     const imported = fromLink(raw) || decode(raw);
     if (imported) return propose(imported);
@@ -213,14 +235,18 @@ export function audience({ game, modal, article, show, imported, visit }) {
     cancel();
     announce("Nothing changed.");
   };
-  get("#confirmWish").onclick = () => {
-    if (trip) return visit(trip.room, trip.side);
+  get("#confirmWish").onclick = async () => {
+    if (trip) {
+      if ((await allowed("guide")) && trip) visit(trip.room, trip.side);
+      return;
+    }
     if (preview) {
       grant(preview);
       area.value = "";
     }
   };
   async function copy(value, success) {
+    if (!(await allowed("share"))) return;
     try {
       await navigator.clipboard.writeText(value);
       if (alive()) announce(success);

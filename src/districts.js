@@ -1,4 +1,4 @@
-import { eggs as eggPositions } from "./objectives.js?v=4e74c1c5eb37";
+import { eggs as eggPositions } from "./objectives.js?v=a594a26a4d4e";
 import {
   group,
   ball,
@@ -9,10 +9,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { venues } from "./rules.js?v=35ac435dfafd";
-import { court } from "./court.js?v=fe17ecec5883";
-import { track } from "./circuit.js?v=0b271889bc8e";
+} from "./models.js?v=d4f3b1b92c6d";
+import { venues } from "./rules.js?v=0ae8478fd9fe";
+import { court } from "./court.js?v=9ffc24c6c22e";
+import { track } from "./circuit.js?v=2bec83ef51cd";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),
     circuit = track(scene);

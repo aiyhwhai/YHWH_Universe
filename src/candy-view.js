@@ -7,8 +7,8 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=3ea8284f45bb";
-import { anchor } from "./speedway.js?v=b40f2f21c739";
+} from "./models.js?v=d4f3b1b92c6d";
+import { anchor } from "./speedway.js?v=b01883cd4880";
 export function candyView(root, course) {
   const { gifts, length, frameAt } = course;
   const boxes = gifts.map(([d, x]) => {

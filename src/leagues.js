@@ -1,15 +1,15 @@
-import { gameAt, openStage } from "./festival.js?v=03d2c254a474";
-import { cast } from "./rules.js?v=35ac435dfafd";
+import { gameAt, openStage } from "./festival.js?v=fafd844d0395";
+import { cast } from "./rules.js?v=0ae8478fd9fe";
 import {
   courts,
   tracks,
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=a30067a1b502";
+} from "./galaxy.js?v=01248921f005";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=73e6f2443620";
-import { worlds } from "./space.js?v=e1ace96ce950";
+import { chapters } from "./capers.js?v=eac616cea92b";
+import { worlds } from "./space.js?v=c34197377331";
 export function choice(key, done) {
   const [kind, part] = key.split("-");
   const i = Number(part);
@@ -65,7 +65,7 @@ export function eventMenu(key, b, p, name, record, done) {
         " Two laps against four rivals.</p>" +
         b("Start race" + record(raceKey(i, 0)), restartRace(i, 0)) +
         b("Pulse · 18% faster" + record(raceKey(i, 1)), restartRace(i, 1)) +
-        "<p>Steer with the stick or A and D. Hold Shift to boost, Space to brake. E or the item button uses your power. Three speed pads charge a Nova wave.</p>" +
+        "<p>Steer with the stick or A and D. Hold Shift to boost, Space to brake. Air-brake into a corner, then release on mint for an exit boost. E or the item button uses your power. Three speed pads charge a Nova wave.</p>" +
         travel(v.port) +
         b("All circuits", "races"),
     ];
@@ -76,7 +76,7 @@ export function eventMenu(key, b, p, name, record, done) {
       "<p>Move with the stick or arrow keys. Hit is Space, Slice is X and Dash is Shift. Tap Hit to toss, then tap in the green zone to serve at full speed.</p>" +
         "<strong>Early combinations</strong><p>Tap twice in quick succession before contact. Hit → Hit sends a fast flat ball. Hit → Slice lobs over the net player. Slice → Hit lands a delicate drop just beyond the net.</p>" +
         "<strong>Playing the angles</strong><p>Hold Hit to charge. Steer to aim the pink marker. Press forward for topspin or back for a lob. Pull back with Slice to hit short. Move in to volley after the serve.</p>" +
-        "<strong>Specials</strong><p>Three returns charge Star Smash. Rally and time your hits to fill Drive. At 100%, tap Drive or E to arm it. Choose Hit for a curving Comet Drive, or Slice for an Orbit Save. Save chases the incoming ball and lifts it deep. Trigger it early enough to reach the ball.</p>" +
+        "<strong>Specials</strong><p>Three returns charge Star Smash. Link different perfect returns for 12 extra Drive. At 100%, tap Drive or E to arm it. Choose Hit for a curving Comet Drive, or Slice for an Orbit Save. Save chases the incoming ball and lifts it deep. Trigger it early enough to reach the ball.</p>" +
         b("Target drill", "training") +
         b("Star Tour", "academy") +
         b("Sky Tennis", "serve"),
@@ -169,7 +169,7 @@ export function eventMenu(key, b, p, name, record, done) {
     return [
       "Comet Capers",
       badge("#fd79b8", "Comet Orchard") +
-        "<p>Run right to the rainbow. Tap Jump again in the air for a jetpack jump. Bounce on the purple pufflings and collect ten stars for a shield.</p>" +
+        "<p>Run right to the rainbow. Tap Jump again in the air for a jetpack jump. Hold Jump as you bounce on a purple puffling to spring higher. Collect ten stars for a shield.</p>" +
         chapters
           .map((v, id) =>
             !id || done.has("chapter" + (id - 1))

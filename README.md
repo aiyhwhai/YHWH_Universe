@@ -4,7 +4,19 @@
 
 Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No runtime CDN is required. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
 
+## Moonpool Club
+
+Choose **Map → Moonpool Club** or open [the club](https://aiyhwhai.github.io/HWYH/?pool). The jumbo screen and 3D table mirror the current match. On the public table use **Join table** for an open game, or **Invite friend** before taking a seat to create a separate link. A second player follows the link and joins the free seat. Other visitors with that link can watch. Invites are unlisted and anyone holding a link can forward it. There are no wagers. Solo practice works offline after the game loads.
+
+The Live Flock service owns the seats, turn, shot resolution and rematch. It checks revision numbers and uses atomic updates. Never send a seat secret in an invitation. The two-minute turn clock starts after the last shot settles. An abandoned seat expires after 55 seconds without a heartbeat. Leaving or losing a seat resets that rack. Keep `src/billiards.js` identical to `worker/billiards.js` in the separate service project. The spectator view uses short polling and deterministically replays one shot, so it can trail the table.
+
+Build the pool table and tournament scenery with `blender -b --factory-startup --python-exit-code 1 -P art/moonpool.py` and `blender -b --factory-startup --python-exit-code 1 -P art/constellation.py`. Both accept an optional `-- /path/to/unused.blend`. Open the public origin for full multiplayer testing. `ISLANDS=1 MATCH=1 python tests/moonpool.py https://aiyhwhai.github.io/HWYH/` exercises the UI with a second seat and spectator through the service. Omit MATCH for a local practice test.
+
 ## Cloudspire
+
+Everyone can visit. Using Aureus requires a connected Phantom Solana wallet with at least 1,000,000 $YHWH on mainnet, mint `2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump`. This is a read-only check. Never sign a transfer. The service verifies the signed session, wallet binding and confirmed Token-2022 balance for every operation. It aggregates raw token amounts at six decimals. If an RPC lacks an owner index, it verifies the associated account and can independently check additional addresses found by the browser. Provider outages can lock eligible wallets. No verification result is cached as an entitlement.
+
+The agent has no repository credentials, access to deployment tools, or GitHub operations. It cannot change branches or erase history. Only the five visual fields below can be applied. Changes remain local and players control their own browser storage. A saved look can still render when signed out. The previous release is preserved at `rollback/before-moonpool-2a6f567`. Browser tests for the successful holder path use a test-only Playwright network fixture. The production client has no test login.
 
 Choose **Meet Aureus** at launch or **Map** → **Cloudspire**. **Fly there** takes the guided route to the deck at 68 m. Talk with the action button or E. Ask for “a rose sky with shooting stars”, “build a temple and grow crystals”, “no rainbows”, or “where is Mahdiya?”. Check the displayed result, then explore or use Undo. You can also travel directly with `?cloudspire`.
 

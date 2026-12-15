@@ -84,6 +84,12 @@ async function install(path) {
     clearTimeout(timeout);
   }
 }
+let outer;
+export const loadOuter = () =>
+  (outer ??= install("../assets/outer.glb?v=d14ec32cb4a7"));
+let club;
+export const loadClub = () =>
+  (club ??= install("../assets/pool.glb?v=3fd4a392faf5"));
 let summoning;
 export function summonAureus() {
   return (summoning ??= install("../assets/cloudspire.glb?v=ff73f7c3ecfa"));

@@ -28,13 +28,15 @@ with sync_playwright() as pw:
     assert not p.locator("body.fallback").count(),name
 
  p.on('console',lambda msg:print(msg.text[:290]) if 'RocketSheep' in msg.text else None)
+ from guardian_fixture import eligible_session,settle
+ calls=eligible_session(p)
  def talk():
     p.wait_for_function("document.querySelector('#action').textContent.includes('Aureus')&&!document.querySelector('#action').hidden")
     click('#action')
     p.wait_for_selector('#request')
  def wish(s):
     p.locator('#request').fill(s)
-    click('#wishGo')
+    click('#wishGo');settle(p)
  try:
     p.goto(base,wait_until='domcontentloaded')
     p.wait_for_function("document.querySelector('#openStudio svg')!==null")
@@ -53,7 +55,7 @@ with sync_playwright() as pw:
     assert p.evaluate("Array.from(document.querySelectorAll('.wishSample')).every(x=>x.scrollWidth<=x.clientWidth+1)")
     wish("Build a castle and grow crystals")
     assert "palace" in p.locator('#realm').text_content()
-    click('#undoWish')
+    click('#undoWish');settle(p)
     assert "palace" not in p.locator('#realm').text_content()
     click('#resumeCloud')
     shot("MobileIsland")
@@ -65,9 +67,12 @@ with sync_playwright() as pw:
     click('#map')
     click('article [data-panel="cloudspire"]')
     talk()
-    click('#resetWish')
+    click('#resetWish');settle(p)
     assert p.locator('#realm').text_content()=="Original world"
-    click('#resumeCloud')
+    assert all(x in calls for x in ('open','request','apply','undo'))
+    p.evaluate('phantom.solana.disconnect()')
+    p.wait_for_selector('.gate')
+    assert not p.locator('#request').count()
     print("PASS Cloudspire, personal wishes, undo, reset, travel and touch")
  except Exception:
     print(errors,p.locator("body").inner_text()[:460])

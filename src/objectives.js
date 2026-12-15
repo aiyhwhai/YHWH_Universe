@@ -11,7 +11,13 @@ export const eggs = [
 ];
 export const crystalAt = ({ x, z }) => ({ x: x + 1.6, z: z + 0.87 });
 export const starOffset = (type) =>
-  type === "computer" ? -8 : type === "vivapath" ? 9.6 : 0;
+  type === "pool"
+    ? 6.4
+    : type === "computer"
+      ? -8
+      : type === "vivapath"
+        ? 9.6
+        : 0;
 export function objective(key, room, side, targets, lands, worlds) {
   // Keep a reference to the moving guide rather than freezing its position.
   if (key === "friends" || (key === "rescue" && !room)) {

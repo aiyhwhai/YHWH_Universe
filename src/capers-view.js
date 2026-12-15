@@ -10,9 +10,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { chapters } from "./capers.js?v=73e6f2443620";
-import { ease } from "./motion.js?v=39f78c35d52a";
+} from "./models.js?v=d4f3b1b92c6d";
+import { chapters } from "./capers.js?v=eac616cea92b";
+import { ease } from "./motion.js?v=56e4e92b607c";
 const candy = ["#ff74a1", "#4cf8d7", "#ffd286", "#bd84fa"];
 function orchard(root, stage, goal) {
   const rand = (i) => 0.5 + 0.5 * Math.sin(i * 129.173 + 4);

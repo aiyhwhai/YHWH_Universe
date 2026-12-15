@@ -1,8 +1,9 @@
-import { skyLight } from "./celestial.js?v=d208497b528d";
-import { piece } from "./atelier.js?v=19fa43244366";
-import { eventIsland } from "./festival-islands.js?v=3a640de5bd35";
-import { starOffset } from "./objectives.js?v=4e74c1c5eb37";
-import { vivaIsland } from "./viva-island.js?v=0a73085d2ec6";
+import { skyLight } from "./celestial.js?v=6c6e4a29f54f";
+import { piece, loadOuter, available } from "./atelier.js?v=a4d482954f82";
+import { eventIsland } from "./festival-islands.js?v=3925d17779f9";
+import { starOffset } from "./objectives.js?v=a594a26a4d4e";
+import { moonIsland } from "./moon-island.js?v=8a56205f9a15";
+import { vivaIsland } from "./viva-island.js?v=b2df5dd2ebdb";
 import {
   T,
   group,
@@ -13,10 +14,11 @@ import {
   box,
   ball,
   batch,
+  footprints,
   white,
   gold,
-} from "./models.js?v=3ea8284f45bb";
-import { worlds, bodies } from "./space.js?v=e1ace96ce950";
+} from "./models.js?v=d4f3b1b92c6d";
+import { worlds, bodies } from "./space.js?v=c34197377331";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -523,6 +525,7 @@ function amphitheatre(base) {
 }
 function outpostModel(land, w, index) {
   if (w.festival !== undefined) return eventIsland(land, w);
+  if (w.type === "pool") return moonIsland(land, w);
   if (w.type === "vivapath") return vivaIsland(land, w);
   const root = group(land, w.x, 0, w.z),
     base = group(root);
@@ -550,14 +553,30 @@ function outpostModel(land, w, index) {
   cyl(base, "#49307d", 0, -0.19, 0, 15, 0.36);
   for (const d of [5, 14.8, 17.92])
     ring(base, "!" + w.color, 0, 0.05, 0, d, 0.082).rotation.x = Math.PI / 2;
+  const props = {
+    scope: "Astrolabe",
+    port: "Courier",
+    grove: "BonbonTree",
+    reef: "FrostQuartz",
+  };
+  const family = props[w.type];
+  const rim = group(base),
+    stamps = [],
+    anchors = [];
   for (let j = 0; j < 28; j++) {
     const g = group(base);
     g.rotation.y = (j * tau) / 28;
     box(g, j % 2 ? white : w.color, 0, 0.071, 11, 0.16, 0.04, 4.6);
     ball(g, "!" + w.color, 0, 0.33, 17.8, 0.22);
     if (j % 7 < 2) continue;
-    const deco = group(g, 0, 0, 16.3);
+    const a = (j * tau) / 28;
+    const x = 16.3 * Math.sin(a),
+      z = 16.3 * Math.cos(a);
+    const deco = group(rim, x, 0, z);
+    deco.rotation.y = a;
     const h = 3 + rand() * 6;
+    stamps.push([x * 0.974, z * 0.974, 2.4, 1.9, a]);
+    anchors.push({ x, z, a, h });
     if (w.type === "reef") {
       for (let k = -1; k <= 1; k++) {
         const spire = cyl(
@@ -642,11 +661,47 @@ function outpostModel(land, w, index) {
           ).rotation.z = -k * 0.78;
     cyl(gate, "#402868", 0, -1.7, 0, 1.945, 0.29);
   }
+  // Keep the light silhouette on distant islands until the player approaches.
+  base.remove(rim);
+  batch(rim);
   batch(base);
+  base.add(rim);
+  if (family)
+    footprints(base, [
+      ...stamps,
+      [5, -4, 3.8, 2.1],
+      [-7.38, 10.837, 2, 1.4],
+      [7.38, 10.837, 2, 1.4],
+    ]);
+  let upgraded = false;
+  const tick = (p) => {
+    if (upgraded || !family || Math.hypot(w.x - p.x, w.z - p.z) > 78) return;
+    upgraded = true;
+    loadOuter().then(() => {
+      if (!available(family)) return;
+      const garden = group(base);
+      for (const [i, { x, z, a, h }] of anchors.entries()) {
+        const prop = piece(
+          garden,
+          family,
+          x,
+          0,
+          z,
+          0.68 + h * 0.091,
+          "glaze",
+          index >= 4 ? "#cfdeff" : "#fff7ef",
+        );
+        prop.rotation.y = a + 0.29 * Math.sin(i * 1.72);
+        prop.scale.y *= 0.82 + h * 0.044;
+      }
+      batch(garden);
+      base.remove(rim);
+    });
+  };
   const prize = group(root, starOffset(w.type), 1.48, -4);
   star(prize, 0, 0, 0, 1.01, gold);
   ring(prize, "!#fff7af", 0, 0, 0, 1.59, 0.07);
-  return { base, prize };
+  return { base, prize, tick };
 }
 function workstation(base) {
   const shell = group(base, 0, 5.45, -8.25);

@@ -78,6 +78,7 @@ export const worlds = [
     type: "surf",
     festival: 4,
   },
+  { name: "Moonpool Club", x: -13, z: 126, color: "#64ffd4", type: "pool" },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -107,6 +108,7 @@ export const bodies = [
   [-260, 62, 273, 24, ["#961849", "#fe6047", "#ffb438", "#fff094"], "sun"],
   [160, 65, 123, 24, ["#563ab0", "#967afa", "#efa5ff", "#85ffda"], "swirl"],
   [-143, 59, -89, 22, ["#2250a5", "#0ad6c2", "#ffc68a", "#ff83aa"], "rings"],
+  [-25, 62, 171, 20, ["#3d1355", "#3764be", "#4bdad4", "#dffff3"], "rings"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {
@@ -220,7 +222,9 @@ export function portFloor(x, z) {
 // the display. Flying toward the centre can put the pilot behind the console.
 export function arrival(i) {
   const world = worlds[i];
-  const screen = ["computer", "concert", "vivapath"].includes(world.type);
+  const screen = ["computer", "concert", "vivapath", "pool"].includes(
+    world.type,
+  );
   return {
     ...world,
     z: world.z + (screen ? 5.8 : 2.4),

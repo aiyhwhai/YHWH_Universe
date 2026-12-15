@@ -28,13 +28,6 @@ with sync_playwright() as pw:
     assert not p.locator("body.fallback").count(),name
 
  p.on('console',lambda msg:print(msg.text[:290]) if 'RocketSheep' in msg.text else None)
- def talk():
-    p.wait_for_function("document.querySelector('#action').textContent.includes('Aureus')&&!document.querySelector('#action').hidden")
-    click('#action')
-    p.wait_for_selector('#request')
- def wish(s):
-    p.locator('#request').fill(s)
-    click('#wishGo')
  try:
     p.goto(base,wait_until="domcontentloaded")
     click('#play')
@@ -50,9 +43,9 @@ with sync_playwright() as pw:
     p.keyboard.press("Space")
     p.wait_for_timeout(900)
     p.keyboard.press('e')
-    p.wait_for_selector('#request')
+    p.wait_for_selector('.gate')
     shot("Landscape")
-    click('#resumeCloud')
+    click('.backCloud')
     click('#launch')
     p.wait_for_function("document.querySelector('#game').dataset.mode==='fly'")
     p.wait_for_timeout(1750)

@@ -1,7 +1,7 @@
-import { T } from "./models.js?v=3ea8284f45bb";
-import { boomRange, clamp } from "./motion.js?v=39f78c35d52a";
-import { region, places } from "./rules.js?v=35ac435dfafd";
-import { cameraClearance } from "./space.js?v=e1ace96ce950";
+import { T } from "./models.js?v=d4f3b1b92c6d";
+import { boomRange, clamp } from "./motion.js?v=56e4e92b607c";
+import { region, places } from "./rules.js?v=0ae8478fd9fe";
+import { cameraClearance } from "./space.js?v=c34197377331";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 
 // A separate lens keeps the gameplay camera, flight vector and steering intact.

@@ -1,13 +1,13 @@
-import { tracks } from "./galaxy.js?v=a30067a1b502";
+import { tracks } from "./galaxy.js?v=01248921f005";
 import {
   gifts,
   effects,
   collect,
   tickCandy,
-} from "./candy-race.js?v=5f72f85ab4cd";
+} from "./candy-race.js?v=9dacfae87fbc";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=3ea8284f45bb";
-import { clamp, ease } from "./motion.js?v=39f78c35d52a";
+import { T } from "./models.js?v=d4f3b1b92c6d";
+import { clamp, ease } from "./motion.js?v=56e4e92b607c";
 const original = [
   [0, 20, 90],
   [0, 20, 32],
@@ -176,6 +176,7 @@ export function startRace(skills, pilot = "god", stage = 0, venue = 0) {
     splits: [],
     cool: 0,
     boost: 0,
+    carve: 0,
     hit: 0,
     pads: 0,
     air: 0,
@@ -282,6 +283,31 @@ export function raceStep(r, dt, axis, boost, brake) {
   );
   const bend = bendAt(r.distance),
     bracing = brake && Math.abs(axis) > 0.1;
+  // Bank speed only while air-braking into a real corner. A scrape drains it.
+  if (
+    r.braking &&
+    !brake &&
+    r.carve >= 0.24 &&
+    !r.hit &&
+    !r.boost &&
+    !r.sticky
+  ) {
+    r.boost = 0.27 + r.carve * 0.63;
+    event = "boost";
+    announce(r, "Exit boost");
+  }
+  const banking =
+    bracing &&
+    Math.abs(bend) > 0.18 &&
+    Math.sign(axis) === Math.sign(bend) &&
+    !r.hit &&
+    r.speed > 32 &&
+    !r.air;
+  r.carve = banking
+    ? Math.min(0.83, r.carve + dt)
+    : brake
+      ? Math.max(0, r.carve - dt * 1.6)
+      : 0;
   r.braking = brake;
   r.turn = ease(r.turn, axis, brake ? 14 : 7.7, dt);
   // Centrifugal drift grows with speed squared. Air brakes tighten the line.
@@ -291,6 +317,7 @@ export function raceStep(r, dt, axis, boost, brake) {
   r.lateral = ease(r.lateral, side, brake ? 13 : 6.4, dt);
   r.lane += r.lateral * dt;
   if (Math.abs(r.lane) > width - 1.08) {
+    r.carve = 0;
     const wall = Math.sign(r.lane);
     r.lane = wall * (width - 1.09);
     if (!r.hit && r.speed > 26) {

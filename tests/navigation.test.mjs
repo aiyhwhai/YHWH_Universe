@@ -16,7 +16,7 @@ test("Every outpost has a safe guided landing and distinct instant and flight ac
     assert.equal(region(pad.x, pad.z), w.name);
     assert.equal(
       pad.pitch < 0.1,
-      ["concert", "computer", "vivapath"].includes(w.type),
+      ["concert", "computer", "vivapath", "pool"].includes(w.type),
     );
     for (const action of ["nav", "land"])
       assert.equal(

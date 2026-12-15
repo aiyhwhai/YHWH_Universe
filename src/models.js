@@ -1,6 +1,6 @@
-import { piece, available } from "./atelier.js?v=19fa43244366";
+import { piece, available } from "./atelier.js?v=a4d482954f82";
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
-import { creature } from "./wild.js?v=636aae6eef51";
+import { creature } from "./wild.js?v=3415e7b27c00";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 import { small, sphere, hasDetail } from "./detail.js?v=2fe475c08b80";
@@ -179,6 +179,39 @@ export function batch(root) {
     if (sizes) m.userData.radii = sizes;
     root.add(m);
   }
+}
+// A soft baked footprint under a group of props in one draw per island.
+let diffuseStamp, stampPlane;
+export function footprints(parent, areas) {
+  if (!diffuseStamp) {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 96;
+    const paint = tile.getContext("2d"),
+      grad = paint.createRadialGradient(48, 48, 1, 48, 48, 48);
+    grad.addColorStop(0, "#090423d1");
+    grad.addColorStop(0.42, "#0b05237e");
+    grad.addColorStop(1, "#12092100");
+    paint.fillStyle = grad;
+    paint.fillRect(0, 0, 96, 96);
+    const map = new T.CanvasTexture(tile);
+    map.colorSpace = T.SRGBColorSpace;
+    diffuseStamp = new T.MeshBasicMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+    });
+    stampPlane = new T.PlaneGeometry(2, 2);
+  }
+  const shade = new T.InstancedMesh(stampPlane, diffuseStamp, areas.length);
+  const tmp = new T.Object3D();
+  areas.forEach(([x, z, rx, rz, a = 0], i) => {
+    tmp.rotation.set(-Math.PI / 2, a, 0, "YXZ");
+    tmp.position.set(x, 0.033, z);
+    tmp.scale.set(rx, rz, 1);
+    tmp.updateMatrix();
+    shade.setMatrixAt(i, tmp.matrix);
+  });
+  parent.add(shade);
 }
 // Fabric shading with a fine fibre grain and a soft rim on the curls.
 const fleece = new T.MeshStandardMaterial({ color: "#fff6e9", roughness: 1 });
