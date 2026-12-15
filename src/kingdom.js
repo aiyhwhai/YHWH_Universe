@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=a4d482954f82";
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   mesh,
@@ -12,8 +12,8 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js?v=d4f3b1b92c6d";
-import { isles, gates, places } from "./rules.js?v=0ae8478fd9fe";
+} from "./models.js?v=cbe06fb81e70";
+import { isles, gates, places } from "./rules.js?v=102ef7895264";
 const palette = [
   "#ff3883",
   "#ff954c",
@@ -244,6 +244,8 @@ function bridge(g, s) {
   for (let a of [-1, 1]) {
     box(p, gold, 0, 0.085, a * 1.78, 8.5, 0.18, 0.1);
     for (let i = -3; i <= 3; i += 2) {
+      if (Math.abs(i) === 3 && piece(p, "Waylight", i, 0, a * 1.78, 0.681))
+        continue;
       cyl(p, "#ff8ece", i, 0.426, a * 1.78, 0.075, 0.82);
       ball(p, "!#fff6b8", i, 0.876, a * 1.78, 0.141);
     }

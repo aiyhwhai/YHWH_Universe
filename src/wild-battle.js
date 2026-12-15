@@ -1,6 +1,6 @@
 import { power } from "./wild.js?v=3415e7b27c00";
 import { charm, element } from "./charms.js?v=77fbe68f92ee";
-import { bench, duel, preview } from "./arena.js?v=cee2992cf7b2";
+import { bench, duel, preview } from "./arena.js?v=ae585d1faabf";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import {
   T,
@@ -13,9 +13,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=d4f3b1b92c6d";
-import { rocketBall, landmark } from "./habitats.js?v=a8caeabdc14e";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
+} from "./models.js?v=cbe06fb81e70";
+import { rocketBall, landmark } from "./habitats.js?v=6c80a763a1d8";
+import { cast } from "./rules.js?v=102ef7895264";
 import {
   battle,
   turn,
@@ -372,6 +372,7 @@ export function wildBattle(ctx) {
   render();
   return {
     finished: () => finished || !!s.result,
+    challenge: s,
     dispose() {
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();

@@ -10,8 +10,11 @@ import {
   footprints,
   sheep,
   star,
-} from "./models.js?v=d4f3b1b92c6d";
-import { loadClub, piece } from "./atelier.js?v=a4d482954f82";
+} from "./models.js?v=cbe06fb81e70";
+import { house, feed } from "./club.js?v=e0b63333daeb";
+import { poster, project } from "./marquee.js?v=6a5a9879813c";
+import { rack } from "./billiards.js?v=aba7b153f181";
+import { loadClub, piece } from "./atelier.js?v=0c1a8618bd7a";
 import { makeBoard, colorOf } from "./baize.js?v=18827000b8e9";
 import { channel, boardTitle } from "./pool-table.js?v=c893a9358651";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
@@ -150,7 +153,18 @@ export function moonIsland(land, w) {
       if (piece(table, "Baize")) stub.visible = false;
     });
     screen = document.createElement("canvas");
-    draw = makeBoard(screen, true);
+    if (house) draw = makeBoard(screen, true);
+    else {
+      screen.width = 1108;
+      screen.height = 676;
+      poster(screen);
+      document.fonts.ready.then(() => {
+        if (!feed()) {
+          poster(screen);
+          texture.needsUpdate = true;
+        }
+      });
+    }
     texture = new T.CanvasTexture(screen);
     texture.colorSpace = T.SRGBColorSpace;
     texture.generateMipmaps = false;
@@ -166,6 +180,10 @@ export function moonIsland(land, w) {
     balls = Array.from({ length: 16 }, (_, i) =>
       ball(table, colorOf(i), 0, 1.164, 0, 0.07),
     );
+    if (!house)
+      rack().balls.forEach(([x, z], i) =>
+        balls[i].position.set((x - 500) * 0.005, 1.164, (z - 250) * 0.005),
+      );
     host = sheep(base, "party");
     host.position.set(-4.9, 1.1, 0.6);
   }
@@ -183,6 +201,22 @@ export function moonIsland(land, w) {
         g.rotation.y = (i ? -0.34 : 0.34) + 0.18 * Math.cos(t);
       });
       if (dist > 29 && last !== -1) return;
+      if (!house) {
+        const clip = feed();
+        if (clip) {
+          const frame = Math.floor(clip.currentTime * 15);
+          if (frame !== last) {
+            project(screen, clip);
+            texture.needsUpdate = true;
+            last = frame;
+          }
+        } else if (last !== -1) {
+          poster(screen);
+          texture.needsUpdate = true;
+          last = -1;
+        }
+        return;
+      }
       const live = channel();
       if (last === live.version) return;
       last = live.version;

@@ -64,7 +64,25 @@ export function fresh() {
     impact: 0,
     packReady: true,
     flare: 0,
+    dive: 0,
+    ignited: false,
   };
+}
+// The last step has the same coyote window as a jump. Below the lip, preserve
+// momentum, tumble once and ramp into the ordinary flight controller.
+export function rescue(m, p, dt, surface = 0) {
+  m.dive += dt;
+  const ignition = !m.ignited && (p.y < surface - 1.82 || m.dive >= 0.45);
+  if (ignition) m.ignited = true;
+  const before = m.vy;
+  m.vy = clamp(m.vy + (m.ignited ? 36 : -20) * dt, -10, 10);
+  p.y += dt * (before + m.vy) * 0.5;
+  p.x += dt * m.vx;
+  p.z += dt * m.vz;
+  m.thrust = m.ignited ? 2 : 0;
+  const f = clamp(m.dive / 0.72, 0, 1);
+  const flip = -Math.PI * 2 * f * f * (3 - 2 * f);
+  return { ignition, flip, clear: m.ignited && p.y > surface + 0.43 };
 }
 export function groundMove(m, p, dt, input, canWalk, course = false) {
   const { x, z, fast, held } = input;
@@ -124,6 +142,15 @@ export function groundMove(m, p, dt, input, canWalk, course = false) {
         break;
       }
     }
+  if (!course && input.support && !input.support(p.x, p.z)) {
+    if (p.y < floor - 0.166 && m.vy < 0) {
+      m.dive = 0.001;
+      m.ignited = false;
+      m.grace = m.buffer = m.flare = 0;
+      m.packReady = false;
+    }
+    floor = -Infinity;
+  }
   m.ground = p.y <= floor && m.vy <= 0;
   if (m.ground) {
     if (!wasGround) m.impact = Math.min(1, -m.vy / 10);

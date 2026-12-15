@@ -10,13 +10,15 @@ import {
   slalom,
 } from "../src/motion.js";
 import { metrics } from "../src/market.js";
-test("all six districts have continuous roads and protected edges", () => {
+test("all six districts have continuous roads and defined edges", () => {
   for (const a of lands) {
     assert.equal(region(a.x, a.z), a.name);
     for (let z = 0; z <= 25; z += 0.125)
       assert(allowed(a.x, Math.sign(a.z) * z, 0, []));
     for (let x = -23; x <= 23; x += 0.125) assert(allowed(x, a.z, 0, []));
-    assert(!allowed(a.x, Math.sign(a.z) * 33, 0, []));
+    assert(
+      !allowed(a.x, Math.sign(a.z) * (a.name === "WallSheep" ? 41 : 33), 0, []),
+    );
   }
 });
 test("SOL to the exact mint on Jupiter and honest missing market values", () => {

@@ -1,6 +1,6 @@
-import { courts } from "./galaxy.js?v=01248921f005";
+import { courts } from "./galaxy.js?v=96ad52107ffa";
 import { targetFor } from "./academy.js?v=a25eea2b87de";
-import { clamp, ease } from "./motion.js?v=56e4e92b607c";
+import { clamp, ease } from "./motion.js?v=5ad1273a5c04";
 export const tour = [
   {
     name: "Sunny",
@@ -236,11 +236,13 @@ export function strike(s, aim, depth, shot, seconds, player, quality = 0) {
   }
   call(
     s,
-    (player && s.chain
-      ? "Perfect link · +12 Drive · "
-      : quality
-        ? "Perfect · "
-        : "") + shot,
+    (player && s.lunge
+      ? "Stretch · "
+      : player && s.chain
+        ? "Perfect link · +12 Drive · "
+        : quality
+          ? "Perfect · "
+          : "") + shot,
   );
   return "hit";
 }
@@ -255,11 +257,18 @@ export function intercept(s, z) {
     b.vx * first +
     0.5 * s.curve * first * first +
     (b.vx + s.curve * first) *
-      (s.bounces ? 1 : opponentFor(s).grip || 0.86) *
+      (s.bounces
+        ? 1
+        : 0.86 /
+          (s.shot === "Drop" ? 0.43 : s.shot === "Topspin" ? 0.97 : 0.82)) *
       after
   );
 }
+export function serveAim(s, axis) {
+  return -s.side * clamp(1.67 - axis * s.side * 1.31, 0.55, 3.14);
+}
 function serve(s, dt, swing, axis) {
+  s.serviceAim = serveAim(s, axis);
   const cpu = s.cpuServe,
     k = cpu ? -1 : 1,
     b = s.ball;
@@ -294,7 +303,7 @@ function serve(s, dt, swing, axis) {
   // Alternate service boxes. The second tap near the apex adds pace.
   const cross = cpu
     ? 1.26 + Math.abs(Math.sin(s.time)) * 1.28
-    : clamp(1.67 - axis * s.side * 1.31, 0.55, 3.14);
+    : Math.abs(s.serviceAim);
   return strike(
     s,
     -s.side * k * cross,
@@ -386,11 +395,15 @@ function playerHit(s, axis, spin, slice, ability) {
   const b = s.ball,
     gap = s.z - b.z,
     dx = Math.abs(s.x - b.x);
+  // A running lunge buys extra reach on the outside of a dash, at the
+  // cost of depth and a brief recovery. A planted sweet spot stays precise.
+  const stretched =
+    s.dash && Math.sign(s.v) === Math.sign(b.x - s.x) && Math.abs(s.v) > 3;
   const reach =
     1.48 +
     0.07 * (ability.training?.[1] || 0) +
     (ability.Tennis - 4) * 0.073 +
-    (s.dash ? 0.31 : 0);
+    (s.dash ? (stretched ? 0.57 : 0.31) : 0);
   const volley = !s.bounces;
   if (
     !s.incoming ||
@@ -475,7 +488,15 @@ function playerHit(s, axis, spin, slice, ability) {
       "Comet Drive": 0.61,
       "Star Smash": 0.76,
     }[shot] || 1.17;
-  const duration = base - (sweet ? 0.06 : 0) - Math.min(0.11, s.charge * 0.12);
+  s.lunge =
+    stretched && dx > reach - 0.33 && !drive && !smash && !s.saving && !s.drill
+      ? 0.29
+      : 0;
+  const duration =
+    base -
+    (sweet ? 0.06 : 0) -
+    Math.min(0.11, s.charge * 0.12) +
+    (s.lunge ? 0.082 : 0);
   if (s.saving) {
     s.saving = false;
     s.saves++;
@@ -527,6 +548,7 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
     "bounceTime",
   ])
     s[key] = Math.max(0, s[key] - dt);
+  s.lunge = Math.max(0, (s.lunge || 0) - dt);
   s.time += dt;
   if (s.phase === "point") {
     s.timer -= dt;
@@ -624,7 +646,10 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
       : 7.75 +
         0.39 * (ability.training?.[0] || 0) +
         (ability.Speed - 5) * 0.24) / Math.max(1, Math.hypot(axis, spin));
-  s.v = s.drill && set ? 0 : ease(s.v, axis * speed * (set ? 0.34 : 1), 18, dt);
+  s.v =
+    s.drill && set
+      ? 0
+      : ease(s.v, axis * speed * (s.lunge ? 0.5 : set ? 0.34 : 1), 18, dt);
   s.vz =
     s.drill && set
       ? 0

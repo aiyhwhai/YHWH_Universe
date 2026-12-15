@@ -1,4 +1,4 @@
-import { piece, available } from "./atelier.js?v=a4d482954f82";
+import { piece, available } from "./atelier.js?v=0c1a8618bd7a";
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
 import { creature } from "./wild.js?v=3415e7b27c00";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
@@ -106,6 +106,10 @@ export const gold = "#ffad20",
   white = "#fffafa",
   ink = "#30152c";
 export function star(p, x, y, z, r, c = "#ffca16") {
+  if (c === "#ffca16" || c === gold) {
+    const cameo = piece(p, "OrbitStar", x, y, z, r, "metal");
+    if (cameo) return cameo;
+  }
   let s = new T.Shape();
   for (let i = 0; i < 10; i++) {
     let a = (i * Math.PI) / 5,
@@ -985,6 +989,8 @@ export function sheep(p, style = "god", walking = false) {
   } else if (!coat && !crazy)
     ring(body, party ? "#00dfff" : red, 0, 0.255, 0, 0.797, 0.081).rotation.x =
       Math.PI / 2;
+  if (walking && sculpt)
+    piece(body, "CometPin", 0, 0.018, -1.198, 0.175, "metal");
   if (walking && !piece(body, "Pack")) {
     box(body, ink, 0, -0.02, -0.75, 0.91, 0.67, 0.38);
     for (const side of [-1, 1]) {

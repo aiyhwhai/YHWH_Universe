@@ -1,6 +1,6 @@
 import { advantage, battle, power, turn } from "./wild.js?v=3415e7b27c00";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
-import { stats } from "./progression.js?v=15cf4d210b23";
+import { cast } from "./rules.js?v=102ef7895264";
+import { stats } from "./progression.js?v=30ee9e7fe00f";
 
 export const plays = ["tap", "power", "rest"];
 const fighter = (i, gear) => ({

@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   group,
@@ -10,9 +11,9 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=d4f3b1b92c6d";
-import { chapters } from "./capers.js?v=eac616cea92b";
-import { ease } from "./motion.js?v=56e4e92b607c";
+} from "./models.js?v=cbe06fb81e70";
+import { chapters } from "./capers.js?v=477825f84889";
+import { ease } from "./motion.js?v=5ad1273a5c04";
 const candy = ["#ff74a1", "#4cf8d7", "#ffd286", "#bd84fa"];
 function orchard(root, stage, goal) {
   const rand = (i) => 0.5 + 0.5 * Math.sin(i * 129.173 + 4);
@@ -114,12 +115,14 @@ function build(root, s) {
   });
   const coins = s.pickups.map((o) => {
     const g = group(root, o.x, o.y, 0);
-    star(g, 0, 0, 0, 0.35, "!#ffdd2e");
+    if (!piece(g, "OrbitStar", 0, 0, 0, 0.352, "metal"))
+      star(g, 0, 0, 0, 0.35, "!#ffdd2e");
     ring(g, gold, 0, 0, 0, 0.402, 0.036);
     return g;
   });
   const bugs = s.bugs.map(() => {
     const g = group(root);
+    if (piece(g, "Slidefin")) return g;
     ball(g, "#5e2a99", 0, 0, 0, 0.59, 0.48, 0.49);
     for (const side of [-1, 1]) {
       ball(g, "#fd548d", side * 0.41, -0.296, 0, 0.225, 0.149, 0.21);

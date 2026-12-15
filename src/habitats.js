@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   ball,
@@ -11,13 +12,14 @@ import {
   group,
   white,
   gold,
-} from "./models.js?v=d4f3b1b92c6d";
+} from "./models.js?v=cbe06fb81e70";
 import { islands, havens, wild, shrine } from "./wild.js?v=3415e7b27c00";
 const ice = "!#abfffc",
   rose = "#ff5998",
   ink = "#392764";
 export function rocketBall(parent) {
   const g = group(parent);
+  if (piece(g, "LaunchPod")) return g;
   ball(g, white, 0, 0, 0, 0.4, 0.45, 0.4);
   cyl(g, rose, 0, 0.45, 0, 0.045, 0.44, 0.356);
   ball(g, gold, 0, 0.68, 0, 0.075);

@@ -160,3 +160,96 @@
   box-shadow: 0 0 17px #28e6ff;
   color: #130b43;
 }
+
+#heatBadge {
+  position: fixed;
+  pointer-events: none;
+  z-index: 8;
+  max-width: 95vw;
+  bottom: calc(var(--bottom, 0px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: clamp(11px, 1.4vw, 15px);
+  font-variant-numeric: tabular-nums;
+  padding: 0.5em 0.9em;
+  background: #120d39eb;
+  color: #abfff0;
+  border: 1px solid #78f7ed88;
+  border-radius: 22px;
+}
+#heatHost,
+#heatGo {
+  background: linear-gradient(125deg, #a8ffe1, #44dfe5);
+  color: #1b1042;
+  width: 100%;
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+.heatList {
+  background: #151039;
+  padding: 9px 16px;
+  border: 1px solid #7d71cc;
+  border-radius: 18px;
+  margin-bottom: 12px;
+}
+.heatList div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #fff4db;
+}
+.heatList div:first-child {
+  color: #7cffef;
+}
+.heatList b {
+  font-variant-numeric: tabular-nums;
+}
+#heatResults:before {
+  content: "LIVE CHALLENGE";
+  font-size: 12px;
+  color: #fecf71;
+  letter-spacing: 1px;
+}
+body[data-extra="wild"] #heatBadge {
+  bottom: auto;
+  top: calc(var(--top, 0px) + 130px);
+}
+@media (max-height: 500px) {
+  #heatBadge {
+    bottom: 4px;
+    padding-block: 4px;
+  }
+}
+
+#game[data-mode="circuit"] ~ #heatBadge {
+  bottom: calc(var(--bottom, 0px) + 115px);
+}
+@media (max-height: 540px) {
+  #game[data-mode="circuit"] ~ #heatBadge {
+    bottom: 94px;
+  }
+}
+
+/* Keep standings clear of touch controls and the ability strip. */
+#game:is([data-mode="wing"], [data-mode="bloom"]) ~ #heatBadge {
+  bottom: calc(var(--bottom) + 76px);
+}
+@media (max-width: 640px) and (min-height: 510px) {
+  #game:is(
+      [data-mode="tennis"],
+      [data-mode="surf"],
+      [data-mode="snow"],
+      [data-mode="pulse"],
+      [data-mode="comet"]
+    )
+    ~ #heatBadge {
+    bottom: calc(var(--bottom) + 115px);
+    padding: 0.4em 0.75em;
+  }
+  #game[data-mode="tennis"] ~ #heatBadge {
+    top: calc(max(12px, env(safe-area-inset-top)) + 83px);
+    bottom: auto;
+  }
+}

@@ -1,5 +1,5 @@
 import { byCloud } from "./cloud-travel.js?v=29609b389777";
-import { events as festivalEvents } from "./festival.js?v=fafd844d0395";
+import { events as festivalEvents } from "./festival.js?v=d3d1cfc5679c";
 import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
   places,
@@ -7,9 +7,9 @@ import {
   isles,
   venues,
   region,
-} from "./rules.js?v=0ae8478fd9fe";
+} from "./rules.js?v=102ef7895264";
 import { worlds } from "./space.js?v=c34197377331";
-import { portGames, courts, tracks } from "./galaxy.js?v=01248921f005";
+import { portGames, courts, tracks } from "./galaxy.js?v=96ad52107ffa";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];
@@ -58,7 +58,7 @@ function markers({ here, visitors }, name) {
   );
 }
 const options = [
-  ["island-pool", "ball", "mint", "Moonpool Club", "Play or watch 8-ball"],
+  ["island-pool", "ball", "mint", "Moonpool Club", "Miniclip 8 Ball Pool"],
   ["island-viva", "leaf", "mint", "VivaPath Island", "Meet Mahdiya"],
   ["venue", "play", "rose", "YouTube Planet", "Watch together"],
   ["terminal", "screen", "ice", "Big Computer Island", "Browse the web"],
@@ -130,7 +130,7 @@ function routePreview(i, done) {
             pool: [
               "ball",
               "Moonpool Club",
-              "Take a seat, invite a friend or watch the next break on the big screen.",
+              "Play on Miniclip in a new tab. Warp here to project a tab onto the island screen.",
               null,
             ],
             vivapath: [

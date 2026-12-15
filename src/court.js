@@ -1,5 +1,6 @@
-import { grandstand } from "./stadium.js?v=a450e137d5a9";
-import { opponentFor, intercept, points } from "./tennis.js?v=1bfba0ab445e";
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { grandstand } from "./stadium.js?v=38cc0f23bf06";
+import { opponentFor, intercept, points } from "./tennis.js?v=e5341b28bb1b";
 import {
   T,
   group,
@@ -12,7 +13,7 @@ import {
   white,
   gold,
   star,
-} from "./models.js?v=d4f3b1b92c6d";
+} from "./models.js?v=cbe06fb81e70";
 export function court(scene) {
   const root = group(scene, 0, 30, 0);
   const stadium = grandstand(root);
@@ -40,7 +41,8 @@ export function court(scene) {
     box(a, i % 2 ? "!#ffff97" : "!#fffdfd", 0, 0.57, 0, 0.056, 0.38, 0.064);
   }
   batch(glint);
-  const orb = ball(root, "!#efff29", 0, 0, 0, 0.242);
+  const proBall = piece(root, "TourBall", 0, 0, 0, 0.245, "stone");
+  const orb = proBall || ball(root, "!#efff29", 0, 0, 0, 0.242);
   const tail = Array.from({ length: 8 }, (_, i) =>
     ball(root, "!#80fff7", 0, 0, 0, 0.17 - i * 0.019),
   );
@@ -50,7 +52,7 @@ export function court(scene) {
   charge.material = charge.material.clone();
   const trail = tail[0].material.clone();
   for (const dot of tail) dot.material = trail;
-  ring(orb, white, 0, 0, 0, 1, 0.05);
+  if (!proBall) ring(orb, white, 0, 0, 0, 1, 0.05);
   const shade = ball(root, "#1c2358", 0, 0.052, 0, 0.22, 0.025, 0.22);
   const spot = ring(root, "!#ffe471", 0, 0.055, 0, 0.71, 0.05);
   spot.rotation.x = Math.PI / 2;
@@ -59,7 +61,8 @@ export function court(scene) {
   );
   const rackets = [1, -1].map((side) => {
     const r = group(root);
-    cyl(r, gold, 0, 0.26, 0, 0.063, 0.62);
+    if (!piece(r, "TourGrip", 0, 0, 0, 1, "metal"))
+      cyl(r, gold, 0, 0.26, 0, 0.063, 0.62);
     const hoop = ring(
       r,
       side > 0 ? "#ff3883" : "#41fffa",
@@ -113,6 +116,15 @@ export function court(scene) {
         !s.saving &&
         (s.charge > 0.07 || s.ready > 0);
       if (reticle.visible) reticle.position.set(s.previewX, 0.103, s.previewZ);
+      if (
+        player &&
+        !s.drill &&
+        !s.cpuServe &&
+        (s.phase === "serve" || s.phase === "toss")
+      ) {
+        reticle.visible = true;
+        reticle.position.set(s.serviceAim ?? -s.side * 1.67, 0.103, -3.24);
+      }
       glint.visible = !!s.contact && Math.max(s.arm, s.other) > 0.122;
       if (glint.visible) {
         glint.position.copy(s.contact);
@@ -152,6 +164,7 @@ export function court(scene) {
       rival.swing(t, s.other * 2);
       orb.position.set(b.x, b.y, b.z);
       orb.rotation.y = t * 8;
+      orb.rotation.x = b.z * 1.1;
       charge.visible = !!player && (s.charge > 0.1 || s.saving || s.armed);
       charge.material.color.setHex(
         s.saving ? 0x42caff : s.armed ? 0xff61f3 : 0xffdf31,
@@ -176,8 +189,8 @@ export function court(scene) {
 
         const dt = (i + 1) * (s.shot === "Star Smash" ? 0.032 : 0.019);
         dot.position.set(
-          b.x - b.vx * dt,
-          Math.max(0.15, b.y - b.vy * dt - 6 * dt * dt),
+          b.x - b.vx * dt + 0.5 * s.curve * dt * dt,
+          Math.max(0.15, b.y - b.vy * dt - 0.5 * s.gravity * dt * dt),
           b.z - b.vz * dt,
         );
       });
@@ -187,14 +200,17 @@ export function court(scene) {
         const line =
           s.shot === "Drop" ? 2.42 : Math.max(s.rally === 1 ? 4.22 : 1.04, z);
         spot.position.set(intercept(s, line), 0.056, line);
-        spot.scale.setScalar(1 + 0.15 * Math.sin(t * 10));
+        spot.scale.setScalar(
+          Math.min(1.39, 0.69 + Math.max(0, line - b.z) * 0.084),
+        );
       }
       rackets.forEach((r, i) => {
         r.visible = !!player || i === 1;
         const side = i ? s.otherSide || -1 : s.hitSide || 1;
         const swing = Math.sin((i ? s.other : s.arm) * 9.24);
         r.position.set(
-          (i ? s.cpu : s.x) + side * 0.59,
+          (i ? s.cpu : s.x) +
+            side * (0.59 + (!i && s.lunge ? s.lunge * 1.34 : 0)),
           0.54 + (i ? 0 : player?.position.y - 0.57 || 0),
           i ? far + 0.34 : z - 0.34,
         );

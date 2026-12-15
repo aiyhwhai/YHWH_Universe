@@ -1,14 +1,14 @@
-import { gameAt, openStage } from "./festival.js?v=fafd844d0395";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
+import { gameAt, openStage } from "./festival.js?v=d3d1cfc5679c";
+import { cast } from "./rules.js?v=102ef7895264";
 import {
   courts,
   tracks,
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=01248921f005";
+} from "./galaxy.js?v=96ad52107ffa";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
-import { chapters } from "./capers.js?v=eac616cea92b";
+import { chapters } from "./capers.js?v=477825f84889";
 import { worlds } from "./space.js?v=c34197377331";
 export function choice(key, done) {
   const [kind, part] = key.split("-");

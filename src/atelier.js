@@ -60,6 +60,9 @@ export function decodeParts(data) {
   return parts;
 }
 const sources = [
+  "../assets/centrecourt.glb?v=265f8a33a947",
+  "../assets/bourse.glb?v=0a582534a960",
+  "../assets/stardust.glb?v=1b574092776b",
   "../assets/flock.glb?v=7c9738e02e4f",
   "../assets/flight.glb?v=ebe24f08e9ec",
   "../assets/gates.glb?v=07d23ffec20a",
@@ -113,14 +116,27 @@ function finish(kind, dye) {
   });
   m.customProgramCacheKey = () => "Odyssey/" + kind;
   m.onBeforeCompile = (shader) => {
+    if (wool) {
+      shader.vertexShader =
+        "varying vec3 woolPosition;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n woolPosition = position;",
+        );
+      shader.fragmentShader =
+        "varying vec3 woolPosition;\n" + shader.fragmentShader;
+    }
     const term = wool
       ? `
-     float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-     outgoingLight*=.881+grain*.141;
+     // The nap tracks the animated coat. Fade it smoothly below a pixel.
+     vec3 thread = woolPosition * 145.;
+     float stitch=sin(thread.x+1.4*cos(thread.z))*cos(thread.y+1.6*sin(thread.x+thread.z));
+     float fiber=1.-smoothstep(.75,3.8,length(fwidth(thread)));
+     outgoingLight*=.968+stitch*.12*fiber;
      outgoingLight+=pow(fresnel,2.1)*vec3(.31,.185,.115)*diffuseColor.rgb;
     `
       : matte
-        ? `outgoingLight+=vec3(.12,.066,.094)*fresnel*fresnel;`
+        ? `outgoingLight+=mix(vec3(.085,.044,.077),vec3(.18,.16,.21),normal.y*.5+.5)*fresnel*fresnel;`
         : `
      vec3 bounce=reflect(-eye,normal);
      float strip=pow(max(0.,1.-abs(bounce.y-.48)),11.)*smoothstep(-.7,.3,bounce.z);

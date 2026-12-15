@@ -1,13 +1,13 @@
-import { tracks } from "./galaxy.js?v=01248921f005";
+import { tracks } from "./galaxy.js?v=96ad52107ffa";
 import {
   gifts,
   effects,
   collect,
   tickCandy,
-} from "./candy-race.js?v=9dacfae87fbc";
+} from "./candy-race.js?v=d477b7a86721";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=d4f3b1b92c6d";
-import { clamp, ease } from "./motion.js?v=56e4e92b607c";
+import { T } from "./models.js?v=cbe06fb81e70";
+import { clamp, ease } from "./motion.js?v=5ad1273a5c04";
 const original = [
   [0, 20, 90],
   [0, 20, 32],
@@ -185,6 +185,10 @@ export function startRace(skills, pilot = "god", stage = 0, venue = 0) {
     flash: "",
     flashTime: 0,
     draft: false,
+    launchHeld: false,
+    chargedStart: false,
+    slip: 0,
+    wakeReady: 0,
   };
 }
 function opponents(r, dt) {
@@ -254,10 +258,20 @@ function announce(r, text, duration = 0.86) {
 export function raceStep(r, dt, axis, boost, brake) {
   const { length, bendAt, items } = r.course;
   if (r.delay > 0) {
+    // A clean tap on the last beat delivers a burst without draining energy.
+    if (boost && !r.launchHeld && r.delay <= 0.48 && !brake)
+      r.chargedStart = true;
+    if (brake) r.chargedStart = false;
+    r.launchHeld = !!boost;
     const before = Math.ceil(r.delay);
     r.delay = Math.max(0, r.delay - dt);
     if (!r.delay) {
-      announce(r, "GO!", 0.68);
+      if (r.chargedStart) {
+        r.speed = 18;
+        r.boost = 1.09;
+        r.cool = 1.36;
+        announce(r, "Perfect launch", 1.08);
+      } else announce(r, "GO!", 0.68);
       return "go";
     }
     if (Math.ceil(r.delay) < before) return "tick";
@@ -266,7 +280,24 @@ export function raceStep(r, dt, axis, boost, brake) {
   r.time += dt;
   for (const k of ["cool", "boost", "hit", "flashTime"])
     r[k] = Math.max(0, r[k] - dt);
+  const following = r.draft;
   opponents(r, dt);
+  r.slip =
+    r.draft && !r.hit
+      ? Math.min(1, r.slip + dt * 1.36)
+      : Math.max(0, r.slip - dt * 0.56);
+  if (following && !r.draft && r.slip >= 0.75 && !r.hit) r.wakeReady = 0.69;
+  r.wakeReady = Math.max(0, r.wakeReady - dt);
+  if (r.hit || brake) {
+    r.slip = 0;
+    r.wakeReady = 0;
+  }
+  if (r.wakeReady && Math.abs(axis) > 0.32 && !r.sticky) {
+    r.boost = Math.max(0.56, r.boost);
+    r.slip = 0;
+    r.wakeReady = 0;
+    announce(r, "Slingshot");
+  }
   tickCandy(r, dt);
   let event;
   if (boost && r.energy >= 0.42 && !r.cool && !r.hit && !brake) {

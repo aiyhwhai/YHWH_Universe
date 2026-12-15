@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=a4d482954f82";
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import { crystalAt } from "./objectives.js?v=a594a26a4d4e";
 import {
   T,
@@ -12,8 +12,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=d4f3b1b92c6d";
-import { lands, items } from "./rules.js?v=0ae8478fd9fe";
+} from "./models.js?v=cbe06fb81e70";
+import { lands, items } from "./rules.js?v=102ef7895264";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
   blue = "#43388d";
@@ -97,24 +97,85 @@ export function frontier(root, obstacles, targets, castle, candy) {
   lands.forEach(({ x, z, color }, i) => {
     const land = group(root, x, 0, z);
     islands.push(land);
-    cyl(land, color, 0, -0.32, 0, 7.88, 0.654, 7.65);
-    if (!piece(land, "Cliff", 0, -0.17, 0, 2.025, "stone"))
-      cyl(land, blue, 0, -2.36, 0, 7.68, 3.55, 3.41);
-    for (const sign of [-1, 1]) {
-      piece(land, "Lantern", sign * 5.442, 0, sign * 4.947, 0.863);
-      piece(land, "Bloom", sign * 5.54, 0, sign * 4.7, 1);
+    if (i === 4) {
+      cyl(land, "#5344a2", 0, -0.32, 3.75, 12.12, 0.654, 11.74);
+      if (!piece(land, "Cliff", 0, -0.255, 3.75, 3.06, "stone", "#9494ee"))
+        cyl(land, blue, 0, -2.36, 3.75, 11.9, 3.55, 5);
+      for (const r of [7, 10.45, 11.5])
+        ring(
+          land,
+          r === 10.45 ? gold : "!#88fff5",
+          0,
+          0.028,
+          3.75,
+          r,
+          0.05,
+        ).rotation.x = Math.PI / 2;
+      for (const sign of [-1, 1]) {
+        for (const i of [1.71, 1.94])
+          box(
+            land,
+            i > 1.8 ? gold : "!#b4ffed",
+            sign * i,
+            0.035,
+            -1,
+            0.056,
+            0.073,
+            13.2,
+          );
+        for (let j = 0; j < 4; j++)
+          piece(land, "Waylight", sign * 2.52, 0, -6.06 + 2 * j, 0.76);
+      }
+    } else {
+      cyl(land, color, 0, -0.32, 0, 7.88, 0.654, 7.65);
+      if (!piece(land, "Cliff", 0, -0.17, 0, 2.025, "stone"))
+        cyl(land, blue, 0, -2.36, 0, 7.68, 3.55, 3.41);
+      for (const sign of [-1, 1]) {
+        piece(land, "Lantern", sign * 5.442, 0, sign * 4.947, 0.863);
+        piece(land, "Bloom", sign * 5.54, 0, sign * 4.7, 1);
+      }
+      ring(land, white, 0, 0.012, 0, 6.6, 0.049).rotation.x = Math.PI / 2;
     }
-    ring(land, white, 0, 0.012, 0, 6.6, 0.049).rotation.x = Math.PI / 2;
     ring(land, gold, 0, 0.012, 0, 2.97, 0.062).rotation.x = Math.PI / 2;
     if (i === 4) {
       const hall = group(land);
       hall.rotation.y = Math.PI;
       board = exchange(hall);
-      targets.push({ x, z: z + 1, name: "WallSheep", panel: "token", y: 2.24 });
-      for (let s of [-1, 1])
+      targets.push({
+        x,
+        z: z + 1,
+        name: "WallSheep Exchange",
+        panel: "token",
+        y: 2.24,
+        reach: 7,
+      });
+      for (let k = -4; k <= 4; k++) obstacles.push([x + k, z + 7.86, 1.12]);
+      for (const [key, name, asset, u, v, tint] of desks) {
+        const tower = group(hall, u, 0, -v);
+        tower.rotation.y = -Math.sign(u) * 0.41;
+        if (!piece(tower, asset, 0, 0, 0, 1, "metal"))
+          cyl(tower, blue, 0, 3.5, 0, 1.6, 7);
         for (let j = 0; j < 3; j++)
-          obstacles.push([x + s * (4.28 + j * 0.78), z + 4 - j * 0.79, 0.85]);
-      for (let k = -4; k <= 4; k++) obstacles.push([x + k, z + 4.9, 0.55]);
+          ring(
+            tower,
+            "!" + tint,
+            0,
+            0.18 + j * 0.134,
+            0,
+            1.92 - j * 0.094,
+            0.051,
+          ).rotation.x = Math.PI / 2;
+        signboard(tower, name, tint, 3.96, 1.012, 3.42, 1.82);
+        obstacles.push([x - u, z + v, 1.87]);
+        targets.push({
+          x: x - u,
+          z: z + v - 2.53,
+          name,
+          panel: key,
+          y: 1.55,
+          reach: 3.85,
+        });
+      }
     }
     if (i === 2) {
       jupiter = observatory(land);
@@ -133,38 +194,26 @@ export function frontier(root, obstacles, targets, castle, candy) {
       castle(fort);
       obstacles.push([x, z - 4.75, 3.1]);
     }
-    for (let j = 0; j < 12; j++) {
+    for (let j = 0; j < 12 && i !== 4; j++) {
       const a = (j * Math.PI) / 6 + 0.27,
         u = Math.sin(a) * 6.12,
         v = Math.cos(a) * 6.12;
       if (Math.min(Math.abs(u), Math.abs(v)) < 2.1) continue;
       const prop = group(land, u, 0, v);
       obstacles.push([x + u, z + v, 0.585]);
-      if (i === 0 || i === 4) {
+      if (i === 0) {
         cyl(prop, "#964364", 0, 1, 0, 0.178, 2, 0.297);
         for (let k = 0; k < 6; k++) {
-          if (i === 0)
-            cyl(
-              prop,
-              k % 2 ? white : "#2684bb",
-              0,
-              1.16 + 0.43 * k,
-              0,
-              0.035,
-              1.8,
-              1.44 - 0.17 * k,
-            );
-          else
-            ball(
-              prop,
-              "#2cb796",
-              Math.cos(k) * 0.76,
-              2.22,
-              Math.sin(k) * 0.76,
-              1.39,
-              0.23,
-              0.38,
-            ).rotation.y = -k;
+          cyl(
+            prop,
+            k % 2 ? white : "#2684bb",
+            0,
+            1.16 + 0.43 * k,
+            0,
+            0.035,
+            1.8,
+            1.44 - 0.17 * k,
+          );
         }
       } else if (i === 3 || i === 1) candy(prop, 0, 0, 0, 1.34);
       else
@@ -216,15 +265,48 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=220d0162edcc";
+import { readMarket } from "./market.js?v=45dfa9d50dc1";
+const desks = [
+  ["jupiter", "Jupiter", "OrbitExchange", -5.61, 6.45, "#5affdb"],
+  ["pump", "pump.fun", "BubbleLaunch", -9.08, 3.23, "#b6ff78"],
+  ["pancake", "PancakeSwap", "SunriseVault", 9.08, 3.23, "#ffd581"],
+  ["meteora", "Meteora", "MeteorHall", 5.61, 6.45, "#fdb2ff"],
+];
+function signboard(parent, name, color, w, h, y, z) {
+  const c = document.createElement("canvas");
+  c.width = 768;
+  c.height = 192;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0d1432";
+  ctx.fillRect(0, 0, 768, 192);
+  ctx.fillStyle = color;
+  ctx.fillRect(12, 9, 744, 7);
+  ctx.fillRect(12, 176, 744, 7);
+  ctx.font = "900 109px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(name, 384, 133, 710);
+  const map = new T.CanvasTexture(c);
+  map.colorSpace = T.SRGBColorSpace;
+  box(parent, blue, 0, y, z - 0.084, w + 0.12, h + 0.12, 0.136);
+  mesh(
+    parent,
+    new T.PlaneGeometry(w, h),
+    new T.MeshBasicMaterial({ map }),
+    0,
+    y,
+    z,
+  );
+}
 function exchange(parent) {
+  piece(parent, "Bourse", 0, 0, -8.29, 1, "metal");
+  signboard(parent, "WallSheep", "#ffdd85", 6.33, 1.49, 6.39, -6.83);
   const c = document.createElement("canvas");
   c.width = 1024;
   c.height = 512;
   const ctx = c.getContext("2d"),
     texture = new T.CanvasTexture(c);
   texture.colorSpace = T.SRGBColorSpace;
-  const screen = group(parent, 0, 3.55, -4.88);
+  const screen = group(parent, 0, 3.08, -6.68);
   box(screen, blue, 0, 0, -0.17, 8.48, 4.41, 0.28);
   mesh(
     screen,
@@ -234,30 +316,7 @@ function exchange(parent) {
   for (let s of [-1, 1]) {
     box(screen, gold, 0, s * 2.08, 0, 8.38, 0.09, 0.13);
     cyl(screen, blue, 3.4 * s, -2.61, 0, 0.22, 2);
-    for (let j = 0; j < 3; j++) {
-      let h = 8 - j * 1.94;
-      box(
-        parent,
-        blue,
-        s * (4.28 + j * 0.78),
-        h / 2,
-        -4 + j * 0.79,
-        1.34,
-        h,
-        1.3,
-      );
-      for (let k = 1; k < h; k += 0.68)
-        box(
-          parent,
-          k % 2 > 1 ? "!#fae28a" : "!#5cffea",
-          s * (4.28 + j * 0.78),
-          k,
-          -3.33 + j * 0.79,
-          1.05,
-          0.23,
-          0.062,
-        );
-    }
+    piece(parent, "RegattaCup", s * 3.86, 0.11, -5.7, 0.74, "metal");
   }
   function paint(data) {
     ctx.fillStyle = "#0a1234";
@@ -265,10 +324,10 @@ function exchange(parent) {
     ctx.textAlign = "center";
     ctx.font = "900 79px sans-serif";
     ctx.fillStyle = "#ffe68d";
-    ctx.fillText("WALLSHEEP", 512, 106);
+    ctx.fillText("$YHWH", 512, 106);
     ctx.font = "bold 34px sans-serif";
     ctx.fillStyle = "#66f2e7";
-    ctx.fillText("SOLANA   /   $YHWH   /   MARKET HALL", 512, 163);
+    ctx.fillText("SOLANA   /   MARKET HALL", 512, 163);
     ctx.fillStyle = "white";
     ctx.font = "bold 62px sans-serif";
     ctx.fillText(

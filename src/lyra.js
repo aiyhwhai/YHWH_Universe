@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import { teamRun } from "./team.js?v=88e972b83d72";
 import { pads, chimes } from "./shrine.js?v=bf27c7ea00c2";
 import {
@@ -20,10 +21,10 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=d4f3b1b92c6d";
-import { landmark } from "./habitats.js?v=a8caeabdc14e";
-import { stage } from "./wild-battle.js?v=8f23bd6b903d";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
+} from "./models.js?v=cbe06fb81e70";
+import { landmark } from "./habitats.js?v=6c80a763a1d8";
+import { stage } from "./wild-battle.js?v=2a6589ef4104";
+import { cast } from "./rules.js?v=102ef7895264";
 
 import {
   chambers,
@@ -124,6 +125,10 @@ function temple(scene) {
 }
 function sentinel(root, boss) {
   const g = group(root);
+  if (piece(g, "SundialMask")) {
+    if (boss) piece(g, "CometPin", 0, 0.93, 0.193, 0.426, "metal");
+    return g;
+  }
   ball(g, ink, 0, 0, 0, 0.715, 0.69, 0.65);
   for (let s of [-1, 1]) {
     ball(g, "!#fffcad", s * 0.206, 0.344, 0.46, 0.085, 0.16, 0.098).rotation.x =

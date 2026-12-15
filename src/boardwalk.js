@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   mesh,
@@ -8,16 +9,16 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=d4f3b1b92c6d";
-import { barrel } from "./freestyle.js?v=c09d8ad4be37";
+} from "./models.js?v=cbe06fb81e70";
+import { barrel } from "./freestyle.js?v=149d8f1e9a1c";
 import {
   breakers,
   horizon,
   waterHeight,
   parkProps,
-} from "./breakers.js?v=e10f732865fa";
-import { plant } from "./festival-islands.js?v=3925d17779f9";
-import { lineAt } from "./festival.js?v=fafd844d0395";
+} from "./breakers.js?v=59ef785b1efd";
+import { plant } from "./festival-islands.js?v=17786fdab9e9";
+import { lineAt } from "./festival.js?v=d3d1cfc5679c";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.
 const bend = (d, surf) =>
@@ -83,6 +84,7 @@ function marker(root, surf) {
   if (surf) {
     ring(ok, "!#fcffad", 0, 1.31, 0, 1.2, 0.12);
     ring(ok, "#ff9840", 0, 1.31, 0, 1.31, 0.07);
+    for (const side of [-1, 1]) piece(ok, "CoralBuoy", side * 1.39, 0, 0, 0.79);
     ball(ok, "#ffdd8d", 0, 1.21, 0, 0.58);
     ball(ok, "!#fffafa", -0.16, 1.45, 0.47, 0.15);
     for (let i = -2; i <= 2; i++) {
@@ -113,7 +115,8 @@ function marker(root, surf) {
           0.26,
           0.05,
         ).rotation.z = k * -0.4;
-      ball(ok, "!#77ffff", 2.08 * k, 4.16, 0, 0.18);
+      if (!piece(ok, "CometPin", k * 2.08, 4.14, 0, 0.337))
+        ball(ok, "!#77ffff", 2.08 * k, 4.16, 0, 0.18);
     }
     prize = star(ok, 0, 1.22, 0, 0.56);
     box(risk, "#f1175b", 0, 0.37, 0, 4, 0.83, 0.38);
@@ -131,35 +134,37 @@ function marker(root, surf) {
 function rideBoard(root, surf) {
   const deck = group(root);
   const hull = group(deck);
-  const shape = new T.Shape();
-  shape.moveTo(-0.43, -0.86);
-  shape.quadraticCurveTo(-0.54, 0.58, -0.36, 1.03);
-  shape.quadraticCurveTo(0, surf ? 2.16 : 1.55, 0.36, 1.03);
-  shape.quadraticCurveTo(0.54, 0.58, 0.43, -0.86);
-  shape.bezierCurveTo(0.42, -1.45, -0.42, -1.45, -0.43, -0.86);
-  mesh(
-    hull,
-    new T.ExtrudeGeometry(shape, {
-      depth: 0.084,
-      bevelSegments: 2,
-      bevelThickness: 0.05,
-      bevelSize: 0.048,
-    }),
-    surf ? "#faff91" : "#361479",
-  ).rotation.x = -Math.PI / 2;
-  for (let j = -1; j < 2; j++)
-    box(
+  if (!piece(hull, surf ? "PearlLongboard" : "FrostCarver")) {
+    const shape = new T.Shape();
+    shape.moveTo(-0.43, -0.86);
+    shape.quadraticCurveTo(-0.54, 0.58, -0.36, 1.03);
+    shape.quadraticCurveTo(0, surf ? 2.16 : 1.55, 0.36, 1.03);
+    shape.quadraticCurveTo(0.54, 0.58, 0.43, -0.86);
+    shape.bezierCurveTo(0.42, -1.45, -0.42, -1.45, -0.43, -0.86);
+    mesh(
       hull,
-      j ? "#ff278d" : "#22dff4",
-      j * 0.24,
-      0.134,
-      0,
-      0.146,
-      0.022,
-      2.18,
-    );
-  for (const z of [-0.5, 0.47])
-    box(hull, "#2b2451", 0, 0.163, z, 0.72, 0.059, 0.28);
+      new T.ExtrudeGeometry(shape, {
+        depth: 0.084,
+        bevelSegments: 2,
+        bevelThickness: 0.05,
+        bevelSize: 0.048,
+      }),
+      surf ? "#faff91" : "#361479",
+    ).rotation.x = -Math.PI / 2;
+    for (let j = -1; j < 2; j++)
+      box(
+        hull,
+        j ? "#ff278d" : "#22dff4",
+        j * 0.24,
+        0.134,
+        0,
+        0.146,
+        0.022,
+        2.18,
+      );
+    for (const z of [-0.5, 0.47])
+      box(hull, "#2b2451", 0, 0.163, z, 0.72, 0.059, 0.28);
+  }
   const upgrade = group(hull);
   for (let k of [-1, 1])
     box(upgrade, "!#83ffff", k * 0.45, 0.112, 0, 0.066, 0.06, 1.9);
@@ -436,7 +441,27 @@ export function boardwalk(root, surf) {
       ? Math.atan((level(s.x + 0.12, 0) - level(s.x - 0.12, 0)) / 0.24)
       : 0;
     const lean = -s.vx * 0.028 + bank * (s.y > 0 ? 0.16 : 0.86);
-    const side = s.rail ? 1.38 : s.cut ? Math.sin(s.cut * 6.98) * 0.7 : 0;
+    const side = still
+      ? 0
+      : s.rail
+        ? s.railMove === "50-50"
+          ? 0
+          : s.railMove === "Lipslide"
+            ? -1.11
+            : 1.38 * s.stance * Math.cos((Math.PI * s.shiftTime) / 0.271)
+        : s.cutOff
+          ? -1.57 * Math.sin((s.cutOff * Math.PI) / 0.54)
+          : s.cut
+            ? Math.sin(s.cut * 6.98) * 0.87 * s.carveSign
+            : 0;
+    const railLean =
+      !still && s.rail
+        ? s.railMove === "Nosepress"
+          ? -0.287
+          : s.railMove === "Tailpress"
+            ? 0.287
+            : 0
+        : 0;
     const tuck = s.tuck || s.hand || s.tube > 0;
     const crouch = (tuck ? 0.43 : 0.57) - s.drop * 0.48;
     const takeOff =
@@ -448,9 +473,9 @@ export function boardwalk(root, surf) {
       ? Math.min(0.48, s.vy * 0.039)
       : Math.atan(level(s.x, 0.6) - level(s.x, -0.4));
     deck.rotation.set(
-      pitch + (s.flip ? spin : 0) + (s.hand ? s.grabSide * 0.37 : 0),
-      yaw + side + (s.flip ? 0 : spin),
-      lean + (s.hand ? 0.34 : 0) + s.slide * 1.36,
+      pitch + railLean + (s.flip ? spin : 0) + (s.hand ? s.grabSide * 0.37 : 0),
+      yaw + side + (s.flip || s.barrelRoll ? 0 : spin),
+      lean + (s.barrelRoll ? spin : 0) + (s.hand ? 0.34 : 0) + s.slide * 1.36,
       "YXZ",
     );
     // Rotate the board and rider about their shared centre of mass.
@@ -519,7 +544,10 @@ export function boardwalk(root, surf) {
       (surf ? 1.5 : 0.96) + floorCam * 0.53 + s.y * 0.54 + lift * 0.42,
       -6.7,
     );
-    if (!still) camera.rotateZ(-s.vx * 0.005 - s.cut * 0.084);
+    if (!still)
+      camera.rotateZ(
+        -s.vx * 0.005 - s.cut * 0.125 * s.carveSign + s.cutOff * 0.133,
+      );
     const base = tight ? 70 : 56;
     camera.fov +=
       (base +

@@ -136,3 +136,45 @@ for (const id of ["snow", "surf"])
       },
     );
   }
+
+test("Backflips and side rolls bank on landing for surf and snow", () => {
+  for (const mode of ["surf", "snow"])
+    for (const [axes, name] of [
+      [{ v: 1 }, /Backflip/],
+      [{ u: 1 }, mode === "surf" ? /Barrel roll/ : /Cork roll/],
+    ]) {
+      const s = ride(mode);
+      stepEvent(s, dt, { jump: true, spin: true, ...axes });
+      ticks(s, 103);
+      assert.match(s.highlight, name);
+      assert.ok(s.style > 0);
+    }
+});
+test("A quick lip cut-off scores without a jump", () => {
+  const s = ride("surf");
+  s.x = lineAt("surf", 0, 0) - 1.77;
+  s.speed = 14;
+  stepEvent(s, dt, { spin: true });
+  assert.match(s.highlight, /Cut-off/);
+  assert.ok(s.style > 0);
+});
+test("Switch rail stances and presses cash out on release", () => {
+  for (const [keys, move] of [
+    [{ spin: true }, /Switch slide/],
+    [{ v: -1 }, /Nosepress/],
+    [{ v: 1 }, /Tailpress/],
+    [{ u: 1 }, /Lipslide/],
+    [{ u: -1 }, /50-50/],
+  ]) {
+    const s = ride("snow");
+    const r = s.rails[0];
+    s.d = r.d;
+    s.x = r.x;
+    s.speed = 16;
+    ticks(s, 15, { grab: true });
+    ticks(s, 23, { grab: true, ...keys });
+    ticks(s, 1);
+    assert.match(s.highlight, move);
+    assert.ok(s.style > 0 && !s.rail);
+  }
+});

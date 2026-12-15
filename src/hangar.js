@@ -1,5 +1,5 @@
 import { charm } from "./charms.js?v=77fbe68f92ee";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
+import { cast } from "./rules.js?v=102ef7895264";
 import { canPilot } from "./wild.js?v=3415e7b27c00";
 import { courses, replay } from "./starwing.js?v=68db5bf9b1f2";
 

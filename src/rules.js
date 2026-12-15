@@ -153,8 +153,10 @@ export const lands = [
   { x: 0, z: 25, name: "WallSheep", color: "#7b99ec" },
   { x: 23, z: 25, name: "Crystal Mine", color: "#919bff" },
 ];
+export const atExchange = (x, z) => Math.hypot(x, z - 28.75) < 11.75;
 export function outsidePlaza(x, z) {
   return (
+    atExchange(x, z) ||
     lands.some((a) => Math.hypot(x - a.x, z - a.z) < 7.46) ||
     (Math.abs(x) <= 23 && Math.abs(Math.abs(z) - 25) < 1.9) ||
     (Math.abs(z) <= 25 &&
@@ -167,6 +169,7 @@ export function region(x, z) {
   if (site) return site.name;
   const arena = venues.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 0.6);
   if (arena) return arena.name;
+  if (atExchange(x, z)) return "WallSheep";
   const land = lands.find((a) => Math.hypot(x - a.x, z - a.z) < 8);
   if (land) return land.name;
   if (Math.hypot(x, z) < 11.6) return places[0].name;

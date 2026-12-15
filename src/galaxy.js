@@ -1,4 +1,4 @@
-import { events, entry } from "./festival.js?v=fafd844d0395";
+import { events, entry } from "./festival.js?v=d3d1cfc5679c";
 // Port indices are stable save IDs. Index zero in each sport is the home stadium.
 export const tracks = [
   {
@@ -231,7 +231,11 @@ export function portGames(port) {
   if (port === 3)
     games.unshift({ name: "Comet Capers", link: "capers", kind: "Adventure" });
   if (port === 16)
-    games.push({ name: "Moonpool 8-ball", kind: "Pool", link: "moonpool" });
+    games.push({
+      name: "Miniclip 8 Ball Pool ↗",
+      kind: "Pool",
+      link: "official-pool",
+    });
   if (port === 10)
     games.push({ name: "Meet Mahdiya", kind: "Project", link: "viva" });
   if (port === 9)

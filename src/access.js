@@ -4,8 +4,8 @@ import {
   verifyPhantom,
   request,
 } from "./session.js?v=7d6b0e6ef51c";
-import { mint } from "./rules.js?v=0ae8478fd9fe";
-import { audience } from "./audience.js?v=fc8030ded418";
+import { mint } from "./rules.js?v=102ef7895264";
+import { audience } from "./audience.js?v=f143326cfa9e";
 function connected(wallet) {
   if (wallet?.isPhantom && wallet.isConnected && wallet.publicKey)
     return Array.from(wallet.publicKey.toBytes(), (v) =>

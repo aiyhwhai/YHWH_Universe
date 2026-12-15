@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   group,
@@ -8,8 +9,8 @@ import {
   ring,
   batch,
   white,
-} from "./models.js?v=d4f3b1b92c6d";
-import { opponentFor, points } from "./tennis.js?v=1bfba0ab445e";
+} from "./models.js?v=cbe06fb81e70";
+import { opponentFor, points } from "./tennis.js?v=e5341b28bb1b";
 
 const midnight = "#19194d",
   steel = "#515780",
@@ -74,6 +75,21 @@ function surface() {
     c.fillStyle = edge;
     c.fillRect(x === 0 ? 0 : 867, 0, 157, 1536);
   }
+  // Soft contact at the back wall and fine aggregate under the paint.
+  for (const y of [0, 1536]) {
+    const fade = c.createLinearGradient(0, y, 0, y ? 1280 : 256);
+    fade.addColorStop(0, "#0a0a3f44");
+    fade.addColorStop(1, "#112b5600");
+    c.fillStyle = fade;
+    c.fillRect(0, y ? 1280 : 0, 1024, 256);
+  }
+  for (let i = 0; i < 80; i++) {
+    c.strokeStyle = "#fffef313";
+    c.lineWidth = 1 + rand() * 1.7;
+    c.beginPath();
+    c.arc(80 + 864 * rand(), rand() * 1536, 12 + rand() * 64, 0, rand() * 1.46);
+    c.stroke();
+  }
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -82,7 +98,11 @@ function surface() {
 const round = new T.SphereGeometry(1, 8, 6);
 function fan(g, x, y, z, rotation, i) {
   const f = group(g, x, y, z);
-  f.rotation.y = rotation;
+  f.rotation.y = rotation + Math.sin(i * 31.1) * 0.25;
+  f.scale.setScalar(0.87 + 0.16 * (0.5 + 0.5 * Math.sin(i * 73.9)));
+  f.rotation.z = Math.sin(i * 2.821) * 0.103;
+  if (piece(f, "Fan" + (Math.floor(Math.abs(Math.cos(i * 37.215)) * 23) % 4)))
+    return;
   const dot = (color, x, y, z, w, h = w, d = w) =>
     mesh(f, round, color, x, y, z).scale.set(w, h, d);
   const jersey = [white, "#fe4864", "#5be5de", "#fab536", "#6572ff", white][
@@ -117,14 +137,29 @@ export function grandstand(root) {
     fans = [],
     signs = [];
   const tex = surface();
-  const paint = new T.MeshBasicMaterial({ map: tex }),
+  const paint = new T.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.88,
+      metalness: 0,
+    }),
     edge = new T.MeshBasicMaterial({ map: tex }),
     trim = new T.MeshBasicMaterial();
+  const shade = new T.MeshBasicMaterial({
+    color: "#120e46",
+    transparent: true,
+    opacity: 0.156,
+    depthWrite: false,
+  });
+  // Shadow of the tape and the two post anchors, biased off-centre.
+  box(fixture, shade, 0, 0.043, 0.363, 9.7, 0.009, 0.434);
+  for (const x of [-4.78, 4.78])
+    ball(fixture, shade, x, 0.047, 0.373, 0.163, 0.006, 0.492);
   box(fixture, midnight, 0, -0.55, 0, 13.85, 1.08, 18.42);
   box(fixture, edge, 0, -0.065, 0, 13.55, 0.13, 18.26);
   box(fixture, paint, 0, 0.008, 0, 8.86, 0.015, 13.66);
   const line = (x, z, w, h) => box(fixture, lamp, x, 0.026, z, w, 0.012, h);
   for (const s of [-1, 1]) {
+    piece(fixture, "RegattaCup", s * 5.87, 0, -7.77, 0.972, "metal");
     line(0, 6.83 * s, 8.94, 0.085);
     line(0, s * 3.58, 7.84, 0.058);
     line(s * 4.43, 0, 0.068, 13.69);
@@ -150,17 +185,21 @@ export function grandstand(root) {
           box(fixture, white, x, y + 0.31, z, 0.83, 0.08, 0.56);
           continue;
         }
-        box(
-          fixture,
-          (j + Math.abs(i)) % 2 ? midnight : "#484da3",
-          x + s * 0.2,
-          y + 0.68,
-          z,
-          0.26,
-          0.78,
-          0.72,
-        );
-        box(fixture, midnight, x, y + 0.376, z, 0.63, 0.17, 0.72);
+        const seat = piece(fixture, "TerraceSeat", x, y + 0.682, z);
+        if (seat) seat.rotation.y = (-s * Math.PI) / 2;
+        else {
+          box(
+            fixture,
+            (j + Math.abs(i)) % 2 ? midnight : "#484da3",
+            x + s * 0.2,
+            y + 0.68,
+            z,
+            0.26,
+            0.78,
+            0.72,
+          );
+          box(fixture, midnight, x, y + 0.376, z, 0.63, 0.17, 0.72);
+        }
         if ((i + j * 3) % 11 !== 0)
           fan(
             section,
@@ -185,11 +224,60 @@ export function grandstand(root) {
         0.1,
       ).rotation.z = -s * 0.18;
     }
-    box(fixture, midnight, s * 10.36, 4.83, 0, 2.78, 0.19, 17.4).rotation.z =
-      -s * 0.18;
+    for (let section = 0; section < 6; section++) {
+      const canopy = piece(
+        fixture,
+        "Parasol",
+        s * 11.52,
+        4.01,
+        -7 + section * 2.8,
+      );
+      if (canopy) canopy.rotation.y = s > 0 ? Math.PI : 0;
+      else
+        box(
+          fixture,
+          midnight,
+          s * 10.36,
+          4.83,
+          -7 + section * 2.8,
+          2.78,
+          0.19,
+          2.81,
+        ).rotation.z = -s * 0.18;
+    }
+    for (const z of [-4.04, 3.98]) {
+      for (const sign of [-1, 1]) {
+        const rail = box(
+          fixture,
+          white,
+          s * 8.98,
+          1.98,
+          z + sign * 0.338,
+          4.967,
+          0.062,
+          0.063,
+        );
+        rail.rotation.z = s * 0.551;
+        for (let k = 0; k < 5; k++)
+          cyl(
+            fixture,
+            steel,
+            s * (7.31 + 0.841 * k),
+            0.781 + 0.52 * k,
+            z + sign * 0.338,
+            0.029,
+            0.89,
+          );
+      }
+    }
     box(fixture, trim, s * 9, 5.095, 0, 0.075, 0.19, 17.45);
     lightTower(fixture, s * 8, -7.84, s);
     for (const z of [-5, 5]) {
+      const bench = piece(fixture, "Sideline", s * 5.91, 0, z);
+      if (bench) {
+        bench.rotation.y = s > 0 ? Math.PI : 0;
+        continue;
+      }
       box(fixture, midnight, s * 5.91, 0.24, z, 0.68, 0.39, 1.92);
       box(fixture, white, s * 5.91, 0.51, z, 0.73, 0.147, 1.96);
       for (let i = 0; i < 3; i++)
@@ -249,6 +337,35 @@ export function grandstand(root) {
   const main = board(rear, 7.52, 2.36, 0, 2.57, -10.23);
   const back = board(rear, 13.3, 1.07, 0, 0.57, -8.83, true);
   box(rear, midnight, 0, 0.54, -9, 13.61, 1.12, 0.25);
+  // Cantilevered upper concourse wraps around the live scoreboard.
+  const suites = group(rear);
+  for (let j = -5; j <= 5; j++) {
+    const x = j * 2.04,
+      z = -12.972 + j * j * 0.047;
+    const suite = group(suites, x, 2.36, z);
+    suite.rotation.y = -j * 0.092;
+    piece(suite, "MediaBox");
+    for (let k = -1; k <= 1; k += 2)
+      fan(suite, 0.399 * k, 0.89, 0.06, 0, 82 + j * 3 + k);
+  }
+  box(rear, midnight, 0, 2.23, -12.05, 22, 0.328, 1.48);
+  for (let s of [-1, 1]) {
+    for (let k = 0; k < 3; k++) {
+      const flag = group(rear, s * (4.88 + k * 2.27), 4.34, -12.19 + k * 0.29);
+      cyl(flag, white, 0, 0.933, 0, 0.042, 2.11);
+      box(
+        flag,
+        [trim, "#ff7b99", "#ffcf46"][k],
+        0.637,
+        1.637,
+        0,
+        1.324,
+        0.676,
+        0.059,
+      );
+      piece(flag, "OrbitStar", 0.649, 1.64, 0.049, 0.259);
+    }
+  }
   batch(fixture);
   batch(rear);
   // Keep only five instanced groups for synchronized crowd waves.
@@ -289,8 +406,11 @@ export function grandstand(root) {
     rows.forEach(
       (g, i) =>
         (g.position.y =
-          (s.phase === "point" ? 0.252 : 0.038) *
-          Math.abs(Math.sin(t * 5 - i * 0.45))),
+          (s.phase === "point"
+            ? 0.185
+            : s.arm > 0.21 || s.other > 0.21
+              ? 0.052
+              : 0.018) * Math.abs(Math.sin(t * (4.6 + i * 0.24) - i * 0.76))),
     );
   };
 }

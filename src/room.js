@@ -1,4 +1,5 @@
-import { cast } from "./rules.js?v=0ae8478fd9fe";
+import { validHeat } from "./heats.js?v=ce3a48fb6c3e";
+import { cast } from "./rules.js?v=102ef7895264";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. Voice is a separate, opt-in peer connection.
 import {
@@ -18,6 +19,7 @@ export function validGuest(p) {
   return (
     !!p &&
     validID(p.id) &&
+    (p.heat === undefined || validHeat(p.heat)) &&
     (p.pilot === undefined || validID(p.pilot)) &&
     (p.help === undefined ||
       (Number.isInteger(p.help) && inside(p.help, 0, 11))) &&
@@ -178,7 +180,9 @@ export function createRoom(read, receive) {
           ? 204
           : viewing
             ? 750
-            : state.link
+            : state.link ||
+                (state.heat &&
+                  room.peers.some((p) => p.heat?.[4] === state.heat[4]))
               ? 175
               : !room.peers.length
                 ? 1550

@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   group,
@@ -8,8 +9,8 @@ import {
   ring,
   star,
   batch,
-} from "./models.js?v=d4f3b1b92c6d";
-import { width } from "./aurora.js?v=2e9a6b82feac";
+} from "./models.js?v=cbe06fb81e70";
+import { width } from "./aurora.js?v=0277fc91a27d";
 const shape = new T.Matrix4();
 export function anchor(course, parent, d, x = 0, h = 0) {
   const { p, right, up, f } = course.frameAt(d);
@@ -168,10 +169,12 @@ export function speedway(parent, course) {
   function arch(root, d, text, sub, color) {
     const g = place(root, d);
     for (const s of [-1, 1]) {
-      box(g, steel, s * 9.38, 4, 0, 1.6, 8.1, 1.3);
-      box(g, carbon, s * 9.25, 4, 0.72, 1.31, 7.44, 0.23);
-      box(g, cyan, s * 9, 4, 0.9, 0.16, 7, 0.13);
-      box(g, rose, s * 9.65, 4, 0.9, 0.18, 7, 0.13);
+      if (!piece(g, "MachPylon", s * 9.45, 0, 0, 1, "metal")) {
+        box(g, steel, s * 9.38, 4, 0, 1.6, 8.1, 1.3);
+        box(g, carbon, s * 9.25, 4, 0.72, 1.31, 7.44, 0.23);
+        box(g, cyan, s * 9, 4, 0.9, 0.16, 7, 0.13);
+        box(g, rose, s * 9.65, 4, 0.9, 0.18, 7, 0.13);
+      }
       const wing = box(g, ice, s * 8, 7.2, 0, 4, 0.48, 1.21);
       wing.rotation.z = -s * 0.69;
     }

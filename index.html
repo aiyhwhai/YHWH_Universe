@@ -16,17 +16,17 @@
       rel="modulepreload"
       href="assets/three.module.min.js?v=f7cee3c75334"
     />
-    <link rel="modulepreload" href="src/app.js?v=bfed9736d1d1" />
-    <link rel="modulepreload" href="src/game.js?v=57a352fb8db1" />
-    <link rel="modulepreload" href="src/models.js?v=d4f3b1b92c6d" />
-    <link rel="modulepreload" href="src/world.js?v=e98610e1e280" />
-    <link rel="modulepreload" href="src/rules.js?v=0ae8478fd9fe" />
-    <link rel="modulepreload" href="src/cosmos.js?v=fae2bfd53c3a" />
+    <link rel="modulepreload" href="src/app.js?v=01ccf6606c75" />
+    <link rel="modulepreload" href="src/game.js?v=7cd628b1a3ef" />
+    <link rel="modulepreload" href="src/models.js?v=cbe06fb81e70" />
+    <link rel="modulepreload" href="src/world.js?v=cfa7d62b1986" />
+    <link rel="modulepreload" href="src/rules.js?v=102ef7895264" />
+    <link rel="modulepreload" href="src/cosmos.js?v=967941e2954c" />
     <link rel="icon" href="img/mark.png" />
     <link rel="stylesheet" href="src/style.css?v=10fcefdd4a83" />
     <link rel="stylesheet" href="src/race.css?v=2cf974054e76" />
     <link rel="stylesheet" href="src/sports.css?v=1d4686bbb12a" />
-    <link rel="stylesheet" href="src/flock.css?v=0952ea83ce54" />
+    <link rel="stylesheet" href="src/flock.css?v=b585c935f646" />
     <link rel="stylesheet" href="src/wild.css?v=01e35f5c22c7" />
     <link rel="stylesheet" href="src/panels.css?v=0ffcbf3df85f" />
     <link rel="stylesheet" href="src/radio.css?v=68d5fd6b732e" />
@@ -38,8 +38,8 @@
     <link rel="stylesheet" href="src/accounts.css?v=692cd5e9c346" />
     <link rel="stylesheet" href="src/odyssey.css?v=485392366a82" />
     <link rel="stylesheet" href="src/festival.css?v=73fcf575e3da" />
-    <link rel="stylesheet" href="src/experience.css?v=e944cb984669" />
-    <link rel="stylesheet" href="src/moonpool.css?v=6912630b1709" />
+    <link rel="stylesheet" href="src/experience.css?v=ab967555edce" />
+    <link rel="stylesheet" href="src/moonpool.css?v=0e6a56b47a55" />
     <link rel="stylesheet" href="src/cloudspire.css?v=c02287dbed08" />
   </head>
   <body>
@@ -215,6 +215,8 @@
         ></button>
         <button id="map" data-panel="map"><i data-icon="map"></i>Map</button>
         <button id="action" class="primary" hidden></button>
+        <button id="clubTools" data-panel="pool-lounge">Big screen</button>
+        <button id="stopCast" hidden>Stop preview</button>
         <div id="stick" aria-label="Move"><div></div></div>
         <button id="jump" class="circle" aria-label="Jump">
           <i data-icon="up"></i>
@@ -223,7 +225,7 @@
       <section id="studio" aria-label="Photo mode" hidden></section>
       <section id="broadcast" hidden></section>
       <section id="expedition" hidden></section>
-      <div id="toast" role="status"></div>
+      <div id="heatBadge" hidden></div><div id="toast" role="status"></div>
     </div>
     <dialog>
       <div class="panelNav">
@@ -241,7 +243,7 @@
         play.setAttribute("aria-busy", "true");
         play.lastChild.textContent = "Loading…";
       };
-      import("./src/app.js?v=bfed9736d1d1")
+      import("./src/app.js?v=01ccf6606c75")
         .then(() => {
           if (!requested) return;
           play.removeAttribute("aria-busy");

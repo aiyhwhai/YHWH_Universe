@@ -1,13 +1,13 @@
-import { piece, available } from "./atelier.js?v=a4d482954f82";
-import { waterfall, islandAir, currents } from "./atmosphere.js?v=f02ad1b1dd23";
-import { frontier } from "./frontier.js?v=aee7d1347574";
+import { piece, available } from "./atelier.js?v=0c1a8618bd7a";
+import { waterfall, islandAir, currents } from "./atmosphere.js?v=886a75ffe5c4";
+import { frontier } from "./frontier.js?v=b212c974799d";
 import {
   roomTrim,
   cushions,
   garden,
   outerLands,
   portalWindow,
-} from "./kingdom.js?v=18d0b8239839";
+} from "./kingdom.js?v=f6c85f25a9a7";
 import {
   T,
   group,
@@ -23,8 +23,8 @@ import {
   white,
   gold,
   red,
-} from "./models.js?v=d4f3b1b92c6d";
-import { places, gates } from "./rules.js?v=0ae8478fd9fe";
+} from "./models.js?v=cbe06fb81e70";
+import { places, gates } from "./rules.js?v=102ef7895264";
 const pink = "#ff54a8",
   blue = "#6642db",
   aqua = "#42efe4";
@@ -109,6 +109,7 @@ function island(parent, x, y, z, k, fort = true) {
     }
   } else {
     for (const s of [-1, 1]) {
+      piece(g, "Waylight", s * 1.45, 0.031, 1.58, 0.45);
       piece(g, "Willow", s * 2.52, 0.118, -1.27, 0.78);
       piece(g, "Bloom", s * 1.72, 0.133, 2.184, 0.78);
     }
@@ -449,7 +450,14 @@ export function build(parent, id) {
           [4.3, 6.6],
         ]) {
           const x = s * u;
-          piece(g, "Lantern", x, 0, z, z > 0 ? 0.76 : 1.074);
+          piece(
+            g,
+            z > 0 ? "Waylight" : "Lantern",
+            x,
+            0,
+            z,
+            z > 0 ? 0.76 : 1.074,
+          );
           obstacles.push([x, z, 0.2]);
           shadow(g, x, z, 0.445);
         }

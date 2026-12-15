@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     def playing(page):
         page.wait_for_function("document.querySelector('#tableCode').textContent.includes('Playing')")
     try:
-        host=arrive(base+('&' if '?' in base else '?')+'pool')
+        host=arrive(base+('&' if '?' in base else '?')+'pool=LOUNGE')
         host.locator("#inviteSeat").click()
         playing(host)
         url=host.locator("#invitation").input_value()

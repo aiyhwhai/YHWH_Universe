@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   mesh,
@@ -8,21 +9,30 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=d4f3b1b92c6d";
-import { plant } from "./festival-islands.js?v=3925d17779f9";
-import { barrel, lineAt } from "./freestyle.js?v=c09d8ad4be37";
-import { boardwalk } from "./boardwalk.js?v=77e1391d0eb9";
+} from "./models.js?v=cbe06fb81e70";
+import { plant } from "./festival-islands.js?v=17786fdab9e9";
+import { barrel, lineAt } from "./freestyle.js?v=149d8f1e9a1c";
+import { boardwalk } from "./boardwalk.js?v=227bdc1b02ad";
 import {
   gameAt,
   notes,
   pitch,
   riding,
   stepEvent,
-} from "./festival.js?v=fafd844d0395";
+} from "./festival.js?v=d3d1cfc5679c";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 const TAU = Math.PI * 2;
 function arena(root, bloom) {
   const arch = group(root);
+  for (const x of [-1, 1])
+    piece(
+      arch,
+      bloom ? "Chorus" : "SundialMask",
+      4.58 * x,
+      bloom ? 0 : 1,
+      -4.75,
+      bloom ? 1.14 : 1.28,
+    );
   const ground = bloom ? "#46307f" : "#37184f";
   cyl(arch, ground, 0, -0.5, 0, 6.53, 1, 6.73);
   for (const r of [2.4, 4.76, 6.11, 6.46])
@@ -336,9 +346,13 @@ export function eventView(scene, camera, walker, hud, tone) {
       msg = s.spinning
         ? s.rot
           ? "720"
-          : s.flip
-            ? "Flip"
-            : "Spin"
+          : s.barrelRoll
+            ? "Roll"
+            : s.backflip
+              ? "Backflip"
+              : s.flip
+                ? "Front flip"
+                : "Spin"
         : s.hand
           ? "Release to land"
           : s.rot
@@ -346,7 +360,8 @@ export function eventView(scene, camera, walker, hud, tone) {
             : s.vy > 1
               ? "Spin · Grab"
               : "";
-    else if (s.rail) msg = "Slide · Jump off!";
+    else if (s.rail)
+      msg = s.railMove + (s.switchCount ? " · Pop!" : " · Spin to switch");
     else if (
       s.mode === "snow" &&
       s.rails.some((r) => s.d > r.d - 10 && s.d < r.end - 5)
@@ -357,7 +372,7 @@ export function eventView(scene, camera, walker, hud, tone) {
         ? "Tube · " + s.barrelTime.toFixed(1) + "s"
         : "Hold Grab on the trail";
     else if (s.mode === "surf" && s.x - lineAt("surf", s.d, s.stage) < -1.35)
-      msg = "Lip · Jump!";
+      msg = "Lip · Spin to cut off";
     else if (
       s.mode === "snow" &&
       s.ramps.some((r) => r.d > s.d && r.d - s.d < 12)

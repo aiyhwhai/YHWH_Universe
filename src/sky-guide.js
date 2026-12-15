@@ -1,4 +1,4 @@
-import { places, lands, venues, isles } from "./rules.js?v=0ae8478fd9fe";
+import { places, lands, venues, isles } from "./rules.js?v=102ef7895264";
 import { worlds } from "./space.js?v=c34197377331";
 import { wild, shrine } from "./wild.js?v=3415e7b27c00";
 const destinations = [

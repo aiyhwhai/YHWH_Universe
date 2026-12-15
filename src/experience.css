@@ -97,7 +97,7 @@
   bottom: 15%;
   left: 50%;
   transform: translateX(-50%) rotate(-3deg);
-  font: clamp(23px, 3.3vw, 52px)/1 Pop;
+  font: clamp(23px, 3.3vw, 52px) / 1 Pop;
   letter-spacing: -0.02em;
   color: #ffef85;
   text-shadow:
@@ -214,7 +214,7 @@ dialog .trickGuide summary {
   .moveCall:not(:empty) {
     bottom: 4%;
     width: 43vw;
-    font-size: clamp(16px,2.7vw,22px);
+    font-size: clamp(16px, 2.7vw, 22px);
   }
 }
 @media (max-height: 500px) and (max-width: 710px) {
@@ -474,5 +474,144 @@ body[data-studio] :is(#game, header, #toast) {
   }
   .studioBar {
     top: max(7px, env(safe-area-inset-top));
+  }
+}
+
+.bourse {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.bourse p {
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0;
+  color: #d4d7f0;
+}
+.bourse .marketLogo,
+.mintRow,
+.tickerTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marketLogo {
+  padding: 12px;
+  background: linear-gradient(120deg, #252569, #164968 65%, #182655);
+  border: 1px solid #77fff956;
+  border-radius: 20px;
+}
+.marketLogo img {
+  width: 53px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.marketLogo strong {
+  font-size: 25px;
+  display: block;
+}
+.bourse .marketLogo small {
+  font-size: 10px;
+  display: block;
+  color: #a6fff1;
+  letter-spacing: 1px;
+}
+.bourse .marketLogo button,
+.bourse .mintRow button,
+.bourse .tickerTitle button {
+  margin: 0 0 0 auto;
+  min-width: 76px;
+  width: auto;
+  min-height: 42px;
+  padding: 4px 11px;
+  font-size: 14px;
+  background: #13143b;
+  border: 1px solid #acfbff6b;
+}
+.bourse .mintRow code {
+  font: 12px/1.35 monospace;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  white-space: normal;
+  user-select: all;
+  color: #fff4aa;
+  margin: 0;
+}
+.marketTiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.bourse .marketTiles button {
+  background:
+    radial-gradient(
+      ellipse at 2% -10%,
+      color-mix(in srgb, var(--accent) 23%, transparent),
+      transparent 74%
+    ),
+    #141641;
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 16px;
+  text-align: left;
+  justify-content: start;
+  margin: 0;
+}
+.bourse .marketTiles button:hover {
+  border-color: var(--accent);
+}
+.marketTiles b {
+  font-size: clamp(15px, 4vw, 20px);
+  color: var(--accent);
+}
+.marketTiles span {
+  font-size: 13px;
+  color: #d4ddfe;
+}
+#jupFrame {
+  border: 0;
+  width: 100%;
+  height: clamp(492px, 70dvh, 650px);
+  background: #12162c;
+  border-radius: 18px;
+  flex-shrink: 0;
+}
+.bourse #price {
+  font: 600 14px/1.36 system-ui;
+  color: #84fff2;
+}
+.bourse .openDesk {
+  font-size: 16px;
+  margin: 0;
+  padding: 13px;
+}
+.bourse #stats b {
+  font-size: clamp(15px, 4.2vw, 20px);
+}
+
+.bourse .marketLogo img {
+  height: 53px;
+  max-width: 53px;
+  min-width: 53px;
+  display: block;
+  margin: 0;
+}
+@media (max-width: 415px) {
+  .bourse .marketLogo img {
+    height: 37px;
+    max-width: 37px;
+    min-width: 37px;
+  }
+  .bourse .marketLogo {
+    padding: 9px;
+    gap: 7px;
+  }
+  .bourse .marketLogo button {
+    font-size: 12px;
+    padding: 4px 7px;
   }
 }

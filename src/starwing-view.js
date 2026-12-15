@@ -1,3 +1,4 @@
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
 import {
   T,
   group,
@@ -8,7 +9,7 @@ import {
   ring,
   box,
   batch,
-} from "./models.js?v=d4f3b1b92c6d";
+} from "./models.js?v=cbe06fb81e70";
 import {
   courses,
   flyStep,
@@ -19,6 +20,10 @@ import {
 function hoop(root, spec) {
   const frame = group(root),
     rim = group(frame);
+  for (const side of [-1, 1]) {
+    const pin = piece(rim, "CometPin", side * 3.9, 0, 0, 0.912, "metal");
+    if (pin) pin.rotation.z = (-side * Math.PI) / 2;
+  }
   ring(rim, "#392064", 0, 0, 0, 3.16, 0.41);
   ring(rim, "!" + spec.hue, 0, 0, 0.26, 2.95, 0.16);
   ring(rim, "!#fff8cd", 0, 0, 0.38, 3.21, 0.06);

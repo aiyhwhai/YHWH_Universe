@@ -311,3 +311,170 @@ dialog[data-page="moonpool"] .panelHead,
     height: 16px;
   }
 }
+
+#game #clubTools {
+  display: none;
+}
+#game[data-mode="walk"] #action[data-miniclip]:not([hidden]) + #clubTools {
+  display: block;
+  position: fixed;
+  left: calc(50% + 45px);
+  bottom: calc(var(--bottom) + 71px);
+  padding: 0 10px;
+  width: 108px;
+  font-size: 15px;
+  color: #bafcf5;
+  border: 1px solid #50f6f1aa;
+  background: linear-gradient(#28356b, #121741);
+}
+#game[data-mode="walk"] #action[data-miniclip] {
+  left: calc(50% - 58px);
+  padding: 0 4px;
+  font-size: 16px;
+  width: 191px;
+}
+#game #stopCast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--top, 0px) + 70px);
+  background: #812650;
+  color: white;
+  font-size: 14px;
+  border: 1px solid #ffa7bb;
+  z-index: 9;
+  padding: 0 12px;
+}
+@media (max-width: 659px) and (min-height: 541px) {
+  #game[data-mode="walk"] #action[data-miniclip]:not([hidden]) + #clubTools {
+    bottom: calc(var(--bottom) + 191px);
+  }
+}
+dialog[data-page="moon-screen"] {
+  width: min(94vw, 532px);
+}
+.poolCinema {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.poolBanner,
+.poolCinema a.officialGame,
+.poolCinema .storeLinks a,
+.poolCinema .otherPool {
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.poolBanner {
+  gap: 18px;
+  padding: 12px;
+  background:
+    radial-gradient(
+      ellipse at 60% 180%,
+      #3df8c4,
+      #14969955 48%,
+      transparent 74%
+    ),
+    linear-gradient(123deg, #131541 25%, #125772 65%, #211454);
+  border: 1px solid #7befff80;
+}
+.poolBanner b {
+  border-radius: 100%;
+  width: 74px;
+  height: 74px;
+  display: grid;
+  place-items: center;
+  transform: rotate(-18deg);
+  background:
+    radial-gradient(circle at 23% 22%, white, transparent 11%),
+    radial-gradient(circle at center, white 39%, transparent 41%),
+    radial-gradient(circle at 31% 24%, #556bbc, #070925 68%, #9586ed);
+  color: #141032;
+  box-shadow: 0 10px 12px #02061c88;
+  font: bold 36px Arial;
+}
+.poolBanner small {
+  color: #92ffee;
+  letter-spacing: 3px;
+  font-weight: bold;
+}
+.poolBanner strong {
+  display: block;
+  font-size: clamp(23px, 6vw, 34px);
+  color: white;
+  line-height: 1.15;
+}
+.poolCinema a.officialGame {
+  background: linear-gradient(140deg, #a4ffe2, #57e7e4);
+  min-height: 48px;
+  color: #0c2442;
+  font-size: 20px;
+  box-shadow: 0 4px #147a88;
+}
+.poolCinema a:hover {
+  filter: brightness(1.2);
+}
+.poolCinema .storeLinks,
+.sharePool {
+  display: flex;
+  gap: 8px;
+}
+.poolCinema .storeLinks > * {
+  flex: 1;
+}
+.poolCinema .storeLinks a,
+.poolCinema button {
+  background: #27275e;
+  border: 1px solid #8889ef88;
+  font-size: 15px;
+  min-height: 41px;
+  color: #edfaff;
+}
+.poolCinema p,
+.poolCinema .otherPool {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 0;
+  color: #d4defb;
+}
+.poolCinema .otherPool {
+  text-decoration: underline;
+  min-height: 36px;
+}
+.projectPool {
+  border: 1px solid #aebfff44;
+  padding: 14px;
+  border-radius: 20px;
+  background: #0b0d32a8;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.projectPool strong {
+  font-size: 20px;
+  color: #92fff1;
+}
+#poolFeed {
+  max-height: 23vh;
+  width: 100%;
+  background: #090b1f;
+  border-radius: 9px;
+}
+.sharePool input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #5ae9f6;
+  border-radius: 9px;
+  padding: 5px;
+  background: #101632;
+  color: #fff;
+}
+.poolCinema button:hover {
+  background: #444794;
+}
+.poolCinema [hidden] {
+  display: none;
+}

@@ -2,13 +2,15 @@
 
 [Play on GitHub Pages](https://aiyhwhai.github.io/HWYH/)
 
-Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. No runtime CDN is required. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
+Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. The game runs with locally served libraries. Optional services including the Jupiter terminal require network access. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
 
 ## Moonpool Club
 
-Choose **Map → Moonpool Club** or open [the club](https://aiyhwhai.github.io/HWYH/?pool). The jumbo screen and 3D table mirror the current match. On the public table use **Join table** for an open game, or **Invite friend** before taking a seat to create a separate link. A second player follows the link and joins the free seat. Other visitors with that link can watch. Invites are unlisted and anyone holding a link can forward it. There are no wagers. Solo practice works offline after the game loads.
+Open [Moonpool Club](https://aiyhwhai.github.io/HWYH/?pool) and use **Play on Miniclip**. Miniclip handles sign-in, friend matching and play on its own site. Play web against web or mobile against mobile. Under **Big screen** you can preview a browser game tab on the island. Tab sharing requires browser support and explicit permission. There is no microphone, audio, game login or remote control involved. Always stop before entering private information, switching sites in the captured tab or making a purchase.
 
-The Live Flock service owns the seats, turn, shot resolution and rematch. It checks revision numbers and uses atomic updates. Never send a seat secret in an invitation. The two-minute turn clock starts after the last shot settles. An abandoned seat expires after 55 seconds without a heartbeat. Leaving or losing a seat resets that rack. Keep `src/billiards.js` identical to `worker/billiards.js` in the separate service project. The spectator view uses short polling and deterministically replays one shot, so it can trail the table.
+An optional one-use spectator invitation expires after three minutes. Its first recipient can see that tab, and a direct WebRTC connection can reveal network addresses to both parties. Only share the link privately with someone you trust. The relay exchanges encrypted connection information. Direct connections may fail behind restrictive networks. Stop sharing or leave the island to end capture.
+
+The separate [RocketSheep house table](https://aiyhwhai.github.io/HWYH/?pool=LOUNGE) includes local practice, **Join table**, and **Invite friend**. Other visitors with that table link can watch. There are no wagers. The Live Flock service owns the seats, turn, shot resolution and rematch. It checks revision numbers and uses atomic updates. Never send a seat secret in an invitation. The two-minute turn clock starts after the last shot settles. An abandoned seat expires after 55 seconds without a heartbeat. Leaving or losing a seat resets that rack. Keep `src/billiards.js` identical to `worker/billiards.js` in the separate service project. The spectator view uses short polling and deterministically replays one shot, so it can trail the table.
 
 Build the pool table and tournament scenery with `blender -b --factory-startup --python-exit-code 1 -P art/moonpool.py` and `blender -b --factory-startup --python-exit-code 1 -P art/constellation.py`. Both accept an optional `-- /path/to/unused.blend`. Open the public origin for full multiplayer testing. `ISLANDS=1 MATCH=1 python tests/moonpool.py https://aiyhwhai.github.io/HWYH/` exercises the UI with a second seat and spectator through the service. Omit MATCH for a local practice test.
 
@@ -81,13 +83,13 @@ Cross the rainbow roads on the east and west sides of the plaza, or use Map to v
 
 The map follows the world layout. Cross the south bridge for WallSheep or head northeast to Jupiter Station. The six outer islands each have a sun crystal. Walk into a can and use B or the bag for 22 seconds of sprint, stronger jumps or crystal attraction. Carry one can at a time. Badges, crystals and best times persist locally. Temporary powers expire during play.
 
-Hold Shift to sprint or boost. Hold Space for a higher jump. Z and X turn the camera, C recenters it. F launches and lands outdoors. Steer relative to the camera, rise with Space and descend with Q. Landing over a gap returns you to a safe island. Touch players can drag the sky, steer with the stick and use the on-screen flight buttons.
+Hold Shift to sprint or boost. Hold Space for a higher jump. Z and X turn the camera, C recenters it. F launches and lands outdoors. Steer relative to the camera, rise with Space and descend with Q. Landing over a gap returns you to a safe island. Walk or jump off an outdoor ledge for a short drop, a backflip and automatic jetpack recovery. Reduced motion skips the rotation. Touch players can drag the sky, steer with the stick and use the on-screen flight buttons.
 
 Games opens Ring Rally and Macaron Run. In the race forward motion is automatic and pushing forward climbs. Pass eight rings to win. In the platform course reach each macaron in order. The first flag is a checkpoint. R restarts and Escape exits.
 
 - src/frontier.js builds the districts, bridges, items and market display.
 - src/skyways.js builds rockets, NPC flights and courses. src/motion.js simulates running, jumping and flight.
-- src/market.js reads DEX Screener, formats the pool metrics and handles outages. The time shown is the retrieval time. The market panel refreshes every minute while visible. Jupiter opens separately with the official mint selected. The game never requests a wallet signature.
+- src/market.js reads DEX Screener, formats the pool metrics and handles outages. The time shown is the retrieval time. The market panel refreshes every minute while visible. Walk up to Jupiter, Meteora, pump.fun or PancakeSwap on the WallSheep island. Jupiter offers an opt-in swap terminal on a separate origin, prefilled with SOL and the official YHWH mint. The other towers link to their platforms. Check the network, token addresses, route, fees, slippage and minimum received in the provider and wallet before approving a transaction. No swap is required for game progress.
 - Run python3 tests/flight.py alongside the browser checks described above. No purchase takes place in testing.
 
 The pre-flight release is preserved at rollback/flock-c73a021.
@@ -107,6 +109,10 @@ Sky Tennis is west of Bounce Bay. Race east of Rainbow Palace. The map also link
 ## Graphics and release recovery
 
 Run `python3 tests/startup.py` against the local server to simulate a mismatched module, context creation failures, restricted canvas APIs and graphics interruption. Use `?play&safe=1` for a lower resolution session without multisample antialiasing. If a browser cannot provide a WebGL 2 context, the cinema and album still work. Retry requests a new page without deleting local progress. The last pre-Blender build is on `rollback/before-blender-02e4c25`.
+
+### Sports and exchange assets
+
+Generate the sports equipment with `blender -b --factory-startup --python-exit-code 1 -P art/stardust.py`. Run the same command with `art/centre_court.py` and `art/bourse.py` for the stadium and market district. Append `-- /path/to/unused.blend` for an editable copy. Rebuild the content hashes after any change.
 
 ### Blender workshop
 
@@ -182,9 +188,9 @@ Use the stick or A and D to carve. Press Jump or Space to clear red hazards. Hol
 
 **Board sports** — [Snowboard Downhill](https://aiyhwhai.github.io/HWYH/?festival=snow) and [Surf](https://aiyhwhai.github.io/HWYH/?festival=surf) each offer three Freestyle challenges alongside the existing Course progression. Freestyle stages are open from the start. Style records and medals save independently from course times. Bronze requires reaching the target with a heart left. Silver requires 1.5 times the target and gold requires twice the target.
 
-Jump with Space. Tap Z early to spin or press forward with Z to flip. Hold Z after a big launch to turn twice. Hold X while airborne to grab the board and release before touchdown. Steer when starting a grab to choose the nose or tail. Link distinct moves within three seconds to build the multiplier. Repeating one move loses the bonus. Hold Shift to use a full boost gauge. Touch players can use Jump, Spin, Grab and Tuck or Pump.
+Jump with Space. Tap Z early to spin. Use forward with Z for a front flip, back with Z for a backflip or hard left or right with Z and no grab for a roll. Hold Z after a big launch to turn twice. Hold X while airborne to grab the board and release before touchdown. Steer when starting a grab to choose the nose or tail. Link distinct moves within three seconds to build the multiplier. Repeating one move loses the bonus. Hold Shift to use a full boost gauge. Touch players can use Jump, Spin, Grab and Tuck or Pump.
 
-On snow, the striped ramps provide extra airtime. Hold X on gold rails to slide and jump from the rail for more height. On water, turn back at either edge of the wave face for extra drive. Hold X on the mint line under the curling wave to ride the barrel. Jump from the left lip for a higher aerial.
+On snow, the striped ramps provide extra airtime. Hold X on gold rails to slide and jump from the rail for more height. Tap Spin during a grind to switch stance. Lean forward or back for a nosepress or tailpress, steer left for a 50-50 or right for a lipslide. On water, reverse at the edge of the wave face for a cutback. Tap Spin near the left lip with speed for a cut-off. Hold X on the mint line under the curling wave to ride the barrel. Jump from the left lip for a higher aerial.
 
 **Photo mode** — Use the camera icon or P while walking or flying. Drag to orbit, pinch or scroll to zoom, toggle the pose and grid, and save a PNG locally. Escape or P returns to the original camera. Photo mode suspends local gameplay. It does not pause other players.
 
@@ -220,7 +226,13 @@ Run `node tests/versions.test.mjs --write` after source changes, then `npm test`
 
 Use Live or press L in the kingdom. Tap a name above a sheep to wave, dance, cheer, exchange a high five, meet up or invite the pilot to a tennis match. A mutual high five within six metres triggers a shared celebration. Meet works between interiors, islands and flight. Friends can open the same game link. The service fills public rooms in order, so the link does not reserve a place in a particular room.
 
-Sky Tennis friendlies are first to three. Every pilot plays from the near baseline. The receiver simulates the incoming shot and calls the point. Unranked friendlies give no credits or XP. The first player can cancel an invitation and the other can decline. Leaving a match returns the other player to the plaza. Racing, training and story challenges remain single-player.
+Sky Tennis friendlies are first to three. Every pilot plays from the near baseline. The receiver simulates the incoming shot and calls the point. Unranked friendlies give no credits or XP. The first player can cancel an invitation and the other can decline. Leaving a match returns the other player to the plaza. For a shared challenge, pause an arcade activity and choose **Restart as live challenge**. Friends in the same room open **Live** and join the host’s forming event. The host selects **Start together** to release the group. The start signal travels over the network, so screens can start slightly apart. Late arrivals play from their own start.
+
+All twelve arcade activities share stage, seed and standings. Movement games can show up to three nearby non-colliding riders. Each player simulates their own course, obstacles, pickups, AI and results. Players can also join an available wild encounter to compare catch progress. Results are friendly comparisons. They cannot transfer items or award another player currency. Direct tennis matches, flock duels, co-op Lyra and the house table keep their own rules.
+
+On Rocket Circuit tap Boost in the final half-second of the countdown. Tuck behind a CPU racer, then pull out to slingshot. In tennis use the landing marker to aim before serving and Dash to reach a wide return.
+
+For browser QA run `python tests/stargames.py` and `python tests/leap.py` against the local server. `python tests/heats.py` uses two guest sessions on the deployed site. Set HEAT to circuit, surf or tennis. `python tests/exchange.py https://aiyhwhai.github.io/HWYH/` verifies the presence of the swap UI without connecting a wallet. `PREVIEW=1 python tests/miniclip.py` checks preview and stop with a synthetic browser track.
 
 Open Menu → Live Flock → Play solo before starting to explore privately. You can also switch modes during exploration. Solo is remembered locally. Live play shares an automatically assigned alias, character, movement, room, status, gestures and match events. Opening chat shows recent public messages in your room. Voice requires a separate opt-in. The two visible equipment IDs travel with each pilot. Inventory ownership, credits and saves stay on your device.
 
@@ -250,7 +262,7 @@ Open **Wild Flock** with H while exploring. Pick a portrait, warp nearby or take
 
 Visit **Menu → Lyra**. Travel to the island, then enter the shrine on foot. Move with WASD, arrows or the stick, or tap gate names and tiles. Hold Space or Cast for the equipped attack, Shift to roll and E to use a utility. Solve Tide Hall and Crystal Chimes and clear the orchard. The Crown guardian shields twice. Reach the lit tile each time to break the shield. The first victory earns the Sun sceptre, 120 XP and 60 candy credits.
 
-Wild capture is solo. Lyra supports solo and two-player expeditions. The Live Flock relay accepts all twenty pilot IDs. Captures, gear, room seals and rewards stay in the local browser save. Keep pilot indices stable in the client and relay. Existing saves gain the eight starter pilots and free starter gear.
+Wild captures stay local to each player, including during a live challenge. Lyra supports solo and two-player expeditions. The Live Flock relay accepts all twenty pilot IDs. Captures, gear, room seals and rewards stay in the local browser save. Keep pilot indices stable in the client and relay. Existing saves gain the eight starter pilots and free starter gear.
 
 ### Verification and rollback
 

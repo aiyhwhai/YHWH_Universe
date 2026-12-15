@@ -1,4 +1,5 @@
-import { communications } from "./chat.js?v=41b261940a04";
+import { liveName, joinable, forming } from "./heats.js?v=ce3a48fb6c3e";
+import { communications } from "./chat.js?v=fadc0366c711";
 import { tools, power } from "./wild.js?v=3415e7b27c00";
 const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
 const describe = [
@@ -6,14 +7,16 @@ const describe = [
   "Choose moves together · No captures",
   "Two pilots · Shared hearts and bosses",
 ];
-import { cast, places, region } from "./rules.js?v=0ae8478fd9fe";
-import { createRoom, alias, hex } from "./room.js?v=00c8ef8fdd57";
-import { greetings, visitors } from "./visitors.js?v=83356b5dc7a9";
-import { friendly, packet } from "./friendly.js?v=75550381d6b5";
+import { cast, places, region } from "./rules.js?v=102ef7895264";
+import { createRoom, alias, hex } from "./room.js?v=dc1f5601339a";
+import { greetings, visitors } from "./visitors.js?v=ed67bd594a3b";
+import { friendly, packet } from "./friendly.js?v=20fd681810dc";
 
 const nearest = (p) =>
   p.zone === 4
-    ? "Playing a game"
+    ? p.heat
+      ? liveName(p.heat)
+      : "Playing a game"
     : p.zone
       ? places[p.zone].name
       : p.pose === 2
@@ -55,6 +58,8 @@ export function flock({
   camera,
   read,
   meet,
+  joinHeat,
+  heatRefresh,
   start,
   finish,
   toast,
@@ -130,6 +135,7 @@ export function flock({
   }
   function refresh() {
     net.comms.refresh();
+    heatRefresh?.();
     const now = Date.now(),
       me = read(),
       guests = peers();
@@ -232,7 +238,7 @@ export function flock({
     ) {
       reminded = pending.link.key;
       toast(
-        alias(p) +
+        alias(pending) +
           " invited you to " +
           activities[pending.link.mode || 0] +
           " · Open Live",
@@ -304,6 +310,8 @@ export function flock({
           action("Accept", "accept", p.id) +
           action("Decline", "decline", p.id) +
           "</div>";
+      if (joinable(p))
+        html += action("Join · " + liveName(p.heat), "heat", p.id);
       if (p.zone !== 4) {
         html +=
           '<div class="liveActions">' +
@@ -333,6 +341,12 @@ export function flock({
       else if (!guests.length)
         html +=
           "<p>Invite a friend with the game link. Pilots appear here when they join your room.</p>";
+      for (const g of guests.filter(joinable))
+        html += action(
+          "Join " + alias(g) + " · " + liveName(g.heat),
+          "heat",
+          g.id,
+        );
       for (const g of guests.sort(
         (a, b) => Number(invite(b)) - Number(invite(a)),
       )) {
@@ -350,7 +364,7 @@ export function flock({
         ? action("Join Live Flock", "online")
         : '<p>Live Flock is available on the <a href="https://aiyhwhai.github.io/HWYH/?play">public game</a>.</p>';
     html +=
-      '<p class="liveInfo">Live play shares a temporary nickname, your pilot, equipped items, location and actions with your room. Tap a name above a sheep to interact. High five each other up close for a shower of stars. Friendly matches are unranked.</p>';
+      '<p class="liveInfo">Live play shares a temporary nickname, your pilot, equipped items, location, game scores and actions with your room. Tap a name above a sheep to interact. High five each other up close for a shower of stars. Friendly matches are unranked.</p>';
     if (html !== received) {
       const focus = document.activeElement,
         was = focus?.dataset;
@@ -426,6 +440,10 @@ export function flock({
       inviteTo(p, 4);
       dialog.close();
       return;
+    }
+    if (cmd === "heat" && joinable(p) && read()?.zone !== 4) {
+      if (!forming(p.heat)) dialog.close();
+      return joinHeat(p);
     }
     dialog.close();
     if (cmd === "meet" && p.zone !== 4) return meet(p, alias(p));

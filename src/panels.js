@@ -1,8 +1,8 @@
-import { cupLink } from "./hangar.js?v=1fe259781f87";
+import { cupLink } from "./hangar.js?v=bb3122e9374a";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=77fbe68f92ee";
-import { cast } from "./rules.js?v=0ae8478fd9fe";
-import { stats } from "./progression.js?v=15cf4d210b23";
+import { cast } from "./rules.js?v=102ef7895264";
+import { stats } from "./progression.js?v=30ee9e7fe00f";
 import { wild, power, elements } from "./wild.js?v=3415e7b27c00";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>

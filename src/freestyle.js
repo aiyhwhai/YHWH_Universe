@@ -63,6 +63,15 @@ export function setupRide(s, freestyle) {
     flip: false,
     spinning: false,
     spinHeld: false,
+    barrelRoll: false,
+    backflip: false,
+    cutOff: 0,
+    carveSign: 1,
+    shiftTime: 0,
+    stance: 1,
+    pressTime: 0,
+    railMove: "",
+    switchCount: 0,
     spinTime: 0,
     spinLength: 0,
     cooldown: 0,
@@ -114,6 +123,7 @@ function launch(s, v, name) {
   s.buffer = 0;
   s.vy = v;
   s.airName = name;
+  s.barrelRoll = s.backflip = false;
   s.grabSide = 0;
   s.spin = 0;
   s.air = 0;
@@ -135,11 +145,17 @@ function touchdown(s) {
       parts.push(
         s.rot === 2
           ? "720"
-          : s.flip
-            ? "Flip"
-            : s.mode === "surf"
-              ? "Air reverse"
-              : "360",
+          : s.barrelRoll
+            ? s.mode === "surf"
+              ? "Barrel roll"
+              : "Cork roll"
+            : s.backflip
+              ? "Backflip"
+              : s.flip
+                ? "Front Flip"
+                : s.mode === "surf"
+                  ? "Air reverse"
+                  : "360",
       );
     if (s.grab > 0.09)
       parts.push(
@@ -161,7 +177,17 @@ function touchdown(s) {
     const pts =
       40 +
       Math.floor(85 * s.air) +
-      (s.rot === 2 ? 670 : s.rot ? (s.flip ? 360 : 250) : 0) +
+      (s.rot === 2
+        ? 670
+        : s.rot
+          ? s.barrelRoll
+            ? 420
+            : s.backflip
+              ? 395
+              : s.flip
+                ? 360
+                : 250
+          : 0) +
       Math.floor(295 * s.grab);
     if (parts.length || s.airName)
       cash(s, parts.join(" + ") || s.airName, pts * (clean ? 1 : 0.52));
@@ -194,8 +220,11 @@ function shoot(s, h, u, v, grab, spin) {
     s.spinning = true;
     s.spinTime = 0;
     s.rotDir = u < -0.15 ? -1 : 1;
-    s.flip = v < -0.48;
-    s.spinLength = s.flip ? 0.66 : 0.5;
+    s.backflip = v > 0.48;
+    s.flip = v < -0.48 || s.backflip;
+    s.barrelRoll = !s.flip && !grab && Math.abs(u) > 0.66;
+    if (s.flip) s.rotDir = s.backflip ? -1 : 1;
+    s.spinLength = s.barrelRoll ? 0.61 : s.flip ? 0.66 : 0.5;
   }
   if (s.spinning) {
     s.spinTime += h;
@@ -205,14 +234,20 @@ function shoot(s, h, u, v, grab, spin) {
       s.rot++;
       // Only sustained spins off big takeoffs have time for a second turn.
       const hang = (s.vy + Math.sqrt(s.vy * s.vy + 44 * s.y)) / 22;
-      if (!s.flip && s.rot === 1 && s.spinHeld && hang > 0.49) {
+      if (
+        !s.flip &&
+        !s.barrelRoll &&
+        s.rot === 1 &&
+        s.spinHeld &&
+        hang > 0.49
+      ) {
         s.spinLength = 0.46;
         s.spinTime = 0;
       } else s.spinning = false;
     }
   }
 }
-function water(s, h, grab, offset, hurt) {
+function water(s, h, grab, offset, hurt, press) {
   const skill = s.skills.Balance || 0;
   const safe = Math.abs(offset) < 2.32 + 0.12 * skill;
   const pocket = barrel(s.d, s.stage) > 0.55 && offset < 1.6 && offset > -2.7;
@@ -222,6 +257,23 @@ function water(s, h, grab, offset, hurt) {
       0,
       100,
     );
+    if (
+      press &&
+      !s.cooldown &&
+      !s.slide &&
+      !s.recover &&
+      offset < -1.23 &&
+      s.speed > 8
+    ) {
+      // A quick slash off the crest trades some speed for a return to the pocket.
+      s.cutOff = 0.54;
+      s.cooldown = 1.03;
+      s.vx = Math.max(6, -s.vx * 0.84);
+      s.speed *= 0.91;
+      s.turn = 0;
+      s.balance = Math.min(100, s.balance + 12);
+      cash(s, "Cut-off", grab ? 223 : 157);
+    }
     // Pump down the wave face, then change edges near the lip or at the bottom.
     if (
       !s.cooldown &&
@@ -233,6 +285,7 @@ function water(s, h, grab, offset, hurt) {
       cash(s, offset > 0 ? "Bottom turn" : "Cutback", grab ? 165 : 95);
       s.flow = 0.92;
       s.cut = 0.45;
+      s.carveSign = Math.sign(offset);
       s.cooldown = 0.82;
     }
     if (Math.abs(s.vx) > 4 && offset * s.vx > 0) s.turn = s.vx;
@@ -251,17 +304,33 @@ function water(s, h, grab, offset, hurt) {
     }
   } else s.tube = 0;
 }
-function park(s, h, grab, previousD) {
+function park(s, h, grab, previousD, u, v, spin) {
   if (s.y > 0 || s.vy > 0 || s.recover > 0 || s.slide > 0) return;
   if (s.rail) {
     const r = s.rail;
     if (!grab || s.d >= r.end) {
-      if (s.railTime > 0.18)
-        cash(s, "Boardslide", Math.round(s.railTime * 265));
+      if (s.railTime > 0.18) cash(s, s.railMove || "Boardslide", railPoints(s));
       s.rail = null;
       s.railTime = 0;
       s.cooldown = 0.29;
     } else {
+      if (
+        spin &&
+        s.railTime > 0.085 &&
+        !s.shiftTime &&
+        r.end - s.d > 0.28 * s.speed
+      ) {
+        s.stance *= -1;
+        s.shiftTime = 0.271;
+        s.switchCount++;
+      }
+      const press = v < -0.48 ? -1 : v > 0.48 ? 1 : 0;
+      if (press && !s.shiftTime) s.pressTime += h;
+      if (press && s.pressTime > 0.15)
+        s.railMove = press < 0 ? "Nosepress" : "Tailpress";
+      else if (s.switchCount)
+        s.railMove = s.switchCount === 1 ? "Switch slide" : "Rail 360";
+      else if (Math.abs(u) > 0.61) s.railMove = u > 0 ? "Lipslide" : "50-50";
       s.railTime += h;
       s.grindTime += h;
       s.x = railX(r, s.d);
@@ -277,6 +346,9 @@ function park(s, h, grab, previousD) {
         Math.abs(s.x - railX(r, s.d)) < 1.32 + 0.1 * (s.skills.Carve || 0)
       ) {
         s.rail = r;
+        s.stance = 1;
+        s.pressTime = s.shiftTime = s.switchCount = 0;
+        s.railMove = "Boardslide";
         s.railTime = 0;
         return;
       }
@@ -288,6 +360,14 @@ function park(s, h, grab, previousD) {
     }
   }
 }
+function railPoints(s) {
+  return Math.round(
+    s.railTime * 265 +
+      Math.min(s.switchCount, 2) * 127 +
+      s.pressTime * 205 +
+      (s.railMove === "Lipslide" ? 78 : 0),
+  );
+}
 export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
   const surf = s.mode === "surf",
     prev = s.d;
@@ -298,6 +378,8 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
     "slide",
     "drop",
     "cut",
+    "cutOff",
+    "shiftTime",
     "flow",
     "surge",
     "link",
@@ -323,7 +405,8 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
     : 8 + 0.82 * (s.skills.Carve || 0);
   s.vx = approach(
     s.vx,
-    u * (surf ? 9.8 : 11.5) * (s.slide ? 0.62 : 1),
+    (surf && s.cutOff > 0.29 ? 7 : u * (surf ? 9.8 : 11.5)) *
+      (s.slide ? 0.62 : 1),
     s.y > 0 ? 4 : edge,
     h,
   );
@@ -342,7 +425,11 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
         (r) => r.d >= s.d && r.d - s.d < 2.6 && Math.abs(s.x - r.x) < 1.9,
       );
     if (s.rail && s.railTime > 0.18)
-      cash(s, "Rail pop", 170 + Math.floor(s.railTime * 185));
+      cash(
+        s,
+        "Rail pop" + (s.railMove !== "Boardslide" ? " · " + s.railMove : ""),
+        140 + railPoints(s),
+      );
     launch(
       s,
       kicker ? 13.2 : lip || s.rail ? 11.8 : 8.6,
@@ -352,7 +439,7 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
   }
   const press = spin && !s.spinHeld;
   s.spinHeld = spin;
-  if (!surf) cue = park(s, h, grab, prev) || cue;
+  if (!surf) cue = park(s, h, grab, prev, u, v, press) || cue;
   if (s.y || s.vy > 0) {
     shoot(s, h, u, v, grab, press);
     s.y = Math.max(0, s.y + h * s.vy - 11 * h * h);
@@ -362,7 +449,7 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
       cue = touchdown(s);
     }
   }
-  if (surf) cue = water(s, h, grab, off, hurt) || cue;
+  if (surf) cue = water(s, h, grab, off, hurt, press) || cue;
   const line = s.lines[s.next];
   if (line && s.d >= line.d) {
     line.passed = true;

@@ -1,4 +1,4 @@
-import { directions } from "./sky-guide.js?v=14dca96b878a";
+import { directions } from "./sky-guide.js?v=54997edc9de3";
 import {
   original,
   valid,

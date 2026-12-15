@@ -7,7 +7,7 @@ import {
   signOut,
   verify,
 } from "./session.js?v=7d6b0e6ef51c";
-import { alias } from "./room.js?v=00c8ef8fdd57";
+import { alias } from "./room.js?v=dc1f5601339a";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 
 const home = "https://aiyhwhai.github.io/HWYH/";

@@ -1,8 +1,9 @@
-import { candyView } from "./candy-view.js?v=bda1263aee71";
-import { T, group, mesh, ball, sheep } from "./models.js?v=d4f3b1b92c6d";
-import { lapNumber } from "./aurora.js?v=2e9a6b82feac";
-import { speedway } from "./speedway.js?v=b01883cd4880";
-import { clamp, ease } from "./motion.js?v=56e4e92b607c";
+import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { candyView } from "./candy-view.js?v=baadb51e8248";
+import { T, group, mesh, ball, sheep } from "./models.js?v=cbe06fb81e70";
+import { lapNumber } from "./aurora.js?v=0277fc91a27d";
+import { speedway } from "./speedway.js?v=b9a29ef13f1b";
+import { clamp, ease } from "./motion.js?v=5ad1273a5c04";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);
 const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];
@@ -11,6 +12,7 @@ const colors = ["#ff50aa", "#1dfffa", "#ffde46", "#ae91ff", "#ff8050"];
 // surface behind the rider instead of cutting through the road on turns.
 function fins(p) {
   const rig = group(p);
+  const jet = piece(rig, "DeltaJet", 0, 0, 0, 1, "metal");
   const fin = new T.BufferGeometry();
   fin.setAttribute(
     "position",
@@ -34,7 +36,7 @@ function fins(p) {
   for (const s of [-1, 1]) {
     const wing = group(rig);
     wing.scale.x = s;
-    mesh(wing, fin, body);
+    if (!jet) mesh(wing, fin, body);
     ball(wing, light, 1.13, 0.14, -0.38, 0.059, 0.046, 1.13).rotation.y =
       -0.619;
     ball(wing, light, 0.87, 0.19, -0.89, 0.364, 0.065, 0.09);
@@ -229,10 +231,13 @@ function hud(course) {
       (r.stage ? "PULSE · " : "") + course.sector(r.distance),
     );
     label("raceLife", r.life);
+    const corner = course.bendAt(r.distance + Math.max(14, 0.64 * r.speed));
     label(
       "raceInfo",
       r.delay
-        ? Math.ceil(r.delay)
+        ? r.delay < 0.48 && !r.chargedStart
+          ? "Boost!"
+          : Math.ceil(r.delay)
         : r.flashTime
           ? r.flash
           : r.braking
@@ -242,8 +247,16 @@ function hud(course) {
                 ? "Charging…"
                 : "Air brake"
             : r.draft
-              ? "Slipstream"
-              : "",
+              ? r.slip >= 0.75
+                ? "Pull out · Boost"
+                : "Slipstream"
+              : r.wakeReady
+                ? "Steer to boost"
+                : Math.abs(corner) > 0.72 && r.speed > 35
+                  ? corner > 0
+                    ? "Right bend ›"
+                    : "‹ Left bend"
+                  : "",
     );
     el("raceInfo").classList.toggle("countdown", r.delay > 0);
     el("raceHUD").classList.toggle("scrape", r.hit > 0.99);
@@ -316,7 +329,9 @@ export function raceView(scene, walker, camera) {
     const a = frameAt(run.distance);
     const cameraLift = 0.25 * Math.sin(Math.PI * run.air);
     const back = frameAt(run.distance - 8.42);
-    const target = frameAt(run.distance + 10);
+    const target = frameAt(
+      run.distance + 10 + (still ? 0 : Math.min(4, run.speed * 0.055)),
+    );
     camera.position
       .copy(back.p)
       .addScaledVector(back.right, run.lane * 0.91)
