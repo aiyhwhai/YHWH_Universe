@@ -1,4 +1,4 @@
-"""Check WallSheep towers, Jupiter form (no signing) and automatic rescue."""
+"""Check WallSheep, Jupiter form without signing, and the stadium after closing the swap."""
 import os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright

@@ -1,4 +1,4 @@
-"""Play an 8-ball break and visit the new Blender venues. Set MATCH=1 on Pages for a shared match."""
+"""Verify the official Miniclip launch and responsive screen menu. PREVIEW=1 tests a synthetic tab and LINK=1 also attempts a second browser."""
 import os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright

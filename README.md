@@ -116,7 +116,7 @@ Generate the sports equipment with `blender -b --factory-startup --python-exit-c
 
 ### Blender workshop
 
-The browser reads six static, indexed GLB packs. The game positions the separate local-coordinate parts on its animated joints. For the posed scene, use the Blender source below. The viewport includes a linked library underneath the framed shot.
+The browser reads nine core indexed GLB packs. Six come from the character and scenery workshop below. The remaining three add stadium seating and spectators, exchange architecture and sports gear. The outer districts, Moonpool and Cloudspire have their own packs. The game positions the separate local-coordinate parts on its animated joints. For the posed scene, use the Blender source below. The viewport includes a linked library underneath the framed shot.
 
 Run these commands from the repository root with Blender 4.3.2 and Node. Choose a new destination for the editable file. The script runs in a fresh background process and regenerates the files in `assets/`. Do not run it inside an open Blender project.
 
@@ -128,7 +128,7 @@ npm test
 
 `art/flock.py` defines the fleece, face, hooves and hard surfaces. `art/places.py` defines the architecture, botanical models and furniture. `art/workshop.py` bakes ambient occlusion into vertex colors and writes the compact GLBs. `art/display.py` poses linked instances for a Cycles illustration. `src/atelier.js` decodes this specific format, without support for arbitrary user files. `src/detail.js` swaps resolution based on projected size. A missing pack falls back independently of other downloads.
 
-Serve the root on localhost port 8021 and run `python3 tests/atelier.py` with Playwright and Chromium. It checks all six requests, desktop and touch layouts, three rooms and a local-only corrupted-download test. Set `CHROME` to a custom browser executable if needed.
+Serve the root on localhost port 8021 and run `python3 tests/atelier.py` with Playwright and Chromium. It checks all nine core model requests, desktop and touch layouts, three rooms and a local-only corrupted-download test. Set `CHROME` to a custom browser executable if needed.
 
 
 ## Star chart and orbital flight

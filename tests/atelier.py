@@ -34,7 +34,9 @@ with sync_playwright() as pw:
     p.on('console',lambda msg:warnings.append(msg.text) if "Using lightweight geometry" in msg.text else None)
     p.goto(base,wait_until="domcontentloaded")
     p.wait_for_function("document.querySelector('#openStudio svg')!==null")
-    assert len(loaded)==6 and not warnings,(loaded,warnings)
+    core={"flock.glb","flight.glb","gates.glb","land.glb","lounge.glb","palace.glb","stardust.glb","centrecourt.glb","bourse.glb"}
+    p.wait_for_function("names=>names.every(n=>performance.getEntriesByType('resource').some(r=>r.name.includes('/assets/'+n+'?')))",arg=list(core))
+    assert core.issubset(loaded) and not warnings,(loaded,warnings)
     shot('Launch')
     size(390,844)
     shot('Phone')
@@ -56,8 +58,8 @@ with sync_playwright() as pw:
        p.reload(wait_until='domcontentloaded')
        click('#play')
        p.wait_for_selector('#openStudio')
-       assert len(warnings)==6,warnings
+       assert all(any(name in w for w in warnings) for name in core),warnings
        shot('Fallback')
-    print("PASS six Blender packs, hero, plaza and interiors")
+    print("PASS nine core Blender packs, hero, plaza and interiors")
  finally:
     b.close()
