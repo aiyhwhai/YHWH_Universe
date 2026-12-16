@@ -1,8 +1,8 @@
 // Renderer, sky, lights and the frame loop. One WebGL 2 context for the whole
 // game; the island, district hubs and the star map are scenes drawn into it.
-import { T, make, ball } from "./models.js?v=8f71a2c82bae";
+import { T, make, ball } from "./models.js?v=f2ed5f588d62";
 
-export function createEngine(canvas, { phone, reducedMotion }) {
+export function createEngine(canvas, { phone, reducedMotion, look = null }) {
   let renderer;
   try {
     renderer = new T.WebGLRenderer({ canvas, antialias: !phone, powerPreference: "high-performance" });
@@ -54,6 +54,9 @@ export function createEngine(canvas, { phone, reducedMotion }) {
   const rim = new T.DirectionalLight("#ff9ad8", 1.0);
   rim.position.set(-20, 12, -26);
   scene.add(rim);
+  // A universe other than The RocketSheep restyles lights, sky, materials and
+  // the screen finish (fleecefall/src/universe.js).
+  look?.attach({ renderer, scene, camera, sky, stars, loom, glow, hemi, sun, rim, phone });
 
   function resize() {
     const w = canvas.clientWidth || innerWidth,
@@ -63,6 +66,7 @@ export function createEngine(canvas, { phone, reducedMotion }) {
     camera.aspect = w / h;
     camera.fov = w < h ? 68 : 55;
     camera.updateProjectionMatrix();
+    look?.resize();
   }
   addEventListener("resize", resize);
   resize();
@@ -106,7 +110,8 @@ export function createEngine(canvas, { phone, reducedMotion }) {
       loom.userData.rig.threads?.forEach((t, i) => (t.rotation.z += dt * (0.05 + i * 0.02)));
       stars.rotation.y += dt * 0.003;
     }
-    renderer.render(frameScene, frameCamera);
+    if (look) look.render(frameScene, frameCamera, now / 1000);
+    else renderer.render(frameScene, frameCamera);
     if (!stats.firstFrame) {
       stats.firstFrame = performance.now();
       performance.mark?.("ff-first-frame");
@@ -134,6 +139,7 @@ export function createEngine(canvas, { phone, reducedMotion }) {
     scene,
     camera,
     sun,
+    look,
     stats,
     resize,
     tick: (fn) => (tickers.add(fn), () => tickers.delete(fn)),
@@ -152,11 +158,13 @@ export function createEngine(canvas, { phone, reducedMotion }) {
       sun.target.position.copy(p);
     },
     setFog(color, near, far) {
+      if (look?.fog) return look.fog(scene.fog, color, near, far);
       scene.fog.color.set(color);
       scene.fog.near = near;
       scene.fog.far = far;
     },
     setSky(top, mid, bottom) {
+      if (look?.sky) return look.sky(sky, top, mid, bottom);
       sky.material.uniforms.top.value.set(top);
       sky.material.uniforms.mid.value.set(mid);
       sky.material.uniforms.bottom.value.set(bottom);
@@ -221,7 +229,7 @@ export function glowSprite(color, size) {
 }
 
 // A small pool of soft puffs for smoke, dust, sparkles and the jetpack.
-export function particles(scene, max = 160) {
+export function particles(scene, max = 160, look = null) {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d");
@@ -231,7 +239,8 @@ export function particles(scene, max = 160) {
   gr.addColorStop(1, "#ffffff00");
   g.fillStyle = gr;
   g.fillRect(0, 0, 64, 64);
-  const tex = new T.CanvasTexture(c);
+  // A universe may draw its own puff (CartoonSheep's outlined discs ...).
+  const tex = look?.puff || new T.CanvasTexture(c);
   const pool = [];
   for (let i = 0; i < max; i++) {
     const s = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, color: "#fff" }));

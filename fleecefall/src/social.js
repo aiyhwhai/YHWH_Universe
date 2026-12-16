@@ -2,10 +2,10 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=0410a5e450e6";
-import { N_, language } from "./strings.js?v=a7311e8a5a1d";
-import { games, tierNames } from "./data.js?v=bb8c7db75dc5";
-import { sheepLooks } from "./models.js?v=8f71a2c82bae";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=fb84b4bf3fe4";
+import { N_, language } from "./strings.js?v=ec22aa107e2e";
+import { games, tierNames } from "./data.js?v=45b01c487c9a";
+import { sheepLooks } from "./models.js?v=f2ed5f588d62";
 // Numbers from the server are shown as whole numbers only (L2: defence in
 // depth, since t() fills slots without escaping).
 const num = (n) => (Number.isFinite(+n) ? Math.max(0, Math.trunc(+n)) : 0);

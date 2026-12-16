@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=16844baa0ec7";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=6f2de796915b";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -425,7 +425,7 @@ if (heatId) liveHeat(heatId);
 async function liveHeat(id) {
   const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
     await Promise.all([
-      import("../fleecefall/src/live-heat.js?v=c923114e7cca"),
+      import("../fleecefall/src/live-heat.js?v=7e8ec31f8ea5"),
       import("./activity-feed.js?v=0f44afd7fdc8"),
       import("./live-heats.js?v=410479487e3f"),
       import("./save/cloud.js?v=d34808c9daea"),
@@ -434,7 +434,7 @@ async function liveHeat(id) {
   try {
     const lang = JSON.parse(localStorage.getItem("fleecefall.save"))?.settings
       ?.language;
-    if (lang) (await import("../fleecefall/src/strings.js?v=a7311e8a5a1d")).setLanguage(lang);
+    if (lang) (await import("../fleecefall/src/strings.js?v=ec22aa107e2e")).setLanguage(lang);
   } catch {}
   const send = httpSend(ff.server() + "/account");
   const session = sessionStorage.getItem("rsPilotSession") || "";

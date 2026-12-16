@@ -1,0 +1,100 @@
+/* Hand of YHWH interface: an ink-wash sketchbook. Titles in Caveat, text in
+   Patrick Hand (both re-point the game's own font names), panels and chips
+   painted in deep indigo ink with cream paper lettering, wobbly hand-cut
+   borders, and a golden-ochre primary like a gouache dab. Loaded only in
+   this universe. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("../../../assets/fleecefall/universes/fonts/hand-title.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("../../../assets/fleecefall/universes/fonts/hand-text.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+html[data-universe="hand-of-yhwh"] {
+  --ink: #2a2546;
+  --night: #2a2546;
+  --panel: #2a2546f2;
+  --line: #f3ead677;
+  --text: #f8f1e1;
+  --soft: #e2d8c2;
+  --gold: #e8b64a;
+  --pink: #e38aa8;
+  --mint: #8fd0ad;
+  --sky: #9cc0ea;
+}
+[data-universe="hand-of-yhwh"] body {
+  background: #f3ead6;
+  font-size: calc(17px * var(--scale));
+}
+[data-universe="hand-of-yhwh"] h2,
+[data-universe="hand-of-yhwh"] h3 {
+  font-weight: 700;
+  font-size: 1.3em;
+}
+[data-universe="hand-of-yhwh"] .chip,
+[data-universe="hand-of-yhwh"] .round,
+[data-universe="hand-of-yhwh"] .ghost,
+[data-universe="hand-of-yhwh"] #panel button,
+[data-universe="hand-of-yhwh"] #builder button,
+[data-universe="hand-of-yhwh"] #starmap button,
+[data-universe="hand-of-yhwh"] .lesson,
+[data-universe="hand-of-yhwh"] .toast {
+  background: #2a2546e0;
+  color: var(--text);
+  border: 2px solid #f3ead6cc;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  box-shadow: 2px 3px 0 #2a254666;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-universe="hand-of-yhwh"] .chip:hover,
+[data-universe="hand-of-yhwh"] .round:hover,
+[data-universe="hand-of-yhwh"] #panel button:hover,
+[data-universe="hand-of-yhwh"] #builder button:hover,
+[data-universe="hand-of-yhwh"] #starmap button:hover {
+  background: #403a66;
+}
+[data-universe="hand-of-yhwh"] .lesson.done {
+  background: #2f6b52e0;
+}
+[data-universe="hand-of-yhwh"] .primary {
+  background: #e8b64a !important;
+  color: var(--ink) !important;
+  border: 2px solid var(--ink) !important;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px !important;
+}
+[data-universe="hand-of-yhwh"] #panel {
+  border: 2.5px solid #f3ead6cc;
+  border-radius: 18px 255px 18px 225px / 225px 18px 255px 18px;
+  box-shadow: 5px 7px 0 #2a254655, 0 20px 50px #2a254680;
+  /* Paper tooth showing through the ink wash. */
+  background-image: radial-gradient(#f3ead612 1px, transparent 1.3px);
+  background-size: 6px 6px;
+}
+[data-universe="hand-of-yhwh"] .toast.big {
+  background: #e8b64af2;
+  color: var(--ink);
+}
+[data-universe="hand-of-yhwh"] .placeName {
+  background: #2a2546d0;
+  border: 2px solid #f3ead6aa;
+  border-radius: 225px 18px 255px 18px / 18px 255px 18px 225px;
+  text-shadow: none;
+}
+[data-universe="hand-of-yhwh"] #goal {
+  color: var(--ink);
+  text-shadow: 0 0 4px #f3ead6, 0 0 10px #f3ead6;
+}
+[data-universe="hand-of-yhwh"] #goal b {
+  color: var(--ink);
+}
+[data-universe="hand-of-yhwh"] #prompt {
+  background: #f8f1e1f2;
+  border: 2px solid var(--ink);
+  border-radius: 225px 18px 255px 18px / 18px 255px 18px 225px;
+}

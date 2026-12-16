@@ -1,0 +1,93 @@
+/* CartoonSheep interface: chunky Fredoka lettering, thick violet outlines,
+   flat sticker colours and hard offset shadows. Loaded only in this universe;
+   the two @font-face rules re-point the game's own font names, so every
+   label in the game changes with no other CSS. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("../../../assets/fleecefall/universes/fonts/cartoon.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("../../../assets/fleecefall/universes/fonts/cartoon.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+html[data-universe="cartoonsheep"] {
+  --ink: #2b1a4c;
+  --panel: #5b3fd6f5;
+  --line: #2b1a4c;
+  --soft: #f1ecff;
+  --gold: #ffd23f;
+  --pink: #ff6fb5;
+  --mint: #5ff2b4;
+  --sky: #5cd6ff;
+}
+[data-universe="cartoonsheep"] h2,
+[data-universe="cartoonsheep"] h3 {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+[data-universe="cartoonsheep"] body {
+  background: #8fc2ff;
+}
+[data-universe="cartoonsheep"] .chip,
+[data-universe="cartoonsheep"] .round,
+[data-universe="cartoonsheep"] .ghost,
+[data-universe="cartoonsheep"] #panel button,
+[data-universe="cartoonsheep"] #builder button,
+[data-universe="cartoonsheep"] #starmap button {
+  background: #7b5cff;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+[data-universe="cartoonsheep"] .chip:hover,
+[data-universe="cartoonsheep"] .round:hover,
+[data-universe="cartoonsheep"] #panel button:hover,
+[data-universe="cartoonsheep"] #builder button:hover,
+[data-universe="cartoonsheep"] #starmap button:hover {
+  background: #9478ff;
+}
+[data-universe="cartoonsheep"] .chip:active,
+[data-universe="cartoonsheep"] .round:active,
+[data-universe="cartoonsheep"] .primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+[data-universe="cartoonsheep"] .primary {
+  background: #ffd23f !important;
+  border: 3px solid var(--ink) !important;
+  box-shadow: 0 4px 0 var(--ink) !important;
+}
+[data-universe="cartoonsheep"] #panel {
+  border: 4px solid var(--ink);
+  border-radius: 28px;
+  box-shadow: 0 8px 0 var(--ink), 0 24px 50px #2b1a4c66;
+}
+[data-universe="cartoonsheep"] .toast {
+  background: #ff6fb5;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+[data-universe="cartoonsheep"] .toast.big {
+  background: #ffd23f;
+  color: var(--ink);
+}
+[data-universe="cartoonsheep"] .placeName {
+  background: #ffffff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  text-shadow: none;
+}
+[data-universe="cartoonsheep"] .lesson {
+  background: #5b3fd6;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+}
+[data-universe="cartoonsheep"] #goal {
+  text-shadow: 0 2px 0 var(--ink), 0 0 6px var(--ink);
+}
