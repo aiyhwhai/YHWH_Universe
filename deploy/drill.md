@@ -25,6 +25,10 @@ Total time from incident to restored save: about 50 seconds, most of it the oper
 - **Browser**: `tests/staging.py` §3 does it through the real game: a second browser signs in with the same wallet through the account panel, and Fleecefall restores the save id, the tutorial flag, the bought set piece and the server Wool balance.
 - **Database**: the drill above restores a whole database to a bookmark and the save comes back.
 
+## Production
+
+Released at 10:55 from the same build (`34781e6`, bundle SHA-256 `05cee260…bd8ba`): 10 migrations applied to `live-flock-production`, Worker version `766cf70a`, first bookmark `00000001-0000002c-00005143-56c7872197a253ea…`. Checked from a page on the real game origin (`https://aiyhwhai.github.io`) in the desktop browser: Phantom-style sign-in with the text naming `https://aiyhwhai.github.io/YHWH_Universe/`, a cloud save pushed and read back, the Buy Wool desk answering 404, and the test account deleted again. `/health` reports `production 34781e6`.
+
 ## Lessons
 
 - Worker rollbacks take effect in seconds; a `/health` read right after can still show the old release for a few seconds while the deployment propagates.
