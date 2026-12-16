@@ -221,8 +221,45 @@ export function buildSpec(id, d = {}) {
     ),
     rank: parts.map((_, i) => safe(d.rank?.[i], 0, 3, 0)),
     tune: sliders.map((_, i) => safe(d.tune?.[i], -5, 5, 0)),
+    decal: decalLimits.map(([lo, hi, def], i) =>
+      safe(d.decal?.[i], lo, hi, def),
+    ),
   };
 }
+// Decal: shape, position along the body, height, size and which sides.
+export const decals = ["None", "Star", "Bolt", "Ram", "Flame", "Moon", "Chequer"];
+export const decalSides = ["Both sides", "Left", "Right"];
+const decalLimits = [
+  [0, decals.length - 1, 0],
+  [-5, 5, -3],
+  [0, 4, 2],
+  [1, 3, 2],
+  [0, 2, 0],
+];
+// Wool replaces candy credits at 1 credit to 1,000 Wool (design document, F1).
+// The pilot save still counts credits until the shared wallet moves to Wool,
+// so the Speed district converts at the edge and every price is exact.
+export const WOOL = 1000;
+export const wool = (credits) => Math.round(credits * WOOL);
+export const woolText = (credits) =>
+  wool(credits).toLocaleString("en-GB") + " Wool";
+// Cosmetic fields that a saved build or an undo step restores. Parts never move.
+export const cosmetic = [
+  "paint",
+  "accent",
+  "glow",
+  "metal",
+  "number",
+  "look",
+  "decal",
+];
+const cleanBuild = (id, b) => {
+  if (!b || typeof b !== "object") return null;
+  const spec = buildSpec(id, b);
+  const out = { name: String(b.name || "Build").replace(/[<>&"]/g, "").slice(0, 18) || "Build" };
+  for (const k of [...cosmetic, "tune"]) out[k] = spec[k];
+  return out;
+};
 export function garage(d = {}) {
   const cars = {};
   for (const v of fleet)
@@ -234,9 +271,28 @@ export function garage(d = {}) {
       ? n
       : id;
   });
+  const builds = {};
+  for (const v of fleet) {
+    const list = Array.isArray(d?.builds?.[v.key]) ? d.builds[v.key] : [];
+    const kept = list
+      .slice(0, 4)
+      .map((b) => cleanBuild(v.id, b))
+      .filter(Boolean);
+    if (kept.length) builds[v.key] = kept;
+  }
+  const best = (r, n) =>
+    Array.from({ length: n }, (_, i) => ({
+      medal: safe(r?.[i]?.medal, 0, 3, 0),
+      ms: safe(r?.[i]?.ms, 1, 36e5, 0),
+      points: safe(r?.[i]?.points, 0, 1e6, 0),
+      runs: safe(r?.[i]?.runs, 0, 1e7, 0),
+    }));
   return {
     cars,
     active,
+    builds,
+    school: best(d?.school, 12),
+    routes: best(d?.routes, 8),
     flight: !!d?.flight,
     records: calendar.map((_, i) => {
       const s = d?.records?.[i];
@@ -282,7 +338,18 @@ export function upgradePart(bag, id, k) {
   spec.rank[k]++;
   return true;
 }
-export function handling(spec) {
+// In ranked heats every bought part together is worth at most RANKED_EDGE
+// on each figure, about 2% of a lap. Free tuning keeps its trade-offs.
+export const RANKED_EDGE = 0.02;
+const capped = ["top", "accel", "grip", "brake", "tank", "charge"];
+export function handling(spec, ranked = false) {
+  if (ranked && spec.rank.some(Boolean)) {
+    const full = handling(spec),
+      stock = handling({ ...spec, rank: spec.rank.map(() => 0) });
+    for (const k of capped)
+      full[k] = Math.min(full[k], stock[k] * (1 + RANKED_EDGE));
+    return full;
+  }
   const v = fleet[spec.id],
     [a, b, c, d, e, f] = spec.rank,
     [ratio, aero, diff, bias, flow, spring] = spec.tune;
@@ -429,15 +496,44 @@ export const districts = [
     ],
   },
 ];
+// The free-drive district: one connected loop with open island edges.
+districts.push({
+  name: "Fleece Speed Loop",
+  sky: ["#0b1647", "#3f6fc4", "#ffc58a"],
+  rail: "#7dffcf",
+  other: "#ff8a4c",
+  points: [
+    [0, 2, 120],
+    [0, 0, -80],
+    [60, 6, -230],
+    [200, 14, -300],
+    [360, 22, -260],
+    [470, 30, -140],
+    [520, 26, 20],
+    [480, 18, 170],
+    [560, 10, 300],
+    [470, 6, 430],
+    [300, 12, 470],
+    [170, 24, 400],
+    [60, 30, 470],
+    [-90, 22, 520],
+    [-230, 12, 430],
+    [-280, 6, 280],
+    [-200, 4, 190],
+    [-310, 10, 60],
+    [-260, 16, -90],
+    [-130, 8, -40],
+  ],
+});
 export const calendar = [
   ["First light", 0, "Sprint", 1, 14],
   ["Hairpin run", 1, "Circuit", 2, 22],
-  ["Smoke show", 2, "Drift", 1, 18, 2400],
-  ["Daybreak", 3, "Time trial", 1, 20, 45],
+  ["Smoke show", 2, "Drift", 1, 18, 2700],
+  ["Daybreak", 3, "Time trial", 1, 20, 35],
   ["Ram Royale", 4, "Final", 3, 40],
   ["Skyline", 0, "Sprint", 1, 15],
   ["High tide", 3, "Circuit", 2, 24],
-  ["Vector rush", 1, "Time trial", 1, 21, 34],
+  ["Vector rush", 1, "Time trial", 1, 21, 20.5],
   ["Afterburn", 2, "Circuit", 2, 26],
   ["Zero gravity", 4, "Final", 3, 44],
 ].map(([name, map, type, laps, prize, goal], id) => ({

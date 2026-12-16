@@ -631,3 +631,196 @@ body[data-extra="speed"] :is(#stick, #heatBadge, #chatDock) {
     bottom: calc(var(--safe) + 56px);
   }
 }
+/* Speed district upgrades: compare, builds, school, telemetry, route prompt. */
+.sfsOrbit {
+  flex-wrap: wrap;
+}
+#sfs .sfsOrbit button {
+  padding-inline: 10px;
+}
+.sfsCompare {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+.sfsVs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.sfsVs b:first-child {
+  color: var(--acid);
+}
+.sfsVs b:last-child {
+  color: #ff8fd0;
+}
+.sfsCmpRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "label label" "a bars" "b bars";
+  font-size: 13px;
+  column-gap: 8px;
+  grid-template-columns: 74px 1fr 74px;
+  grid-template-areas: "label label label" "a bars b";
+  align-items: center;
+}
+.sfsCmpRow small {
+  grid-area: label;
+  color: #b9c7ee;
+}
+.sfsCmpRow > span:first-of-type {
+  grid-area: a;
+}
+.sfsCmpRow > span:last-of-type {
+  grid-area: b;
+  text-align: right;
+}
+.sfsCmpRow > div {
+  grid-area: bars;
+  display: grid;
+  gap: 2px;
+}
+.sfsCmpRow i {
+  display: block;
+  height: 6px;
+  border-radius: 4px;
+}
+.sfsCmpRow i.a {
+  background: var(--acid);
+}
+.sfsCmpRow i.b {
+  background: #ff8fd0;
+}
+.sfsCmpRow .up {
+  color: #7dffb0;
+}
+.sfsCmpRow .down {
+  color: #ff8f8f;
+}
+.sfsCmpRow.lap {
+  font-weight: 700;
+}
+.sfsBuild {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+.sfsBuild span {
+  flex: 1;
+  min-width: 0;
+}
+.sfsBuild small {
+  display: block;
+  font-size: 12px;
+  color: #b9c7ee;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sfs .sfsBuild button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.sfsLesson {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: #0e1530;
+}
+.sfsLesson p {
+  margin: 0;
+  font-size: 14px;
+}
+.sfsLesson small {
+  color: #c6ffeb;
+}
+.sfsCost {
+  font-size: 13px;
+  color: #c3cdee;
+}
+.sfsCost b {
+  color: var(--acid);
+}
+.sfsTele,
+.sfsPrompt {
+  position: absolute;
+}
+.sfsTele {
+  left: 16px;
+  top: calc(var(--top) + 160px);
+  width: 210px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: #0a1024e3;
+  padding: 10px 12px;
+  font-size: 12px;
+  display: grid;
+  gap: 3px;
+}
+.sfsTele svg {
+  width: 100%;
+  height: 38px;
+  background: #ffffff0a;
+  border-radius: 6px;
+}
+.sfsTele dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin: 4px 0 0;
+}
+.sfsTele dt {
+  color: #9fb0dc;
+}
+.sfsTele dd {
+  margin: 0;
+  text-align: right;
+}
+.sfsPrompt {
+  top: calc(26% + 70px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+#sfs .sfsPrompt button {
+  font: 18px Pop;
+  padding: 12px 18px;
+}
+@media (max-width: 730px) and (orientation: portrait) {
+  .sfsTele {
+    top: auto;
+    bottom: calc(var(--safe) + 210px);
+    left: 8px;
+    width: 160px;
+    font-size: 11px;
+  }
+  .sfsTele svg {
+    height: 26px;
+  }
+  .sfsOrbit {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  #sfs .sfsOrbit button {
+    padding: 4px 6px;
+    font-size: 12px;
+    min-width: 0;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .sfsTele {
+    top: calc(var(--top) + 96px);
+    width: 170px;
+    font-size: 11px;
+  }
+  .sfsTele svg {
+    height: 24px;
+  }
+}

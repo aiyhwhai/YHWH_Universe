@@ -10,15 +10,15 @@ import {
   box,
   batch,
 } from "./models.js?v=d9f1f303d1fb";
-import { barrel } from "./freestyle.js?v=efcf0d2fbee4";
+import { barrel } from "./freestyle.js?v=eef320b34891";
 import {
   breakers,
   horizon,
   waterHeight,
   parkProps,
-} from "./breakers.js?v=a0290d85d4dc";
-import { plant } from "./festival-islands.js?v=69cdc29de11e";
-import { lineAt } from "./festival.js?v=0f6563cf9174";
+} from "./breakers.js?v=fe9812a4e2cc";
+import { plant } from "./festival-islands.js?v=f0b3549b87dc";
+import { lineAt } from "./festival.js?v=853baad2ba69";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.
 const bend = (d, surf) =>
@@ -245,6 +245,14 @@ export function boardwalk(root, surf) {
       surf ? 0.93 : 3.74,
     ),
   );
+  // Surf lip line: coral dashes along the crest where a pop gets the most air.
+  const lipLine = surf
+    ? Array.from({ length: 22 }, () =>
+        box(root, "!#ff8d6b", 0, 0, 0, 0.16, 0.06, 0.62),
+      )
+    : [];
+  const lipPaint = lipLine[0]?.material.clone();
+  for (const d of lipLine) d.material = lipPaint;
   const rows = Array.from({ length: 9 }, (_, i) => {
     const p = group(root);
     for (let k of [-1, 1]) {
@@ -413,6 +421,16 @@ export function boardwalk(root, surf) {
         0,
       );
     });
+    if (surf) {
+      const ready = s.x - lineAt("surf", s.d, s.stage) <= -1.8 && !s.y;
+      lipPaint.color.set(ready ? "#ffe36b" : "#ff8d6b");
+      lipLine.forEach((g, i) => {
+        const a = (i + 1) * 2.4 - (s.d % 2.4);
+        const x = lineAt("surf", s.d + a, s.stage) - 1.95;
+        g.position.set(x + offset(a), level(x, a) + 0.09, -a);
+        g.rotation.y = -Math.atan(offset(a + 0.5) - offset(a));
+      });
+    }
     rows.forEach((p, i) => {
       const a = ((i * 11 + 9999 - s.d) % 99) - 9;
       p.position.set(offset(a), surf ? 0 : level(6, a), -a);
@@ -440,7 +458,11 @@ export function boardwalk(root, surf) {
     const bank = surf
       ? Math.atan((level(s.x + 0.12, 0) - level(s.x - 0.12, 0)) / 0.24)
       : 0;
-    const lean = -s.vx * 0.028 + bank * (s.y > 0 ? 0.16 : 0.86);
+    // On a rail the rider visibly tips with the balance needle.
+    const lean =
+      -s.vx * 0.028 +
+      bank * (s.y > 0 ? 0.16 : 0.86) +
+      (s.rail ? (s.tilt || 0) * 0.42 : 0);
     const side = still
       ? 0
       : s.rail

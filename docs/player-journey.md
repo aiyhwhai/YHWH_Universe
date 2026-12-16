@@ -12,7 +12,7 @@ This maps what a player goes through in RocketSheep Odyssey, from opening the pa
 | 2. Sign-in (optional) | `accounts.js`, `session.js` | Live Flock `/v1/account`; Phantom wallet or Google Identity Services |
 | 3. Hub and main loop | `game.js`, `world.js`, `kingdom.js`, `frontier.js`, `navigation.js`, `quests.js`, `progression.js` | None, except the market panel (DEX Screener) |
 | 4. Arcade games | `arcade.js`, `festival.js`, `app.js` passport, one module per game | None for solo play |
-| 5. Multiplayer | `flock.js`, `room.js`, `heats.js`, `chat.js`, `pool-table.js`, `screen-link.js` | Live Flock `/v1`, `/v1/pool`, `/v1/screen`; Miniclip for Moonpool |
+| 5. Multiplayer | `flock.js`, `room.js`, `heats.js`, `chat.js`, `pool-table.js`, `screen-link.js` | Live Flock `/v1`, `/v1/pool`, `/v1/snooker`, `/v1/screen` |
 | 6. Cloudspire and Aureus | `cloud-travel.js`, `cloudspire.js`, `access.js`, `audience.js`, `wishes.js` | Live Flock `/v1/account` (`aureus` op); Phantom; Solana RPC |
 | 7. Saves | `app.js` (`save`/`snapshot`), `accounts.js` (backup) | Local only, unless the player uses cloud backup (Live Flock) |
 
@@ -56,9 +56,9 @@ This maps what a player goes through in RocketSheep Odyssey, from opening the pa
 
 1. **Live Flock room.** `flock.js` starts the room automatically when the player is in the world, unless they chose Solo (`localStorage.odysseySolo = "1"`). `room.js` keeps posting the player's position, pose and state to the worker and receives up to 12 guests. Presence expires after 11.5 s.
 2. On top of presence: map markers for other pilots, text chat (`chat.js`), friendly challenges (Sky Tennis, Flock Duel, Lyra co-op via `friendly.js`), live arcade heats (`heats.js`, `heat-view.js`) and live Sheep for Speed races. Peer results are friendly comparisons; they never touch the cup records or inventory.
-3. **Moonpool.** `moonpool.js` sends players to Miniclip's 8 Ball Pool for real matches. The RocketSheep house table (`pool-table.js`, rules in `billiards.js`) uses the worker for seats, turns and shot resolution, and its seat key is held in `sessionStorage.moonSeat`. **Big screen** tab sharing uses WebRTC with signalling through `screen-link.js`.
+3. **Moonpool.** `moonpool.js` opens the club hub. Snooker (`snooker-view.js` and its modules, see `docs/moonpool.md`) plays the computer, practice and trick shots on the device and online frames through `/v1/snooker`, with its seat key in `sessionStorage.snookerSeat`. The 8-ball house table (`pool-table.js`, rules in `billiards.js`) uses the worker for seats, turns and shot resolution, and its seat key is held in `sessionStorage.moonSeat`. **Big screen** tab sharing uses WebRTC with signalling through `screen-link.js`.
 
-**Backend:** Live Flock `POST /v1` (presence, chat, heats), `/v1/pool` (house table), `/v1/screen` (spectator signalling). Miniclip for real pool matches. If the worker is down the room shows offline and solo play continues.
+**Backend:** Live Flock `POST /v1` (presence, chat, heats), `/v1/pool` (8-ball house table), `/v1/snooker` (online snooker), `/v1/screen` (spectator signalling). If the worker is down the room shows offline and solo play continues.
 
 ## 6. Cloudspire gating
 
@@ -90,7 +90,7 @@ This maps what a player goes through in RocketSheep Odyssey, from opening the pa
 - GitHub Pages (or any static host) for this repository.
 - The Live Flock worker and its database, from the separate service project. It backs sign-in, backups, the multiplayer room, live heats, the house pool table, spectator signalling, the Jupiter frame and the Cloudspire check. `worker/billiards.js` there must match `src/billiards.js` here.
 - A Google OAuth Web client ID on the worker, if Google sign-in is wanted, with `https://aiyhwhai.github.io` as an allowed origin.
-- Public third parties that need no keys from this repo: Solana mainnet RPC, DEX Screener, GeckoTerminal, Jupiter, Miniclip, Phantom.
+- Public third parties that need no keys from this repo: Solana mainnet RPC, DEX Screener, GeckoTerminal, Jupiter, Phantom.
 
 ## Where the previous specs leave off
 

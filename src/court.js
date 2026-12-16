@@ -1,6 +1,6 @@
 import { piece } from "./atelier.js?v=04dc00b1f09e";
-import { grandstand } from "./stadium.js?v=cea12b0967ca";
-import { opponentFor, intercept, points } from "./tennis.js?v=96e522dd302f";
+import { grandstand } from "./stadium.js?v=2348f5b0d621";
+import { opponentFor, intercept, points } from "./tennis.js?v=6b267296c705";
 import {
   T,
   group,
@@ -29,6 +29,11 @@ export function court(scene) {
   ring(reticle, "!#ff71ce", 0, 0, 0, 0.49, 0.038).rotation.x = Math.PI / 2;
   for (const s of [-1, 1])
     box(reticle, "!#ffffff", s * 0.4, 0.018, 0, 0.23, 0.022, 0.072);
+  // Where the incoming ball will bounce: a gold ring with a centre dot, so
+  // the player can read depth before the ball arrives.
+  const landing = group(root);
+  ring(landing, "!#ffd447", 0, 0, 0, 0.42, 0.035).rotation.x = Math.PI / 2;
+  ring(landing, "!#ffffff", 0, 0, 0, 0.2, 0.03).rotation.x = Math.PI / 2;
   const team = new Map();
   let rival,
     last = -1;
@@ -129,6 +134,18 @@ export function court(scene) {
       if (glint.visible) {
         glint.position.copy(s.contact);
         glint.scale.setScalar((0.35 - Math.max(s.arm, s.other)) * 5.94);
+      }
+      landing.visible =
+        !!player &&
+        s.phase === "play" &&
+        s.incoming &&
+        !s.bounces &&
+        s.landZ > 0 &&
+        s.drill !== "volley";
+      if (landing.visible) {
+        landing.position.set(s.landX, 0.06, s.landZ);
+        // Pulses faster as the bounce nears.
+        landing.scale.setScalar(1 + 0.12 * Math.sin(t * (6 + 10 / (0.3 + (s.remaining || 0)))));
       }
       halo.visible = s.bounceTime > 0;
       if (halo.visible) {
@@ -242,6 +259,14 @@ export function courtCue(s) {
           : count,
     ];
   }
+  if (s.drill === "serve" && (s.phase === "serve" || s.phase === "toss")) {
+    const spot = Math.abs(s.target.x) > 2 ? "WIDE" : "THE T";
+    if (s.phase === "toss")
+      return [Math.abs(s.timer - 0.39) < 0.115 ? "Now!" : "Toss", "AIM FOR " + spot];
+    return ["Serve", "STEER TO " + spot + " · BALL " + (s.score + s.opponent + 1) + "/10"];
+  }
+  if (s.drill === "volley" && s.phase !== "point")
+    return [s.callTime ? s.call : s.incoming ? "Volley!" : "Ready", "STAY AT THE NET · AIM " + direction];
   if (s.phase === "serve" && !s.drill) {
     const high = Math.max(s.score, s.opponent);
     const decider =

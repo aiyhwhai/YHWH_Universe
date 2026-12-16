@@ -10,7 +10,7 @@ import {
   batch,
   white,
 } from "./models.js?v=d9f1f303d1fb";
-import { opponentFor, points } from "./tennis.js?v=96e522dd302f";
+import { opponentFor, points } from "./tennis.js?v=6b267296c705";
 
 const midnight = "#19194d",
   steel = "#515780",
@@ -456,7 +456,11 @@ export function grandstand(root) {
     if (match) {
       const value = points(s).join("   –   ");
       const label = s.drill
-        ? "TARGET PRACTICE"
+        ? s.drill === "serve"
+          ? "SERVE DRILL"
+          : s.drill === "volley"
+            ? "VOLLEY DRILL"
+            : "TARGET PRACTICE"
         : "YOU    " + value + "    " + plan.name.toUpperCase();
       const detail =
         plan.court.toUpperCase() +
@@ -476,14 +480,29 @@ export function grandstand(root) {
         Math.cos(2 * t + i) * 0.017 +
         (match && s.phase === "point" ? 0.082 : 0);
     });
-    rows.forEach(
-      (g, i) =>
-        (g.position.y =
-          (s.phase === "point"
+    // The crowd reacts to the play: a wave rolls round the stand after your
+    // winners and long rallies, a smaller ripple for the rival's points, and
+    // they hush and hold still through a long rally.
+    const point = match && s.phase === "point",
+      ours = point && s.lastWinner === 1,
+      big = ours && ((s.longest || 0) >= 6 || s.rally >= 6 || s.rally === 1),
+      hush = match && s.phase === "play" && (s.rally || 0) >= 6;
+    rows.forEach((g, i) => {
+      if (big) {
+        const k = Math.sin(t * 7 - i * 1.15);
+        g.position.y = 0.24 * Math.max(0, k);
+        return;
+      }
+      g.position.y =
+        (point
+          ? ours
             ? 0.185
+            : 0.07
+          : hush
+            ? 0.006
             : s.arm > 0.21 || s.other > 0.21
               ? 0.052
-              : 0.018) * Math.abs(Math.sin(t * (4.6 + i * 0.24) - i * 0.76))),
-    );
+              : 0.018) * Math.abs(Math.sin(t * (4.6 + i * 0.24) - i * 0.76));
+    });
   };
 }

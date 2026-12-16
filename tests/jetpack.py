@@ -72,6 +72,8 @@ with sync_playwright() as pw:
     for name in ['mail', 'dash', 'race']:
         click('#trials')
         click('[data-panel="play-' + name + '"]')
+        # The first visit opens a How to play card with a Start button.
+        click('[data-panel="go-' + name + '"]')
         check("document.querySelector('#score').innerText.includes('/')")
         shot(name)
         if name != 'race':

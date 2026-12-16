@@ -1,5 +1,5 @@
 import { T, mesh, group, box, cyl, batch } from "./models.js?v=d9f1f303d1fb";
-import { lineAt, barrel, railX, clamp } from "./freestyle.js?v=efcf0d2fbee4";
+import { lineAt, barrel, railX, clamp } from "./freestyle.js?v=eef320b34891";
 
 export function horizon(root, surf) {
   const palettes = surf
@@ -201,7 +201,7 @@ function kicker(parent) {
 }
 export function parkProps(root) {
   const kicks = Array.from({ length: 5 }, () => kicker(root));
-  const rails = Array.from({ length: 3 }, () => {
+  const rails = Array.from({ length: 6 }, () => {
     const p = group(root);
     for (let j = 0; j < 9; j++) {
       cyl(p, "#4b2684", 0, 0.35, -j * 2.05, 0.074, 1.09);

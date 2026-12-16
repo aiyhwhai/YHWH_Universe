@@ -1,9 +1,9 @@
-import { garage } from "./paddock.js?v=8331fb8f8b4e";
+import { garage } from "./paddock.js?v=f75a472bfc08";
 import { activityBoost } from "./activity.js?v=bba53591caa6";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 import { campaign } from "./campaign.js?v=f7ef59c5cd2b";
 import { wild, tools, availableTool, ballMax } from "./wild.js?v=065088391fbe";
-import { student } from "./academy.js?v=a25eea2b87de";
+import { student } from "./academy.js?v=b73efe40052e";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [

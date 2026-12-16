@@ -1,8 +1,4 @@
 import { screenLink, screenSupported } from "./screen-link.js?v=ff701ba804a1";
-export const official = "https://8ballpool.com/en/game";
-export const house = /^[A-Z0-9]{6}$/i.test(
-  new URLSearchParams(globalThis.location?.search).get("pool") || "",
-);
 const ticket = /^#watch=([\da-f]{64})$/.exec(
   globalThis.location?.hash || "",
 )?.[1];
@@ -18,13 +14,6 @@ let surface,
   shareURL = "",
   note = "";
 export const feed = () => surface;
-export function launch() {
-  const a = document.createElement("a");
-  a.href = official;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.click();
-}
 function inform(text, url = "") {
   note = text;
   shareURL = url;
@@ -159,18 +148,13 @@ function connect(join = false) {
     inform("Direct video is unavailable in this browser.");
   }
 }
-const anchor = (url, label, css = "") =>
-  `<a href="${url}" class="${css}" rel="noopener noreferrer" target="_blank">${label} ↗</a>`;
 export function loungeMenu({ show, modal, article, canProject }) {
   const canSelect = !!navigator.mediaDevices?.getDisplayMedia;
   show(
     "moon-screen",
     "Moonpool Club",
     `<section class="poolCinema">
- <div class="poolBanner"><b>8</b><div><small>MINICLIP</small><strong>8 Ball Pool</strong></div></div>
- ${anchor(official, "Play on Miniclip", "officialGame")}
- <div class="storeLinks">${anchor("https://apps.apple.com/app/8-ball-pool/id543186831", "iPhone & iPad")}${anchor("https://play.google.com/store/apps/details?id=com.miniclip.eightballpool", "Android")}</div>
- <p>Play in the Miniclip tab. To challenge a friend, use the same platform and add each other in 8 Ball Pool.</p>
+ <p>Share one browser tab with a friend, or watch the tab a friend invited you to. To play at the club, use the 8-ball or snooker tables.</p>
  <div class="projectPool" ${canProject ? "" : "hidden"}>
  <strong>Island screen</strong><p id="projectNote" role="status"></p>
  <video id="poolFeed" playsinline muted autoplay hidden></video>
@@ -181,7 +165,7 @@ export function loungeMenu({ show, modal, article, canProject }) {
  <div class="sharePool" hidden><input readonly aria-label="One-use spectator link"><button id="copyPool">Copy link</button></div>
  <button id="unsharePool">Cancel invitation</button>
  <div class="storeLinks"><button id="seePool">View on island</button><button id="clearPool">Stop</button></div></div>
- <a class="otherPool" href="?pool=LOUNGE">RocketSheep house table · separate game</a>
+ <button class="otherPool" data-panel="moonpool-hub">Moonpool tables</button>
  </section>`,
   );
   const root = article.querySelector(".poolCinema");

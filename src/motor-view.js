@@ -18,8 +18,9 @@ import {
   stamp,
   dispose,
   own,
-} from "./motor-model.js?v=3d9fac5945e3";
-import { buildSpec, bound } from "./paddock.js?v=8331fb8f8b4e";
+} from "./motor-model.js?v=a7ddbdacaf8b";
+import { buildSpec, bound } from "./paddock.js?v=f75a472bfc08";
+import { openSide, roadTrips } from "./velocity.js?v=058a660ae5d5";
 const coal = "#10142a",
   iron = "#272d45",
   mint = "!#68ffed",
@@ -291,10 +292,16 @@ export function showroom() {
         (Math.atan(2.99 / (Math.max(0.09, frac) * camera.aspect * 6.75)) *
           360) /
         Math.PI;
+      // True 360: below the deck the floor fades so the underside shows.
+      // Underneath, the hall and the floor shadow step aside, as on a lift.
+      const under = rise < 0;
+      hall.visible = !under;
+      for (const o of car.shadows) o.visible = !under;
+      const flat = under ? Math.cos(Math.min(1.1, -rise * 0.7)) : 1;
       camera.position.set(
-        Math.sin(angle) * distance,
+        Math.sin(angle) * distance * flat,
         0.77 + distance * rise,
-        -Math.cos(angle) * distance,
+        -Math.cos(angle) * distance * flat,
       );
       camera.lookAt(0, 0.77, 0);
       camera.setViewOffset(
@@ -411,7 +418,7 @@ export function roadScene(s) {
     o.position.copy(a.p).addScaledVector(a.r, lane).addScaledVector(a.u, y);
     o.quaternion.setFromRotationMatrix(basis.makeBasis(a.r, a.u, a.f.negate()));
   }
-  function ribbon(a, b, y, z, m, repeat = 1) {
+  function ribbon(a, b, y, z, m, repeat = 1, skip = null) {
     const geo = own(new T.BufferGeometry()),
       verts = [],
       uv = [],
@@ -422,7 +429,7 @@ export function roadScene(s) {
       verts.push(...at(d, a, y).toArray(), ...at(d, b, z).toArray());
       uv.push(0, (repeat * i) / n, 1, (repeat * i) / n);
       const j = i * 2;
-      if (i < n) faces.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
+      if (i < n && !skip?.(d)) faces.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
     }
     geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
     geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
@@ -441,10 +448,20 @@ export function roadScene(s) {
   for (const side of [-1, 1]) {
     const x = w * side,
       color = side < 0 ? theme.other : theme.rail;
-    ribbon(x, x, -1.18, 0.86, { color: "#17172f" });
+    // Open island edges have no barrier: a glowing kerb and chevrons instead.
+    const open = (d) => openSide(r, d) === side;
+    ribbon(x, x, -1.18, 0.86, { color: "#17172f" }, 1, open);
     for (const y of [0.15, 0.78])
-      ribbon(x - side * 0.025, x - side * 0.025, y, y + 0.087, { color });
+      ribbon(x - side * 0.025, x - side * 0.025, y, y + 0.087, { color }, 1, open);
+    for (const g of r.edges.filter((g) => g.side === side))
+      for (let d = g.from; d < g.to; d += 4) {
+        const k = group(track);
+        place(k, d, x, 0.02);
+        box(k, (d / 4) % 2 < 1 ? "!#ffd23d" : "!#ff3d6e", -side * 0.3, 0, 0, 0.6, 0.06, 3.6);
+        box(k, "!#fff2a8", 0, -0.6, 0, 0.08, 1.2, 3.9);
+      }
     for (let d = 5; d < r.length; d += 17) {
+      if (open(d)) continue;
       const g = group(track);
       place(g, d, x, 0.1);
       box(g, iron, 0.131 * side, 1.2, 0, 0.23, 3.2, 0.35);
@@ -476,25 +493,35 @@ export function roadScene(s) {
     c.textAlign = "center";
     c.fillText("SHEEP FOR SPEED", 512, 135, 968);
   });
-  const gate = group(track);
-  place(gate, 0, 0, 0);
-  panel3(gate, w * 1.93, w * 0.32, 0, 6.88, 0, sign);
-  for (let j = -1; j < 2; j += 2) {
-    box(gate, iron, j * (w - 0.2), 3.7, 0, 0.495, 7.56, 0.69);
-    box(gate, "!" + theme.rail, j * (w - 0.2), 3.8, 0.371, 0.211, 7.6, 0.12);
+  // Start gate, and on a point-to-point route a finish gate at the far end.
+  for (const end of r.closed ? [0] : [0, r.length]) {
+    const gate = group(track);
+    place(gate, end, 0, 0);
+    panel3(gate, w * 1.93, w * 0.32, 0, 6.88, 0, end ? label("FINISH", "#ffe95c", "POINT   TO   POINT") : sign);
+    for (let j = -1; j < 2; j += 2) {
+      box(gate, iron, j * (w - 0.2), 3.7, 0, 0.495, 7.56, 0.69);
+      box(gate, "!" + theme.rail, j * (w - 0.2), 3.8, 0.371, 0.211, 7.6, 0.12);
+    }
+    for (let i = 0; i < 32; i++)
+      for (let j = 0; j < 2; j++)
+        box(
+          gate,
+          (i + j) % 2 ? "!#ffffff" : coal,
+          ((i - 15.5) * w) / 16,
+          0.034,
+          -j * 0.49,
+          w / 16,
+          0.032,
+          0.499,
+        );
   }
-  for (let i = 0; i < 32; i++)
-    for (let j = 0; j < 2; j++)
-      box(
-        gate,
-        (i + j) % 2 ? "!#ffffff" : coal,
-        ((i - 15.5) * w) / 16,
-        0.034,
-        -j * 0.49,
-        w / 16,
-        0.032,
-        0.499,
-      );
+  // Route banners in the free-drive district mark where each race begins.
+  for (const st of r.starts) {
+    const g = group(track);
+    place(g, st.d + 30, 0, 0);
+    panel3(g, w * 1.6, w * 0.26, 0, 6.2, 0, label(roadTrips[st.trip].name.toUpperCase(), "#7dffcf", "POINT   TO   POINT   /   T   TO   RACE"));
+    for (let j = -1; j < 2; j += 2) box(g, iron, j * (w - 0.6), 3.1, 0, 0.4, 6.3, 0.5);
+  }
   for (let j = 0; j < r.pads.length; j++) {
     const pad = r.pads[j],
       g = group(track);
@@ -608,15 +635,53 @@ export function roadScene(s) {
     dust = Array.from({ length: 18 }, () =>
       ball(smoke, "!" + s.car.glow, 0, 0, 0, 0.06),
     );
+  // Ignition sparks for the twin-rocket recovery.
+  const sparkle = group(scene),
+    sparks = Array.from({ length: 16 }, (_, i) =>
+      ball(sparkle, i % 2 ? "!#ffd15a" : "!#ff6a3d", 0, 0, 0, 0.07),
+    );
+  sparkle.visible = false;
+  // The best-run ghost: a see-through copy of the car that set it.
+  let ghost = null;
+  function ghostCar(id, paint) {
+    if (ghost?.id === id && ghost.paint === paint) return ghost;
+    dispose(ghost?.root);
+    const car = vehicle(scene, buildSpec(id, { paint }), false, false);
+    car.root.traverse((o) => {
+      if (!o.material) return;
+      o.material = own(o.material.clone());
+      o.material.transparent = true;
+      o.material.opacity = 0.34;
+      o.material.depthWrite = false;
+    });
+    return (ghost = { ...car, id, paint });
+  }
+  const hold = new T.Vector3();
   return {
-    draw(renderer, dt, t, view, still, online) {
+    draw(renderer, dt, t, view, still, online, extra = {}) {
       function drawCar(car, o) {
-        place(car.root, o.distance, o.lane, 0.048);
+        const lift = (o.alt ? (o.alt - 1.4) * 0.55 : 0) + (o.fall ? o.fall.y : 0);
+        place(car.root, o.distance, o.lane, 0.048 + lift);
         car.root.rotateY(-o.turn * (o.chain ? 0.51 : 0.137));
+        if (o.slip) car.root.rotateY(-o.slip * 0.6);
+        if (o.bank) car.root.rotateZ(-o.bank * 0.42);
+        if (o.fall) {
+          car.root.translateY(0.6);
+          car.root.rotateX(o.fall.flip);
+          car.root.rotateZ(o.fall.roll);
+          car.root.translateY(-0.6);
+        }
         car.drive(o, dt, t);
       }
       drawCar(self, s);
       others.forEach((car, i) => drawCar(car, s.rivals[i]));
+      if (ghost) ghost.root.visible = false;
+      const g = extra.ghost;
+      if (g?.state && !g.state.done) {
+        const car = ghostCar(g.id, g.paint);
+        drawCar(car, { ...g.state, chain: 0 });
+        car.root.visible = Math.abs(g.state.distance - s.distance) > 1.2 || Math.abs(g.state.lane - s.lane) > 1.6;
+      }
       ghosts.forEach((o) => (o.root.visible = false));
       online.slice(0, 5).forEach(({ heat: a }, i) => {
         if (a[12] || Math.abs(a[7] - s.distance) > 140) return;
@@ -647,19 +712,30 @@ export function roadScene(s) {
       camera.updateProjectionMatrix();
       const offset =
         view === 2 ? 1.06 : view === 1 ? -12.4 : portrait ? -10.62 : -8.05;
-      const pos = at(
+      let pos = at(
         s.distance + offset,
         s.lane,
         view === 2 ? 1.52 : view === 1 ? 5.42 : 3.26,
       );
-      if (view === 2) self.root.visible = false;
-      else self.root.visible = true;
+      self.root.visible = view !== 2 || !!s.fall;
+      if (s.fall) {
+        // Pull back and up so the whole fall and recovery stay in frame.
+        self.root.getWorldPosition(hold);
+        pos = at(s.distance - 13, s.fall.side * (r.width + 7), 2.4);
+        focus.copy(hold);
+      } else if (view === 3) {
+        // Replay: trackside cameras that the car drives past.
+        const post = Math.floor((s.distance + 25) / 70) * 70 + 45;
+        pos = at(post, (Math.floor(post / 70) % 2 ? 1 : -1) * (r.width + 4), 2.6);
+        self.root.getWorldPosition(hold);
+        focus.copy(hold).addScaledVector(a.u, 0.6);
+      }
       camera.position.copy(pos);
       camera.up.copy(a.u);
       camera.lookAt(focus);
       city.position.set(pos.x, -20, pos.z);
       sky.position.copy(pos);
-      smoke.visible = !still && !!(s.boost || s.burst || s.chain);
+      smoke.visible = !still && !s.fall && !!(s.boost || s.burst || s.chain);
       if (smoke.visible)
         dust.forEach((o, i) => {
           const f = (t * 2 + i / 18) % 1;
@@ -672,6 +748,20 @@ export function roadScene(s) {
           );
           o.scale.set(0.078, 0.08, 0.23 + f * 0.24);
         });
+      sparkle.visible = !!s.fall?.sparks && !still;
+      if (sparkle.visible) {
+        self.root.getWorldPosition(hold);
+        const k = 1 - s.fall.sparks / 0.5;
+        sparks.forEach((o, i) => {
+          const ang = i * 2.4;
+          o.position.set(
+            hold.x + Math.cos(ang) * (0.4 + k * 2.6),
+            hold.y + 0.4 + Math.sin(i * 1.7) * k * 1.4 - k * k,
+            hold.z + Math.sin(ang) * (0.4 + k * 2.6),
+          );
+          o.scale.setScalar(1 - k * 0.7);
+        });
+      }
       renderer.render(scene, camera);
     },
     dispose() {

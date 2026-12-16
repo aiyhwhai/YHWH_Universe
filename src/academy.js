@@ -30,7 +30,8 @@ export function train(p, i) {
   return true;
 }
 export function recordTennis(p, run, won) {
-  if (run.drill) p.drill = Math.max(p.drill, run.score);
+  if (run.drill === true) p.drill = Math.max(p.drill, run.score);
+  else if (run.drill) return;
   else if (won && run.venue && !p.wins.includes(run.venue))
     p.wins.push(run.venue);
 }

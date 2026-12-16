@@ -1,0 +1,570 @@
+/* Moonpool Snooker hall: a full-screen dialog over a paused world. */
+dialog[data-page="snooker"] {
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: #120b26;
+  overflow: hidden;
+}
+dialog[data-page="snooker"] article {
+  padding: 0;
+  display: block;
+  height: 100%;
+}
+dialog[data-page="snooker"] .panelHead,
+.snk [hidden] {
+  display: none !important;
+}
+dialog[data-page="snooker"] .panelNav {
+  z-index: 6;
+}
+.snk,
+.snkStage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: #fbf6ed;
+  font: 15px/1.3 Round, system-ui, sans-serif;
+}
+.snk canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+  cursor: crosshair;
+}
+.snk button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.snkBoard {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #170f33d9;
+  border: 1px solid #8cf7e15c;
+  box-shadow: 0 8px 30px #0008;
+  backdrop-filter: blur(6px);
+  z-index: 3;
+  max-width: calc(100vw - 120px);
+}
+.snkSide,
+.snkMid {
+  display: grid;
+  align-content: center;
+  padding: 6px 14px;
+  min-width: 92px;
+  text-align: center;
+}
+.snkSide b {
+  font: 15px Pop, sans-serif;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.snkSide strong {
+  font: 30px/1 Pop, sans-serif;
+  color: #fff3c4;
+}
+.snkSide small,
+.snkMid small {
+  color: #9fe9d9;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.snkSide.turn {
+  background: linear-gradient(#2ba98a55, #2ba98a22);
+  box-shadow: inset 0 -3px 0 #7dffdf;
+}
+.snkMid {
+  background: #0c081f;
+  min-width: 120px;
+}
+.snkMid span {
+  font: 17px Pop, sans-serif;
+  color: #ffe9a8;
+}
+.snkTools {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 3;
+}
+.snkTools button,
+.snkFine button {
+  background: #1f1545cc;
+  border: 1px solid #b8a9ff4d;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  text-align: left;
+  backdrop-filter: blur(4px);
+}
+.snkTools button:hover,
+.snkFine button:hover {
+  border-color: #7dffdf;
+}
+.snkCall {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(620px, calc(100vw - 260px));
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: #0d0822c4;
+  border: 1px solid #ffffff1f;
+  text-align: center;
+  z-index: 3;
+  transition: border-color 0.3s;
+  pointer-events: none;
+}
+.snkCall:empty {
+  display: none;
+}
+.snkCall.fresh {
+  border-color: #ffe36b99;
+}
+.snkNominate {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #0d0822d9;
+  z-index: 3;
+}
+.snkNominate span {
+  font-size: 13px;
+  color: #ffe9a8;
+  margin-right: 3px;
+}
+.snkNominate button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #fff3;
+  background: radial-gradient(circle at 34% 30%, #fff9 0 8%, transparent 26%), var(--ball);
+  color: #fff;
+  font: 900 13px Arial, sans-serif;
+  text-shadow: 0 1px 2px #000;
+}
+.snkNominate button[aria-pressed="true"] {
+  border-color: #ffe36b;
+  box-shadow: 0 0 0 3px #ffe36b66;
+}
+.snkCue {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 22px;
+  background: #170f33cc;
+  border: 1px solid #8cf7e140;
+  backdrop-filter: blur(6px);
+  z-index: 3;
+  width: 128px;
+}
+.snk:not([data-mode="aim"]) .snkCue {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.snk[data-mode="menu"] .snkCue,
+.snk[data-mode="menu"] .snkTools button:not(#snkMenu, #snkSound) {
+  display: none;
+}
+.snkSpin {
+  position: relative;
+  width: 92px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff 0 10%, #f4eedd 34%, #b9b2a2 100%);
+  box-shadow:
+    inset 0 -6px 14px #0004,
+    0 3px 10px #0006;
+  touch-action: none;
+  cursor: pointer;
+}
+.snkSpin::before,
+.snkSpin::after {
+  content: "";
+  position: absolute;
+  background: #0002;
+}
+.snkSpin::before {
+  left: 50%;
+  top: 12%;
+  bottom: 12%;
+  width: 1px;
+}
+.snkSpin::after {
+  top: 50%;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+}
+.snkSpin i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  background: #2f6fe0;
+  box-shadow: 0 0 0 3px #2f6fe055;
+  pointer-events: none;
+}
+.snkSpin:focus-visible {
+  outline: 3px solid #7dffdf;
+}
+.snkFine {
+  display: flex;
+  gap: 8px;
+}
+.snkFine button {
+  padding: 6px 14px;
+  font-size: 15px;
+  text-align: center;
+  touch-action: none;
+}
+.snkPower {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #cabce1;
+  width: 100%;
+}
+.snkPower output {
+  font: 18px Pop, sans-serif;
+  color: #ffe9a8;
+}
+.snkPower input {
+  width: 100%;
+  accent-color: #ffb54d;
+}
+.snkShoot {
+  width: 100%;
+  padding: 12px 0;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(#ffcf6b, #ff8a3d);
+  color: #2b1205 !important;
+  font: 18px Pop, sans-serif !important;
+  box-shadow: 0 4px 0 #a5481c;
+}
+.snkShoot:disabled {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.snkCard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 28px));
+  max-height: calc(100dvh - 120px);
+  overflow: auto;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 10% -10%, #2b626c, transparent 60%),
+    radial-gradient(ellipse at 100% 20%, #481e4b, transparent 64%), #13122df2;
+  border: 1.5px solid #68e3ce;
+  box-shadow: 0 14px 60px #050212d0;
+  z-index: 5;
+  text-align: center;
+}
+.snkCard h3 {
+  margin: 2px 0 8px;
+  font: 26px Pop, sans-serif;
+  color: #fff3c4;
+}
+.snkCard p {
+  margin: 6px 0;
+}
+.snkPurse,
+.snkWool {
+  color: #9fe9d9;
+}
+.snkWool {
+  position: absolute;
+  right: 70px;
+  top: max(14px, env(safe-area-inset-top));
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #170f33cc;
+  z-index: 3;
+}
+.snkTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.snkTiles button {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  justify-items: start;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid #8cf7e140;
+  background: #ffffff0d;
+}
+.snkTiles button:hover,
+.snkTiles button:focus-visible {
+  border-color: #7dffdf;
+  background: #7dffdf14;
+}
+.snkTiles b {
+  font: 17px Pop, sans-serif;
+  color: #fff3c4;
+}
+.snkTiles small {
+  color: #d8cff0;
+}
+.snkTiles em,
+.medal {
+  font-style: normal;
+  font-size: 12px;
+  color: #9fe9d9;
+}
+.medal.t1 {
+  color: #f0a66a;
+}
+.medal.t2 {
+  color: #e3eef5;
+}
+.medal.t3 {
+  color: #ffd76a;
+}
+.snkMedal {
+  font: 17px Pop, sans-serif;
+  color: #ffe9a8;
+}
+.snkFinal {
+  font: 40px/1 Pop, sans-serif;
+  color: #fff;
+}
+.snkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 12px;
+}
+.snkRow button,
+.snkJoin button {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid #8cf7e180;
+  background: #2ba98a33;
+}
+.snkRow button:first-child {
+  background: linear-gradient(#36c8a4, #1d8a72);
+  border-color: transparent;
+}
+.snkRow button:disabled {
+  opacity: 0.6;
+}
+.snkJoin {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 10px;
+}
+.snkJoin input,
+.snkLink input {
+  font: 16px/1.2 monospace;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #8cf7e180;
+  background: #0b0820;
+  color: #fff;
+  width: 8em;
+  text-transform: uppercase;
+}
+.snkLink input {
+  width: min(460px, 100%);
+  text-transform: none;
+}
+.snkHelp {
+  text-align: left;
+  margin-top: 10px;
+  color: #d8cff0;
+}
+.snkHelp summary {
+  cursor: pointer;
+  color: #9fe9d9;
+}
+.snk .snkTiles button {
+  display: grid;
+  justify-items: start;
+  justify-content: stretch;
+  text-align: left;
+}
+/* Phones in landscape: one row of tools along the bottom. */
+@media (max-height: 520px) {
+  .snkSide,
+  .snkMid {
+    padding: 3px 8px;
+    min-width: 64px;
+  }
+  .snkSide strong {
+    font-size: 20px;
+  }
+  .snkSide b,
+  .snkMid span {
+    font-size: 13px;
+  }
+  .snkSide small,
+  .snkMid small {
+    font-size: 11px;
+  }
+  .snkTools {
+    top: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    max-width: calc(100vw - 150px);
+  }
+  .snkTools button {
+    padding: 5px 10px;
+  }
+  .snkCue {
+    width: 104px;
+    padding: 8px;
+    gap: 6px;
+    bottom: 8px;
+  }
+  .snkSpin {
+    width: 62px;
+  }
+  .snkCall {
+    bottom: auto;
+    top: 58px;
+    max-width: calc(100vw - 280px);
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+  .snkNominate {
+    bottom: 52px;
+  }
+  .snkWool {
+    display: none;
+  }
+}
+/* Phones upright: the cue controls become one bar along the bottom. */
+@media (orientation: portrait) and (max-width: 760px) {
+  .snkBoard {
+    max-width: calc(100vw - 70px);
+    left: 8px;
+    transform: none;
+  }
+  .snkSide,
+  .snkMid {
+    padding: 3px 7px;
+    min-width: 56px;
+  }
+  .snkSide strong {
+    font-size: 20px;
+  }
+  .snkSide b,
+  .snkMid span {
+    font-size: 13px;
+  }
+  .snkSide small,
+  .snkMid small {
+    font-size: 10.5px;
+  }
+  .snkCue {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    grid-template-columns: 58px auto 1fr 92px;
+    align-items: center;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .snkSpin {
+    width: 56px;
+  }
+  .snkFine button {
+    padding: 8px 11px;
+  }
+  .snkShoot {
+    padding: 14px 0;
+  }
+  .snkTools {
+    top: auto;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 86px);
+    left: 8px;
+    right: 8px;
+    flex-direction: row;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .snkTools button {
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .snk[data-mode="menu"] .snkTools {
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .snkCall {
+    bottom: auto;
+    top: 62px;
+    max-width: calc(100vw - 24px);
+    font-size: 12.5px;
+    padding: 4px 12px;
+  }
+  .snkNominate {
+    bottom: 136px;
+  }
+  .snkWool {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-width: 760px), (max-height: 520px) {
+  .snkCall {
+    opacity: 0.92;
+    transition: opacity 0.6s;
+  }
+  .snkCall:not(.fresh) {
+    opacity: 0;
+  }
+}
+.snkMedal .medal {
+  font-size: inherit;
+}

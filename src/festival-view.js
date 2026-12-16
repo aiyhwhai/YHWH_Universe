@@ -10,16 +10,17 @@ import {
   box,
   batch,
 } from "./models.js?v=d9f1f303d1fb";
-import { plant } from "./festival-islands.js?v=69cdc29de11e";
-import { barrel, lineAt } from "./freestyle.js?v=efcf0d2fbee4";
-import { boardwalk } from "./boardwalk.js?v=978150d65c0a";
+import { plant } from "./festival-islands.js?v=f0b3549b87dc";
+import { barrel, lineAt, popWindow } from "./freestyle.js?v=eef320b34891";
+import { boardwalk } from "./boardwalk.js?v=1c6717f4a885";
 import {
   gameAt,
   notes,
   pitch,
   riding,
   stepEvent,
-} from "./festival.js?v=0f6563cf9174";
+  waveTiming,
+} from "./festival.js?v=853baad2ba69";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 const TAU = Math.PI * 2;
 function arena(root, bloom) {
@@ -151,6 +152,13 @@ function arena(root, bloom) {
       token.rotation.y = Math.sin(t * 3) * 0.48;
     }
     dot.position.set(s.x, bloom ? 0.31 : 0.074, s.z);
+    // Ring timing cue: the ground marker swells when a ring is a step away.
+    if (!bloom) {
+      const soon = waveTiming(s);
+      dot.scale.setScalar(
+        s.y === 0 && soon < 0.45 ? 1.55 + 0.15 * Math.sin(t * 30) : 1,
+      );
+    }
     walker.position.set(s.x, s.y + (bloom ? 0.3 : 0.06), s.z);
     player.position.y = 0.595;
     player.rotation.set(0, bloom ? 0 : Math.atan2(s.vx, s.vz), 0);
@@ -180,7 +188,14 @@ export function eventView(scene, camera, walker, hud, tone) {
     meter,
     hot,
     ribbon,
-    power;
+    power,
+    coach,
+    popBar,
+    popFill,
+    balanceBar,
+    needle,
+    coachLine,
+    pips;
   const say = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -208,12 +223,19 @@ export function eventView(scene, camera, walker, hud, tone) {
     stage.root.visible = true;
     hud.style.setProperty("--shine", e.color);
     hud.innerHTML = `<div class="raceBar">${charm(e.icon)}<span><small>${e.levels[s.stage]}</small><b></b></span><i></i><strong></strong><div><em></em></div></div><div class="racePrompt" role="status"></div>
-   ${e.id === "bloom" ? `<div class="petals">${notes.map((c, i) => `<button data-note="${i}" style="--note:${c}">${i + 1}</button>`).join("")}</div>` : ""}`;
+   ${e.id === "bloom" ? `<div class="phrasePips" aria-label="Phrase progress"></div><div class="petals">${notes.map((c, i) => `<button data-note="${i}" style="--note:${c}">${i + 1}</button>`).join("")}</div>` : ""}`;
     if (riding(e.id)) {
       hud.insertAdjacentHTML(
         "beforeend",
-        `<div class="rideScore"><small>${s.freestyle ? "Freestyle" : "Style"}</small><b></b><span></span><div><em></em></div><small class="driveLabel"></small></div><div class="moveCall" role="status"></div>`,
+        `<div class="rideScore"><small>${s.practice ? "Practice" : s.freestyle ? "Freestyle" : "Style"}</small><b></b><span></span><div><em></em></div><small class="driveLabel"></small></div><div class="moveCall" role="status"></div>
+<div class="rideCoach"><div class="popBar" title="Pop timing"><small>${e.id === "surf" ? "Lip" : "Kicker"}</small><i><u></u></i></div><div class="railBalance" hidden title="Rail balance"><small>Balance</small><i><u></u></i></div><p class="coachLine" role="status"></p></div>`,
       );
+      coach = hud.querySelector(".rideCoach");
+      popBar = hud.querySelector(".popBar");
+      popFill = hud.querySelector(".popBar u");
+      balanceBar = hud.querySelector(".railBalance");
+      needle = hud.querySelector(".railBalance u");
+      coachLine = hud.querySelector(".coachLine");
       points = hud.querySelector(".rideScore b");
       meter = hud.querySelector(".rideScore em");
       hot = hud.querySelector(".rideScore span");
@@ -226,6 +248,7 @@ export function eventView(scene, camera, walker, hud, tone) {
     stat = hud.querySelector("i");
     hint = hud.querySelector(".racePrompt");
     keys = [...hud.querySelectorAll("[data-note]")];
+    pips = hud.querySelector(".phrasePips");
     for (const btn of keys) btn.onclick = () => press(Number(btn.dataset.note));
   }
   function press(n) {
@@ -285,6 +308,35 @@ export function eventView(scene, camera, walker, hud, tone) {
       );
       say(ribbon, s.show ? s.highlight : "");
       ribbon.classList.toggle("lost", !!s.slide || !!s.recover);
+      // Timing coach: the bar fills as the lip or kicker nears and turns gold
+      // in the perfect window. On a rail it gives way to the balance needle.
+      const pop = popWindow(s);
+      popBar.hidden = !pop || !!s.rail;
+      if (pop) {
+        popFill.style.transform = "scaleX(" + pop.value.toFixed(3) + ")";
+        popBar.classList.toggle("ready", pop.ready);
+      }
+      balanceBar.hidden = !s.rail;
+      if (s.rail) {
+        needle.style.left = (50 + 46 * Math.max(-1, Math.min(1, s.tilt))).toFixed(1) + "%";
+        balanceBar.classList.toggle("tipping", Math.abs(s.tilt) > 0.6);
+      }
+      const line = s.landingShow
+        ? s.landing
+        : s.timingShow
+          ? s.timing
+          : s.practice && s.rail
+            ? "Steer against the lean"
+            : "";
+      say(coachLine, line);
+      coachLine.className =
+        "coachLine " +
+        (/^(Perfect|Stomped|Clean)/.test(line)
+          ? "good"
+          : /^(Late|Heavy|Lost|Early|Flat|Wobbly)/.test(line)
+            ? "fix"
+            : "");
+      coach.dataset.practice = s.practice ? "yes" : "no";
     }
     say(life, "♥ " + s.life);
     say(
@@ -311,6 +363,16 @@ export function eventView(scene, camera, walker, hud, tone) {
         keys[i].classList.toggle("lit", on);
       if (keys[i].disabled !== s.listen) keys[i].disabled = s.listen;
     }
+    if (pips) {
+      // Filled and hollow pips show the place in the phrase without colour.
+      const n = s.listen ? s.next : s.index;
+      say(
+        pips,
+        s.phrase.map((_, i) => (i < n ? "●" : "○")).join(" "),
+      );
+      pips.dataset.state = s.listen ? "watch" : "play";
+    }
+    const soon = waveTiming(s);
     let msg = "";
     if (s.delay)
       msg =
@@ -326,7 +388,14 @@ export function eventView(scene, camera, walker, hud, tone) {
                 : "Follow the mint trail"
               : "Jump the pink rings";
     else if (s.inv > 0.5)
-      msg = s.mode === "bloom" ? "Listen again" : "Heart lost";
+      msg =
+        s.mode === "bloom"
+          ? s.miss
+            ? "Note " + (s.miss.at + 1) + " was " + (s.miss.want + 1) + " · Listen again"
+            : "Listen again"
+          : "Heart lost";
+    else if (s.mode === "pulse" && s.y === 0 && soon < 0.45) msg = "JUMP!";
+    else if (s.mode === "pulse" && s.y === 0 && soon < 0.95) msg = "Ring coming…";
     else if (s.mode === "bloom")
       msg = s.listen
         ? s.flash

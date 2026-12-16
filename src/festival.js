@@ -1,4 +1,4 @@
-import { lineAt, rideStep, setupRide } from "./freestyle.js?v=efcf0d2fbee4";
+import { lineAt, rideStep, setupRide } from "./freestyle.js?v=eef320b34891";
 export { lineAt };
 export const guides = [
   [
@@ -161,6 +161,7 @@ export function startEvent(
   seed = 1,
   skills = {},
   freestyle = false,
+  practice = false,
 ) {
   const s = {
     mode: id,
@@ -219,7 +220,7 @@ export function startEvent(
     s.air = 0;
     s.spin = 0;
     s.tuck = false;
-    setupRide(s, freestyle);
+    setupRide(s, freestyle, practice);
   }
   return s;
 }
@@ -232,7 +233,8 @@ function gain(s) {
 }
 function hurt(s) {
   if (s.inv > 0) return;
-  s.life--;
+  // Practice runs keep every heart: a knock only breaks the chain.
+  if (!s.practice) s.life--;
   s.combo = 0;
   s.inv = 1.3;
   return "hurt";
@@ -266,6 +268,8 @@ function echo(s, h, n) {
   s.beat = n;
   s.glow = 0.26;
   if (n !== s.phrase[s.index]) {
+    // Remember the slip so the HUD can show which petal was due.
+    s.miss = { at: s.index, want: s.phrase[s.index], got: n };
     s.inv = 0;
     replay(s);
     s.timer = 1.18;
@@ -335,6 +339,19 @@ function nova(s, h, u, v, boost, e) {
   }
   return e;
 }
+// Seconds until the nearest Nova Bounce ring reaches the player's feet, or
+// Infinity. Jumping 0.05 to 0.45 s before contact clears the ring.
+export function waveTiming(s) {
+  if (s.mode !== "pulse" || !s.waves) return Infinity;
+  const speed = 3.25 + 0.57 * s.stage;
+  let soon = Infinity;
+  for (const wave of s.waves) {
+    if (wave.hit) continue;
+    const gap = Math.hypot(s.x - wave.x, s.z - wave.z) - wave.r - 0.32;
+    if (gap >= 0) soon = Math.min(soon, gap / speed);
+  }
+  return soon;
+}
 // Inputs are edge-triggered for jumping and notes. Run physics in small steps
 // even on a phone that only renders a handful of frames per second.
 export function stepEvent(
@@ -387,7 +404,7 @@ export function stepEvent(
   return e;
 }
 export function medals(s) {
-  if (!s.cleared) return 0;
+  if (!s.cleared || s.practice) return 0;
   if (s.freestyle)
     return (
       1 +

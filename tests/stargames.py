@@ -31,7 +31,7 @@ with sync_playwright() as pw:
  click("#play")
  p.wait_for_selector("#trials")
  shot("CandyPlaza")
- paths={"tennis":"serve play-tennis","circuit":"grid play-circuit","surf":"event-surf freestyle-surf style-surf-0","snow":"event-snow freestyle-snow style-snow-0","bloom":"event-bloom start-bloom-0","pulse":"event-pulse start-pulse-0","comet":"capers level-0","wing":"starwing wing-0","mail":"play-mail","dash":"play-dash","race":"play-race","hop":"play-hop"}
+ paths={"tennis":"serve play-tennis","circuit":"grid play-circuit","surf":"event-surf freestyle-surf style-surf-0","snow":"event-snow freestyle-snow style-snow-0","bloom":"event-bloom start-bloom-0","pulse":"event-pulse start-pulse-0","comet":"capers level-0","wing":"starwing wing-0","mail":"play-mail go-mail","dash":"play-dash go-dash","race":"play-race go-race","hop":"play-hop go-hop"}
  for name in os.getenv("ARCADE"," ".join(paths)).split():
     if p.locator('dialog[open]').count():
         p.locator('article [data-panel=trials]').first.click()
