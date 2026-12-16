@@ -900,6 +900,71 @@ function aureusModel() {
   return root;
 }
 
+// Arseus-de-YHWH, the god above the clouds (arseus.js): GodSheep grown huge,
+// seated on a golden throne on a cloud bank, with a crown, a white-and-gold
+// cape and a halo. The sheep inside is the real GodSheep model in every
+// universe (ff.sheep.god), and the universe looks restyle the rest. A decree
+// picks the halo colour, the aura and the clouds (o.halo, o.aura, o.clouds).
+function arseusModel(o = {}) {
+  const root = new T.Group();
+  const halo = o.halo || "#ffd24a";
+  const storm = o.clouds === "storm";
+  const puffs = o.clouds === "light" ? 7 : 13;
+  const cloud = new T.Group();
+  root.add(cloud);
+  for (let i = 0; i < puffs; i++) {
+    const a = (i / puffs) * Math.PI * 2, r = 2.2 + (i % 3) * 0.9;
+    const s = 1.5 + ((i * 7) % 5) * 0.28;
+    ball(cloud, storm ? "#a9a6c4" : "#fbfaff", Math.cos(a) * r, (i % 2) * 0.5, Math.sin(a) * r, s, s * 0.62, s, { rough: 1 });
+  }
+  ball(cloud, storm ? "#b9b6d2" : "#ffffff", 0, 0.5, 0, 3.1, 1.5, 3.1, { rough: 1 });
+  // Throne.
+  cyl(root, "#f2c640", 0, 2.1, 0, 1.7, 0.5, 1, { metal: 0.8, rough: 0.3 }, 24);
+  box(root, "#f2c640", 0, 4.2, -1.45, 3.0, 4.2, 0.4, { metal: 0.8, rough: 0.3 });
+  for (const s of [-1, 1]) ball(root, "#fff1a8", s * 1.5, 6.4, -1.45, 0.32, 0.32, 0.32, { glow: halo, glowI: 0.9 });
+  // The god: GodSheep at three times a pilot's size.
+  const god = make("ff.sheep", { look: "god" });
+  god.scale.setScalar(3);
+  god.position.set(0, 2.2, 0);
+  god.traverse((m) => m.name === "pack" && (m.visible = false));
+  (god.userData.rig.flames || []).forEach((f) => (f.visible = false));
+  root.add(god);
+  // Cape, crown and halo sit outside the sheep, so they stay when its GLB loads.
+  box(root, "#fffaf0", 0, 3.7, -1.1, 2.3, 2.6, 0.12, { rough: 0.8 });
+  box(root, "#f2c640", 0, 2.45, -1.08, 2.35, 0.18, 0.16, { metal: 0.7, rough: 0.3 });
+  const crown = new T.Group();
+  crown.position.set(0, 6.0, 1.1);
+  root.add(crown);
+  cyl(crown, "#ffcb2e", 0, 0, 0, 0.55, 0.32, 1, { metal: 0.85, rough: 0.25 }, 10);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    cone(crown, "#ffcb2e", Math.cos(a) * 0.48, 0.32, Math.sin(a) * 0.48, 0.12, 0.34, { metal: 0.85, rough: 0.25 }, 6);
+  }
+  ball(crown, "#e8333c", 0, 0.12, 0.55, 0.1, 0.1, 0.06, { glow: "#ff3b4a", glowI: 0.6 });
+  const ring = torus(root, "#fff1a8", 0, 6.1, -0.9, 1.6, 0.05, { glow: halo, glowI: 1.6 });
+  // Aura behind the throne.
+  const aura = new T.Group();
+  aura.position.set(0, 5.2, -1.8);
+  root.add(aura);
+  if (o.aura === "sunburst")
+    for (let i = 0; i < 12; i++) {
+      const ray = box(aura, "#fff4c2", 0, 0, 0, 0.18, 4.4, 0.05, { glow: halo, glowI: 1.1, opacity: 0.75 });
+      ray.rotation.z = (i / 12) * Math.PI * 2;
+      ray.position.set(Math.sin(-ray.rotation.z) * 3.4, Math.cos(ray.rotation.z) * 3.4, 0);
+    }
+  else if (o.aura === "starfall")
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      ball(aura, "#ffffff", Math.cos(a) * (3 + (i % 3)), Math.sin(a) * (3 + (i % 3)), 0, 0.14, 0.14, 0.14, { glow: halo, glowI: 1.8 });
+    }
+  else if (o.aura === "rainbow")
+    ["#ff5a5f", "#ffb030", "#ffe04d", "#5fcf7a", "#4fb4ff", "#9c6bff"].forEach((c, i) =>
+      torus(aura, c, 0, -2.2, -0.05 * i, 4.6 - i * 0.28, 0.035, { glow: c, glowI: 0.9 }, Math.PI));
+  root.traverse((m) => m.isMesh && (m.castShadow = false));
+  root.userData.rig = { cloud, god, ring, aura, crown };
+  return root;
+}
+
 // ---- Medals and kiosks -------------------------------------------------
 const medalColors = ["#5b5675", "#d38a4a", "#d9e1f2", "#ffcc33"];
 function medalModel(o = {}) {
@@ -1310,6 +1375,7 @@ const builders = {
   "ff.station.wardrobe": wardrobeModel,
   "ff.station.bench": benchModel,
   "ff.station.aureus": aureusModel,
+  "ff.arseus": arseusModel,
   "ff.medal": medalModel,
   "ff.kiosk": kioskModel,
   "ff.loom": loomModel,

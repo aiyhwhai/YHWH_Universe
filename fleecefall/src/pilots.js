@@ -7,8 +7,8 @@
 // so tests/pilots.test.mjs checks it in Node.
 import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=45280284bb4f";
 import { earnRules } from "../../src/save/pilots.js?v=019912ef328d";
-import { games, districts, ranks, tierNames } from "./data.js?v=a79b78cf338a";
-import { t, N_ } from "./strings.js?v=d19f788c1270";
+import { games, districts, ranks, tierNames } from "./data.js?v=37a427b5c9ce";
+import { t, N_ } from "./strings.js?v=b33d7b76b1e8";
 
 // Wardrobe groups, in gallery order. Starters and the Wild Flock come first.
 export const pilotGroups = Object.freeze(
