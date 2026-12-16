@@ -1,4 +1,4 @@
-"""RocketSheep Fleecefall's island shop (F3, F4, F9, F10) and passport (D7, T30): rocket parts, outfits,
+"""RocketSheep Fleecefall's island shop (F3, F4, F9, F10) passport (D7, T30) and star-map search with guided flight (D5): rocket parts, outfits,
 gear, the forge and the garage, bought with guest Wool, fitted, shown on the
 rocket and the pilot, and kept after a reload. Serve the repository root, then
 run python tests/fleecefall-shop.py http://localhost:8021/"""
@@ -118,6 +118,36 @@ with sync_playwright() as pw:
     snap(page, 'shop-island')
     print('Parts, outfits, gear and vehicles survive a reload')
 
+    # D5: search by activity on the star map, then a guided flight to the pad.
+    page.keyboard.press('Escape') if page.locator('#panel:not([hidden])').count() else None
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.keyboard.press('/')
+    assert page.evaluate('document.activeElement.id') == 'mapFind'
+    page.keyboard.type('cinema')
+    page.wait_for_selector('#mapFound button')
+    assert page.evaluate('fleecefall.where') == 'home', 'typing never steers or closes the map'
+    page.click('#mapFound button')
+    page.wait_for_selector('#mapCard button.found')
+    page.fill('#mapFind', 'tennis')
+    page.wait_for_selector('#mapFound button')
+    assert 'Cloud Court' in page.inner_text('#mapFound')
+    snap(page, 'map-search')
+    page.keyboard.press('Enter')
+    page.wait_for_function('fleecefall.where === "sport" && fleecefall.guide()?.game === "cloud-court"', timeout=30000)
+    page.wait_for_timeout(800)
+    snap(page, 'guided-flight')
+    page.evaluate('fleecefall.teleport(-7, 0, 2.5)')
+    page.wait_for_function('fleecefall.guide() === null')
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.fill('#mapFind', 'outfits')
+    page.wait_for_selector('#mapFound button')
+    page.keyboard.press('Enter')
+    page.wait_for_selector('[data-act="shop-tab"]')
+    page.keyboard.press('Escape')
+    print('Star map search finds places, panels and games, and a guided flight lands at the pad')
+
     # Portuguese, for a Portuguese browser.
     assert not errors, errors
     pt = browser.new_context(viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
@@ -158,8 +188,13 @@ with sync_playwright() as pw:
     pp.reload()
     pp.wait_for_function('window.fleecefall && fleecefall.save')
     assert pp.evaluate('fleecefall.save.wool.local') - base_wool == gained, 'paid once'
+    pp.wait_for_timeout(500)
+    if pp.evaluate('fleecefall.opening'):
+        pp.keyboard.press('Escape')
+        pp.wait_for_function('!fleecefall.opening')
     if not pp.evaluate('fleecefall.save.flags.includes("tutorial")'):
         pp.keyboard.press('Escape')
+        pp.wait_for_selector('[data-act="skipTutorial"]')
         pp.click('[data-act="skipTutorial"]')
         pp.wait_for_function('fleecefall.save.flags.includes("tutorial")')
     pp.keyboard.press('Escape')

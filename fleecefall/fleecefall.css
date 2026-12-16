@@ -1963,3 +1963,13 @@ code.mint {
 .stamp.on { opacity: 1; background: #ffcc3326; outline: 1px solid #ffcc3388; }
 .stamp b { color: var(--gold); font-size: 1.2em; }
 .stamp small { display: block; opacity: 0.8; }
+
+/* ---- Star map search (D5) ------------------------------------------------------- */
+#mapFindBox { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); z-index: 3; }
+#mapFind { width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 22px; border: 2px solid #ffffff44; background: #1a0f45e6; color: var(--text); font: inherit; font-size: calc(15px * var(--scale)); }
+#mapFind:focus { outline: 3px solid var(--gold); }
+#mapFound { margin-top: 6px; display: grid; gap: 4px; padding: 6px; border-radius: 18px; background: #1a0f45f2; box-shadow: 0 10px 30px #0006; }
+#mapFound button { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+#mapFound small { display: block; opacity: 0.75; }
+#mapFound b { color: var(--gold); white-space: nowrap; }
+#mapCard button.found { outline: 3px solid var(--gold); }

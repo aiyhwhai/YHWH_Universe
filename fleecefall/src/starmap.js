@@ -3,13 +3,14 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
 import { decorateRocket } from "./looks.js?v=23a2cc998468";
+import { search } from "./finder.js?v=3d6042a380ca";
 import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=77d125e616c0";
-import { localise } from "./strings.js?v=85b5001fb963";
-import { districts, destinations, games, ranks } from "./data.js?v=3c4795fa4825";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=3b748c3c46a3";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=294f47f31cc2";
+import { localise } from "./strings.js?v=af62ff200cae";
+import { districts, destinations, games, ranks } from "./data.js?v=02e3ce41834a";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=13596dbf46a9";
 import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { wallsheepOpen } from "./wallsheep.js?v=168ece94ff4f";
+import { wallsheepOpen } from "./wallsheep.js?v=7eaeb8f4a111";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -80,6 +81,51 @@ export function createStarMap(ctx) {
     if (b) pick(b.dataset.place);
   });
   $("#mapClose").onclick = () => ctx.closeMap();
+
+  // D5: search by activity. Results fly there with a guide, or open the place.
+  let results = [];
+  function found(q) {
+    results = search(q);
+    const box = $("#mapFound");
+    box.hidden = !q.trim();
+    box.innerHTML = results.length
+      ? results.map((a, i) => `<button type="button" role="listitem" data-find="${i}"><span>${esc(a.name)}<small>${esc(a.sub)}</small></span><b>${a.kind === "game" ? tr("Fly there") : a.kind === "panel" ? tr("Open") : tr("Show")}</b></button>`).join("")
+      : `<p class="note">${tr("Nothing found. Try tennis, racing, snooker, cinema or outfits.")}</p>`;
+  }
+  const finder = $("#mapFind");
+  finder.addEventListener("input", () => found(finder.value));
+  finder.addEventListener("keydown", (e) => {
+    if (e.code === "Enter" && results[0]) (e.preventDefault(), go(results[0]));
+  });
+  $("#mapFound").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-find]");
+    if (b) go(results[+b.dataset.find]);
+  });
+  $("#mapFound").addEventListener("keydown", (e) => {
+    if (e.code === "Escape") return finder.focus();
+    if (!["ArrowDown", "ArrowUp"].includes(e.code)) return;
+    const list = $$("#mapFound button"), i = list.indexOf(document.activeElement);
+    (list[i + (e.code === "ArrowDown" ? 1 : -1)] || finder).focus();
+    e.preventDefault();
+  });
+  function go(a) {
+    if (!a) return;
+    finder.value = "";
+    found("");
+    if (a.kind === "panel") return ctx.closeMap(), ctx.mapAction(a.act, a.tab);
+    if (a.kind === "place") {
+      // Show the island's card with the place's own button ready to press.
+      pick(a.where);
+      const b = [...$("#mapCard").querySelectorAll("[data-classic]")].find((x) => x.dataset.classic === a.open);
+      if (b) b.classList.add("found"), b.focus({ preventScroll: true });
+      return;
+    }
+    // Guided flight: fly to the district, then a beam marks the game's pad.
+    ctx.guideTo(a);
+    if (ctx.where === a.where) return ctx.closeMap(), ctx.startGuide();
+    pick(a.where);
+    travel(a.where, false);
+  }
 
   function card(p) {
     const box = $("#mapCard");
@@ -215,6 +261,7 @@ export function createStarMap(ctx) {
       return open;
     },
     show(select) {
+      $("#mapFind").placeholder = tr("Find an activity: tennis, racing, outfits…");
       open = true;
       chosen = null;
       $("#starmap").hidden = false;
@@ -233,6 +280,20 @@ export function createStarMap(ctx) {
     },
     key(e) {
       if (!open) return false;
+      // D5: typing in the activity search never steers or closes the map.
+      if (e.target?.id === "mapFind") {
+        if (e.code === "Escape") {
+          if (e.target.value) (e.target.value = ""), found("");
+          else ctx.closeMap();
+        } else if (e.code === "ArrowDown") $("#mapFound button")?.focus(), e.preventDefault();
+        return true;
+      }
+      if (e.target?.closest?.("#mapFound")) return true;
+      if ((e.key === "/" || e.code === "KeyF") && !flying) {
+        $("#mapFind").focus();
+        e.preventDefault();
+        return true;
+      }
       if (e.code === "Escape" || e.code === "KeyM" || ctx.input?.is(e.code, "map")) {
         if (!flying) ctx.closeMap();
         return true;

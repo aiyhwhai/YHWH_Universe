@@ -4,28 +4,28 @@
 import { T } from "./models.js?v=80a858ba67a5";
 import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
 import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=4f3bf6af1fc4";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=96a2448657ea";
 import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=2223a78de706";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=602154e2d4a2";
-import { createBuilder } from "./builder.js?v=b643f4b03d98";
-import { createStarMap } from "./starmap.js?v=ceaaaf8c8bce";
+import { buildHome, buildHub } from "./worlds.js?v=13ce61b83459";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=f08a4af76de1";
+import { createBuilder } from "./builder.js?v=6221c67ada2a";
+import { createStarMap } from "./starmap.js?v=d22f66e3e65e";
 import { createOnline } from "./online.js?v=9d81c8ab7770";
-import { createSocial } from "./social.js?v=627119d2e0e7";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=85b5001fb963";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=77d125e616c0";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=ab50feef08ac";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=168ece94ff4f";
+import { createSocial } from "./social.js?v=c0f264f63457";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=af62ff200cae";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=294f47f31cc2";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=6e909b2059ca";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=7eaeb8f4a111";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
-import { syncPassport } from "./passport.js?v=fb11892cf8ff";
+import { syncPassport } from "./passport.js?v=4320ed2193d7";
 import { wearOutfit } from "./looks.js?v=23a2cc998468";
 import { item as shopItem } from "../../src/save/economy.js?v=9bcb9406754b";
 import { openSave } from "../../src/save/store.js?v=0756171f135c";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=e243f4da8275";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=d94712c9af2c";
 import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=3c4795fa4825";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=3b748c3c46a3";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=02e3ce41834a";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=13596dbf46a9";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -257,6 +257,43 @@ async function start() {
     sfx("launch");
     toast(t("{name}'s island<small>Walk up to their pilot to leave a like. The rocket pad flies you home.</small>", { name: esc(v.name) }), { big: true, ms: 5200 });
   };
+  // D5: guided flight. A search result flies to its district; on arrival a
+  // beam of light stands on the game's pad until the pilot reaches it.
+  let guideTarget = null, guide = null;
+  function stopGuide() {
+    if (!guide) return;
+    guide.beam.removeFromParent();
+    guide.stop?.();
+    guide = null;
+  }
+  ctx.guideTo = (a) => (guideTarget = a);
+  ctx.startGuide = () => {
+    const a = guideTarget;
+    guideTarget = null;
+    stopGuide();
+    const pad = a && ctx.world?.pads?.find((p) => p.game === a.game);
+    if (!pad) return;
+    const beam = new T.Mesh(
+      new T.CylinderGeometry(0.95, 0.95, 40, 28, 1, true),
+      new T.MeshBasicMaterial({ color: "#ffe27a", transparent: true, opacity: reducedMotion ? 0.35 : 0.26, depthWrite: false, side: T.DoubleSide }),
+    );
+    beam.name = "ff.guide";
+    beam.position.set(pad.x, 20, pad.z);
+    const group = ctx.world.group;
+    group.add(beam);
+    setGoal(t("<b>Follow the beam</b> to {game}.", { game: esc(a.name) }));
+    const stop = engine.tick((dt) => {
+      if (!guide || ctx.world.group !== group) return stopGuide();
+      if (!reducedMotion) beam.material.opacity = 0.2 + Math.sin(performance.now() / 300) * 0.08;
+      if (Math.hypot(player.pos.x - pad.x, player.pos.z - pad.z) < 2.2) {
+        stopGuide();
+        sfx("coin");
+        setGoal(t("<b>{game}</b>: press Use to play.", { game: esc(a.name) }));
+        setTimeout(() => setGoal(""), 6000);
+      }
+    });
+    guide = { beam, stop, game: a.game };
+  };
   ctx.rebuild = () => {
     const p = player.pos.clone(), yaw = player.yaw;
     enter(ctx.where, { spawn: false });
@@ -389,7 +426,7 @@ async function start() {
     $("#touch").hidden = true;
     map.show(select);
   }
-  ctx.mapAction = (a) => actions[a]?.();
+  ctx.mapAction = (a, tab) => actions[a]?.({ dataset: { tab: tab || undefined } });
   ctx.closeMap = () => {
     map.hide();
     $("#hud").hidden = false;
@@ -411,6 +448,14 @@ async function start() {
     flag(save, "visited-" + id);
     commit();
   };
+  // A guided flight starts its beam once the district is on screen.
+  const arriveBase = ctx.arrive;
+  ctx.arrive = (id, warp) => {
+    arriveBase(id, warp);
+    if (guideTarget?.where === id) ctx.startGuide();
+    else guideTarget = null;
+  };
+  ctx.guide = () => (guide ? { game: guide.game } : null);
   ctx.openClassic = (key) => {
     commit();
     location.href = "../?open=" + encodeURIComponent(key) + "&from=fleecefall";
@@ -467,7 +512,7 @@ async function start() {
     home: () => goHome(),
     wardrobe: () => wardrobePanel(),
     // D7: the passport panel loads on first use.
-    passport: () => import("./passport-panel.js?v=4893f25e99d8").then((m) => m.passportPanel(save, { names: Object.fromEntries(sheepIds.map((k) => [k, sheepLooks[k]?.name || k])) })),
+    passport: () => import("./passport-panel.js?v=47990bde5bf8").then((m) => m.passportPanel(save, { names: Object.fromEntries(sheepIds.map((k) => [k, sheepLooks[k]?.name || k])) })),
     shelf: () => shelfPanel(),
     garage: () => garagePanel(),
     settings: () => settingsPanel(),
@@ -1032,7 +1077,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=b7940d74a522").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=b9df9ebfda1b").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1040,7 +1085,7 @@ async function start() {
     };
   ctx.askAge = (then) => loadTogether().then((T) => T.agePanel(then));
   let shop = null;
-  const loadShop = () => (shop ??= import("./shop.js?v=2f028f302b7c").then((m) => m.createShop(ctx)));
+  const loadShop = () => (shop ??= import("./shop.js?v=daa82eda02fd").then((m) => m.createShop(ctx)));
   for (const a of shopActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1112,6 +1157,7 @@ async function start() {
     },
     fps: () => engine.stats.fps,
     teleport: (x, y, z) => player.place(x, y, z, player.yaw),
+    guide: () => ctx.guide(),
     // Pieces hung on the rocket and the pilot by the shop's parts and outfits.
     looks: () => ({ rocket: ctx.world.nodes?.rocket?.getObjectByName("ff.rocket.kit")?.children.length ?? 0, outfit: player.root.getObjectByName("ff.outfit")?.children.length ?? 0 }),
     visitHost: () => {
