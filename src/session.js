@@ -1,7 +1,11 @@
 // A login is optional. Its secret never enters the shared room snapshot,
 // progress backup, URL or the permanent guest save.
-export const endpoint =
-  "https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1";
+import { environmentFor } from "./environments.js?v=376f5e4958c3";
+
+// The server and the sign-in address for this copy of the game (A4).
+const environment = environmentFor(globalThis.location);
+export const endpoint = environment.endpoint;
+export const environmentName = environment.name;
 const storage = "rsPilotSession";
 const changes = new Set();
 let session = "",
@@ -106,12 +110,13 @@ export async function verifyPhantom(wallet, active) {
   if (!/^[0-9a-f]{64}$/.test(c.nonce) || !Number.isSafeInteger(c.expires))
     throw Error("challenge");
   const message = [
-    "aiyhwhai.github.io wants you to sign in with your Solana account:",
+    new URL(environment.site).host +
+      " wants you to sign in with your Solana account:",
     connection.publicKey.toString(),
     "",
     "Sign in to RocketSheep Odyssey. This message does not authorize a transaction.",
     "",
-    "URI: https://aiyhwhai.github.io/HWYH/",
+    "URI: " + environment.site,
     "Version: 1",
     "Chain ID: mainnet",
     "Nonce: " + c.nonce,

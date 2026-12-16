@@ -1,16 +1,16 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
-import { decorateRocket } from "./looks.js?v=23a2cc998468";
-import { search } from "./finder.js?v=0ccfc7864de5";
-import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=99f6d306f1d8";
-import { localise } from "./strings.js?v=7d9772ca020d";
-import { districts, destinations, games, ranks } from "./data.js?v=872990d13d2c";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=fbcf19b1cdc2";
+import { T, make, mat, ball, cone } from "./models.js?v=8f71a2c82bae";
+import { decorateRocket } from "./looks.js?v=906abdb25f8d";
+import { search } from "./finder.js?v=6f4ae186de39";
+import { skyDome, starField, glowSprite } from "./engine.js?v=97a785d0acb8";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=464da54ea721";
+import { localise } from "./strings.js?v=62ea0277ee7c";
+import { districts, destinations, games, ranks } from "./data.js?v=29ba14c0c1a4";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=8fe210624e34";
 import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { wallsheepOpen } from "./wallsheep.js?v=8c62e2a08bf0";
+import { wallsheepOpen } from "./wallsheep.js?v=f93e3c795224";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -250,9 +250,27 @@ export function createStarMap(ctx) {
       const vis = proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.1 && !flying;
       b.style.display = vis ? "" : "none";
       if (vis) {
-        b.style.left = ((proj.x + 1) / 2) * w + "px";
+        // J5: keep the whole label on screen, even with large text.
+        const half = b.offsetWidth / 2 + 6;
+        b.style.left = Math.min(w - half, Math.max(half, ((proj.x + 1) / 2) * w)) + "px";
         b.style.top = ((1 - proj.y) / 2) * h + "px";
       }
+    }
+    // J5: labels that land on each other (close islands, large text) are
+    // nudged down until every one can be read and tapped on its own.
+    const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
+    shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const boxes = [];
+    for (const b of shown) {
+      let top = parseFloat(b.style.top);
+      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (!hit) break;
+        top = hit.y + (hit.h + ht) / 2 + 4;
+      }
+      b.style.top = top + "px";
+      boxes.push({ x: left, y: top, w: wd, h: ht });
     }
   });
 

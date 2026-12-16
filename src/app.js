@@ -1,14 +1,14 @@
 import { cloud } from "./cloud-travel.js?v=29609b389777";
 import { decode } from "./wishes.js?v=4999973a1def";
-import { meetGuardian } from "./access.js?v=7d766913f2a0";
+import { meetGuardian } from "./access.js?v=6edde63d753f";
 import {
   invited,
   loungeMenu,
   stopClub,
   leaveClub,
-} from "./club.js?v=2e1e49c1ced3";
-import { playPool, moonpoolHub } from "./moonpool.js?v=a5fa838a4eb5";
-import { playSnooker } from "./snooker-view.js?v=6df1801eeb9a";
+} from "./club.js?v=d64f96015773";
+import { playPool, moonpoolHub } from "./moonpool.js?v=0f3d4faaea10";
+import { playSnooker } from "./snooker-view.js?v=0db963863841";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -31,7 +31,7 @@ import {
   eventPage,
   eventSummary,
 } from "./arcade.js?v=8a18ab4e36a8";
-import { accounts } from "./accounts.js?v=0b07ff50593f";
+import { accounts } from "./accounts.js?v=9e2720efae9d";
 import {
   starChart,
   worldMap,
@@ -44,7 +44,7 @@ import {
   redeem,
   quests,
 } from "./quests.js?v=ad39d3f9ac9d";
-import { createProjects } from "./projects.js?v=74450cd72140";
+import { createProjects } from "./projects.js?v=b52567d8af28";
 import {
   forge,
   forgeMenu,
@@ -111,11 +111,11 @@ import { renderMarket } from "./market.js?v=e037de35c56e";
 import {
   exchangePage,
   venues as exchanges,
-} from "./exchange.js?v=f0c7c4a0788c";
+} from "./exchange.js?v=c0852e86792d";
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=e4ede3a91e3e";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=9caf2c0a10ec";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -1685,7 +1685,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=1c484d33c8c7");
+    const { start } = await import("./game.js?v=b9a51bca9e99");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

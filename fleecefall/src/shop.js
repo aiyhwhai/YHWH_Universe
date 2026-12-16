@@ -6,13 +6,13 @@
 // Guests spend the Wool on this device. Signed in, every purchase goes to the
 // server ledger by item ID only; the server decides the price (trust rules).
 // Nothing here trades, gifts or sends anything to another player (B9).
-import { esc, fmt, toast, openPanel, woolIcon, setWool, t } from "./ui.js?v=99f6d306f1d8";
-import { N_ } from "./strings.js?v=7d9772ca020d";
+import { esc, fmt, toast, openPanel, woolIcon, setWool, t } from "./ui.js?v=464da54ea721";
+import { N_ } from "./strings.js?v=62ea0277ee7c";
 import { woolBalance } from "../../src/save/schema.js?v=e243f4da8275";
 import { item } from "../../src/save/economy.js?v=9bcb9406754b";
 import { buy, fit, blocked, nextId } from "../../src/save/shop.js?v=f32611ee82db";
 import { rocketParts, outfits, gear, gearSlots, vehicles, freeVehicles, AUREUS_YHWH } from "../../src/save/catalog.js?v=d94712c9af2c";
-import { partColors, paints, decorateRocket, wearOutfit } from "./looks.js?v=23a2cc998468";
+import { partColors, paints, decorateRocket, wearOutfit } from "./looks.js?v=906abdb25f8d";
 
 // ---- Names --------------------------------------------------------------------
 const names = {

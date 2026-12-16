@@ -13,7 +13,7 @@ import {
 } from "./models.js?v=d9f1f303d1fb";
 import { loadClub, piece } from "./atelier.js?v=04dc00b1f09e";
 import { makeBoard, colorOf } from "./baize.js?v=18827000b8e9";
-import { channel, boardTitle } from "./pool-table.js?v=c893a9358651";
+import { channel, boardTitle } from "./pool-table.js?v=801b080cabe7";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
 
 const mint = "!#61ffde",

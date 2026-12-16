@@ -6,15 +6,15 @@
 import { adventure, capersStep, chapters } from "../../src/capers.js?v=3b8a0a09c258";
 import { capersView } from "../../src/capers-view.js?v=b5a3a9fe9003";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=f45a9d87b866";
-import { capersTier } from "./play-events.js?v=9a7804c2a922";
-import { t, N_ } from "./strings.js?v=7d9772ca020d";
+import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { capersTier } from "./play-events.js?v=f1d10716019a";
+import { t, N_ } from "./strings.js?v=62ea0277ee7c";
 
 const cues = { flag: N_("Checkpoint!"), shield: N_("Star shield!"), respawn: N_("Back in action") };
 const sounds = { jump: "tick", pack: "go", spring: "go", flag: "win", spark: "gate", shield: "win", bounce: "hit", respawn: "miss", block: "hit" };
 
 export async function create(api, start) {
-  if (start.hop) return (await import("./game-hop.js?v=c4c66ac349b7")).create(api, start);
+  if (start.hop) return (await import("./game-hop.js?v=d8cc1e26b5eb")).create(api, start);
   const { T, control } = api;
   const level = chapters[start.chapter];
   const scene = new T.Scene();

@@ -6,8 +6,8 @@ import {
   verifyPhantom,
   signOut,
   verify,
-} from "./session.js?v=7d6b0e6ef51c";
-import { alias } from "./room.js?v=a663037fcb32";
+} from "./session.js?v=76171fd0082f";
+import { alias } from "./room.js?v=95fa57c5590d";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 
 const home = "https://aiyhwhai.github.io/HWYH/";

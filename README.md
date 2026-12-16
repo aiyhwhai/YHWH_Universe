@@ -271,7 +271,7 @@ Open Menu → Live Flock → Play solo before starting to explore privately. You
 
 ### Hosting and tests
 
-GitHub Pages serves the client. A separate [Live Flock worker](https://rocketsheep-live-flock.safepesto5.chatgpt.site/) accepts versioned HTTPS snapshots from the production origin. Each public room holds up to twelve pilots. The worker stores a short hash of the tab's random identifier and the latest snapshot. It drops inactive guests from the room after 11.5 seconds and prunes old rows on the next request. The client limits in-flight requests and retries with backoff. Lost connectivity does not stop local play. Friendly scoring trusts the players and is unsuitable for competitive rankings.
+GitHub Pages serves the client. A separate [Live Flock worker](https://live-flock.rocketsheep.workers.dev/) on our own Cloudflare account ([deploy/README.md](deploy/README.md); staging at https://live-flock-staging.rocketsheep.workers.dev) accepts versioned HTTPS snapshots from the production origin. Each public room holds up to twelve pilots. The worker stores a short hash of the tab's random identifier and the latest snapshot. It drops inactive guests from the room after 11.5 seconds and prunes old rows on the next request. The client limits in-flight requests and retries with backoff. Lost connectivity does not stop local play. Friendly scoring trusts the players and is unsuitable for competitive rankings.
 
 - `src/room.js` handles guest sessions, request ordering and reconnects.
 - `src/visitors.js` animates nearby guests, reuses their models and keeps their nameplates clear of destination labels.

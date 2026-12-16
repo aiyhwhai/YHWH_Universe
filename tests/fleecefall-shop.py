@@ -24,7 +24,7 @@ def act(page, selector):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
-    ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
+    ctx = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800})
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
@@ -150,7 +150,7 @@ with sync_playwright() as pw:
 
     # Portuguese, for a Portuguese browser.
     assert not errors, errors
-    pt = browser.new_context(viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
+    pt = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
     pt.on('pageerror', lambda e: errors.append(str(e)))
     pt.goto(ff)
     pt.wait_for_function('window.fleecefall && fleecefall.opening')
@@ -169,7 +169,7 @@ with sync_playwright() as pw:
 
     # D7 and T30: stamps, missions and eggs from the classic game come home once.
     old = '{"bag":{"credits":20,"pilots":[{"xp":70}]},"done":["passport-tennis","quest-rescue"]}'
-    pp = browser.new_context(viewport={'width': 1280, 'height': 800}).new_page()
+    pp = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}).new_page()
     pp.on('pageerror', lambda e: errors.append(str(e)))
     pp.add_init_script("if (!localStorage.odyssey) localStorage.odyssey = '" + old + "'")
     pp.set_default_timeout(60000)

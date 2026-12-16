@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- The style guide's lineup (docs/fleecefall/style/silhouettes.jpg): every pilot in models.json at one
+     scale, in the game's lights and as a flat silhouette. Serve the repository root and open
+     /art/fleecefall/style/lineup.html at 1600 by 900; window.done is set when it has drawn. --><style>
+@font-face { font-family: "Lilita One"; src: url("/assets/display.woff2") format("woff2"); }
+@font-face { font-family: "Nunito"; src: url("/assets/text.woff2") format("woff2"); font-weight: 400 900; }
+html,body{margin:0;width:1600px;height:900px;overflow:hidden;background:#20105b;color:#fff8ec;font:600 18px/1.35 "Nunito",sans-serif}
+canvas{position:absolute;left:0;top:0}
+header{position:absolute;left:56px;top:36px;width:1300px}
+h1{margin:0;font:400 52px/1.05 "Lilita One",sans-serif}
+header p{margin:10px 0 0;font-size:20px;color:#d9cff7}
+.row{position:absolute;left:56px;font:400 26px "Lilita One",sans-serif}
+.row small{font:700 16px "Nunito",sans-serif;color:#d9cff7;margin-left:12px}
+.row.sil{color:#1a0b4a}.row.sil small{color:#1a0b4acc}
+footer{position:absolute;right:40px;bottom:22px;font:700 14px "Nunito",sans-serif;color:#1a0b4acc}
+</style></head><body>
+<script type="importmap">{"imports":{"three":"/assets/three.module.min.js"}}</script>
+<header><h1>Twenty pilots, readable at phone size</h1><p>Each sheep keeps one signature shape: horns, hat, helmet, crown, wings or fins. At about 90 pixels tall, or as a flat silhouette, every pilot is still easy to tell apart.</p></header>
+<div class="row" style="top:186px">In colour, at phone size <small>the game's own lights and tone mapping</small></div>
+<div class="row sil" style="top:474px">As silhouettes <small>the test for any new pilot or outfit</small></div>
+<footer>RocketSheep Fleecefall style guide · the pilots' game models, side by side at one scale</footer>
+<script type="module">
+import * as THREE from "three";
+const { GLTFLoader } = await import("/fleecefall/vendor/GLTFLoader.js");
+const models = await (await fetch("/fleecefall/models.json")).json();
+const keys = Object.keys(models).filter((k) => /\/sheep\/[a-z]+\.glb/.test(models[k].url) && !/pack/.test(models[k].url));
+const W = 1600, H = 900;
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+r.setSize(W, H); r.setPixelRatio(1); document.body.prepend(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+// The game's metal reflections (models.js, metalSky).
+const faces = [];
+for (let i = 0; i < 6; i++) {
+  const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d");
+  if (i === 2 || i === 3) g.fillStyle = i === 2 ? "#fff3fb" : "#3f2f6e";
+  else { const v = g.createLinearGradient(0, 0, 0, 32); v.addColorStop(0, "#e4dcff"); v.addColorStop(0.5, "#ffd2ea"); v.addColorStop(1, "#5b4590"); g.fillStyle = v; }
+  g.fillRect(0, 0, 32, 32); faces.push(c);
+}
+const sky = new THREE.CubeTexture(faces); sky.colorSpace = THREE.SRGBColorSpace; sky.needsUpdate = true;
+const loader = new GLTFLoader();
+const colour = new THREE.Scene(), flat = new THREE.Scene();
+colour.add(new THREE.HemisphereLight("#cfd8ff", "#5b3f6e", 1.25));
+const sun = new THREE.DirectionalLight("#fff1dc", 2.1); sun.position.set(18, 30, 14); colour.add(sun);
+const rim = new THREE.DirectionalLight("#ff9ad8", 1.0); rim.position.set(-20, 12, -26); colour.add(rim);
+const ink = new THREE.MeshBasicMaterial({ color: "#1a0b4a" });
+const gap = 2.62; let x = 0;
+const names = [];
+for (const k of keys) {
+  const g = (await loader.loadAsync(new URL(models[k].url, location.origin + "/fleecefall/models.json").href)).scene;
+  g.traverse((m) => { if (m.isMesh) for (const mm of [].concat(m.material)) if (mm.metalness > 0.5) { mm.envMap = sky; mm.needsUpdate = true; } });
+  g.rotation.y = 0.45; g.position.x = x;
+  const s = g.clone(true); s.traverse((m) => { if (m.isMesh) m.material = ink; });
+  colour.add(g); flat.add(s); x += gap; names.push(k.split(".").pop());
+}
+const span = x - gap;
+for (const sc of [colour, flat]) sc.children.forEach((o) => { if (o.isObject3D && !o.isLight) o.position.x -= span / 2; });
+// Orthographic: one scale for all, the tallest pilot (2.93 m) about 100 px tall.
+const px = 88 / 2.93;
+function cam(y0) {
+  const c = new THREE.OrthographicCamera(-W / 2 / px, W / 2 / px, H / 2 / px, -H / 2 / px, 0.1, 100);
+  c.position.set(0, 1.4, 30); c.lookAt(0, 1.4, 0); return c;
+}
+r.setScissorTest(true); r.autoClear = false; r.setClearColor(0x000000, 0); r.clear();
+// The colour band: the game's night sky.
+function band(y, h, col, scene) {
+  r.setViewport(0, H - y - h, W, h); r.setScissor(0, H - y - h, W, h);
+  r.setClearColor(col, 1); r.clear();
+  const c = new THREE.OrthographicCamera(-W / 2 / px, W / 2 / px, h / 2 / px, -h / 2 / px, 0.1, 100);
+  c.position.set(0, 1.45, 30); c.lookAt(0, 1.45, 0);
+  r.render(scene, c);
+}
+band(236, 176, "#3b1d7a", colour);
+band(440, 460, "#fff8ec", flat);
+window.done = names.join(" ");
+</script></body></html>

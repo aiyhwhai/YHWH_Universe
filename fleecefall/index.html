@@ -3,46 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <!-- L2: what this page may load and talk to. connect-src names the Live Flock endpoint in src/session.js
+         and the WallSheep price feed (tests/fleecefall.test.mjs keeps them in step); localhost is for the
+         local test server. GitHub Pages can't send headers, so frame-ancestors can't be set here. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://live-flock.rocketsheep.workers.dev https://live-flock-staging.rocketsheep.workers.dev https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a0b4a" />
     <title>RocketSheep Fleecefall</title>
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
     <link rel="icon" href="icon.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=dc09568d6f2c" />
+    <link rel="modulepreload" href="src/main.js?v=20e297214f0c" />
     <!-- K2: every module main.js loads, fetched in parallel instead of one level at a time. tests/fleecefall.test.mjs keeps this list in step. -->
-    <link rel="modulepreload" href="src/models.js?v=80a858ba67a5" />
-    <link rel="modulepreload" href="src/engine.js?v=f45a9d87b866" />
-    <link rel="modulepreload" href="src/input.js?v=3a4a94cff1b5" />
-    <link rel="modulepreload" href="src/strings.js?v=7d9772ca020d" />
-    <link rel="modulepreload" href="src/strings/pt-PT.js?v=69be60662af2" />
+    <link rel="modulepreload" href="src/models.js?v=8f71a2c82bae" />
+    <link rel="modulepreload" href="src/engine.js?v=97a785d0acb8" />
+    <link rel="modulepreload" href="src/input.js?v=25dc1ed59b00" />
+    <link rel="modulepreload" href="src/strings.js?v=62ea0277ee7c" />
+    <link rel="modulepreload" href="src/strings/pt-PT.js?v=7f157aed318e" />
     <link rel="modulepreload" href="src/strings/pt-PT-games.js?v=ac9495c9e878" />
-    <link rel="modulepreload" href="src/looks.js?v=23a2cc998468" />
-    <link rel="modulepreload" href="src/passport.js?v=a70af32a57b5" />
-    <link rel="modulepreload" href="src/player.js?v=0f283638f015" />
-    <link rel="modulepreload" href="src/worlds.js?v=9d9e83024d9a" />
+    <link rel="modulepreload" href="src/looks.js?v=906abdb25f8d" />
+    <link rel="modulepreload" href="src/passport.js?v=3f8ffe3fab0d" />
+    <link rel="modulepreload" href="src/player.js?v=d6c9944b5488" />
+    <link rel="modulepreload" href="src/worlds.js?v=9e6fec75cb27" />
     <link rel="modulepreload" href="../src/save/schema.js?v=e243f4da8275" />
+    <link rel="modulepreload" href="../src/environments.js?v=376f5e4958c3" />
     <link rel="modulepreload" href="../src/save/catalog.js?v=d94712c9af2c" />
-    <link rel="modulepreload" href="src/data.js?v=872990d13d2c" />
+    <link rel="modulepreload" href="src/data.js?v=29ba14c0c1a4" />
     <link rel="modulepreload" href="../src/save/economy.js?v=9bcb9406754b" />
     <link rel="modulepreload" href="../src/save/migrate.js?v=3a41806cccfd" />
-    <link rel="modulepreload" href="src/rules.js?v=fbcf19b1cdc2" />
-    <link rel="modulepreload" href="src/intro.js?v=b3bc15b51ad1" />
-    <link rel="modulepreload" href="src/ui.js?v=99f6d306f1d8" />
-    <link rel="modulepreload" href="src/builder.js?v=0ce799616671" />
-    <link rel="modulepreload" href="src/starmap.js?v=34e8f6c3bc83" />
-    <link rel="modulepreload" href="src/finder.js?v=0ccfc7864de5" />
-    <link rel="modulepreload" href="src/wallsheep.js?v=8c62e2a08bf0" />
-    <link rel="modulepreload" href="src/online.js?v=31d31d67bd19" />
+    <link rel="modulepreload" href="src/rules.js?v=8fe210624e34" />
+    <link rel="modulepreload" href="src/intro.js?v=cbc30facdd9d" />
+    <link rel="modulepreload" href="src/ui.js?v=464da54ea721" />
+    <link rel="modulepreload" href="src/builder.js?v=3c2c9f75338c" />
+    <link rel="modulepreload" href="src/starmap.js?v=a062f40eef82" />
+    <link rel="modulepreload" href="src/finder.js?v=6f4ae186de39" />
+    <link rel="modulepreload" href="src/wallsheep.js?v=f93e3c795224" />
+    <link rel="modulepreload" href="src/online.js?v=eaee09d06c33" />
     <link rel="modulepreload" href="../src/save/cloud.js?v=d34808c9daea" />
     <link rel="modulepreload" href="../src/save/merge.js?v=d7cfcea4b1ed" />
     <link rel="modulepreload" href="../src/save/items.js?v=44a988464583" />
-    <link rel="modulepreload" href="../src/session.js?v=7d6b0e6ef51c" />
-    <link rel="modulepreload" href="src/social.js?v=8afbf451670f" />
-    <link rel="modulepreload" href="src/audio.js?v=6fb0975c20ea" />
+    <link rel="modulepreload" href="../src/session.js?v=76171fd0082f" />
+    <link rel="modulepreload" href="src/social.js?v=82eeb2b19a0a" />
+    <link rel="modulepreload" href="src/audio.js?v=6d35479fb8d9" />
     <link rel="modulepreload" href="src/diagnostics.js?v=ff4e6ceedb20" />
     <link rel="modulepreload" href="../src/save/store.js?v=0756171f135c" />
     <link rel="preload" href="../assets/display.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="fleecefall.css?v=a52f6c1a219e" />
+    <link rel="stylesheet" href="fleecefall.css?v=5c87da3c13ef" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
@@ -62,8 +68,8 @@
     <!-- HUD -->
     <div id="hud" hidden>
       <div class="hudLeft">
-        <button id="woolChip" class="chip" type="button" aria-label="Wool" data-t-label="Wool">
-          <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b>
+        <button id="woolChip" class="chip" type="button">
+          <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b><span class="sr"> <span data-t="Wool">Wool</span></span>
           <span id="woolDelta" aria-hidden="true"></span>
         </button>
         <button id="syncChip" class="chip sync" type="button" hidden aria-label="Account and backup" data-t-label="Account and backup">
@@ -78,6 +84,7 @@
         <button id="soundBtn" class="round" type="button" aria-pressed="false" aria-label="Sound" data-t-label="Sound"><i class="ico sound" aria-hidden="true"></i></button>
         <button id="mapBtn" class="round" type="button" aria-label="Star map" data-t-label="Star map"><i class="ico map" aria-hidden="true"></i></button>
         <button id="buildBtn" class="round" type="button" aria-label="Build" data-t-label="Build"><i class="ico build" aria-hidden="true"></i></button>
+        <button id="photoBtn" class="round" type="button" aria-label="Photo mode" data-t-label="Photo mode"><i class="ico camera" aria-hidden="true"></i></button>
         <button id="pauseBtn" class="round" type="button" aria-label="Pause menu" data-t-label="Pause menu"><i class="ico menu" aria-hidden="true"></i></button>
       </div>
       <div id="goal" aria-live="polite"></div>
@@ -121,7 +128,7 @@
       </aside>
       <div class="tray">
         <div id="cats" role="tablist" aria-label="Piece types" data-t-label="Piece types"></div>
-        <div id="items" role="list" aria-label="Set pieces" data-t-label="Set pieces"></div>
+        <div id="items" role="group" aria-label="Set pieces" data-t-label="Set pieces"></div>
       </div>
     </div>
 
@@ -130,12 +137,15 @@
       <div class="mapTop">
         <h2 data-t="Star map">Star map</h2>
         <p data-t="Pick an island. Fly there, or warp straight in.">Pick an island. Fly there, or warp straight in.</p>
-        <button id="mapClose" type="button" aria-label="Close the star map" data-t-label="Close the star map"><span data-t="Close">Close</span> <kbd>Esc</kbd></button>
+        <button id="mapClose" type="button" aria-keyshortcuts="Escape"><span data-t="Close">Close</span> <kbd aria-hidden="true">Esc</kbd></button>
       </div>
       <div id="mapFindBox"><input id="mapFind" type="search" autocomplete="off" spellcheck="false" aria-label="Find an activity" data-t-label="Find an activity" aria-controls="mapFound" /><div id="mapFound" role="list" aria-live="polite" hidden></div></div>
       <div id="mapPins" role="group" aria-label="Islands" data-t-label="Islands"></div>
       <aside id="mapCard" aria-live="polite"></aside>
     </div>
+
+    <!-- Photo mode (J10): photo.js fills it on first use -->
+    <div id="photo" hidden></div>
 
     <!-- Panels and the pause menu -->
     <div id="veil" hidden></div>
@@ -144,10 +154,10 @@
         <h2 id="panelTitle"></h2>
         <button id="panelClose" type="button" aria-label="Close" data-t-label="Close">✕</button>
       </header>
-      <div id="panelBody"></div>
+      <div id="panelBody" tabindex="0"></div>
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=dc09568d6f2c"></script>
+    <script type="module" src="src/main.js?v=20e297214f0c"></script>
   </body>
 </html>

@@ -36,7 +36,7 @@ import {
   matchTier,
 } from "./snooker-challenges.js?v=215312b745ec";
 import { award, balance, tierOf, WIN_WOOL } from "./moonpool-rewards.js?v=184290c959ee";
-import { connect, roomCode, validRoom, seatNames } from "./snooker-online.js?v=0e9873be800b";
+import { connect, roomCode, validRoom, seatNames } from "./snooker-online.js?v=b23076ea11b1";
 
 const R = RADIUS;
 const medalNames = ["", "Bronze", "Silver", "Gold"];

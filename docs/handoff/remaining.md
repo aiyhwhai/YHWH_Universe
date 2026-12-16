@@ -5,7 +5,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 ## Now: decisions and accounts only Fred can give
 
 1. **Review and merge PR 19** (goals, cups, island visits, Loomworks rooms, age question). PRs 9 to 18 are merged.
-2. **A3: a Cloudflare account** for the Live Flock worker and its D1 databases. It unblocks A4 (client points at our server), A5 (staging), A6/T40 (rollback drill), T06 (real cloud restore), and live testing of everything server side in PRs 9, 10, 12 and 13.
+2. **Review and merge PR 24**: our own Live Flock on Fred's Cloudflare account (A3–A7, T06, T40). Staging and production are deployed and checked; merging switches the public game to the production server. Optional: a `GOOGLE_CLIENT_ID` secret for Google sign-in (deploy/README.md).
 3. **A8: agree the design document**, and with it K1 (the proposed performance budget in `docs/fleecefall/README.md`) and the defaults listed under "Decisions taken without Fred" there.
 4. **H8: exchange scope** (T02, T03): which market tools stay (candles, the Jupiter form, provider journeys). Until then WallSheep reads prices and links out.
 
@@ -15,14 +15,14 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 7. **E1–E5, E9–E13, E21–E26: rebuild the games** in Fleecefall, flagships first (Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern), each reporting results as `finish` claims through the common frame (E20).
 8. **Review PR 25**: the island shop, the forge and the classic garage on Wool (F4, F9, F10), the simulated economy playtest and its three proposals (F7, `docs/save/economy-sim.md`), and Fred's check of the draft prices in `docs/save/shop.md`. A human economy playtest is still to run.
 9. **D7 and D5 are in PR 25**: missions, passport, eggs, crystals and XP come home (T30, rates in `docs/save/passport.md`), and the star map searches by activity with guided flight (T32). Next in this area: pilot skills in the rebuilt games (F8) and the classic pilot store on Wool.
-10. **K3: low-detail models** for phones, then **K4/T01: physical devices** (iPhone, Android, Windows, Mac) against the K1 budget, using the opt-in diagnostics report as the record.
+10. **K4/T01: physical devices** (iPhone, Android, Windows, Mac) against the K1 budget, using the opt-in diagnostics report as the record. K3 is done: phone mode loads a lighter phone version of every Blender model and grows half the meadow grass ("Phone versions" in `docs/fleecefall/README.md`).
 
 ## Then: polish, safety and launch
 
-11. **Section I art**: style guide (A9, I4), island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19).
+11. **Section I art**: island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19). The style guide (A9, I4) is written and applied to the island HUD (`docs/fleecefall/style-guide.md`); the rest of the screens move to its tokens as they are touched.
 12. **Accessibility checklist run** on every screen (J5, T34); photo mode (J10).
 13. **H3–H7 Buy Wool desk** only after H4 legal advice and H6 security review (T04), adults only (L4 in PR 13).
-14. **L2 security review, L3 privacy policy and terms, L5 external playtests, L6 bug bash, L7–L8 content and parity sign-off.**
+14. **L3 lawyer review** of the drafts in `docs/legal/` (PR 23), **L5 external playtests**, a **people's L6 bug bash** using `tests/fleecefall-bugbash.py` as its starting list, **L7–L8 content and parity sign-off**. The L2 review is in PR 23 ([security-review.md](security-review.md)); its follow-ups (S1 endpoint, S2/S7 rate limits, S6 headers) go with A3–A5.
 15. **M1–M6**: closed beta, launch checklist, store pages, launch, first week, first update.
 
 ## Small follow-ups found tonight
