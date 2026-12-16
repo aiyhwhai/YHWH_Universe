@@ -193,5 +193,34 @@ test("jetpack games: an autopilot clears each round and the gold time asks for t
     assert.equal(fly(mode, targets, true), 3, mode + " with boost is gold");
   }
   assert.equal(skyTier("free", 8, 10), 0);
-  assert.deepEqual([1, 2, 3, 4, 8].map(circuitTier), [3, 2, 1, 0, 0]);
+  assert.deepEqual([1, 2, 3, 4, 8].map(circuitTier), [3, 2, 2, 1, 1]);
+});
+
+test("Macaron Run and Comet Capers: the hop crosses, a fall costs three seconds, and the ladders hold", async () => {
+  const { hopStep, newHop } = await import("../fleecefall/src/game-hop.js");
+  const { pads, padX } = await import("../src/motion.js");
+  const { hopTier, capersTier } = await import("../fleecefall/src/play-events.js");
+  const play = (jump) => {
+    const run = newHop();
+    const m = { vx: 0, vz: 0, vy: 0, ground: true, grace: 0, buffer: 0, flare: 0, steps: 0, impact: 0, spring: false, packReady: true };
+    const p = { x: pads[0].x, y: pads[0].y, z: pads[0].z };
+    while (run.time < 30 && run.score < 7) {
+      const n = pads[run.score + 1];
+      const dx = padX(run.score + 1, run.time + 0.4) - p.x, dz = n.z - p.z, d = Math.hypot(dx, dz);
+      const here = pads[run.standing] || pads[run.score];
+      if (jump && m.ground && Math.hypot(p.x - padX(run.standing, run.time), p.z - here.z) > here.r - 0.5) m.buffer = 0.15;
+      hopStep(run, m, p, 1 / 120, { x: dx / d, z: dz / d, held: !m.ground });
+    }
+    return run;
+  };
+  const good = play(true);
+  assert.equal(good.score, 7);
+  assert.equal(good.falls, 0);
+  assert.equal(hopTier(good.score, good.time, good.falls), 3);
+  const walker = play(false);
+  assert.ok(walker.falls > 0 && walker.penalty === walker.falls * 3, "walking off the edge falls and costs time");
+  assert.equal(hopTier(7, 15, 1), 2);
+  assert.equal(hopTier(7, 30, 0), 1);
+  assert.equal(hopTier(6, 10, 0), 0);
+  assert.deepEqual([capersTier(false, 36, 36, 3, 3), capersTier(true, 10, 36, 1, 3), capersTier(true, 22, 36, 1, 3), capersTier(true, 31, 36, 2, 3), capersTier(true, 31, 36, 3, 3)], [0, 1, 2, 2, 3]);
 });

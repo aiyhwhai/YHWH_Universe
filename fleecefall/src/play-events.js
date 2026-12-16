@@ -7,7 +7,7 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=84efa72070c7";
+import { N_ } from "./strings.js?v=5eecf66460bc";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters } from "../../src/save/migrate.js?v=c0f88b98ebac";
 
 const list = (rows) => {
@@ -37,6 +37,7 @@ export const groups = Object.freeze({
   pulse: N_("Pulse class"),
   flights: N_("Flights"),
   free: N_("Free flight"),
+  bonus: N_("Bonus run"),
 });
 
 const skyCup = [
@@ -51,6 +52,8 @@ const wingKinds = [N_("Rookie route"), N_("Pro route"), N_("Ace route")];
 
 const circuitNames = ["Aurora Rush", "Jupiter Storm", "Comet Slingshot", "Glacier Divide", "Solar Flare"];
 
+const capersNames = ["Orchard Run", "Taffy Tides", "Nightfall Summit", "Opal Crossing", "Prism Pendulum", "Skyglass Finale"];
+
 const lyraNames = ["Sunken Shrine", "Ember Vault", "Glacier Keep", "Eclipse Spire"];
 
 export const catalogue = Object.freeze({
@@ -64,6 +67,10 @@ export const catalogue = Object.freeze({
   ]),
   "sky-mail": list([{ id: "delivery-round", name: "Delivery round", kind: N_("Four stars, one clock"), group: "flights", mode: "mail" }]),
   "comet-chase": list([{ id: "beacon-run", name: "Beacon run", kind: N_("Seven moving beacons"), group: "flights", mode: "chase" }]),
+  "comet-capers": list([
+    ...capersChapters.map((id, i) => ({ id, name: capersNames[i], kind: N_("Platform chapter"), group: "chapters", chapter: i })),
+    { id: "macaron-run", name: "Macaron Run", kind: N_("Eight macarons, two of them drifting"), group: "bonus", hop: true },
+  ]),
   "lyras-lantern": list(lyraChapters.map((id, i) => ({ id, name: lyraNames[i], kind: N_("Three seals and a guardian"), group: "chapters", chapter: i }))),
   "comet-wing": list(wingStages.map((id, i) => ({ id, name: wingNames[i], kind: wingKinds[i], group: "routes", stage: i }))),
   "cloud-court": list([
@@ -101,7 +108,8 @@ export const options = Object.freeze({
 export function locked(game, ev, save) {
   if (game === "lyras-lantern" && ev.chapter > 0 && save.progress?.["lyras-lantern"]?.chapters?.[ev.chapter - 1]?.won !== true) return N_("Opens when the chapter before is cleared.");
   const tier = (id) => save.medals[game + "/" + id]?.tier || 0;
-  if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens with a podium on this track in the standard class.");
+  if (game === "comet-capers" && ev.chapter > 0 && !tier(capersChapters[ev.chapter - 1])) return N_("Opens when the chapter before is cleared.");
+  if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens when you finish this track in the standard class.");
   if (game === "cloud-court" && ev.cup > 1 && !tier("sky-cup-" + (ev.cup - 1))) return N_("Win the round before to play here.");
   if (game === "cloud-court" && ev.tourStop && !tier("sky-cup-1")) return N_("Opens when you win the first Sky Cup round.");
   if (game === "fleece-speed" && ev.final) {
@@ -128,9 +136,27 @@ export function lyraTier(hp, max) {
   return hp >= max - 1 ? 3 : hp * 2 >= max ? 2 : 1;
 }
 
-// Rocket Circuit: a podium place is the medal, first is gold.
+// Rocket Circuit, as in the classic ladder: finishing with shield left is
+// bronze, a podium silver, a win gold.
 export function circuitTier(place) {
-  return place === 1 ? 3 : place === 2 ? 2 : place === 3 ? 1 : 0;
+  return place === 1 ? 3 : place <= 3 ? 2 : 1;
+}
+
+// Comet Capers, as in the classic ladder: clear for bronze, 60% of the stars
+// for silver, 85% and no hearts lost for gold.
+export function capersTier(cleared, stars, total, life, full) {
+  if (!cleared) return 0;
+  if (stars >= total * 0.85 && life >= full) return 3;
+  return stars >= total * 0.6 ? 2 : 1;
+}
+
+// Macaron Run, as in the classic ladder: cross all seven gaps for bronze,
+// under 24 s for silver, under 16 s with no falls for gold. Time includes
+// the three seconds each fall costs.
+export function hopTier(score, total, falls) {
+  if (score < 7) return 0;
+  if (!falls && total < 16) return 3;
+  return total < 24 ? 2 : 1;
 }
 
 // Jetpack games: finishing the round is bronze, a quick time silver or gold.

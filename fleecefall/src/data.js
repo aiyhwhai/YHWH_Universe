@@ -3,7 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { localise } from "./strings.js?v=84efa72070c7";
+import { localise } from "./strings.js?v=5eecf66460bc";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -152,6 +152,7 @@ export const rebuiltGames = Object.freeze([
   "ring-rally",
   "sky-mail",
   "comet-chase",
+  "comet-capers",
 ]);
 
 // Districts on the star map. `angle` places each island around the Loom.

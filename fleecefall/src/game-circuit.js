@@ -10,8 +10,8 @@ import { raceView } from "../../src/race-view.js?v=4993f58f2548";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
 import { skyDome, starField } from "./engine.js?v=f45a9d87b866";
-import { circuitTier } from "./play-events.js?v=0f4dee8fd5c9";
-import { t } from "./strings.js?v=84efa72070c7";
+import { circuitTier } from "./play-events.js?v=7662750b0d49";
+import { t } from "./strings.js?v=5eecf66460bc";
 
 const stubIds = ["raceRank", "raceItem", "raceTip", "raceLap", "raceSpeed", "raceTimer", "raceSector", "raceLife", "raceInfo", "raceHUD", "boost"];
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
@@ -103,7 +103,7 @@ export async function create(api, start) {
       tier: crashed ? 0 : circuitTier(run.place),
       time: Math.round(run.time * 1000),
       headline: crashed ? t("Out of shield") : "P" + run.place + " · " + run.time.toFixed(2) + " s",
-      targets: t("Gold for a win, silver for second, bronze for third."),
+      targets: t("Finish with shield left for bronze, a podium for silver, a win for gold."),
       lines: [
         ...run.splits.map((v, i) => [t("Lap {n}", { n: i + 1 }), (v - (run.splits[i - 1] || 0)).toFixed(2) + " s"]),
         [t("Speed pads"), String(run.pads)],
