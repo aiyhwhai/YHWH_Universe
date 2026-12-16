@@ -6,10 +6,39 @@
     <meta name="theme-color" content="#1a0b4a" />
     <title>RocketSheep Fleecefall</title>
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
-    <link rel="icon" href="../img/mark.png" />
+    <link rel="icon" href="icon.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=0027c6520cb7" />
-    <link rel="stylesheet" href="fleecefall.css?v=beb8dcd093b6" />
+    <link rel="modulepreload" href="src/main.js?v=423dd18e2069" />
+    <!-- K2: every module main.js loads, fetched in parallel instead of one level at a time. tests/fleecefall.test.mjs keeps this list in step. -->
+    <link rel="modulepreload" href="src/models.js?v=2575be16646c" />
+    <link rel="modulepreload" href="src/engine.js?v=b01c6e0c8470" />
+    <link rel="modulepreload" href="src/input.js?v=896400b17cd6" />
+    <link rel="modulepreload" href="src/strings.js?v=2b15eadcd383" />
+    <link rel="modulepreload" href="src/strings/pt-PT.js?v=b926a908e86a" />
+    <link rel="modulepreload" href="src/player.js?v=4ccef229c401" />
+    <link rel="modulepreload" href="src/worlds.js?v=979ce082c2fa" />
+    <link rel="modulepreload" href="../src/save/schema.js?v=59ec2d3bbf37" />
+    <link rel="modulepreload" href="../src/save/catalog.js?v=2ed1dd4c5271" />
+    <link rel="modulepreload" href="src/data.js?v=5bd20edb2315" />
+    <link rel="modulepreload" href="../src/save/economy.js?v=59bfeed4e48b" />
+    <link rel="modulepreload" href="../src/save/migrate.js?v=c0f88b98ebac" />
+    <link rel="modulepreload" href="src/rules.js?v=eb1b7b50535f" />
+    <link rel="modulepreload" href="src/intro.js?v=60ea439c36f9" />
+    <link rel="modulepreload" href="src/ui.js?v=9cf3bb813b09" />
+    <link rel="modulepreload" href="src/builder.js?v=679d4a6826c8" />
+    <link rel="modulepreload" href="src/starmap.js?v=ddde0a8d1016" />
+    <link rel="modulepreload" href="src/wallsheep.js?v=86416160882f" />
+    <link rel="modulepreload" href="src/online.js?v=b5fd61d5a182" />
+    <link rel="modulepreload" href="../src/save/cloud.js?v=1fedbb7400fc" />
+    <link rel="modulepreload" href="../src/save/merge.js?v=16dcce5753db" />
+    <link rel="modulepreload" href="../src/save/items.js?v=2630b544cf2c" />
+    <link rel="modulepreload" href="../src/session.js?v=7d6b0e6ef51c" />
+    <link rel="modulepreload" href="src/social.js?v=eeb317e3d7ae" />
+    <link rel="modulepreload" href="src/audio.js?v=8ab4d376e327" />
+    <link rel="modulepreload" href="src/diagnostics.js?v=ff4e6ceedb20" />
+    <link rel="modulepreload" href="../src/save/store.js?v=a81b4e429c87" />
+    <link rel="preload" href="../assets/display.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="fleecefall.css?v=a9afc8c8ce42" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
@@ -114,6 +143,6 @@
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=0027c6520cb7"></script>
+    <script type="module" src="src/main.js?v=423dd18e2069"></script>
   </body>
 </html>

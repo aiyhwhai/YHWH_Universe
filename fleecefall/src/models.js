@@ -798,7 +798,57 @@ const landmarkMakers = {
     ["#ff3b3b", "#ffd23f", "#3ef0c8", "#ffffff"].forEach((c, i) => ball(r, c, -0.8 + i * 0.5, 0.92, 0.2 - (i % 2) * 0.4, 0.09));
     for (let i = 0; i < 4; i++) ball(r, "#c9fff2", -6 + i * 4, 5.5, -2, 0.3, 0.3, 0.3, { glow: "#3ef0c8", glowI: 1.2 });
   },
+  // WallSheep's market hall (H1): a columned exchange with a glowing frieze.
+  // The live price board is added by the district, in front of the doors.
+  wallsheep(r) {
+    box(r, "#3a3f6e", 0, 0.2, 0, 9.4, 0.4, 5.4);
+    box(r, "#4a5288", 0, 0.55, 0.2, 8.6, 0.3, 5.0);
+    box(r, "#e9ecff", 0, 2.6, -0.6, 7.6, 3.8, 3.2, { rough: 0.8 });
+    for (let i = 0; i < 6; i++) cyl(r, "#f6f4ff", -3.5 + i * 1.4, 2.65, 1.6, 0.26, 3.9, 0.85, {}, 14);
+    box(r, "#d8dcff", 0, 4.75, 0.2, 8.4, 0.45, 4.6);
+    box(r, "#7b99ec", 0, 5.05, 1.6, 8.0, 0.22, 0.1, { glow: "#7b99ec", glowI: 1.1 });
+    const roof = cone(r, "#c9cff8", 0, 5.85, 0.2, 1, 1.5, { flat: true }, 4);
+    roof.scale.set(6.2, 1.5, 3.4);
+    roof.rotation.y = Math.PI / 4;
+    box(r, "#2a2f5a", 0, 1.75, 0.95, 1.6, 2.2, 0.1);
+    ball(r, "#ffd23f", 0, 6.9, 0.2, 0.45, 0.45, 0.45, { glow: "#ffd23f", glowI: 1.3 });
+  },
 };
+// The four venue buildings in WallSheep, one per outside venue; `look` picks
+// the venue (ff.venue.jupiter, ff.venue.pump, ff.venue.meteora, ff.venue.pancake).
+const venueShapes = {
+  jupiter: (r, c) => {
+    ball(r, c, 0, 5.4, 0, 1.25, 1.25, 1.25, { glow: c, glowI: 0.5 });
+    const ringV = torus(r, "#e9fffb", 0, 5.4, 0, 1.9, 0.06, { glow: c, glowI: 1.2 });
+    ringV.rotation.x = 1.2;
+    return ringV;
+  },
+  pump: (r, c) => {
+    capsule(r, c, 0, 5.3, 0, 0.6, 1.0, { glow: c, glowI: 0.5 });
+    return ball(r, "#ffffff", 0, 6.3, 0, 0.32, 0.32, 0.32, { glow: c, glowI: 1.4 });
+  },
+  meteora: (r, c) => {
+    for (let i = 0; i < 3; i++) cone(r, c, -0.7 + i * 0.7, 5.1 + (i % 2) * 0.4, 0, 0.35, 1.1 + (i % 2) * 0.5, { glow: c, glowI: 0.6 }, 6);
+    return ball(r, "#ffffff", 0, 6.4, 0, 0.22, 0.22, 0.22, { glow: c, glowI: 1.6 });
+  },
+  pancake: (r, c) => {
+    for (let i = 0; i < 3; i++) cyl(r, i === 2 ? "#ffe9b0" : c, 0, 4.7 + i * 0.32, 0, 1.05 - i * 0.08, 0.26, 1, { glow: c, glowI: 0.35 }, 24);
+    return ball(r, "#7a4a1a", 0, 5.75, 0, 0.3, 0.16, 0.3);
+  },
+};
+function venueModel(o = {}) {
+  const root = new T.Group();
+  const c = o.color || "#7b99ec";
+  box(root, "#2d2850", 0, 0.15, 0, 3.2, 0.3, 3.2);
+  box(root, "#e4e8ff", 0, 2.0, 0, 2.4, 3.4, 2.4, { rough: 0.85 });
+  box(root, c, 0, 3.85, 0, 2.7, 0.32, 2.7, { glow: c, glowI: 0.6 });
+  for (const x of [-0.6, 0.6]) box(root, "#9fd8ff", x, 2.6, 1.21, 0.5, 0.7, 0.04, { glow: "#9fd8ff", glowI: 0.6 });
+  box(root, "#3a2f6a", 0, 1.05, 1.21, 0.9, 1.5, 0.05);
+  cyl(root, "#2d2850", 0, 4.3, 0, 0.12, 0.7);
+  const top = (venueShapes[o.look] || venueShapes.jupiter)(root, c);
+  root.userData.rig = { top };
+  return root;
+}
 function landmarkModel(o = {}) {
   const r = new T.Group();
   (landmarkMakers[o.district] || landmarkMakers.sky)(r, o);
@@ -822,6 +872,7 @@ const builders = {
   "ff.piece": pieceModel,
   "ff.landmark": landmarkModel,
   "ff.pack": packModel,
+  "ff.venue": venueModel,
 };
 // The stable names, with the option that picks a variant (for example
 // ff.piece.pine or ff.landmark.speed). A GLB for a variant overrides only it.

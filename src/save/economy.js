@@ -8,7 +8,7 @@
 // are a first proposal to tune in the economy playtest (F7); change them here
 // and the ledger follows. docs/save/ledger.md lists every default chosen.
 import { games, vehicles, freeVehicles, islandPieces } from "./catalog.js?v=2ed1dd4c5271";
-import { WOOL_PER_CREDIT } from "./migrate.js?v=47b1a307be2a";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=c0f88b98ebac";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.

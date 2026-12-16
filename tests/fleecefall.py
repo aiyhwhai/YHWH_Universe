@@ -3,6 +3,7 @@ star map, district hubs, classic share links, medal sync, old-save carry-over,
 edge recovery and the phone layout. Serve the repository root, then run
 python tests/fleecefall.py http://localhost:8021/"""
 import json
+import math
 import os
 import subprocess
 import sys
@@ -218,7 +219,7 @@ with sync_playwright() as pw:
     # 5. Star map, travel and a district hub.
     page.keyboard.press('m')
     page.wait_for_selector('#starmap:not([hidden])')
-    assert page.locator('.pin').count() == 9
+    assert page.locator('.pin').count() == 10
     page.evaluate('fleecefall.map.pick("sport")')
     assert 'Cloud Court' in page.inner_text('#mapCard')
     snap(page, 'starmap')
@@ -470,6 +471,120 @@ with sync_playwright() as pw:
     page.wait_for_function('document.querySelector("#panelTitle").textContent === "Definições"')
     assert page.evaluate('fleecefall.save.settings.language') is None
     print('European Portuguese from the first caption; the language setting switches at once and sticks')
+    assert not errors, errors
+    ctx.close()
+
+    # 12. WallSheep (H1, H2): opt-in, market code only on arrival, truthful
+    # states, venues as outside links. Then captions (J6), diagnostics (K6),
+    # the network chip and an offline reload (K5).
+    MINT = '2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump'
+    feed = {'mode': 'live'}
+    pool = {'chainId': 'solana', 'dexId': 'raydium', 'pairAddress': 'P' * 44, 'baseToken': {'address': MINT},
+            'priceUsd': '0.0123', 'priceChange': {'h1': 0.5, 'h24': -3.2}, 'liquidity': {'usd': 51234},
+            'volume': {'h24': 9100}, 'marketCap': 1230000, 'txns': {'h24': {'buys': 40, 'sells': 31}}}
+
+    def dex(route):
+        if feed['mode'] == 'live':
+            route.fulfill(status=200, content_type='application/json', body=json.dumps([pool]), headers={'access-control-allow-origin': '*'})
+        else:
+            route.abort()
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720})
+    ctx.route('https://api.dexscreener.com/**', dex)
+    page = ctx.new_page()
+    errors = watch(page)
+    asked = []
+    page.on('request', lambda r: asked.append(r.url))
+    boot(page)
+    page.wait_for_function('fleecefall.opening')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!fleecefall.opening')
+    finish_tutorial(page)
+    assert not [u for u in asked if 'market.js' in u or 'dexscreener' in u], 'no market code before WallSheep'
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.evaluate('fleecefall.map.pick("wallsheep")')
+    assert 'Opt-in' in page.inner_text('[data-place="wallsheep"]')
+    assert page.locator('#mapCard [data-go="wallsheep"]').count() == 0, 'no way in before opting in'
+    snap(page, 'wallsheep-gate')
+    page.click('#mapCard [data-act-map="wallsheepOn"]')
+    page.wait_for_selector('#mapCard [data-warp="wallsheep"]')
+    assert 'wallsheep' in page.evaluate('fleecefall.save.flags')
+    page.click('#mapCard [data-warp="wallsheep"]')
+    page.wait_for_function('fleecefall.where === "wallsheep" && fleecefall.wallsheep.loaded')
+    page.wait_for_function('fleecefall.wallsheep.read()?.state === "live"')
+    assert [u for u in asked if 'market.js' in u], 'market code loads on arrival'
+    page.evaluate('fleecefall.teleport(0, 0.2, -4.0)')
+    page.wait_for_selector('#prompt:not([hidden])')
+    assert 'market' in page.inner_text('#prompt').lower()
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody [data-state="live"]')
+    body = page.inner_text('#panelBody')
+    assert '0.0123' in body and 'Live' in body and 'never asks for a wallet' in body, body
+    snap(page, 'wallsheep-market')
+    page.keyboard.press('Escape')
+    snap(page, 'wallsheep')
+    # The pump.fun building: an outside link in a new tab, nothing more.
+    yaw = math.atan2(6.5, 4 - 3.5)
+    page.evaluate(f'fleecefall.teleport({-6.5 + math.sin(yaw) * 2.6}, 0.2, {3.5 + math.cos(yaw) * 2.6})')
+    page.wait_for_function('document.querySelector("#prompt:not([hidden])")?.textContent.includes("pump.fun")')
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody a[target="_blank"]')
+    link = page.eval_on_selector('#panelBody a[target="_blank"]', 'a => [a.href, a.rel]')
+    assert link[0] == 'https://pump.fun/coin/' + MINT and 'noopener' in link[1], link
+    assert MINT in page.inner_text('#panelBody')
+    page.keyboard.press('Escape')
+    # An old reading with the feed down shows as stale; with nothing saved, unavailable.
+    feed['mode'] = 'down'
+    page.evaluate('() => { const s = JSON.parse(localStorage.fleecefallMarket); s.at -= 3 * 3600e3; localStorage.fleecefallMarket = JSON.stringify(s) }')
+    page.goto(ff + '?wallsheep')
+    page.wait_for_function('window.fleecefall && fleecefall.where === "wallsheep" && fleecefall.wallsheep.loaded')
+    page.wait_for_function('fleecefall.wallsheep.read()?.state === "stale"')
+    page.evaluate('fleecefall.teleport(0, 0.2, -4.0)')
+    page.wait_for_selector('#prompt:not([hidden])')
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody [data-state="stale"]')
+    assert '3 h ago' in page.inner_text('#panelBody'), page.inner_text('#panelBody')
+    page.keyboard.press('Escape')
+    page.evaluate('localStorage.removeItem("fleecefallMarket")')
+    page.goto(ff + '?wallsheep')
+    page.wait_for_function('window.fleecefall && fleecefall.wallsheep.loaded && fleecefall.wallsheep.read()?.state === "unavailable"')
+    print('WallSheep opens only by choice, loads market code on arrival, and tells live, stale and unavailable prices truthfully')
+
+    # Captions and diagnostics from Settings; hiding WallSheep takes the player home.
+    page.keyboard.press('Escape')
+    page.click('[data-act="settings"]')
+    page.click('[data-key="captions"]')
+    page.click('[data-key="diagnostics"]')
+    assert page.evaluate('[fleecefall.save.settings.captions, fleecefall.save.settings.diagnostics]') == [True, True]
+    page.click('[data-act="diagnostics"]')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Diagnostics report"')
+    rep = page.evaluate('fleecefall.diagnostics().report()')
+    assert rep['timing']['playableMs'] > 0 and rep['frames']['frames'] > 10, rep
+    assert MINT not in json.dumps(rep) and 'wallet' not in json.dumps(rep).lower()
+    snap(page, 'diagnostics')
+    page.click('[data-act="settings"]')
+    page.click('[data-act="wallsheepOff"]')
+    page.wait_for_function('fleecefall.where === "home" && !fleecefall.save.flags.includes("wallsheep")')
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.evaluate('fleecefall.map.pick("sky")')
+    page.click('#mapCard [data-warp="sky"]')
+    page.wait_for_selector('#cues span')
+    assert 'Rocket launch' in page.inner_text('#cues')
+    print('Sound captions show on screen; diagnostics report load and frame times; WallSheep hides again')
+
+    # Offline: the chip says so, play goes on, and a reload still opens the game.
+    page.evaluate('navigator.serviceWorker.ready.then(() => new Promise((r) => setTimeout(r, 1500)))')
+    ctx.set_offline(True)
+    page.wait_for_selector('#netChip:not([hidden])')
+    assert 'Offline' in page.inner_text('#netChip')
+    page.goto(ff)
+    page.wait_for_function('window.fleecefall && !fleecefall.opening', timeout=60000)
+    assert page.evaluate('fleecefall.save.flags.includes("tutorial")')
+    ctx.set_offline(False)
+    page.wait_for_function('document.querySelector("#netChip")?.textContent.includes("Back online")')
+    print('Offline: the island reloads from this device and says when the network is back')
+    errors = [e for e in errors if 'ERR_INTERNET_DISCONNECTED' not in e and 'ERR_FAILED' not in e]
     assert not errors, errors
     ctx.close()
     browser.close()

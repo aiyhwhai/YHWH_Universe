@@ -343,3 +343,136 @@ test("t() translates, fills slots and falls back to English", async () => {
   assert.equal(normalise({ settings: { language: "pt-PT" } }).settings.language, "pt-PT");
   assert.equal(normalise({ settings: { language: "xx" } }).settings.language, null);
 });
+
+// ---- Round 4: WallSheep, cues, performance and reach --------------------------
+
+// Every module main.js reaches through static imports (dynamic import() is not followed).
+function staticGraph(start = "fleecefall/src/main.js") {
+  const seen = new Set();
+  const root = new URL("../", import.meta.url);
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const code = readFileSync(new URL(file, root), "utf8");
+    for (const m of code.matchAll(/^\s*(?:import|export)\s[^;]*?from\s*["']([^"']+)["']|^\s*import\s*["']([^"']+)["']/gm))
+      walk(new URL((m[1] || m[2]).split("?")[0], new URL(file, root)).href.slice(root.href.length));
+  };
+  walk(start);
+  return seen;
+}
+
+test("H2: market code is not part of the game's start-up; it loads only in WallSheep", () => {
+  const graph = staticGraph();
+  assert.ok(graph.has("fleecefall/src/wallsheep.js"));
+  assert.ok(!graph.has("fleecefall/src/market.js"), "market.js must not be imported statically");
+  const mintRe = /2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump/;
+  for (const f of graph) {
+    if (f.startsWith("assets/")) continue;
+    const code = readFileSync(new URL("../" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(code, /dexscreener\.com|jup\.ag|pump\.fun\/coin/i, f + " carries market code");
+    assert.doesNotMatch(code, mintRe, f + " carries the token mint");
+  }
+  const ws = readFileSync(new URL("../fleecefall/src/wallsheep.js", import.meta.url), "utf8");
+  assert.match(ws, /import\("\.\/market\.js\?v=[\da-f]+"\)/, "WallSheep imports the market on demand");
+});
+
+test("H1: WallSheep only reads prices: no wallet, signing or transactions, and the same venues as the classic exchange", async () => {
+  const m = await import("../fleecefall/src/market.js");
+  const rules = readFileSync(new URL("../src/rules.js", import.meta.url), "utf8");
+  assert.equal(rules.match(/export const mint = "(\w+)"/)[1], m.mint);
+  const exchange = readFileSync(new URL("../src/exchange.js", import.meta.url), "utf8");
+  for (const [id, v] of Object.entries(m.venues)) assert.ok(exchange.includes(v.url.replace(m.mint, "")), id + " links where the classic venue does");
+  assert.deepEqual(Object.keys(m.venues), ["jupiter", "pump", "meteora", "pancake"]);
+  for (const f of ["market.js", "wallsheep.js"]) {
+    const code = readFileSync(new URL("../fleecefall/src/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+    assert.doesNotMatch(code, /signTransaction|signMessage|sendTransaction|signAndSend|window\.solana|phantom|\.connect\(|method:\s*"POST"/i, f);
+  }
+});
+
+test("H1: the market tells loading, live, delayed, stale and unavailable truthfully", async () => {
+  const m = await import("../fleecefall/src/market.js");
+  const pool = (o = {}) => ({ chainId: "solana", baseToken: { address: m.mint }, priceUsd: "0.0123", liquidity: { usd: 5000 }, priceChange: { h24: -3.2 }, volume: { h24: 900 }, dexId: "raydium", ...o });
+  assert.equal(m.bestPool([pool({ chainId: "bsc" }), pool({ baseToken: { address: "x" } }), pool({ liquidity: { usd: 0 } })]), null);
+  assert.equal(m.bestPool([pool(), pool({ liquidity: { usd: 9000 }, dexId: "meteora" })]).dexId, "meteora");
+  let clock = 1_000_000, answer = [pool()], calls = 0;
+  const store = new Map();
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const fetchImpl = async (url) => {
+    calls++;
+    assert.ok(url.startsWith(m.feedHost) && url.endsWith(m.mint));
+    if (answer instanceof Error) throw answer;
+    return { ok: true, json: async () => answer };
+  };
+  const market = m.createMarket({ fetchImpl, storage, now: () => clock });
+  assert.equal(market.read().state, "unavailable", "nothing read yet");
+  const first = market.refresh();
+  assert.equal(market.read().state, "loading");
+  await first;
+  let r = market.read();
+  assert.equal(r.state, "live");
+  assert.equal(r.snap.price, 0.0123);
+  assert.equal(r.snap.change24, -3.2);
+  assert.equal(r.snap.marketCap, null, "missing numbers stay missing, never zero");
+  // The feed goes quiet: the old reading ages from delayed to stale.
+  answer = new Error("offline");
+  clock += 5 * 60e3;
+  await market.refresh();
+  r = market.read();
+  assert.equal(r.state, "delayed");
+  assert.equal(r.error, "network");
+  clock += 20 * 60e3;
+  assert.equal(market.read().state, "stale");
+  // A later visit starts from the reading cached on this device, still marked stale.
+  const again = m.createMarket({ fetchImpl, storage, now: () => clock });
+  assert.equal(again.read().state, "stale");
+  assert.equal(again.read().snap.price, 0.0123);
+  // A feed with no pool for the token is unavailable, not a price of zero.
+  const empty = m.createMarket({ fetchImpl: async () => ({ ok: true, json: async () => ({ pairs: [] }) }), storage: { getItem: () => null, setItem() {} }, now: () => clock });
+  await empty.refresh();
+  assert.equal(empty.read().state, "unavailable");
+  assert.equal(empty.read().error, "no pool");
+  assert.ok(calls >= 3);
+});
+
+test("J6: every sound has a visual cue, and captions name the ones the picture might not", async () => {
+  const a = await import("../fleecefall/src/audio.js");
+  assert.deepEqual(Object.keys(a.cues).sort(), a.soundNames().sort());
+  for (const [k, c] of Object.entries(a.cues)) assert.ok(c.seen, k + " has no visual cue");
+  for (const k of ["tuft", "coin", "medal", "deny", "launch", "crash", "grow"]) assert.ok(a.cues[k].caption, k + " has a caption");
+  const seen = [];
+  a.setCueHandler((name) => seen.push(name));
+  a.sfx("coin");
+  a.sfx("open");
+  assert.deepEqual(seen, ["coin"], "captions fire even with sound off, and only for captioned sounds");
+});
+
+test("K6: diagnostics scrub addresses, tokens, emails and query strings, and sum up frame times", async () => {
+  const d = await import("../fleecefall/src/diagnostics.js");
+  const line = d.scrub("Failed at https://x.io/a?session=abc for 2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump token " + "ab".repeat(32) + " me@example.com");
+  assert.doesNotMatch(line, /session=|2jw72|abab|example\.com/);
+  assert.match(line, /\[address\].*\[hex\].*\[email\]/);
+  const s = d.frameSummary([16, 16, 17, 16, 50, 16, 16, 16, 16, 18]);
+  assert.equal(s.median, 16);
+  assert.equal(s.worst, 50);
+  assert.equal(s.over33, 1);
+  assert.equal(d.frameSummary([]), null);
+  assert.equal(normalise({}).settings.diagnostics, false, "off unless the player turns it on");
+  assert.equal(normalise({}).settings.captions, false);
+});
+
+test("K2: the page preloads exactly the modules main.js needs, so they load in parallel", () => {
+  const html = readFileSync(new URL("../fleecefall/index.html", import.meta.url), "utf8");
+  const pre = new Set([...html.matchAll(/<link rel="modulepreload" href="([^"?]+)/g)].map((m) => new URL(m[1], "http://x/fleecefall/").pathname.slice(1)));
+  assert.deepEqual([...pre].sort(), [...staticGraph()].sort());
+});
+
+test("every feature the classic game links to has a door in Fleecefall", () => {
+  const src = ["data.js", "main.js", "social.js", "wallsheep.js", "starmap.js"].map((f) => readFileSync(new URL("../fleecefall/src/" + f, import.meta.url), "utf8")).join("\n");
+  const used = new Set([...src.matchAll(/L\("[^"]*", "([\w-]+)"\)|data-classic="([\w-]+)"/g)].map((m) => m[1] || m[2]));
+  // Reached inside another panel of the classic game.
+  const inside = { "play-circuit": "grid" };
+  for (const key of classicPanels) assert.ok(used.has(key) || used.has(inside[key]), key + " has no door");
+  const places = ["room-1", "room-2", "room-3", ...Array.from({ length: 8 }, (_, i) => "side-" + i), ...Array.from({ length: 18 }, (_, i) => "side-" + (10 + i))];
+  for (const p of places) assert.ok(used.has(p), p + " has no door");
+  assert.equal(destinations.outer.links.length, 18);
+});

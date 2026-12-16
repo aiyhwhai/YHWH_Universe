@@ -2,8 +2,8 @@
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { payouts } from "../../src/save/economy.js?v=df1ea750d466";
-import { localise } from "./strings.js?v=8f51704281e6";
+import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
+import { localise } from "./strings.js?v=2b15eadcd383";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -229,6 +229,7 @@ export const destinations = Object.freeze({
     links: [
       L("The plaza", "play"),
       L("Cinema", "room-1"),
+      L("Cinema programme", "cinema"),
       L("Laboratory", "room-2"),
       L("Clubhouse", "room-3"),
       L("Bounce Bay", "side-0"),
@@ -245,6 +246,14 @@ export const destinations = Object.freeze({
       L("Missions", "missions"),
       L("Passport", "passport"),
       L("Radio", "music"),
+      L("Listening room", "listen"),
+      L("Pilot album", "album"),
+      L("Crafting", "craft"),
+      L("Gear", "gear"),
+      L("Cloud flight", "cloud-flight"),
+      L("Activity", "activity"),
+      L("Trials", "trials"),
+      L("Help", "help"),
     ],
   },
   loomworks: {
@@ -254,7 +263,37 @@ export const destinations = Object.freeze({
     angle: 5.25,
     blurb:
       "Desks, focus blocks and a project shelf are still being built. The Big Computer and the VivaPath showcase are open today.",
-    links: [L("Big Computer", "terminal"), L("VivaPath showcase", "island-viva")],
+    links: [L("Big Computer", "terminal"), L("VivaPath showcase", "island-viva"), L("VivaPath", "viva")],
+  },
+  // The orbital outposts of the classic game (src/space.js), reached from one
+  // island on the outer ring so every one of them keeps a door.
+  outer: {
+    name: "Outer islands",
+    title: "Orbital outposts",
+    color: "#9fe8ff",
+    angle: 5.0,
+    ring: 18,
+    blurb: "Eighteen outposts beyond the Fleece Belt, from Luna Observatory to Sheep for Speed. Each opens in the classic game.",
+    links: [
+      L("Luna Observatory", "side-10"),
+      L("Jupiter Anchorage", "side-11"),
+      L("Prism Reef", "side-12"),
+      L("Comet Orchard", "side-13"),
+      L("Eclipse Gardens", "side-14"),
+      L("Aurora Spires", "side-15"),
+      L("Solstice Crown", "side-16"),
+      L("Vega Station", "side-17"),
+      L("YouTube Planet", "side-18"),
+      L("Big Computer Island", "side-19"),
+      L("VivaPath Island", "side-20"),
+      L("Bellflower Bay", "side-21"),
+      L("Polar Cascade", "side-22"),
+      L("Ember Lagoon", "side-23"),
+      L("Mirrorpeak", "side-24"),
+      L("Sunbreak Atoll", "side-25"),
+      L("Moonpool Club", "side-26"),
+      L("Sheep for Speed", "side-27"),
+    ],
   },
   wallsheep: {
     name: "WallSheep",
@@ -262,7 +301,7 @@ export const destinations = Object.freeze({
     color: "#7b99ec",
     angle: 5.85,
     blurb:
-      "Prices, charts, the venue towers and the Jupiter form live here and only here. Nothing in the rest of the game needs a wallet.",
+      "The market hall with the public $YHWH price, four venue buildings and the Buy Wool desk, all in one place. Nothing in the rest of the game needs a wallet.",
     links: [L("Walk into WallSheep", "side-6"), L("$YHWH panel", "token")],
     optIn: true,
   },

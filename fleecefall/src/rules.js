@@ -7,8 +7,8 @@ import {
   spendLocal,
   woolBalance,
   limits,
-} from "../../src/save/schema.js?v=cb2c54483c37";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=47b1a307be2a";
+} from "../../src/save/schema.js?v=59ec2d3bbf37";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=c0f88b98ebac";
 import { sheep, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import {
   economy,
@@ -21,7 +21,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=8a43173a44e1";
+} from "./data.js?v=5bd20edb2315";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.

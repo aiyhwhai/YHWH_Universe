@@ -4,7 +4,7 @@
 // Self-contained on purpose: the old modules are being rebuilt, so every legacy
 // ID this needs is frozen here. tests/save-migrate.test.mjs checks these
 // tables against the old modules for as long as those exist.
-import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js?v=cb2c54483c37";
+import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js?v=59ec2d3bbf37";
 import {
   sheep,
   starters,
