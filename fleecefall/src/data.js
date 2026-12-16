@@ -3,6 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { payouts } from "../../src/save/economy.js?v=df1ea750d466";
+import { localise } from "./strings.js?v=4aae8d86a5f8";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -21,15 +22,19 @@ export const economy = Object.freeze({
 
 // District ranks: the sum of the best medal tier of each of its three games
 // (0 to 9). Reaching a rank opens that district's set piece in the builder.
-export const ranks = Object.freeze([
-  { name: "Rookie", points: 0 },
-  { name: "Bronze", points: 3 },
-  { name: "Silver", points: 6 },
-  { name: "Gold", points: 9 },
-]);
-export const tierNames = Object.freeze(["No medal", "Bronze", "Silver", "Gold"]);
+export const ranks = Object.freeze(
+  [
+    { name: "Rookie", points: 0 },
+    { name: "Bronze", points: 3 },
+    { name: "Silver", points: 6 },
+    { name: "Gold", points: 9 },
+  ].map((r) => Object.freeze(localise(r, "name"))),
+);
+const tierEn = ["No medal", "Bronze", "Silver", "Gold"];
+// Read in the current language (J8); the index is the medal tier.
+export const tierNames = Object.freeze(localise([...tierEn], "0", "1", "2", "3"));
 
-const L = (label, open) => ({ label, open });
+const L = (label, open) => localise({ label, open }, "label");
 // Every game keeps its classic rules and runs in the classic game until its
 // rebuild lands (section E). `links` are classic share-link keys.
 export const games = Object.freeze({
@@ -205,8 +210,12 @@ export const districts = Object.freeze({
     extras: [L("House 8-ball table", "moonpool"), L("Lounge and big screen", "pool-lounge")],
   },
 });
-for (const [k, d] of Object.entries(districts))
+for (const [k, d] of Object.entries(districts)) {
   d.games = districtGames[k];
+  localise(d, "name", "title", "blurb");
+}
+// Game names are product names and stay as they are in every language.
+for (const g of Object.values(games)) localise(g, "blurb");
 
 // Other destinations on the star map. They open in the classic game.
 export const destinations = Object.freeze({
@@ -258,11 +267,12 @@ export const destinations = Object.freeze({
     optIn: true,
   },
 });
+for (const d of Object.values(destinations)) localise(d, "title", "blurb");
 
 // Set pieces for the free island builder. Prices live in src/save/catalog.js,
 // which the server's Wool ledger sells from too.
 // `r` is the footprint radius in metres; `rank` makes a piece need a district rank.
-const P = (id, name, cat, r, extra = {}) => ({ name, cat, price: islandPieces[id], r, ...extra });
+const P = (id, name, cat, r, extra = {}) => localise({ name, cat, price: islandPieces[id], r, ...extra }, "name");
 export const pieces = Object.freeze({
   "puff-bush": P("puff-bush", "Puff bush", "nature", 0.7),
   "candy-tree": P("candy-tree", "Candy tree", "nature", 0.9),
@@ -301,14 +311,16 @@ export const pieces = Object.freeze({
   "lyra-lamp": P("lyra-lamp", "Lyra's great lantern", "trophy", 1.2, { rank: ["story", 3] }),
   "pool-trophy": P("pool-trophy", "Golden cue", "trophy", 1, { rank: ["moonpool", 3] }),
 });
-export const pieceCategories = Object.freeze([
-  ["nature", "Nature"],
-  ["decor", "Decor"],
-  ["fun", "Fun"],
-  ["build", "Buildings"],
-  ["landmark", "Landmarks"],
-  ["trophy", "District rewards"],
-]);
+export const pieceCategories = Object.freeze(
+  [
+    ["nature", "Nature"],
+    ["decor", "Decor"],
+    ["fun", "Fun"],
+    ["build", "Buildings"],
+    ["landmark", "Landmarks"],
+    ["trophy", "District rewards"],
+  ].map(([k, n]) => localise([k, n], "1")),
+);
 
 // Island growth stages (C10): the island widens as its owned pieces add up.
 // Stage 4 lands near the 70,000 Wool "visibly grown" pacing target.
@@ -327,6 +339,7 @@ export const stations = Object.freeze({
   bench: { name: "Builder's bench", angle: Math.PI * 0.3, at: 0.6, r: 1.6 },
   aureus: { name: "Aureus", angle: -Math.PI * 0.82, at: 0.7, r: 1.4 },
 });
+for (const st of Object.values(stations)) localise(st, "name");
 
 // Fixed spots from the opening and tutorial, and the five daily Wool tufts.
 export const features = Object.freeze({

@@ -1467,3 +1467,107 @@ body.building #toasts {
   font: inherit;
   cursor: pointer;
 }
+
+/* ---- Settings and help in one place (J9) ---------------------------------- */
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin: -4px 0 14px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #ffffff10;
+}
+#panelBody .tabs button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-weight: 800;
+}
+#panelBody .tabs button[aria-selected="true"] {
+  background: var(--gold);
+  color: #1a0b4a;
+}
+#panelBody h3.section {
+  margin: 16px 0 4px;
+  font-size: calc(13px * var(--scale));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.setting select {
+  min-height: 44px;
+  min-width: 180px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 2px solid var(--line, #ffffff44);
+  background: #ffffff14;
+  color: inherit;
+  font: inherit;
+}
+.setting select option {
+  color: #1a0b4a;
+}
+.setting select:focus-visible,
+.setting input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---- Builder rotate button for touch (J2) --------------------------------- */
+.ico.rotate {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12a8 8 0 1 1-2.4-5.7'/%3E%3Cpath d='M20 4v5h-5'/%3E%3C/svg%3E");
+}
+#pvRotate {
+  pointer-events: auto;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 64px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 14px;
+  background: #ffffff1c;
+  font-size: calc(12px * var(--scale));
+  font-weight: 800;
+}
+#pvRotate .ico {
+  width: 26px;
+  height: 26px;
+}
+#pvRotate:active {
+  background: var(--gold);
+  color: #1a0b4a;
+}
+#preview:has(#pvRotate:not([hidden])) {
+  width: 330px;
+}
+@media (max-width: 640px), (max-height: 520px) {
+  #preview:has(#pvRotate:not([hidden])) {
+    width: auto;
+  }
+}
+
+/* ---- Accessibility (J5) ----------------------------------------------------- */
+/* The system's "more contrast" setting turns on high contrast too. */
+@media (prefers-contrast: more) {
+  body {
+    --panel: #0b0630;
+    --soft: #ffffff;
+    --line: #ffffff88;
+  }
+}
+/* Touch targets are at least 44 px everywhere. */
+#selection > button,
+#cats button,
+#panelClose,
+.chip,
+.round {
+  min-height: 44px;
+}
+.round {
+  min-width: 44px;
+}

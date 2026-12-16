@@ -4,18 +4,21 @@
 // but Esc can be rebound (J4); the arrows, Enter and right Shift always work
 // as a second key, so a bad binding can't lock a player out.
 
+import { N_, t } from "./strings.js?v=4aae8d86a5f8";
+
 // [action, label, default key]. Saved bindings live in save.settings.keys.
+// Labels are English here and translated where they are shown.
 export const bindable = Object.freeze([
-  ["forward", "Walk forward", "KeyW"],
-  ["back", "Walk back", "KeyS"],
-  ["left", "Walk left", "KeyA"],
-  ["right", "Walk right", "KeyD"],
-  ["jump", "Jump, hold to fly", "Space"],
-  ["sprint", "Run", "ShiftLeft"],
-  ["use", "Use", "KeyE"],
-  ["map", "Star map", "KeyM"],
-  ["build", "Build", "KeyB"],
-  ["home", "Fly home", "KeyH"],
+  ["forward", N_("Walk forward"), "KeyW"],
+  ["back", N_("Walk back"), "KeyS"],
+  ["left", N_("Walk left"), "KeyA"],
+  ["right", N_("Walk right"), "KeyD"],
+  ["jump", N_("Jump, hold to fly"), "Space"],
+  ["sprint", N_("Run"), "ShiftLeft"],
+  ["use", N_("Use"), "KeyE"],
+  ["map", N_("Star map"), "KeyM"],
+  ["build", N_("Build"), "KeyB"],
+  ["home", N_("Fly home"), "KeyH"],
 ]);
 const second = { forward: "ArrowUp", back: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", use: "Enter", sprint: "ShiftRight" };
 const defaults = Object.fromEntries(bindable.map(([a, , k]) => [a, k]));
@@ -23,11 +26,11 @@ const defaults = Object.fromEntries(bindable.map(([a, , k]) => [a, k]));
 export const reserved = (code) => /^(Escape|Tab|Meta|OS|ContextMenu|F\d+|Alt|Control)/.test(code);
 // A short readable name for a KeyboardEvent.code.
 export function keyName(code) {
-  if (!code) return "None";
+  if (!code) return t("None");
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit\d$/.test(code)) return code.slice(5);
-  const names = { Space: "Space", ShiftLeft: "Shift", ShiftRight: "Right Shift", ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "Enter", Backspace: "Backspace", Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`", Backslash: "\\" };
-  return names[code] || code.replace(/^Numpad/, "Num ").replace(/Left$|Right$/, "");
+  const names = { Space: N_("Space"), ShiftLeft: "Shift", ShiftRight: N_("Right Shift"), ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→", Enter: "Enter", Backspace: N_("Backspace"), Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", BracketLeft: "[", BracketRight: "]", Minus: "-", Equal: "=", Backquote: "`", Backslash: "\\" };
+  return names[code] ? t(names[code]) : code.replace(/^Numpad/, "Num ").replace(/Left$|Right$/, "");
 }
 
 export function createInput(canvas, { onKey, bindings = {} } = {}) {
@@ -47,6 +50,7 @@ export function createInput(canvas, { onKey, bindings = {} } = {}) {
     touch: matchMedia("(pointer: coarse)").matches,
     enabled: true,
     lastDevice: "keyboard",
+    pinchAt: 0,
   };
   const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable;
   addEventListener("keydown", (e) => {
@@ -142,6 +146,39 @@ export function createInput(canvas, { onKey, bindings = {} } = {}) {
     lookTouch.y = e.clientY;
   });
   document.querySelector("#lookZone")?.addEventListener("pointerup", () => (lookTouch = null));
+  // J2: pinch with two fingers to zoom, in play and in the builder.
+  // state.pinchAt tells taps that end a pinch apart from real taps.
+  function pinch(el, stop) {
+    if (!el) return;
+    const fingers = new Map();
+    let last = 0;
+    const gap = () => {
+      const [a, b] = [...fingers.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    el.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size === 2) (last = gap()), stop(), (state.pinchAt = performance.now());
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size !== 2) return;
+      const d = gap();
+      state.zoom -= (d - last) * 0.025;
+      last = d;
+      state.pinchAt = performance.now();
+      stop();
+    });
+    const lift = (e) => {
+      if (fingers.delete(e.pointerId) && fingers.size) state.pinchAt = performance.now();
+    };
+    el.addEventListener("pointerup", lift);
+    el.addEventListener("pointercancel", lift);
+  }
+  pinch(canvas, () => (drag = null));
+  pinch(document.querySelector("#lookZone"), () => (lookTouch = null));
   const hold = (sel, on, off) => {
     const b = document.querySelector(sel);
     if (!b) return;
@@ -205,6 +242,9 @@ export function createInput(canvas, { onKey, bindings = {} } = {}) {
           else send("Enter");
         }
         if (pressed(1) || pressed(9)) onKey?.({ code: "Escape", key: "Escape", preventDefault() {}, repeat: false, gamepad: true });
+        // In the builder, X places the ghost piece and Y turns it.
+        if (pressed(2)) send(" ", "Space");
+        if (pressed(3)) send("r", "KeyR");
         padJump = false;
         return;
       }

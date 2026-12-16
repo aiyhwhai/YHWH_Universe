@@ -3,9 +3,10 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=887e30f2821a";
 import { skyDome, starField, glowSprite } from "./engine.js?v=07107a1622a5";
-import { $, $$, esc, fmt, medalDots, tierTag } from "./ui.js?v=452474b4708d";
-import { districts, destinations, games, ranks } from "./data.js?v=f8cb13a309c3";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=e9a90e15ba6d";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=01e1fa4e7aee";
+import { localise } from "./strings.js?v=4aae8d86a5f8";
+import { districts, destinations, games, ranks } from "./data.js?v=989cebd1330d";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=d28412b834f8";
 import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
 
 const RING = 46;
@@ -59,15 +60,18 @@ export function createStarMap(ctx) {
     scene.add(g);
     places.push({ id, d, kind, node: g, bob: Math.random() * 6 });
   };
-  add("home", { name: "Home island", title: "Your island", color: "#ffcc33", angle: 2.4, grass: "#8fdc7a" }, "home");
+  add("home", localise({ name: "Home island", title: "Your island", color: "#ffcc33", angle: 2.4, grass: "#8fdc7a" }, "name", "title"), "home");
   for (const [k, d] of Object.entries(districts)) add(k, d, "district");
   for (const [k, d] of Object.entries(destinations)) add(k, d, "classic");
 
-  let open = false, chosen = null, t = 0, yaw = 0.9, flying = null;
+  let open = false, chosen = null, t = 0, yaw = 0.9, zoom = 1, flying = null;
   const pins = $("#mapPins");
-  pins.innerHTML = places
-    .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? "Home" : p.d.optIn ? "Opt-in" : "Classic")}</small></button>`)
-    .join("");
+  // Drawn on every show, so a new language reaches the pins too.
+  const drawPins = () =>
+    (pins.innerHTML = places
+      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.optIn ? tr("Opt-in") : tr("Classic"))}</small></button>`)
+      .join(""));
+  drawPins();
   pins.addEventListener("click", (e) => {
     const b = e.target.closest("[data-place]");
     if (b) pick(b.dataset.place);
@@ -78,22 +82,22 @@ export function createStarMap(ctx) {
     const box = $("#mapCard");
     box.style.setProperty("--c", p.d.color);
     if (p.kind === "home") {
-      box.innerHTML = `<h3>Home island</h3><p>Your rocket pad, garage, trophy shelf, wardrobe and builder's bench.</p>
-        <div class="row"><button class="primary" type="button" data-go="home">${ctx.where === "home" ? "Stay home" : "Fly home"}</button><button type="button" data-warp="home">Warp</button></div>`;
+      box.innerHTML = `<h3>${tr("Home island")}</h3><p>${tr("Your rocket pad, garage, trophy shelf, wardrobe and builder's bench.")}</p>
+        <div class="row"><button class="primary" type="button" data-go="home">${ctx.where === "home" ? tr("Stay home") : tr("Fly home")}</button><button type="button" data-warp="home">${tr("Warp")}</button></div>`;
     } else if (p.kind === "district") {
       const d = p.d, rank = districtRank(save, p.id), next = nextRank(save, p.id);
       const pts = districtPoints(save, p.id);
       box.innerHTML = `<h3>${esc(d.name)} · ${esc(d.title)}</h3><p>${esc(d.blurb)}</p>
-        <div class="mapGames">${d.games.map((g) => `<div><span>${esc(games[g].name)}${games[g].soon ? ' <span class="tag soon">Being built</span>' : ""}</span>${medalDots(gameTier(save, g))}</div>`).join("")}</div>
-        <div class="note">Rank: <b>${ranks[rank].name}</b>${next ? ` · ${next.need} more medal tier${next.need === 1 ? "" : "s"} for ${next.name}` : " · district mastered"}</div>
+        <div class="mapGames">${d.games.map((g) => `<div><span>${esc(games[g].name)}${games[g].soon ? ` <span class="tag soon">${tr("Being built")}</span>` : ""}</span>${medalDots(gameTier(save, g))}</div>`).join("")}</div>
+        <div class="note">${tr("Rank: <b>{rank}</b>", { rank: ranks[rank].name })} · ${next ? (next.need === 1 ? tr("1 more medal tier for {rank}", { rank: next.name }) : tr("{n} more medal tiers for {rank}", { n: next.need, rank: next.name })) : tr("district mastered")}</div>
         <div class="progress"><i style="width:${(pts / 9) * 100}%"></i></div>
-        <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? "You are here" : "Fly there"}</button><button type="button" data-warp="${p.id}">Warp</button></div>`;
+        <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? tr("You are here") : tr("Fly there")}</button><button type="button" data-warp="${p.id}">${tr("Warp")}</button></div>`;
     } else {
       const d = p.d;
       box.innerHTML = `<h3>${esc(d.name)}</h3><p>${esc(d.title)}. ${esc(d.blurb)}</p>
-        ${d.optIn ? '<p class="note"><b>Opt-in.</b> Prices, charts and wallets appear only inside WallSheep. Nothing else in the game asks for a wallet.</p>' : ""}
+        ${d.optIn ? `<p class="note">${tr("<b>Opt-in.</b> Prices, charts and wallets appear only inside WallSheep. Nothing else in the game asks for a wallet.")}</p>` : ""}
         <div class="linkGrid">${d.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}</div>
-        <p class="note" style="margin-top:10px">Opens in RocketSheep Odyssey, the classic game. Use <b>My island</b> at the top to come back.</p>`;
+        <p class="note" style="margin-top:10px">${tr("Opens in RocketSheep Odyssey, the classic game. Use <b>My island</b> at the top to come back.")}</p>`;
     }
     box.querySelector("[data-go], [data-classic]")?.focus({ preventScroll: true });
   }
@@ -134,11 +138,16 @@ export function createStarMap(ctx) {
     if (!open) return;
     t += dt;
     if (!ctx.reducedMotion) yaw += dt * 0.03;
+    // J2: drag (mouse or finger) spins the map, the wheel or a pinch zooms.
+    if (ctx.input) {
+      yaw -= ctx.input.take("look").x * 0.8;
+      zoom = Math.max(0.55, Math.min(1.5, zoom + ctx.input.take("zoom") * 0.06));
+    }
     for (const p of places) p.node.position.y += Math.sin(t + p.bob) * 0.004;
     loom.userData.rig.threads?.forEach((th, i) => (th.rotation.z += dt * (0.1 + i * 0.04)));
     let focus = chosen ? chosen.node.position : new T.Vector3();
     const portrait = engine.camera.aspect < 1 ? 1.7 : 1;
-    let dist = (chosen ? 70 : 118) * portrait;
+    let dist = (chosen ? 70 : 118) * portrait * zoom;
     if (flying) {
       flying.t += dt;
       const k = Math.min(1, flying.t / 2.2);
@@ -191,6 +200,7 @@ export function createStarMap(ctx) {
       chosen = null;
       $("#starmap").hidden = false;
       $("#mapCard").innerHTML = "";
+      drawPins();
       engine.show(scene, camera);
       camera.position.set(0, 90, 120);
       pick(select || (ctx.where === "home" ? "speed" : "home"));
@@ -204,7 +214,7 @@ export function createStarMap(ctx) {
     },
     key(e) {
       if (!open) return false;
-      if (e.code === "Escape" || e.code === "KeyM") {
+      if (e.code === "Escape" || e.code === "KeyM" || ctx.input?.is(e.code, "map")) {
         if (!flying) ctx.closeMap();
         return true;
       }

@@ -4,22 +4,23 @@
 import { T } from "./models.js?v=887e30f2821a";
 import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
 import { createEngine, particles } from "./engine.js?v=07107a1622a5";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=33e70e0d63a1";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=4dcfa714f3f4";
 import { createPlayer } from "./player.js?v=90309b3d8149";
-import { buildHome, buildHub } from "./worlds.js?v=d37300bc100b";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=137386f6b681";
-import { createBuilder } from "./builder.js?v=10cb808b199e";
-import { createStarMap } from "./starmap.js?v=2d7bf604089c";
+import { buildHome, buildHub } from "./worlds.js?v=19b035f3d861";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=6b8e8ab77c2d";
+import { createBuilder } from "./builder.js?v=2e1bec65c195";
+import { createStarMap } from "./starmap.js?v=3966b8df797d";
 import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=709cfe0c2f24";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=452474b4708d";
+import { createSocial } from "./social.js?v=cb4b47f8efb3";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=4aae8d86a5f8";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=01e1fa4e7aee";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
 import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks } from "./models.js?v=887e30f2821a";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=f8cb13a309c3";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=e9a90e15ba6d";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=989cebd1330d";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=d28412b834f8";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -29,10 +30,13 @@ function fail(title, text) {
   const boot = $("#boot");
   boot.classList.add("failed");
   boot.classList.remove("gone");
-  boot.innerHTML = `<div class="bootMark" aria-hidden="true"></div><h2>${esc(title)}</h2><p>${esc(text)}</p>
-    <button class="primary" type="button" onclick="location.reload()">Try again</button>
-    <a class="ghost" style="color:#fff;margin-top:6px" href="../">Play RocketSheep Odyssey instead</a>`;
+  boot.innerHTML = `<div class="bootMark" aria-hidden="true"></div><h2>${esc(t(title))}</h2><p>${esc(t(text))}</p>
+    <button class="primary" type="button" onclick="location.reload()">${t("Try again")}</button>
+    <a class="ghost" style="color:#fff;margin-top:6px" href="../">${t("Play RocketSheep Odyssey instead")}</a>`;
 }
+// The browser's language until the save says otherwise (J8).
+setLanguage(detectLanguage());
+translatePage();
 const gl = (() => {
   try {
     return !!document.createElement("canvas").getContext("webgl2");
@@ -40,11 +44,11 @@ const gl = (() => {
     return false;
   }
 })();
-if (!gl) fail("Graphics could not start", "This browser could not open a WebGL 2 drawing surface. Try another browser, or close other 3D tabs. Your progress is safe on this device.");
+if (!gl) fail(N_("Graphics could not start"), N_("This browser could not open a WebGL 2 drawing surface. Try another browser, or close other 3D tabs. Your progress is safe on this device."));
 else
   start().catch((e) => {
     console.error("Fleecefall", e);
-    fail("Something went wrong", "The island could not be drawn. Reload to try again. Your progress is safe on this device.");
+    fail(N_("Something went wrong"), N_("The island could not be drawn. Reload to try again. Your progress is safe on this device."));
   });
 
 async function start() {
@@ -61,6 +65,8 @@ async function start() {
   ff(save).visits++;
 
   const settings = save.settings;
+  setLanguage(settings.language ?? detectLanguage());
+  translatePage();
   const reducedMotion = settings.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = settings.graphics === "phone" || (settings.graphics === "auto" && (matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600));
   applySettings();
@@ -99,9 +105,9 @@ async function start() {
   function commit() {
     if (!handle.write()) {
       if (handle.stale) {
-        toast("This island was changed in another tab. Reloading it…");
+        toast(t("This island was changed in another tab. Reloading it…"));
         setTimeout(() => location.reload(), 1400);
-      } else if (!handle.durable) toast("Progress can't be saved in this browser. It lasts until you close the tab.");
+      } else if (!handle.durable) toast(t("Progress can't be saved in this browser. It lasts until you close the tab."));
     }
     dirty = false;
     refreshHud();
@@ -124,10 +130,10 @@ async function start() {
     const best = r.games.at(-1);
     if (best) {
       sfx("medal");
-      toast(`${tierNames[best.tier]} medal · ${esc(games[best.game].name)}<small>+${fmt(r.wool)} Wool. It's on your trophy shelf.</small>`, { big: true, ms: 5200 });
-    } else if (r.wool) toast(`+${fmt(r.wool)} Wool from your last games`);
-    for (const k of r.ranks) toast(`${districts[k.district].name} district: ${ranks[k.rank].name} rank<small>A new set piece is open in the builder.</small>`, { big: true, ms: 5200 });
-    for (const s of r.sheep) toast(`${esc(sheepLooks[s]?.name || s)} joined your wardrobe`);
+      toast(t("{tier} medal · {game}<small>+{wool} Wool. It's on your trophy shelf.</small>", { tier: tierNames[best.tier], game: esc(games[best.game].name), wool: fmt(r.wool) }), { big: true, ms: 5200 });
+    } else if (r.wool) toast(t("+{wool} Wool from your last games", { wool: fmt(r.wool) }));
+    for (const k of r.ranks) toast(t("{district} district: {rank} rank<small>A new set piece is open in the builder.</small>", { district: districts[k.district].name, rank: ranks[k.rank].name }), { big: true, ms: 5200 });
+    for (const s of r.sheep) toast(t("{name} joined your wardrobe", { name: esc(sheepLooks[s]?.name || s) }));
     if (r.wool) setWool(woolBalance(save), r.wool);
     if (r.medals.length && !has(save, "keep-safe") && !save.wool.server) keepSafe();
     if (ctx.where === "home") ctx.world.fillShelf();
@@ -139,10 +145,10 @@ async function start() {
     setTimeout(() => {
       if (panelOpen() || builder.active || map.open) return;
       openPanel(
-        "Keep your island safe",
-        `<p>You won your first medal. Sign in with Phantom or Google and back up your game, so your island, garage and medals survive a new phone or a cleared browser.</p>
-         <p class="note">Signing in is optional. Guests keep playing either way.</p>
-         <div class="row"><button class="primary" type="button" data-classic="account">Sign in and back up</button><button type="button" data-close>Not now</button></div>`,
+        t("Keep your island safe"),
+        `<p>${t("You won your first medal. Sign in with Phantom or Google and back up your game, so your island, garage and medals survive a new phone or a cleared browser.")}</p>
+         <p class="note">${t("Signing in is optional. Guests keep playing either way.")}</p>
+         <div class="row"><button class="primary" type="button" data-classic="account">${t("Sign in and back up")}</button><button type="button" data-close>${t("Not now")}</button></div>`,
       );
     }, 2600);
   }
@@ -194,7 +200,7 @@ async function start() {
     const R = ctx.world.radius;
     if (!reducedMotion) ctx.world.growFrom?.(oldR);
     sfx("grow");
-    toast(`Your island grew!<small>Stage ${save.island.stage + 1} of ${growth.length}: ${Math.round(Math.PI * (R * R - oldR * oldR))} m² more to build on.</small>`, { big: true, ms: 4600 });
+    toast(t("Your island grew!<small>Stage {stage} of {stages}: {area} m² more to build on.</small>", { stage: save.island.stage + 1, stages: growth.length, area: Math.round(Math.PI * (R * R - oldR * oldR)) }), { big: true, ms: 4600 });
     const n = phone ? 36 : 72;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
@@ -264,7 +270,7 @@ async function start() {
   function refreshHud() {
     setWool(woolBalance(save));
     $("#medalCount").textContent = medalTotal();
-    $("#medalChip").setAttribute("aria-label", medalTotal() + " medals");
+    $("#medalChip").setAttribute("aria-label", t("{n} medals", { n: medalTotal() }));
     $("#mapBtn").hidden = !has(save, "tutorial");
     $("#buildBtn").hidden = ctx.where !== "home" || !has(save, "tutorial");
     $("#soundBtn").setAttribute("aria-pressed", String(soundOn()));
@@ -296,8 +302,8 @@ async function start() {
     setGoal("");
   };
   function openBuilder() {
-    if (ctx.where !== "home") return toast("The builder works on your home island.");
-    if (!has(save, "tutorial")) return toast("Fix your rocket first.");
+    if (ctx.where !== "home") return toast(t("The builder works on your home island."));
+    if (!has(save, "tutorial")) return toast(t("Fix your rocket first."));
     closePanel(true);
     builder.open();
     prompt(null);
@@ -305,7 +311,7 @@ async function start() {
   }
   const map = createStarMap(ctx);
   function openMap(select) {
-    if (!has(save, "tutorial")) return toast("Fix your rocket first. It's the one in bits.");
+    if (!has(save, "tutorial")) return toast(t("Fix your rocket first. It's the one in bits."));
     closePanel(true);
     if (builder.active) builder.close();
     prompt(null);
@@ -327,7 +333,7 @@ async function start() {
     if (warp && !reducedMotion) flash();
     sfx("launch");
     const d = districts[id];
-    toast(d ? `${esc(d.name)} district<small>${esc(d.title)}. Step onto a glowing pad to play.</small>` : "Home sweet home", { big: !!d });
+    toast(d ? t("{name} district<small>{title}. Step onto a glowing pad to play.</small>", { name: esc(d.name), title: esc(d.title) }) : t("Home sweet home"), { big: !!d });
     flag(save, "visited-" + id);
     commit();
   };
@@ -395,7 +401,7 @@ async function start() {
     "keys-reset": () => {
       for (const k of Object.keys(settings.keys)) delete settings.keys[k];
       commit();
-      controlsPanel("Keys reset to the defaults.");
+      controlsPanel(t("Keys reset to the defaults."));
     },
     wool: () => woolPanel(),
     opening: () => {
@@ -426,7 +432,7 @@ async function start() {
       applySettings();
       commit();
       settingsPanel();
-      if (k === "graphics" || k === "motion") toast("Reload to apply the new graphics and motion settings.");
+      if (k === "graphics" || k === "motion") toast(t("Reload to apply the new graphics and motion settings."));
     },
   };
   function menuButton(act, title, sub = "", primary = false) {
@@ -436,135 +442,179 @@ async function start() {
     if (opening) return;
     sfx("open");
     const done = has(save, "tutorial");
+    const key = (a) => keyName(input.bound(a));
     openPanel(
-      "Paused",
+      t("Paused"),
       `<div class="menuList">
-        ${menuButton("resume", "Resume", "", true)}
-        ${done ? menuButton("map", "Star map", "Fly to the districts, the shared world and more · M") : ""}
-        ${done && ctx.where === "home" ? menuButton("build", "Build", "Place set pieces bought with Wool · B") : ""}
-        ${ctx.where !== "home" ? menuButton("home", "Fly home", "Back to your island · H") : ""}
-        ${done ? menuButton("wardrobe", "Wardrobe", "Choose your pilot from the cast") : ""}
-        ${menuButton("shelf", "Trophy shelf", "Medals and district ranks")}
-        ${done ? menuButton("garage", "Garage", "Your vehicles and the race calendar") : ""}
-        ${menuButton("wool", "Wool", "Your balance and how to earn more")}
-        ${menuButton("settings", "Settings", "Sound, camera, graphics, motion, contrast, text size")}
-        ${menuButton("help", "How to play", "Controls for keyboard, touch and gamepad")}
-        ${tutorial?.active ? menuButton("skipTutorial", "Skip the tutorial", "Fix the rocket and open the island now") : ""}
-        ${menuButton("opening", "Watch the opening again")}
-        ${menuButton("flock", "Flock", online.hasSession ? "Friends, friend code and boards" : "Add friends after signing in")}
-        ${menuButton("account", "Account and backup", online.hasSession ? "Backup, Wool history, your data" : "Sign in to keep your island safe")}
-        <a class="ghost" href="../" style="color:inherit;text-decoration:none;text-align:center;border-radius:16px;padding:12px">Play RocketSheep Odyssey, the classic game</a>
+        ${menuButton("resume", t("Resume"), "", true)}
+        ${done ? menuButton("map", t("Star map"), t("Fly to the districts, the shared world and more · {key}", { key: key("map") })) : ""}
+        ${done && ctx.where === "home" ? menuButton("build", t("Build"), t("Place set pieces bought with Wool · {key}", { key: key("build") })) : ""}
+        ${ctx.where !== "home" ? menuButton("home", t("Fly home"), t("Back to your island · {key}", { key: key("home") })) : ""}
+        ${done ? menuButton("wardrobe", t("Wardrobe"), t("Choose your pilot from the cast")) : ""}
+        ${menuButton("shelf", t("Trophy shelf"), t("Medals and district ranks"))}
+        ${done ? menuButton("garage", t("Garage"), t("Your vehicles and the race calendar")) : ""}
+        ${menuButton("wool", t("Wool"), t("Your balance and how to earn more"))}
+        ${menuButton("settings", t("Settings and help"), t("Sound, language, controls, accessibility and how to play"))}
+        ${tutorial?.active ? menuButton("skipTutorial", t("Skip the tutorial"), t("Fix the rocket and open the island now")) : ""}
+        ${menuButton("opening", t("Watch the opening again"))}
+        ${menuButton("flock", t("Flock"), online.hasSession ? t("Friends, friend code and boards") : t("Add friends after signing in"))}
+        ${menuButton("account", t("Account and backup"), online.hasSession ? t("Backup, Wool history, your data") : t("Sign in to keep your island safe"))}
+        <a class="ghost" href="../" style="color:inherit;text-decoration:none;text-align:center;border-radius:16px;padding:12px">${t("Play RocketSheep Odyssey, the classic game")}</a>
       </div>
-      <p class="note" style="margin-top:12px">Fleecefall ${VERSION} · save schema ${SCHEMA} · ${handle.durable ? "saved on this device" : "not saved: storage is blocked"}${save.origin.from === "odyssey-v1" ? " · carried over from RocketSheep Odyssey" : ""}</p>`,
+      <p class="note" style="margin-top:12px">Fleecefall ${VERSION} · ${t("save schema {n}", { n: SCHEMA })} · ${handle.durable ? t("saved on this device") : t("not saved: storage is blocked")}${save.origin.from === "odyssey-v1" ? " · " + t("carried over from RocketSheep Odyssey") : ""}</p>`,
     );
   }
+  // J9: settings, controls and help live in one panel with three tabs.
+  function settingsTabs(on) {
+    const tab = (act, label) =>
+      `<button type="button" role="tab" data-act="${act}" aria-selected="${act === on}" ${act === on ? 'tabindex="-1"' : ""}>${label}</button>`;
+    return `<div class="tabs" role="tablist" aria-label="${t("Settings and help")}">${tab("settings", t("Settings"))}${tab("controls", t("Controls"))}${tab("help", t("How to play"))}</div>`;
+  }
   function settingsPanel() {
-    const on = (v) => (v ? "On" : "Off");
+    const on = (v) => (v ? t("On") : t("Off"));
+    const toggle = (key, value, label, note = "") =>
+      `<div class="setting"><span id="set-${key}">${label}${note ? `<br><small class="note">${note}</small>` : ""}</span><button class="toggle" type="button" data-act="toggle" data-key="${key}" aria-labelledby="set-${key}" ${typeof value === "boolean" ? `aria-pressed="${value}"` : ""}>${typeof value === "boolean" ? on(value) : value}</button></div>`;
+    const range = (id, label, min, max, value, step = 1) =>
+      `<div class="setting"><label for="${id}">${label}</label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
     openPanel(
-      "Settings",
-      `<div class="setting"><span>Sound effects</span><button class="toggle" type="button" data-act="toggle" data-key="sound" aria-pressed="${settings.audio.sfx}">${on(settings.audio.sfx)}</button></div>
-       <div class="setting"><label for="vol">Volume</label><input id="vol" type="range" min="0" max="100" value="${settings.audio.volume}"></div>
-       <div class="setting"><label for="camspeed">Camera speed</label><input id="camspeed" type="range" min="40" max="180" value="${settings.camera}"></div>
-       <div class="setting"><label for="textsize">Text size</label><input id="textsize" type="range" min="80" max="160" step="10" value="${settings.textScale}"></div>
-       <div class="setting"><span>Graphics<br><small class="note">Auto picks phone mode on small touch screens</small></span><button class="toggle" type="button" data-act="toggle" data-key="graphics">${{ auto: "Auto", full: "Full", phone: "Phone" }[settings.graphics]}</button></div>
-       <div class="setting"><span>Reduced motion<br><small class="note">Skips spins, shakes and fly-bys</small></span><button class="toggle" type="button" data-act="toggle" data-key="motion" aria-pressed="${settings.reducedMotion === true}">${settings.reducedMotion === null ? "System" : on(settings.reducedMotion)}</button></div>
-       <div class="setting"><span>High contrast</span><button class="toggle" type="button" data-act="toggle" data-key="contrast" aria-pressed="${settings.highContrast}">${on(settings.highContrast)}</button></div>
-       <div class="setting"><span>Hints</span><button class="toggle" type="button" data-act="toggle" data-key="hints" aria-pressed="${settings.hints}">${on(settings.hints)}</button></div>
-       <div class="setting"><span>Keyboard controls<br><small class="note">Change any key</small></span><button type="button" data-act="controls">Controls</button></div>
-       <p class="note" style="margin-top:12px">Settings stay on this device.</p>`,
+      t("Settings"),
+      `${settingsTabs("settings")}
+       <h3 class="section">${t("Language")}</h3>
+       <div class="setting"><label for="lang">${t("Language")}</label><select id="lang">
+         <option value=""${settings.language ? "" : " selected"}>${t("Same as this device")}</option>
+         ${languages.map(([code, name]) => `<option value="${code}" lang="${code}"${settings.language === code ? " selected" : ""}>${esc(name)}</option>`).join("")}
+       </select></div>
+       <h3 class="section">${t("Sound")}</h3>
+       ${toggle("sound", settings.audio.sfx, t("Sound effects"))}
+       ${range("vol", t("Volume"), 0, 100, settings.audio.volume)}
+       <h3 class="section">${t("Camera and graphics")}</h3>
+       ${range("camspeed", t("Camera speed"), 40, 180, settings.camera)}
+       ${toggle("graphics", { auto: t("Auto"), full: t("Full"), phone: t("Phone") }[settings.graphics], t("Graphics"), t("Auto picks phone mode on small touch screens"))}
+       <h3 class="section">${t("Accessibility")}</h3>
+       ${range("textsize", t("Text size"), 80, 200, settings.textScale, 10)}
+       ${toggle("motion", settings.reducedMotion === null ? t("System") : on(settings.reducedMotion), t("Reduced motion"), t("Skips spins, shakes and fly-bys"))}
+       ${toggle("contrast", settings.highContrast, t("High contrast"), t("Also follows your device's contrast setting"))}
+       ${toggle("hints", settings.hints, t("Hints"))}
+       <div class="setting"><span>${t("Keyboard controls")}<br><small class="note">${t("Change any key")}</small></span><button type="button" data-act="controls">${t("Controls")}</button></div>
+       <p class="note" style="margin-top:12px">${t("Settings stay on this device.")}</p>`,
     );
     const bind = (id, fn) => $("#" + id).addEventListener("change", (e) => (fn(+e.target.value), applySettings(), commit()));
     bind("vol", (v) => (settings.audio.volume = v));
     bind("camspeed", (v) => (settings.camera = v));
     bind("textsize", (v) => (settings.textScale = v));
+    $("#lang").addEventListener("change", (e) => {
+      settings.language = e.target.value || null;
+      changeLanguage();
+      settingsPanel();
+      $("#lang")?.focus();
+    });
+  }
+  // J8: a new language applies at once. Panels redraw, page text swaps, and
+  // the world rebuilds so its signs read in the new language.
+  function changeLanguage() {
+    setLanguage(settings.language ?? detectLanguage());
+    translatePage();
+    commit();
+    if (!opening && !builder.active) ctx.rebuild();
+    else setPlace(ctx.world.name);
+    promptKey = null;
+    social?.refresh?.();
+    toast(t("Language: {name}", { name: languages.find(([c]) => c === language())[1] }));
   }
   // J4: rebind any key. Choosing a key another action uses swaps the two.
   function controlsPanel(note = "") {
     openPanel(
-      "Keyboard controls",
-      `${note ? `<p class="okNote" role="status">${esc(note)}</p>` : ""}
+      t("Controls"),
+      `${settingsTabs("controls")}
+       ${note ? `<p class="okNote" role="status">${esc(note)}</p>` : ""}
+       <h3 class="section">${t("Keyboard")}</h3>
        <div class="controls">${bindable
-         .map(([a, label]) => `<div class="setting"><span>${esc(label)}</span><button type="button" class="keycap" data-act="rebind" data-action="${a}" aria-label="${esc(label)}: ${esc(keyName(input.bound(a)))}. Change">${esc(keyName(input.bound(a)))}</button></div>`)
+         .map(([a, label]) => `<div class="setting"><span>${esc(t(label))}</span><button type="button" class="keycap" data-act="rebind" data-action="${a}" aria-label="${esc(t("{action}: {key}. Change", { action: t(label), key: keyName(input.bound(a)) }))}">${esc(keyName(input.bound(a)))}</button></div>`)
          .join("")}</div>
-       <p class="note">Arrows, Enter and right Shift always work too. <kbd>Esc</kbd> always pauses.</p>
-       <div class="row"><button type="button" data-act="keys-reset">Reset to defaults</button><button type="button" data-act="settings">Back to settings</button></div>`,
+       <p class="note">${t("Arrows, Enter and right Shift always work too. <kbd>Esc</kbd> always pauses.")}</p>
+       <div class="row"><button type="button" data-act="keys-reset">${t("Reset to defaults")}</button></div>`,
     );
   }
   function rebind(b) {
     const action = b.dataset.action;
-    b.textContent = "Press a key…";
+    const name = (a) => t(bindable.find(([x]) => x === a)[1]);
+    b.textContent = t("Press a key…");
     b.classList.add("listening");
     input.capture((code) => {
       if (!code) return controlsPanel();
-      if (reserved(code)) return controlsPanel(`${keyName(code)} can't be used. Pick another key.`);
+      if (reserved(code)) return controlsPanel(t("{key} can't be used. Pick another key.", { key: keyName(code) }));
       const old = input.bound(action);
       const clash = bindable.find(([a]) => a !== action && input.bound(a) === code)?.[0];
       settings.keys[action] = code;
       if (clash) settings.keys[clash] = old;
       commit();
-      controlsPanel(clash ? `Swapped: ${bindable.find(([a]) => a === clash)[1]} is now ${keyName(old)}.` : `${bindable.find(([a]) => a === action)[1]}: ${keyName(code)}.`);
+      controlsPanel(clash ? t("Swapped: {action} is now {key}.", { action: name(clash), key: keyName(old) }) : t("{action}: {key}.", { action: name(action), key: keyName(code) }));
     });
   }
   function helpPanel() {
     const k = (a) => `<kbd>${esc(keyName(input.bound(a)))}</kbd>`;
+    const keys = { forward: k("forward"), left: k("left"), back: k("back"), right: k("right"), sprint: k("sprint"), jump: k("jump"), use: k("use"), map: k("map"), build: k("build"), home: k("home") };
     openPanel(
-      "How to play",
-      `<h3>Keyboard and mouse</h3>
-       <p>${k("forward")}${k("left")}${k("back")}${k("right")} or arrows to walk, ${k("sprint")} to run, ${k("jump")} to jump. Hold ${k("jump")} in the air to fire the jetpack. ${k("use")} to use, ${k("map")} for the star map, ${k("build")} to build, ${k("home")} to fly home, <kbd>Esc</kbd> to pause. Drag to turn the camera, scroll to zoom. In menus, arrows and <kbd>Tab</kbd> move between buttons. <button type="button" class="linkish" data-act="controls">Change keys</button></p>
-       <h3>Touch</h3>
-       <p>Drag on the left half to walk and on the right half to look. <b>Jump</b> jumps, hold it in the air to fly. <b>Use</b> opens what you stand next to.</p>
-       <h3>Gamepad</h3>
-       <p>Left stick to walk, right stick to look, <kbd>A</kbd> to jump and fly, <kbd>X</kbd> to use, click the left stick or hold <kbd>RT</kbd> to run, <kbd>Y</kbd> for the star map, <kbd>RB</kbd> to build, <kbd>Select</kbd> to fly home, <kbd>Start</kbd> to pause. In menus and on the star map, the D-pad moves, <kbd>A</kbd> chooses and <kbd>B</kbd> goes back.</p>
-       <h3>Building</h3>
-       <p>Pick a piece from the tray and tap the island. A piece you don't own yet is bought when you place it. Tap a placed piece to rotate, move or store it. <kbd>R</kbd> rotates, <kbd>Del</kbd> stores, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, and undoing a purchase refunds it.</p>
-       <h3>Falling off</h3>
-       <p>Walk off the edge and your sheep flips and rockets back. No harm done.</p>`,
+      t("How to play"),
+      `${settingsTabs("help")}
+       <h3>${t("Keyboard and mouse")}</h3>
+       <p>${t("{forward}{left}{back}{right} or arrows to walk, {sprint} to run, {jump} to jump. Hold {jump} in the air to fire the jetpack. {use} to use, {map} for the star map, {build} to build, {home} to fly home, <kbd>Esc</kbd> to pause. Drag to turn the camera, scroll to zoom. In menus, arrows and <kbd>Tab</kbd> move between buttons.", keys)} <button type="button" class="linkish" data-act="controls">${t("Change keys")}</button></p>
+       <h3>${t("Touch")}</h3>
+       <p>${t("Drag on the left half to walk and on the right half to look. Pinch to zoom. <b>Jump</b> jumps, hold it in the air to fly. <b>Use</b> opens what you stand next to. The buttons at the top open the star map, the builder and this menu.")}</p>
+       <h3>${t("Gamepad")}</h3>
+       <p>${t("Left stick to walk, right stick to look, <kbd>A</kbd> to jump and fly, <kbd>X</kbd> to use, click the left stick or hold <kbd>RT</kbd> to run, <kbd>Y</kbd> for the star map, <kbd>RB</kbd> to build, <kbd>Select</kbd> to fly home, <kbd>Start</kbd> to pause. In menus and on the star map, the D-pad moves, <kbd>A</kbd> chooses and <kbd>B</kbd> goes back.")}</p>
+       <h3>${t("Building")}</h3>
+       <p>${t("Pick a piece from the tray and tap the island. A piece you don't own yet is bought when you place it. Tap a placed piece to rotate, move or store it. <kbd>R</kbd> rotates, <kbd>Del</kbd> stores, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, and undoing a purchase refunds it.")}</p>
+       <p>${t("Without a mouse: the arrow keys or the D-pad move the piece, <kbd>Space</kbd> or <kbd>X</kbd> places it, <kbd>R</kbd> or <kbd>Y</kbd> turns it. With nothing picked, left and right step through the pieces on your island. On a touch screen, the <b>Rotate</b> button turns the piece.")}</p>
+       <h3>${t("Falling off")}</h3>
+       <p>${t("Walk off the edge and your sheep flips and rockets back. No harm done.")}</p>`,
     );
   }
   function woolPanel() {
     const pending = save.wool.pending.reduce((n, c) => n + c.amount, 0);
+    const span = (lo, hi) => t("{low} to {high}", { low: fmt(lo), high: fmt(hi) });
     openPanel(
-      "Wool",
-      `<p style="font-size:1.4em;color:var(--text)">${woolIcon} <b>${fmt(woolBalance(save))}</b> Wool</p>
-       ${save.wool.server ? `<p class="note">Signed in. Your balance lives on the server. ${pending ? fmt(pending) + " Wool from recent games is waiting to be confirmed." : ""}</p>` : `<p class="note">Guest Wool, kept on this device.${save.origin.from === "odyssey-v1" ? " Your RocketSheep Odyssey credits came across at 1 credit to 1,000 Wool." : ""}</p>`}
-       <h3>Earning Wool</h3>
+      t("Wool"),
+      `<p style="font-size:1.4em;color:var(--text)">${woolIcon} <b>${fmt(woolBalance(save))}</b> ${t("Wool")}</p>
+       ${save.wool.server ? `<p class="note">${t("Signed in. Your balance lives on the server.")} ${pending ? t("{n} Wool from recent games is waiting to be confirmed.", { n: fmt(pending) }) : ""}</p>` : `<p class="note">${t("Guest Wool, kept on this device.")}${save.origin.from === "odyssey-v1" ? " " + t("Your RocketSheep Odyssey credits came across at 1 credit to 1,000 Wool.") : ""}</p>`}
+       <h3>${t("Earning Wool")}</h3>
        <div class="events" style="grid-template-columns:1fr auto">
-         <span>Finishing the tutorial, once</span><b>${fmt(economy.tutorialGrant)}</b>
-         <span>Today's Wool tufts on your island</span><b>${economy.tuftsPerDay} × ${fmt(economy.tuftValue)}</b>
-         <span>A new medal in a short game (bronze to gold)</span><b>${fmt(economy.shortFinish[1])} to ${fmt(economy.shortFinish[3])}</b>
-         <span>A new medal in a flagship game</span><b>${fmt(economy.flagshipFinish[1])} to ${fmt(economy.flagshipFinish[3])}</b>
-         <span>First bronze, silver, gold in each game</span><b>${economy.firstMedal.slice(1).map(fmt).join(" / ")}</b>
+         <span>${t("Finishing the tutorial, once")}</span><b>${fmt(economy.tutorialGrant)}</b>
+         <span>${t("Today's Wool tufts on your island")}</span><b>${economy.tuftsPerDay} × ${fmt(economy.tuftValue)}</b>
+         <span>${t("A new medal in a short game (bronze to gold)")}</span><b>${span(economy.shortFinish[1], economy.shortFinish[3])}</b>
+         <span>${t("A new medal in a flagship game")}</span><b>${span(economy.flagshipFinish[1], economy.flagshipFinish[3])}</b>
+         <span>${t("First bronze, silver, gold in each game")}</span><b>${economy.firstMedal.slice(1).map(fmt).join(" / ")}</b>
        </div>
-       <h3>Spending Wool</h3>
-       <p>Set pieces for your island at the builder's bench. Garage parts and vehicles still use credits in the classic garage until the new garage opens.</p>
-       <p class="note">Wool is earned in play. It can't be traded, sent or changed back into anything.</p>`,
+       <h3>${t("Spending Wool")}</h3>
+       <p>${t("Set pieces for your island at the builder's bench. Garage parts and vehicles still use credits in the classic garage until the new garage opens.")}</p>
+       <p class="note">${t("Wool is earned in play. It can't be traded, sent or changed back into anything.")}</p>`,
     );
   }
   function shelfPanel() {
     const rows = Object.entries(districts)
       .map(([k, d]) => {
         const rank = districtRank(save, k), next = nextRank(save, k);
-        return `<div class="gameCard"><h3 style="color:${d.color}">${esc(d.name)} ${tierTag(rank)} <span class="note" style="font-family:Nunito;font-size:13px">${ranks[rank].name} rank${next ? ` · ${next.need} to ${next.name}` : ""}</span></h3>
+        return `<div class="gameCard"><h3 style="color:${d.color}">${esc(d.name)} ${tierTag(rank)} <span class="note" style="font-family:Nunito;font-size:13px">${t("{rank} rank", { rank: ranks[rank].name })}${next ? " · " + t("{n} to {rank}", { n: next.need, rank: next.name }) : ""}</span></h3>
           <div class="progress"><i style="width:${(districtPoints(save, k) / 9) * 100}%"></i></div>
-          <div class="events">${d.games.map((g) => `<span>${esc(games[g].name)}</span><span>${medalsIn(save, g).filter((m) => m.tier).length} events</span>${medalDots(gameTier(save, g))}`).join("")}</div></div>`;
+          <div class="events">${d.games.map((g) => `<span>${esc(games[g].name)}</span><span>${t("{n} events", { n: medalsIn(save, g).filter((m) => m.tier).length })}</span>${medalDots(gameTier(save, g))}`).join("")}</div></div>`;
       })
       .join("");
-    openPanel("Trophy shelf", `<p>Each game shows its best medal. Three medal tiers in a district raise its rank, and each rank opens a new set piece for your island.</p>${rows}`, { wide: true });
+    openPanel(t("Trophy shelf"), `<p>${t("Each game shows its best medal. Three medal tiers in a district raise its rank, and each rank opens a new set piece for your island.")}</p>${rows}`, { wide: true });
   }
   function wardrobePanel() {
     const can = (id) => sheepIds.indexOf(id) < starters || save.pilot.flock.includes(id);
     const tile = (id) => {
       const l = sheepLooks[id];
       return `<button type="button" data-act="pilot" data-id="${id}" aria-pressed="${save.pilot.sheep === id}" ${can(id) ? "" : "disabled"}>
-        <span class="swatch" style="background:${l.wool};--face:${l.face}"></span>${esc(l.name)}${can(id) ? "" : "<small>Catch in Wild Flock</small>"}</button>`;
+        <span class="swatch" style="background:${l.wool};--face:${l.face}"></span>${esc(l.name)}${can(id) ? "" : `<small>${t("Catch in Wild Flock")}</small>`}</button>`;
     };
     openPanel(
-      "Wardrobe",
-      `<p>Your pilot flies in every game. The eight starters are always here; Wild Flock sheep join when you catch them.</p>
-       <h3>Starters</h3><div class="pilots">${sheepIds.slice(0, starters).map(tile).join("")}</div>
-       <h3>Wild Flock · ${save.pilot.flock.length} of ${sheepIds.length - starters}</h3><div class="pilots">${sheepIds.slice(starters).map(tile).join("")}</div>
-       <div class="row" style="margin-top:14px"><button type="button" data-classic="flock">Companions and pilot skills</button><button type="button" data-classic="guide">Wild Flock field guide</button></div>
-       <p class="note" style="margin-top:8px">Outfits, helmets and the new sheep models arrive with the art update. Your choice is saved now and carries over.</p>`,
+      t("Wardrobe"),
+      `<p>${t("Your pilot flies in every game. The eight starters are always here; Wild Flock sheep join when you catch them.")}</p>
+       <h3>${t("Starters")}</h3><div class="pilots">${sheepIds.slice(0, starters).map(tile).join("")}</div>
+       <h3>${t("Wild Flock · {n} of {total}", { n: save.pilot.flock.length, total: sheepIds.length - starters })}</h3><div class="pilots">${sheepIds.slice(starters).map(tile).join("")}</div>
+       <div class="row" style="margin-top:14px"><button type="button" data-classic="flock">${t("Companions and pilot skills")}</button><button type="button" data-classic="guide">${t("Wild Flock field guide")}</button></div>
+       <p class="note" style="margin-top:8px">${t("Outfits, helmets and the new sheep models arrive with the art update. Your choice is saved now and carries over.")}</p>`,
       { wide: true, focus: '[aria-pressed="true"]' },
     );
   }
@@ -573,23 +623,23 @@ async function start() {
     const list = (type) =>
       own
         .filter((k) => (type === "street" ? !["skip", "dart", "manta", "comet", "halo"].includes(k) : ["skip", "dart", "manta", "comet", "halo"].includes(k)))
-        .map((k) => `<span>${esc(vehicleNames[k] || k)}</span><span>${save.garage.active[type] === k ? '<span class="tag gold">Active</span>' : ""}</span><span></span>`)
+        .map((k) => `<span>${esc(vehicleNames[k] || k)}</span><span>${save.garage.active[type] === k ? `<span class="tag gold">${t("Active")}</span>` : ""}</span><span></span>`)
         .join("");
     openPanel(
-      "Garage",
-      `<p>Your vehicles, builds and race records came with you. The workshop, test drives and parts open in the classic garage for now.</p>
-       <h3>Street cars</h3><div class="events">${list("street")}</div>
+      t("Garage"),
+      `<p>${t("Your vehicles, builds and race records came with you. The workshop, test drives and parts open in the classic garage for now.")}</p>
+       <h3>${t("Street cars")}</h3><div class="events">${list("street")}</div>
        <h3>SpaceSheeps</h3><div class="events">${list("orbit")}</div>
-       <div class="row" style="margin-top:14px"><button class="primary" type="button" data-classic="garage">Street workshop</button><button type="button" data-classic="spacesheep">Orbit workshop</button><button type="button" data-classic="races">Race calendar</button></div>`,
+       <div class="row" style="margin-top:14px"><button class="primary" type="button" data-classic="garage">${t("Street workshop")}</button><button type="button" data-classic="spacesheep">${t("Orbit workshop")}</button><button type="button" data-classic="races">${t("Race calendar")}</button></div>`,
     );
   }
   function aureusPanel() {
     openPanel(
       "Aureus",
-      `<p>Aureus, the premium builder, reshapes sky, weather, gardens, architecture and arches from a spoken wish. It opens for wallets holding at least 1,000,000 $YHWH, checked read-only and never cached.</p>
-       ${save.island.aureus ? `<p class="note">Your current look: ${esc(Object.values(save.island.aureus).join(", "))}.</p>` : ""}
-       <p class="note">Everyone can visit Cloudspire and meet Aureus. The holding check and wishes run in the classic game for now.</p>
-       <div class="row"><button class="primary" type="button" data-classic="aureus">Meet Aureus</button><button type="button" data-classic="cloudspire">Visit Cloudspire</button></div>`,
+      `<p>${t("Aureus, the premium builder, reshapes sky, weather, gardens, architecture and arches from a spoken wish. It opens for wallets holding at least 1,000,000 $YHWH, checked read-only and never cached.")}</p>
+       ${save.island.aureus ? `<p class="note">${t("Your current look: {look}.", { look: esc(Object.values(save.island.aureus).join(", ")) })}</p>` : ""}
+       <p class="note">${t("Everyone can visit Cloudspire and meet Aureus. The holding check and wishes run in the classic game for now.")}</p>
+       <div class="row"><button class="primary" type="button" data-classic="aureus">${t("Meet Aureus")}</button><button type="button" data-classic="cloudspire">${t("Visit Cloudspire")}</button></div>`,
     );
   }
   function gamePanel(game) {
@@ -598,20 +648,20 @@ async function start() {
     const tier = gameTier(save, game);
     openPanel(
       g.name,
-      `<div class="gameCard"><h3>${esc(g.name)} ${tierTag(tier)} ${g.kind === "flagship" ? '<span class="tag">Flagship</span>' : '<span class="tag">Short game</span>'} ${g.soon ? '<span class="tag soon">Being built</span>' : ""}</h3>
+      `<div class="gameCard"><h3>${esc(g.name)} ${tierTag(tier)} <span class="tag">${g.kind === "flagship" ? t("Flagship") : t("Short game")}</span> ${g.soon ? `<span class="tag soon">${t("Being built")}</span>` : ""}</h3>
         <p>${esc(g.blurb)}</p>
-        ${events.length ? `<div class="events">${events.map((m) => `<span>${esc(m.event.replace(/-/g, " "))}</span><span>${m.time ? (m.time / 1000).toFixed(1) + " s" : m.score ? fmt(m.score) + " pts" : ""}</span>${medalDots(m.tier)}`).join("")}</div>` : '<p class="note">No medals yet. Every finish pays Wool, and your first bronze pays a bonus.</p>'}
+        ${events.length ? `<div class="events">${events.map((m) => `<span>${esc(m.event.replace(/-/g, " "))}</span><span>${m.time ? (m.time / 1000).toFixed(1) + " s" : m.score ? t("{n} pts", { n: fmt(m.score) }) : ""}</span>${medalDots(m.tier)}`).join("")}</div>` : `<p class="note">${t("No medals yet. Every finish pays Wool, and your first bronze pays a bonus.")}</p>`}
         <div class="row">${g.links.map((l, i) => `<button class="${i ? "" : "primary"}" type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}
-        <button type="button" data-act="board" data-game="${game}">Friends board</button></div></div>
-       <p class="note">Plays in RocketSheep Odyssey with its classic rules while this game is rebuilt. Your medals and Wool come back here when you return with <b>My island</b>.</p>
-       <p class="note">${esc(d.name)} district: ${ranks[districtRank(save, ctx.where)].name} rank.</p>`,
+        <button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button></div></div>
+       <p class="note">${t("Plays in RocketSheep Odyssey with its classic rules while this game is rebuilt. Your medals and Wool come back here when you return with <b>My island</b>.")}</p>
+       <p class="note">${t("{district} district: {rank} rank.", { district: esc(d.name), rank: ranks[districtRank(save, ctx.where)].name })}</p>`,
     );
   }
   function extrasPanel() {
     const d = districts[ctx.where];
     openPanel(
-      "More in " + d.name,
-      `<p>Every game from RocketSheep Odyssey has a home. These are this district's other games and places.</p>
+      t("More in {district}", { district: d.name }),
+      `<p>${t("Every game from RocketSheep Odyssey has a home. These are this district's other games and places.")}</p>
        <div class="linkGrid">${d.extras.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}</div>`,
     );
   }
@@ -620,12 +670,12 @@ async function start() {
     const rank = districtRank(save, k), next = nextRank(save, k);
     const unlocks = Object.entries(pieces).filter(([, p]) => p.rank?.[0] === k);
     openPanel(
-      d.name + " medals",
-      `<p>${ranks[rank].name} rank · ${districtPoints(save, k)} of 9 medal tiers.${next ? ` ${next.need} more for ${next.name}.` : " Mastered."}</p>
+      t("{district} medals", { district: d.name }),
+      `<p>${t("{rank} rank · {n} of 9 medal tiers.", { rank: ranks[rank].name, n: districtPoints(save, k) })} ${next ? t("{n} more for {rank}.", { n: next.need, rank: next.name }) : t("Mastered.")}</p>
        <div class="progress"><i style="width:${(districtPoints(save, k) / 9) * 100}%"></i></div>
        <div class="events">${d.games.map((g) => `<span>${esc(games[g].name)}</span><span>${tierNames[gameTier(save, g)]}</span>${medalDots(gameTier(save, g))}`).join("")}</div>
-       <h3>Rank rewards</h3>
-       <div class="events">${unlocks.map(([, p]) => `<span>${esc(p.name)}</span><span>${ranks[p.rank[1]].name}</span><span>${rank >= p.rank[1] ? '<span class="tag gold">Open</span>' : '<span class="tag">Locked</span>'}</span>`).join("")}</div>`,
+       <h3>${t("Rank rewards")}</h3>
+       <div class="events">${unlocks.map(([, p]) => `<span>${esc(p.name)}</span><span>${ranks[p.rank[1]].name}</span><span>${rank >= p.rank[1] ? `<span class="tag gold">${t("Open")}</span>` : `<span class="tag">${t("Locked")}</span>`}</span>`).join("")}</div>`,
     );
   }
   function goHome() {
@@ -640,15 +690,15 @@ async function start() {
   function nearestUse() {
     const p = player.pos, w = ctx.world;
     if (ctx.where === "home") {
-      if (tutorial?.active) return tutorial.useHere ? { text: "Fix your rocket", run: () => completeTutorial(false) } : null;
+      if (tutorial?.active) return tutorial.useHere ? { text: t("Fix your rocket"), run: () => completeTutorial(false) } : null;
       const S = w.spots;
       const opts = [
-        ["pad", 3.6, "Launch · star map", () => openMap()],
-        ["garage", 3.6, "Open the garage", garagePanel],
-        ["shelf", 3.2, "Look at the trophy shelf", shelfPanel],
-        ["wardrobe", 2.8, "Open the wardrobe", wardrobePanel],
-        ["bench", 2.8, "Build", openBuilder],
-        ["aureus", 2.6, "Talk to Aureus", aureusPanel],
+        ["pad", 3.6, t("Launch · star map"), () => openMap()],
+        ["garage", 3.6, t("Open the garage"), garagePanel],
+        ["shelf", 3.2, t("Look at the trophy shelf"), shelfPanel],
+        ["wardrobe", 2.8, t("Open the wardrobe"), wardrobePanel],
+        ["bench", 2.8, t("Build"), openBuilder],
+        ["aureus", 2.6, t("Talk to Aureus"), aureusPanel],
       ];
       let best = null, bd = Infinity;
       for (const [k, r, text, run] of opts) {
@@ -680,7 +730,7 @@ async function start() {
         }
         ctx.world.group.remove(tf.node);
         ctx.world.tufts.splice(ctx.world.tufts.indexOf(tf), 1);
-        if (!ctx.world.tufts.length && has(save, "tutorial")) toast("All of today's tufts collected. They regrow tomorrow.");
+        if (!ctx.world.tufts.length && has(save, "tutorial")) toast(t("All of today's tufts collected. They regrow tomorrow."));
       }
     }
   }
@@ -699,9 +749,9 @@ async function start() {
     if (grant) {
       setWool(woolBalance(save), grant);
       sfx("coin");
-      toast(`+${fmt(grant)} Wool · Welcome grant<small>Spend it at the builder's bench.</small>`, { ms: 5200 });
+      toast(t("+{n} Wool · Welcome grant<small>Spend it at the builder's bench.</small>", { n: fmt(grant) }), { ms: 5200 });
     }
-    setGoal("<b>Your rocket is ready.</b> Walk onto the pad to open the star map, or build something first.");
+    setGoal(t("<b>Your rocket is ready.</b> Walk onto the pad to open the star map, or build something first."));
     setTimeout(() => setGoal(""), 14000);
   }
 
@@ -729,10 +779,10 @@ async function start() {
 
   // ---- Frame ------------------------------------------------------------------
   let promptKey = null;
-  engine.tick((dt, t) => {
+  engine.tick((dt, now) => {
     input.poll();
     fx.update(dt);
-    ctx.world?.update(dt, t);
+    ctx.world?.update(dt, now);
     if (opening || map.open) return;
     if (builder.active) {
       builder.camera(dt, input);
@@ -743,7 +793,7 @@ async function start() {
     if (!paused) followCamera(dt);
     engine.followShadow(player.pos);
     tufts();
-    tutorial?.update(dt, t);
+    tutorial?.update(dt, now);
     // Fuel gauge while flying.
     const fuel = $("#fuel");
     fuel.classList.toggle("on", !player.grounded && player.fuel < 1.1);
@@ -753,7 +803,7 @@ async function start() {
     const label = use ? use.text : null;
     if (label !== promptKey) {
       promptKey = label;
-      prompt(label, input.state.touch ? "Use" : input.state.lastDevice === "gamepad" ? "X" : "E", () => use?.run());
+      prompt(label, input.state.touch ? t("Use") : input.state.lastDevice === "gamepad" ? "X" : keyName(input.bound("use")), () => use?.run());
     }
     if (input.take("use") && use && !paused) {
       sfx("open");
@@ -766,7 +816,7 @@ async function start() {
       if (Math.hypot(player.pos.x - S.x, player.pos.z - S.z) < 2.6) {
         flag(save, "first-launch");
         commit();
-        toast("Pick a district on the star map. Each has three games and a medal board.", { ms: 4600 });
+        toast(t("Pick a district on the star map. Each has three games and a medal board."), { ms: 4600 });
         openMap("speed");
       }
     }
@@ -794,8 +844,8 @@ async function start() {
       promptKey = null;
     }
   });
-  if (handle.kind === "newer") toast("This save is from a newer version of the game. It opens read-only here.", { ms: 6000 });
-  if (handle.kind === "migrated") toast("Welcome back, pilot. Your RocketSheep Odyssey progress came with you.", { big: true, ms: 5600 });
+  if (handle.kind === "newer") toast(t("This save is from a newer version of the game. It opens read-only here."), { ms: 6000 });
+  if (handle.kind === "migrated") toast(t("Welcome back, pilot. Your RocketSheep Odyssey progress came with you."), { big: true, ms: 5600 });
 
   // For the browser tests: a read-only view of the running game.
   window.fleecefall = {
@@ -810,6 +860,9 @@ async function start() {
     },
     get opening() {
       return opening;
+    },
+    get language() {
+      return language();
     },
     player: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, grounded: player.grounded, recovering: !!player.recovering, recoveries: player.recoveries || 0 }),
     builder,
@@ -834,9 +887,10 @@ async function start() {
     else if (params.has("build")) openBuilder();
     else if (params.has("wardrobe")) wardrobePanel();
     else if (params.has("shelf")) shelfPanel();
+    else if (params.has("settings")) settingsPanel();
     else if (ff(save).visits > 1 && params.get("from") !== "classic") {
       const left = save.wool.server ? 0 : ctx.world.tufts.length;
-      if (left) setGoal(`<b>${left} Wool tuft${left > 1 ? "s" : ""}</b> grew on your island today.`), setTimeout(() => setGoal(""), 9000);
+      if (left) setGoal(left > 1 ? t("<b>{n} Wool tufts</b> grew on your island today.", { n: left }) : t("<b>1 Wool tuft</b> grew on your island today.")), setTimeout(() => setGoal(""), 9000);
     }
   }
   if (homecoming.changed) setTimeout(() => celebrate(homecoming), 600);
