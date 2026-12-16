@@ -1,0 +1,11 @@
+CREATE TABLE concert (
+ channel INTEGER PRIMARY KEY,
+ version INTEGER NOT NULL,
+ video TEXT NOT NULL,
+ mix INTEGER NOT NULL,
+ position REAL NOT NULL,
+ sample INTEGER NOT NULL,
+ conductor TEXT NOT NULL,
+ changed INTEGER NOT NULL,
+ seen INTEGER NOT NULL
+);
