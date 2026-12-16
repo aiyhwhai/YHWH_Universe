@@ -6,7 +6,7 @@ Requirement,R04,Browse six street and five orbit vehicles,"E1, F4",Kept,Classic 
 Requirement,R05,Purchase with shared candy credits,"B4, F2, F4",Changed by decision,"Wool replaces candy credits (design decision). Server ledger sells vehicles and part ranks (PR 9, ledger.test.mjs); classic garage still spends credits until F4."
 Requirement,R06,Keep independent equipped vehicles,E1,Kept,"Classic (speed.py, motors.test.mjs). Save v2 keeps garage.active for both classes (save-schema.test.mjs)."
 Requirement,R07,Allow live exterior edits,F12,Kept in classic,Classic motor-model.js. Fleecefall rebuild F12 (T26) not started.
-Requirement,R08,Offer six parts with three paid ranks,F4,Kept,"Classic (motors.test.mjs). Ledger prices part ranks 1-3 in order (PR 9, ledger.test.mjs)."
+Requirement,R08,Offer six parts with three paid ranks,F4,Kept,"Classic (motors.test.mjs). Ledger prices part ranks 1-3 in order (PR 9, ledger.test.mjs); bought with Wool in both garages (PR 25)."
 Requirement,R09,Offer six tuning controls and four presets,E1,Kept,Classic (motors.test.mjs). PR 12 makes every card stat drive handling.
 Requirement,R10,Drive the selected build in races and space,D12,Kept in classic,Classic game.js. Fleecefall D12 not started.
 Requirement,R11,Provide ten events across five districts,E1,Kept,Classic (motors.test.mjs). PR 12 keeps all 10 events and both finals.
@@ -30,7 +30,7 @@ Requirement,R28,Improve field and match feedback,E6,Improved in PR 12,"Landing m
 Requirement,R29,"Preserve training, surfaces, skill shots and friendly play","E6, E7",Improved in PR 12,"Training, surfaces and friendly kept; new drills and head-to-head records (PR 12). Balance pass E7 (T29) not started."
 Requirement,R30,"Score turns, cut-offs, flips and rolls",E8,Improved in PR 12,Classic freestyle.test.mjs; PR 12 timing coach and move list.
 Requirement,R31,"Support rail entries, switches, presses and exits",E8,Improved in PR 12,Classic freestyle.test.mjs; PR 12 rail balance and alternate lines.
-Requirement,R32,Improve the full arcade loop,D7,Kept in classic,Classic arcade and passport (stargames.py). Every game reachable from Fleecefall hubs; sixteen games play inside Fleecefall on the common frame (PR 21, PR 28). D7 (T30) not started.
+Requirement,R32,Improve the full arcade loop,D7,Kept in classic,"Classic arcade and passport (stargames.py). Stamps, missions and XP come home to Fleecefall (D7, PR 25); sixteen games play inside Fleecefall on the common frame (PR 21, PR 28)."
 Requirement,R33,Rebuild the packed assets in Blender,"I2, I3",Started,"Classic packs kept. Blender sheep, rocket and pad in Fleecefall in PR 14."
 Requirement,R34,Deliver a working editable Blender project,I2,Started,"Scripted Blender pipeline (I2, per build list)."
 Requirement,R35,Review and improve every visual element individually,I17,Not started,Per-element art sign-off I17 (T13-T20) not started.
@@ -65,16 +65,16 @@ Task,T24,Add recorded personal ghost replays,R15; G3,Not started,Build list G3: 
 Task,T27,Make wave and tube lines easier to learn,R30; E8,In review,Lip cue and timing coach in PR 12; novice tests not run.
 Task,T28,Extend the rail park,R31; E8,In review,Alternate rail lines and balance in PR 12.
 Task,T29,Run tennis surface and opponent balance passes,R29; E7,Started,Landing marker in PR 12; balance pass not run.
-Task,T30,Check the passport economy end to end,R32; D7,Not started,D7.
+Task,T30,Check the passport economy end to end,R32; D7,In review,"PR 25: stamp, mission and egg Wool paid once after the migration baseline, checked in Node and in the browser."
 Task,T31,Improve short activities and festival readability,"R32; E22, J6",In review,Every Fleecefall sound has a visual cue and captions (PR 11). E22 Star Festival with the classic riding coach in PR 28.
-Task,T32,Audit map links and landings everywhere,R02; D5,Started,"Every classic place and panel has a Fleecefall door, test-enforced (PR 11); the landing audit itself not run."
+Task,T32,Audit map links and landings everywhere,R02; D5,In review,"PR 25: every search result lands on a hub pad, an allowlisted classic place or a panel (tests/finder.test.mjs)."
 Task,T33,Strengthen slow and offline startup,R36; K2,In review,"Measured: first play 2.95 s → 2.47 s on emulated Slow 4G, 0.2 s repeat visits, offline reload tested (PR 11). Low-detail packs K3 not started."
 Task,T34,"Audit controller focus, readability and reduced motion",R26; J5,In review,"Repeatable checklist on 40+ screens in PR 23: axe-core WCAG 2.2 AA, keyboard focus and Tab trapping, 200% text on laptop and phone, contrast, reduced motion, 44 px targets (tests/fleecefall-a11y.py, -large.py; docs/handoff/accessibility.md). Screen readers and real phones still need people."
 Task,T35,Review room safety and privacy controls,R17; G8,In review,"Mute, block, report server side (PR 10, PR 13) and client (PR 11)."
 Task,T20,Make the master round-trip easier,R35; I2,Not started,"Build list I2: [Started] Scripted export, naming rules and the quantize step, tested in the game: PR 14; template and low-detail versions next"
 Task,T25,Expand the island beyond the existing closed circuits,R11; E21,Done,E21: free drive and routes in PR 21.
 Task,T26,"Add saved presets, decal placement and comparison",R07; F12,Not started,Build list F12: [Not started]
-Task,T36,Deepen the island story without mandatory trading,R32; E13,In review,"E13 island story, next PR."
+Task,T36,Deepen the island story without mandatory trading,R32; E13,In review,"E13 island story, PR 28."
 Task,T37,Give vehicles and sports distinct sound profiles,R13; I20,Not started,Build list I20: [Not started]
 Task,T38,Separate display strings from save IDs,R38; J7,In review,"Fleecefall strings in string files, full European Portuguese, tested (PR 11). Long labels were checked on the emulated phone layout only, not on real phones."
 Task,T39,Make opt-in playtest evidence repeatable,R39; K6,In review,"Opt-in local diagnostics without wallet, microphone or chat data (PR 11)."
@@ -111,9 +111,9 @@ Build list,D1,Launch pad and star map,,In review,PR 11
 Build list,D2,District travel,,In review,PR 11
 Build list,D3,District hubs,,In review,PR 11
 Build list,D4,Shared world,,Started,PR 11: opens today's world
-Build list,D5,Fold old navigation into the star map,T32,Started,PR 11: every classic place and panel has a door (test). Search by activity and guided flight not built.
+Build list,D5,Fold old navigation into the star map,T32,In review,"PR 25: star-map search by activity (games, classic places, panels; English and Portuguese) and guided flight with a beam on the game pad (tests/finder.test.mjs, fleecefall-shop.py)."
 Build list,D6,District medals,,In review,PR 11
-Build list,D7,"Carry over missions, passport, eggs and XP",T30,Not started,
+Build list,D7,"Carry over missions, passport, eggs and XP",T30,In review,"PR 25: classic missions, arcade stamps, eggs, crystals and pilot XP come home to Fleecefall once, with a Passport panel (tests/passport.test.mjs, fleecefall-shop.py)."
 Build list,D8,Loomworks district,,Started,Rooms in PR 19; desks and project shelf to build
 Build list,D9,Guides,,Not started,
 Build list,D10,Collectables and power cans,,Not started,
@@ -131,7 +131,7 @@ Build list,E9,Sky: Comet Wing,,Done,"PR 21: Comet Wing inside Fleecefall (game-w
 Build list,E10,Sky: Sky Mail and Comet Chase,,Done,PR 21: Sky Mail and Comet Chase inside Fleecefall (game-sky.js) with arrow guidance; medal times checked by an autopilot test.
 Build list,E11,Story: Lyra's Lantern,,Done,"PR 21: Lyra's Lantern inside Fleecefall (game-lyra.js), four chapters solo, seals kept in progress. Online partner stays in the classic game."
 Build list,E12,Story: Comet Capers,,Done,"PR 21: Comet Capers inside Fleecefall (game-capers.js), six chapters open in order, classic medal ladder."
-Build list,E13,Story: island story arc,T36,In review,"next PR: island story in seven chapters (fleecefall/src/story.js), opened by playing only, worked out from the save; new chapters told on the results card; Island story in the Story district."
+Build list,E13,Story: island story arc,T36,In review,"PR 28: island story in seven chapters (fleecefall/src/story.js), opened by playing only, worked out from the save; new chapters told on the results card; Island story in the Story district."
 Build list,E14,Moonpool: snooker rules,,Done,"PR 5, PR 7"
 Build list,E15,Moonpool: snooker table,,Started,"PR 12: table in game, Blender model next"
 Build list,E16,Moonpool: aiming and cue control,,In review,PR 12
@@ -141,20 +141,20 @@ Build list,E19,Moonpool: our own online 8-ball,,In review,PR 12
 Build list,E20,Common game frame,,Done,"PR 11 frame; PR 21: play.js runs every rebuilt game: HUD, countdown, pause, touch, gamepad, results, finish claims (rules.js finishRun)."
 Build list,E21,Speed: free drive and point-to-point,T25,Done,PR 21: Fleece Speed free drive (street and orbit) and four point-to-point routes as practice events.
 Build list,E22,Sport: Star Festival,T31,In review,"PR 28: Star Festival inside Fleecefall: Sunbreak Surf, Snowboard Downhill, Echo Bloom and Nova Bounce (game-festival.js), classic riding HUD."
-Build list,E23,Sport: Activity,,In review,"next PR: My activity step counter inside Fleecefall (activity.js, steps.js), same on-device total as the classic game; step bonuses count in Wild Flock."
+Build list,E23,Sport: Activity,,In review,"PR 28: My activity step counter inside Fleecefall (activity.js, steps.js), same on-device total as the classic game; step bonuses count in Wild Flock."
 Build list,E24,Sky: free flight,,Done,PR 21: free flight gates as a Ring Rally practice event with a best lap.
 Build list,E25,Story: Wild Flock and Flock Duel,,Done,"PR 21: Wild Flock trails (four, three battles each, catches join the flock) and Flock Duel against a computer rival (game-wild.js). Trail balance checked in fleecefall-play.test.mjs."
 Build list,E26,Story: Macaron Run,,Done,"PR 21: Macaron Run inside Fleecefall (game-hop.js) as a Comet Capers bonus run, classic ladder and GO / WAIT cue."
 Build list,F1,Wool economy model,,Started,"Draft tables in src/save/economy.js, PR 9"
-Build list,F2,Rescale prices and rewards,,Started,"PR 9 tables; PR 11 garage shows vehicle and part prices in Wool from src/save/economy.js. Rocket parts, outfits, gear unpriced."
+Build list,F2,Rescale prices and rewards,,In review,"PR 9 tables; PR 25 prices rocket parts, outfits and gear in Wool (src/save/catalog.js, docs/save/shop.md)."
 Build list,F3,Island shop,,In review,PR 11
-Build list,F4,Rocket and car upgrades,,Not started,
+Build list,F4,Rocket and car upgrades,,In review,"PR 25: rocket parts in Wool, car parts and vehicles bought in the island shop; the classic garage spends island Wool, not credits (tests/shop.test.mjs, speed.py)."
 Build list,F5,Daily and weekly goals,,In review,"Server PR 13, client PR 19"
 Build list,F6,Seasonal cups,,In review,"Server PR 13, client PR 19"
-Build list,F7,Economy playtest,,Not started,
-Build list,F8,Pilot XP and skills,,Not started,
-Build list,F9,Gear and items,,Not started,
-Build list,F10,Store and forge,,Not started,
+Build list,F7,Economy playtest,,Started,"PR 25: simulated economy playtest (tools/economy-sim.mjs, docs/save/economy-sim.md) with proposals; a human playtest is still needed."
+Build list,F8,Pilot XP and skills,,Started,PR 25: pilot XP and levels carry over and grow with Fleecefall medals; skills come with the rebuilt games.
+Build list,F9,Gear and items,,In review,"PR 25: sixteen gear items and outfits with catalogue IDs and Wool prices, sold by the ledger, shown on the pilot."
+Build list,F10,Store and forge,,In review,PR 25: gear store and forge (craft and ranks 2 to 3 for Wool).
 Build list,F11,Companion,,Not started,
 Build list,F12,Garage extras,T26,Not started,
 Build list,G1,Friend codes and list,,Started,"Server side merged, PR 10"

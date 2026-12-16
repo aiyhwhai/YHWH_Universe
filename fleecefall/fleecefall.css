@@ -2019,6 +2019,41 @@ code.mint {
   letter-spacing: 0.08em;
 }
 
+/* ---- Island shop (F3, F4, F9, F10) ---------------------------------------- */
+.shopTabs { flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.shopTabs button { flex: 1 1 auto; min-height: 44px; }
+.shopWallet { font-size: calc(17px * var(--scale)); color: var(--text); margin: 6px 0 2px; }
+.shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.shopGrid button { display: grid; justify-items: center; gap: 4px; min-height: 44px; padding: 10px 6px !important; border-radius: 16px !important; font-size: calc(12px * var(--scale)); text-align: center; }
+.shopGrid button small { opacity: 0.85; }
+.shopGrid button[aria-pressed="true"] { background: #ffcc3344 !important; outline: 2px solid var(--gold); }
+.shopGrid button[aria-disabled="true"], .shopCard button[aria-disabled="true"] { opacity: 0.55; }
+.shopSwatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffff99; box-shadow: inset 0 -6px 10px #0003; }
+.shopCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.shopCard h3 { margin: 0 0 4px; }
+.shopCard .row { flex-wrap: wrap; gap: 6px; }
+.shopParts { grid-template-columns: 1fr auto auto !important; align-items: center; }
+.shopParts button { min-height: 36px; padding: 4px 10px !important; }
+
+/* ---- Passport (D7) ------------------------------------------------------------- */
+.passportTop { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.passportTop div { display: grid; justify-items: center; padding: 10px; border-radius: 16px; background: #ffffff14; }
+.passportTop b { font-size: calc(22px * var(--scale)); color: var(--gold); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.stamp { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #ffffff0d; opacity: 0.6; font-size: calc(13px * var(--scale)); }
+.stamp.on { opacity: 1; background: #ffcc3326; outline: 1px solid #ffcc3388; }
+.stamp b { color: var(--gold); font-size: 1.2em; }
+.stamp small { display: block; opacity: 0.8; }
+
+/* ---- Star map search (D5) ------------------------------------------------------- */
+#mapFindBox { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); z-index: 3; }
+#mapFind { width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 22px; border: 2px solid #ffffff44; background: #1a0f45e6; color: var(--text); font: inherit; font-size: calc(15px * var(--scale)); }
+#mapFind:focus { outline: 3px solid var(--gold); }
+#mapFound { margin-top: 6px; display: grid; gap: 4px; padding: 6px; border-radius: 18px; background: #1a0f45f2; box-shadow: 0 10px 30px #0006; }
+#mapFound button { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+#mapFound small { display: block; opacity: 0.75; }
+#mapFound b { color: var(--gold); white-space: nowrap; }
+#mapCard button.found { outline: 3px solid var(--gold); }
 /* J10: photo mode */
 .ico.camera {
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.5 4h7l1.6 2.4H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.4a2 2 0 0 1 2-2h2.9zM12 17.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zm0-2.1a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z'/%3E%3C/svg%3E");

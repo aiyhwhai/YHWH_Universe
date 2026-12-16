@@ -80,7 +80,7 @@ Every game still plays in RocketSheep Odyssey with its classic rules until its r
 
 ## Wool in this slice
 
-All prices and payouts come from the F1 draft tables in `src/save/economy.js` and `src/save/catalog.js`, the same ones the server ledger uses (F2): set pieces, vehicles and parts are priced there, and a test checks every Fleecefall payout against them. Rocket parts, outfits and gear still need catalogue IDs before they can be priced.
+All prices and payouts come from the F1 draft tables in `src/save/economy.js` and `src/save/catalog.js`, the same ones the server ledger uses (F2): set pieces, vehicles and parts are priced there, and a test checks every Fleecefall payout against them. Rocket parts, outfits and gear have catalogue IDs and draft prices too, sold in the island shop and the forge ([shop.md](../save/shop.md)); missions, stamps, eggs, crystals and XP come home through the passport ([passport.md](../save/passport.md)).
 
 Numbers from the F1 draft, all in `fleecefall/src/data.js`:
 
@@ -101,7 +101,8 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 - **District rank thresholds** of 3, 6 and 9 medal tiers, and one builder reward at Bronze and one at Gold per district.
 - **Daily tufts** (5 × 500 Wool) give a reason to come home each day and a first purchase inside five minutes, alongside the tutorial grant.
 - **Repeat finishes do not pay yet.** The classic save doesn't record every finish, so only new or better medals pay. Per-finish payouts come with the common game frame (E20) or the server-checked results (B5).
-- **Credits and Wool stay apart for now.** Classic credits keep buying parts in the classic garage; Wool buys set pieces. Credits were converted once by the B2 migration and are not converted again, so nothing is counted twice.
+- **The garage spends Wool everywhere.** The classic Sheep for Speed garage buys vehicles and parts with the island's Wool, at the ledger's prices; signed-in players buy in the island shop. Candy credits were converted once by the B2 migration and are not converted again; classic race prizes and the classic pilot store still use them.
+- **Star map search** finds games, classic places and panels in English and Portuguese; a game result flies there and a beam marks its pad. Press `/` or F on the star map to search.
 - **Moonpool Snooker** shows as *Being built* and links to the house 8-ball table and the lounge until the snooker thread lands.
 - **Island pieces are sold by the server ledger** as `piece/<id>/<n>`, the nth copy, up to 99 of one piece, at the prices in `islandPieces` in `src/save/catalog.js`. The server doesn't check district ranks for district pieces; the game does, and those pieces are cosmetic.
 - **A signed-in purchase can't be undone** in the builder (the server has no refunds until H3), so Undo stores the piece instead and it stays owned.

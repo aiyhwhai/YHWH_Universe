@@ -4,10 +4,10 @@
 // district, a cleared Lyra chapter, a sheep befriended in the wild. The
 // state is worked out from the save (medals, flags, flock), so the story
 // needs no new save field and follows a classic save carried over.
-import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { districts } from "./data.js?v=05faacad89b7";
-import { districtRank } from "./rules.js?v=fd04d5fdc385";
-import { N_ } from "./strings.js?v=565ae616c421";
+import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
+import { districts } from "./data.js?v=1ccf01471edb";
+import { districtRank } from "./rules.js?v=ca11167a5ea8";
+import { N_ } from "./strings.js?v=ca11e94a3dcc";
 
 const anyMedal = (save, district) => districts[district].games.some((g) => gameTier(save, g) > 0);
 const lyraWon = (save, i) => save.progress?.["lyras-lantern"]?.chapters?.[i]?.won === true;

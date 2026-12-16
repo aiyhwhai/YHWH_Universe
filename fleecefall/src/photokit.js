@@ -1,7 +1,7 @@
 // J10: the parts of photo mode that need no browser: filters, frames, lenses,
 // the colour-matrix fallback for filters and photo file names. photo.js uses
 // them; tests/fleecefall.test.mjs checks them in Node.
-import { N_ } from "./strings.js?v=565ae616c421";
+import { N_ } from "./strings.js?v=ca11e94a3dcc";
 
 // Filters as CSS filter lists: shown live on the canvas and applied to the
 // photo. Browsers without canvas filters (older Safari) get the same result

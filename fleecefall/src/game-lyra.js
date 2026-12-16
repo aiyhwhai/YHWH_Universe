@@ -6,11 +6,11 @@
 // them. Seals are kept between tries, as in the classic game, in the save's
 // progress for Lyra's Lantern. A cleared chapter is the medal: bronze, silver
 // with half your hearts left, gold with nearly all of them.
-import { lyra } from "../../src/lyra.js?v=bc0115a8cd78";
+import { lyra } from "../../src/lyra.js?v=6a1e707bd009";
 import { realms } from "../../src/campaign.js?v=f7ef59c5cd2b";
 import { viewport } from "../../src/music.js?v=a063d3f50b45";
-import { lyraTier } from "./play-events.js?v=52aa6e19a377";
-import { t } from "./strings.js?v=565ae616c421";
+import { lyraTier } from "./play-events.js?v=1b094655e6f8";
+import { t } from "./strings.js?v=ca11e94a3dcc";
 
 const CSS = `
 #play .lyraUi{position:absolute;inset:0;pointer-events:none}

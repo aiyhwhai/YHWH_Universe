@@ -17,7 +17,8 @@ import {
   trails,
   aureusLook,
   languages,
-} from "./catalog.js?v=2ed1dd4c5271";
+  gear as gearTable,
+} from "./catalog.js?v=d94712c9af2c";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for
@@ -55,6 +56,7 @@ const known = [
   "island",
   "rocket",
   "garage",
+  "kit",
   "wool",
   "medals",
   "progress",
@@ -245,6 +247,19 @@ function garage(d) {
         : freeVehicles[type];
   }
   return { vehicles: out, active, flight: bool(d.flight, false) };
+}
+
+// Pilot gear (F9): what is owned at which rank, and what is worn in each slot.
+// Gear is shared by every pilot, one item per slot.
+function kit(d) {
+  d = obj(d);
+  const gear = Object.fromEntries(
+    entries(d.gear, 64, ([k, r]) => Object.hasOwn(gearTable, k) && int(r, 1, 3, 0)),
+  );
+  const worn = {};
+  for (const [slot, id] of Object.entries(obj(d.worn)))
+    if (Object.hasOwn(gear, id) && gearTable[id][0] === slot) worn[slot] = id;
+  return { gear, worn };
 }
 
 function wool(d, fresh) {
@@ -439,6 +454,7 @@ export function normalise(
     island: island(d.island),
     rocket: rocket(d.rocket),
     garage: garage(d.garage),
+    kit: kit(d.kit),
     wool: wool(d.wool, fresh),
     medals: medals(d.medals),
     progress: progress(d.progress),

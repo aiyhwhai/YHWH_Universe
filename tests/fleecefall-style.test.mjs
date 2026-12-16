@@ -223,7 +223,7 @@ function iconsSvg() {
   const icons = [...css.matchAll(/\.ico\.(\w+)\s*\{([^}]*)\}/g)]
     .map(([, name, rule]) => ({ name, rule, svg: rule.match(/url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1] }))
     .filter((i, k, all) => i.svg && all.findIndex((j) => j.name === i.name) === k);
-  const meaning = { wool: "Wool", medal: "Medals", sound: "Sound", map: "Star map", build: "Build", menu: "Pause menu", home: "Home", rotate: "Rotate", sync: "Account and backup" };
+  const meaning = { wool: "Wool", medal: "Medals", sound: "Sound", map: "Star map", build: "Build", menu: "Pause menu", home: "Home", rotate: "Rotate", sync: "Account and backup", camera: "Photo mode" };
   let body = "";
   icons.forEach((ic, i) => {
     const x = 40 + i * 150;
