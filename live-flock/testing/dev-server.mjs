@@ -1,8 +1,10 @@
 // A local Live Flock for browser tests and for trying the game's online parts
 // without a deployment: the real worker on an in-memory database.
 //
-//   node live-flock/testing/dev-server.mjs 8787 [pilots]
+//   node live-flock/testing/dev-server.mjs 8787 [pilots] [undeclared]
 //
+// Pilots declare an adult birth month, except the last `undeclared` of them,
+// who meet the age question the way a new account does.
 // Prints one JSON line, { endpoint, pilots: [{ session, pilot, code }] }, with
 // that many pilots already signed in (Phantom keys made up on the spot). Any
 // page may call it: it answers CORS for every origin and presents requests
@@ -12,6 +14,7 @@ import { server } from "./pilot.mjs";
 
 const port = Number(process.argv[2] || 8787);
 const count = Number(process.argv[3] || 2);
+const undeclared = Number(process.argv[4] || 0);
 const live = server();
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -21,7 +24,7 @@ const cors = {
 
 const pilots = [];
 for (let i = 0; i < count; i++) {
-  const p = await live.signIn();
+  const p = await live.signIn(undefined, i >= count - undeclared ? { birth: null } : {});
   const me = (await p.as("me")).body;
   pilots.push({ session: p.session, pilot: me.pilot ?? p.pilot, code: me.code });
 }

@@ -1,6 +1,7 @@
 """RocketSheep Fleecefall end to end: opening, tutorial, home island, builder,
 star map, district hubs, classic share links, medal sync, old-save carry-over,
-edge recovery and the phone layout. Serve the repository root, then run
+edge recovery, the phone layout, WallSheep, and playing together (goals, cups,
+island visits, Loomworks and the age question) against a local Live Flock. Serve the repository root, then run
 python tests/fleecefall.py http://localhost:8021/"""
 import json
 import math
@@ -250,6 +251,8 @@ with sync_playwright() as pw:
     page.wait_for_selector('#panelBody [data-classic="play-mail"]')
     page.click('#panelBody [data-classic="play-mail"]')
     page.wait_for_url('**/?open=play-mail&from=fleecefall')
+    # A first visit shows the activity's how-to-play card; Start opens the game.
+    page.click('.coachCard button:has-text("Start")')
     page.wait_for_function('document.querySelector("#game")?.dataset.mode === "mail"', timeout=90000)
     assert page.locator('#fleecefallHome').is_visible()
     snap(page, 'classic')
@@ -592,5 +595,154 @@ with sync_playwright() as pw:
     errors = [e for e in errors if 'ERR_INTERNET_DISCONNECTED' not in e and 'ERR_FAILED' not in e]
     assert not errors, errors
     ctx.close()
+
+    # 13. Playing together (L4, F5, F6, G2, Loomworks), against a local Live
+    # Flock: the age question, goals with a server-checked claim, season cups,
+    # visiting and liking a friend's island, and a Loomworks room with text and
+    # a focus block. Two adult pilots and one who hasn't declared an age.
+    dev = subprocess.Popen(['node', os.path.join(root, 'live-flock', 'testing', 'dev-server.mjs'), '8798', '3', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        live = json.loads(dev.stdout.readline())
+        a, b, c = live['pilots']
+
+        def online(pilot, viewport={'width': 1280, 'height': 720}):
+            x = browser.new_context(viewport=viewport)
+            x.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
+            p = x.new_page()
+            return x, p, watch(p)
+
+        def ready(page):
+            boot(page)
+            page.wait_for_function('fleecefall.opening')
+            page.keyboard.press('Escape')
+            page.wait_for_function('!fleecefall.opening')
+            finish_tutorial(page)
+            page.wait_for_function('fleecefall.online.state.status === "synced" && !fleecefall.save.wool.pending.length', timeout=30000)
+
+        ctx, page, errors = online(a)
+        ready(page)
+        # together.js loads only on first use (K2).
+        assert not page.evaluate('performance.getEntriesByType("resource").some(e => e.name.includes("together.js"))')
+        page.keyboard.press('Escape')
+        page.click('[data-act=goals]')
+        page.wait_for_selector('.goals .goal')
+        assert page.locator('.goals').first.locator('.goal').count() == 3
+        assert page.locator('[data-act=goal-claim]').count() == 0
+        # Five gold finishes, one per district, sent the way a game sends them.
+        page.evaluate('''() => { for (const ref of ["fleece-speed/sprint", "cloud-court/rally", "comet-wing/loop", "lyras-lantern/glow", "snooker/frame"])
+            fleecefall.online.cloud.finish(ref, { tier: 3, time: 60000 }); return fleecefall.online.cloud.flush(); }''')
+        page.wait_for_function('!fleecefall.save.wool.pending.length', timeout=30000)
+        page.click('[data-act=goals]')
+        page.wait_for_selector('[data-act=goal-claim]')
+        before = page.evaluate('fleecefall.save.wool.server.balance')
+        snap(page, 'goals')
+        ready_n = page.locator('[data-act=goal-claim]').count()
+        assert ready_n >= 3, ready_n
+        page.click('[data-act=goal-claim-all]' if ready_n > 1 else '[data-act=goal-claim]')
+        page.wait_for_selector('.okNote')
+        page.wait_for_function(f'fleecefall.save.wool.server.balance >= {before} + 15000')
+        assert page.locator('.goal.claimed').count() >= 3
+        print('Goals: today\'s three from the server, finishes counted, claims paid through the ledger')
+        # Season cups: the five finishes were in this season's cup games, or not.
+        page.click('[data-act=cups]')
+        page.wait_for_selector('.cups .cup')
+        assert page.locator('.cups .cup').count() == 5
+        snap(page, 'cups')
+        print('Season cups: five districts with this season\'s cup games')
+
+        # A friend's island: B builds nothing but syncs; A visits and likes it.
+        ctx2, page2, errors2 = online(b)
+        ready(page2)
+        page.evaluate(f'fleecefall.online.call("friend-add", {{ code: {json.dumps(b["code"])} }})')
+        page2.evaluate(f'fleecefall.online.call("friend-add", {{ code: {json.dumps(a["code"])} }})')
+        page.click('#panelClose')
+        page.keyboard.press('Escape')
+        page.click('[data-act=flock]')
+        page.wait_for_selector('.people [data-act=island-visit]')
+        page.click('.people [data-act=island-visit]')
+        page.wait_for_function('fleecefall.where === "visit"')
+        page.wait_for_selector('#panel', state='hidden')
+        snap(page, 'visit')
+        # Walk up to their pilot and like the island.
+        host = page.evaluate('(() => { const h = fleecefall.visitHost(); return [h.x, h.z]; })()')
+        page.evaluate(f'fleecefall.teleport({host[0] + 1.2}, 0.3, {host[1]})')
+        page.wait_for_selector('#prompt:not([hidden])')
+        assert 'Like' in page.inner_text('#prompt'), page.inner_text('#prompt')
+        page.keyboard.press('e')
+        page.wait_for_selector('.likeRow .tag.gold')
+        assert '1' in page.inner_text('.likes')
+        page.click('[data-act=home]')
+        page.wait_for_function('fleecefall.where === "home"')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=shelf]')
+        page2.click('[data-act=island-stats]')
+        page2.wait_for_selector('.statGrid')
+        assert page2.locator('.people li').count() == 1
+        print('Island visits: a friend\'s island built from the server\'s records, a like, and the owner\'s visitor list')
+
+        # Loomworks: A makes a room, B joins by code, text both ways, a focus block.
+        page.keyboard.press('Escape')
+        page.click('[data-act=loom]')
+        page.fill('#loomName', 'Study table')
+        page.click('form[data-form=loom-create] [type=submit]')
+        page.wait_for_selector('#loomRoom')
+        page.wait_for_function('document.querySelector("#loomName").textContent === "Study table"')
+        code = page.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms[0].code)')
+        page2.click('#panelClose')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=loom]')
+        page2.fill('#loomCode', code)
+        page2.click('form[data-form=loom-join] [type=submit]')
+        page2.wait_for_selector('#loomRoom')
+        page2.fill('#loomText', 'Hello from B')
+        page2.press('#loomText', 'Enter')
+        page2.wait_for_selector('.loomLog li.mine')
+        page.fill('#loomText', 'Hi B, starting a block')
+        page.press('#loomText', 'Enter')
+        page.wait_for_function('document.querySelectorAll(".loomLog li").length >= 2')
+        assert 'Hello from B' in page.inner_text('.loomLog')
+        page.click('[data-act=loom-focus][data-min="25"]')
+        page.wait_for_selector('.focusClock')
+        assert page.locator('#loomMembers li').count() == 2
+        assert page.locator('[data-act=loom-kick]').count() == 1, 'the owner can remove a member'
+        assert page.locator('#loomPins form').count() == 1, 'adults can pin links'
+        snap(page, 'loomworks')
+        print('Loomworks: a room by code, text both ways, members, owner tools and a focus block')
+        # Leaving needs a second press.
+        page2.click('#panelClose')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=loom]')
+        page2.click('[data-act=loom-open]')
+        page2.wait_for_selector('#loomRoom')
+        page2.click('[data-act=loom-leave]')
+        assert page2.locator('#loomRoom').count() == 1
+        page2.click('[data-act=loom-leave]')
+        page2.wait_for_selector('.okNote')
+        assert not errors, errors
+        assert not errors2, errors2
+        ctx.close()
+        ctx2.close()
+
+        # L4: a pilot who hasn't declared an age meets the question once.
+        ctx3, page3, errors3 = online(c, {'width': 390, 'height': 844})
+        ready(page3)
+        page3.keyboard.press('Escape')
+        page3.click('[data-act=flock]')
+        page3.wait_for_selector('form[data-form=age]')
+        snap(page3, 'age-question')
+        page3.select_option('#ageMonth', '06')
+        page3.select_option('#ageYear', '2015')
+        page3.click('form[data-form=age] [type=submit]')
+        page3.wait_for_function('document.querySelector("#panelTitle").textContent === "Flock features stay off"')
+        r = page3.evaluate('fleecefall.online.call("age", { birth: "1990-01" }).then(r => r.body)')
+        assert r['locked'] and r['age'] == 'under-16', r
+        assert page3.evaluate('fleecefall.online.call("friends").then(r => r.body.error)') == 'age'
+        assert page3.evaluate('fleecefall.online.state.status') == 'synced', 'saves keep working under 16'
+        print('Age question: asked once, locked, and under-16 keeps the game and backup but not the Flock')
+        assert not errors3, errors3
+        ctx3.close()
+    finally:
+        dev.kill()
+
     browser.close()
 print('Fleecefall passed')

@@ -4,16 +4,14 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Now: decisions and accounts only Fred can give
 
-0. **Fix GitHub Actions billing** (refused since about 07:40 UTC), then re-run the failed jobs on every open PR.
-1. **Review and merge the open PRs** in the order 15, 11, 14, then 12 and 13 (renumber the second 0008 migration). See [README.md](README.md#what-shipped).
+1. **Review and merge PR 19** (goals, cups, island visits, Loomworks rooms, age question). PRs 9 to 18 are merged.
 2. **A3: a Cloudflare account** for the Live Flock worker and its D1 databases. It unblocks A4 (client points at our server), A5 (staging), A6/T40 (rollback drill), T06 (real cloud restore), and live testing of everything server side in PRs 9, 10, 12 and 13.
 3. **A8: agree the design document**, and with it K1 (the proposed performance budget in `docs/fleecefall/README.md`) and the defaults listed under "Decisions taken without Fred" there.
 4. **H8: exchange scope** (T02, T03): which market tools stay (candles, the Jupiter form, provider journeys). Until then WallSheep reads prices and links out.
-5. **Answer the open decision card** on stacking the goals, cups, visits and Loomworks client on PR 13.
 
 ## Next: the core loop
 
-6. **Client for PR 13** once merged: daily and weekly goals board (F5), seasonal cups on the trophy shelf (F6), island visits and likes (G2), Loomworks rooms (G11), live heats (G6).
+6. **Live heats (G6)** in the rebuilt games, and **Loomworks voice and screen sharing** (the server relays both; needs a TURN server choice). Goals, cups, visits, rooms and the age question are in PR 19.
 7. **E1–E5, E9–E13, E21–E26: rebuild the games** in Fleecefall, flagships first (Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern), each reporting results as `finish` claims through the common frame (E20).
 8. **F4, F9, F10: catalogue ids and Wool prices** for rocket parts, outfits and gear, then move the classic garage off credits; **F7** economy playtest.
 9. **D7: missions, passport, eggs, crystals and XP** in Fleecefall (T30); **D5** search by activity and guided flight (T32 audit).
