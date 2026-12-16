@@ -22,6 +22,12 @@ jobs:
         run: |
           for module in src/*.js; do node --check "$module"; done
           node --test tests/*.test.mjs
+      - name: Test and build the Live Flock worker
+        working-directory: live-flock
+        run: |
+          node --test test.mjs accounts.test.mjs moon.test.mjs
+          npm run build
+          npm run validate
       # The repository's native pages-build-deployment action publishes main.
       - name: Compare live Pages files with this commit
         if: github.ref == 'refs/heads/main'

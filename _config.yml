@@ -3,3 +3,4 @@ exclude:
   - tests
   - package.json
   - README.md
+  - live-flock

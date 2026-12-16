@@ -1,0 +1,14 @@
+# RocketSheep Live Flock
+
+Guest presence for https://aiyhwhai.github.io/HWYH/. The game contains the client. A short-lived per-tab capability can only write the matching row. This service accepts compact in-game states and fixed gestures. It holds no accounts, chat messages, purchases or progress. A room has 12 slots. The latest status is overwritten, inactive rows expire after 11.5 seconds and the next request sweeps expired rows. A leave request clears the position immediately. Guests self-report positions and friendly rally events, so the results must never authorize payouts or leaderboard entries.
+
+Run node --test and npm run build followed by npm run validate. Apply the schema under drizzle before serving the Worker. Only the deployed game origin is enabled for browser access.
+
+YouTube Planet visitors may join a shared channel across rooms. Only viewers at the island send the optional screen packet. The server stores one current video ID, Mix flag, sample position, timing, version and temporary conductor ID. It resets the broadcast to the supplied Mix after 25 seconds without viewers. Manual changes use an optimistic version check and a 4.5 second cooldown. A new viewer may supply clock samples after 8.5 seconds of silence. Audio, video, past links and credentials are never stored. Old clients omit the optional field and keep the original presence behavior.
+
+## Optional pilot accounts
+
+POST /v1/account accepts the game origin and text/plain JSON. Phantom signs a single-use message. The public Solana key and signed message are verified using Ed25519. Set GOOGLE_CLIENT_ID to a Google OAuth Web client ID with the game's JavaScript origin to enable the optional Google button. Google ID tokens must pass the issuer, audience, signature, nonce and expiration checks.
+
+Sessions expire in 12 hours. The service stores digests of session secrets and provider identifiers, a random public callsign ID and the user's optional game snapshot. Guest sessions are still separate. The snapshot is a private convenience save, never a trusted score or financial record. Use node --test test.mjs accounts.test.mjs before publishing. The schema-only 0003 migration leaves the existing relay tables untouched.
+
