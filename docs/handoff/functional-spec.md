@@ -29,7 +29,27 @@ Ten stops: home, the five districts (Speed, Sport, Sky, Story, Moonpool), Candy 
 
 ## 5 · District hubs
 
-A themed island per district: a pad per game (opens a game card with medals per event, a friends board and buttons that start the game in the classic game), a pad for the district's other games, a medal board with rank rewards, and the rocket home.
+A themed island per district: a pad per game (opens a game card with medals per event, a friends board and buttons that start each event inside Fleecefall; Moonpool's cards still start the classic table), a pad for the district's other games, a medal board with rank rewards, and the rocket home.
+
+## 5b · Playing a game (section E)
+
+A game card lists the game's events in groups (cups, chapters, trails, lessons, routes, practice), each with its medal or practice record; a locked event says what opens it. Fleece Speed's card also has its choices (auto gas, steering help, braking help, rival pace, free-drive vehicle). Choosing an event starts it on the common frame: the game's title and figures along the top, a countdown, calls and hints, and a bar (energy, progress). **Esc** or **Start** pauses: Resume, Restart, Leave and the game's keys. On a phone, touch buttons for the game's actions sit at the bottom right. The results card shows the medal, the run's figures, the medal targets, the Wool (or *practice pays no Wool*), a first-medal bonus, a game tier or district rank reached and any chapter of the island story the run opened, with **Play again**, **Next** (the next event, if open) and **Leave** (back to the card). Every game's keys are on its pause card; the main ones:
+
+| Game | Keys | Gamepad |
+|---|---|---|
+| Fleece Speed | W/↑ gas, S/↓ brake, A/D steer, Space drift, Shift boost (perfect launch on the last beat), E/Q climb and dive in orbit, C camera | Stick steers, RT gas, LT brake, A drift, X boost, bumpers climb and dive |
+| Cloud Court | WASD run, Space serve and hit (hold to charge, steer to aim), W/S + Space topspin or lob, X slice, Shift dash, E Comet Drive | Stick moves, A hits, X slices, B dashes, Y drives |
+| Comet Wing | A/D steer, W/S climb and dive, Shift jet boost, Space air brake | Stick steers, X boosts, A brakes |
+| Rocket Circuit | A/D steer, Shift or W boost, Space or S air brake, E candy | Stick, RT boost, LT brake, X item |
+| Ring Rally, Sky Mail, Comet Chase | A/D turn, W/S faster and slower, Space climb, Q or Ctrl dive, Shift boost | Stick, A climb, B dive, X boost |
+| Comet Capers | A/D run, Space/W/↑ jump (again in the air for the rocket pack), Shift sprint | Stick, A jump, X sprint |
+| Macaron Run | WASD move, Space jump (hold for higher), Shift run; jump on GO | Stick, A jump, X run |
+| Wild Flock | 1 Bop, 2 Power move, 3 Brace, 4 Throw, or the buttons | A, B, X, Y |
+| Surf and snow | A/D carve, W/S pump and tuck, Space jump, Shift boost, X grab, Z spin | Stick, A jump, RT boost, X grab, B spin |
+| Echo Bloom | 1–4 or the petals | A, B, X, Y |
+| Nova Bounce | WASD run, Space jump the rings, Shift sprint | Stick, A jump |
+
+The Sport district's *Step counter* opens **My activity** (start, stop and save, reset with a second press; steps stay on the device). The Story district's *Island story* opens the story journal: chapters reached, and for the rest what opens them with a button to that game's card.
 
 ## 6 · WallSheep (opt-in)
 

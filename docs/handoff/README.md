@@ -41,7 +41,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 
 ## What is incomplete
 
-- **Games are not rebuilt yet.** Every pad opens the classic game (section E). PR 12 upgrades Moonpool, tennis, surf, snowboard and Speed inside the classic game.
+- **Games are rebuilt in Fleecefall** (section E): sixteen games play on the common frame (PR 21, PR 28 and the PR after; `docs/fleecefall/README.md`, "The rebuilt games"). Moonpool Snooker still opens the classic table. The new medal ladders need playtests.
 - **Client for PR 13's server work** (goals, cups, visits, Loomworks rooms, live heats): not built. A branch for it is waiting on Fred's answer on the decision card about stacking on PR 13.
 - **Economy** (F2, F4, F7–F10): set pieces, vehicles and parts are priced in Wool; rocket parts, outfits and gear have no catalogue ids or prices yet, and the classic garage still spends credits. The economy playtest has not been run.
 - **Art** (section I): placeholders behind stable model names everywhere except the pilots, rocket and pad in PR 14. Final islands, WallSheep art, sign-off and sound effects are not started.
