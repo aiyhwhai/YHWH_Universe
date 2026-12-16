@@ -7,9 +7,9 @@
 // Trust rules: goals and cups come from the server's own records. The game
 // shows the same goals offline from src/save/goals.js, but only the server
 // says a goal is done, and only a claim the server accepts pays Wool.
-import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=27bbcb0c737c";
-import { N_, language } from "./strings.js?v=39b1a30929ef";
-import { games, districts } from "./data.js?v=5016c153a129";
+import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=26e1932871cd";
+import { N_, language } from "./strings.js?v=4be739c7a3ec";
+import { games, districts } from "./data.js?v=3a17df65cc9c";
 import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=4b40a3aa0d36";
 import { DAY, payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
 
@@ -458,8 +458,9 @@ export function createTogether(ctx) {
     "loom-code": () => roomAct("loom-code", {}, (b) => (room.code = b.code, toast(t("New code: {code}. The old one stopped working.", { code: esc(b.code) })))),
     "loom-kick": (b) => roomAct("loom-kick", { pilot: b.dataset.pilot }, () => toast(t("Removed. They can't join this room again."))),
     "loom-leave": async (b) => {
-      // A second press confirms, so a stray tap never leaves a room.
-      if (Date.now() - leaving > 4000) {
+      // A second press confirms, so a stray tap never leaves a room. The
+      // button says so for ten seconds, long enough on a slow device.
+      if (Date.now() - leaving > 10000) {
         leaving = Date.now();
         b.textContent = t("Press again to leave");
         return;
