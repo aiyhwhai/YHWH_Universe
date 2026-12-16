@@ -52,7 +52,7 @@ Server text (friend labels, room names, Loomworks messages, report notes) is esc
 ```
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
 img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:;
-connect-src 'self' data: blob: <Live Flock endpoint> https://api.dexscreener.com http://localhost:* http://127.0.0.1:*;
+connect-src 'self' data: blob: <Live Flock endpoints> https://api.dexscreener.com http://localhost:* http://127.0.0.1:*;
 worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'
 ```
 
@@ -123,3 +123,7 @@ The worker refuses requests whose `Origin` isn't `https://aiyhwhai.github.io`. T
 3. Headers hosting at A5 (S6).
 4. H6, the payment security review, before the desk is ever switched on.
 5. Repeat this review by a person, and run a dependency check of `assets/three.module.min.js` (r169) and the vendored GLTFLoader, before M2.
+
+## Update: our own servers
+
+The CSP's `connect-src` now also allows `https://live-flock.rocketsheep.workers.dev` and `https://live-flock-staging.rocketsheep.workers.dev`, the Live Flock servers on Fred's Cloudflare (PR 24 picks between them by the page's address). Once PR 24 is merged and nothing uses `…safepesto5.chatgpt.site`, remove that origin from the CSP; S1 is then closed.

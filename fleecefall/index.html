@@ -6,7 +6,7 @@
     <!-- L2: what this page may load and talk to. connect-src names the Live Flock endpoint in src/session.js
          and the WallSheep price feed (tests/fleecefall.test.mjs keeps them in step); localhost is for the
          local test server. GitHub Pages can't send headers, so frame-ancestors can't be set here. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://rocketsheep-live-flock.safepesto5.chatgpt.site https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://live-flock.rocketsheep.workers.dev https://live-flock-staging.rocketsheep.workers.dev https://rocketsheep-live-flock.safepesto5.chatgpt.site https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a0b4a" />
     <title>RocketSheep Fleecefall</title>
