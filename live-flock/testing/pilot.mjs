@@ -23,7 +23,8 @@ export function server({ worker = source, env: extra = {}, ...options } = {}) {
     );
     return { status: response.status, body: await response.json() };
   }
-  async function signIn(pair) {
+  // Signs in and, unless `birth` is null, declares an adult birth month.
+  async function signIn(pair, { birth = "1990-01" } = {}) {
     pair ??= await crypto.subtle.generateKey("Ed25519", true, [
       "sign",
       "verify",
@@ -50,12 +51,27 @@ export function server({ worker = source, env: extra = {}, ...options } = {}) {
     });
     const as = (op, extra = {}) =>
       send({ op, session: body.session, ...extra });
+    if (birth && body.session)
+      await send({ op: "age", session: body.session, birth });
     return { ...body, pair, key, as };
+  }
+  // One request to the v1 relay as the guest holding `token` (64 hex).
+  async function relay(token, seq, state) {
+    const response = await worker.fetch(
+      new Request("https://example.test/v1", {
+        method: "POST",
+        headers: { Origin: origin, "Content-Type": "text/plain" },
+        body: JSON.stringify({ token, seq, state }),
+      }),
+      env,
+    );
+    return { status: response.status, body: await response.json() };
   }
   return {
     ...d1,
     send,
     signIn,
+    relay,
     // Fix the server clock (ms) for later requests; null restores real time.
     at(ms) {
       Date.now = ms === null ? real : () => ms;
