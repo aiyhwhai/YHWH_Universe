@@ -2,10 +2,11 @@
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
 import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=08efab9ea86f";
-import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=f81426849653";
-import { t as tr } from "./strings.js?v=cb73d9cee082";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=d0f2df389b69";
+import { decorateRocket } from "./looks.js?v=dfa4b2afe499";
+import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=29ba14c0c1a4";
+import { t as tr } from "./strings.js?v=62ea0277ee7c";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=8fe210624e34";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -85,6 +86,7 @@ export function buildHome(save, { tutorial = false } = {}) {
 
   // The rocket: crashed in the middle until the tutorial repairs it.
   const rocket = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rocket, save.rocket.fitted);
   group.add(rocket);
   nodes.rocket = rocket;
   const crash = features.crash;
@@ -386,6 +388,7 @@ export function buildHub(key, save) {
   padM.rotation.y = 0.6;
   group.add(padM);
   const rocket = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rocket, save.rocket.fitted);
   rocket.position.set(hx, 0.28, hz);
   group.add(rocket);
   colliders.push({ x: hx, z: hz, r: 2.6, top: 0.28 }, { x: hx, z: hz, r: 1.1 });

@@ -7,8 +7,17 @@
 // Figures follow the draft Wool economy (F1) in the game design document. They
 // are a first proposal to tune in the economy playtest (F7); change them here
 // and the ledger follows. docs/save/ledger.md lists every default chosen.
-import { games, vehicles, freeVehicles, islandPieces } from "./catalog.js?v=2ed1dd4c5271";
-import { WOOL_PER_CREDIT } from "./migrate.js?v=c0f88b98ebac";
+import {
+  games,
+  vehicles,
+  freeVehicles,
+  islandPieces,
+  rocketParts,
+  outfits,
+  gear,
+  gearUpgrade,
+} from "./catalog.js?v=d94712c9af2c";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=3a41806cccfd";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.
@@ -96,9 +105,12 @@ const free = Object.values(freeVehicles);
  *
  *   vehicle/<id>                  a paid vehicle, owned once
  *   part/<vehicle>/<slot>/<rank>  the next rank (1 to 3) of one of six parts
+ *   piece/<id>/<n>                the nth copy of an island set piece
+ *   rocket/<slot>/<id>            a rocket part, owned once (F4)
+ *   outfit/<slot>/<id>            a pilot outfit, owned once (F9)
+ *   gear/<id>/<rank>              rank 1 to 3 of a gear item (F9, F10)
  *
- * Island pieces, rocket parts, outfits and gear join here when F2 sets their
- * prices; until then they cannot be bought with server Wool.
+ * `ranked` entries are bought one rank at a time, in order.
  */
 export function item(id) {
   if (typeof id !== "string" || id.length > 80) return null;
@@ -131,6 +143,7 @@ export function item(id) {
       key: `part/${a}/${slot}`,
       count: rank,
       max: 3,
+      ranked: true,
       vehicle: a,
       price: partCredits[slot] * [1, 2, 4][rank - 1] * WOOL_PER_CREDIT,
     };
@@ -147,6 +160,28 @@ export function item(id) {
       count: n,
       max: maxPieces,
       price: islandPieces[a],
+    };
+  }
+  if ((kind === "rocket" || kind === "outfit") && c === undefined) {
+    const slots = kind === "rocket" ? rocketParts : outfits;
+    if (!Object.hasOwn(slots, a ?? "")) return null;
+    const table = slots[a];
+    // Free parts are fitted, never sold.
+    if (!Object.hasOwn(table, b ?? "") || !(table[b] > 0)) return null;
+    return { id, kind, key: id, count: 1, max: 1, slot: a, price: table[b] };
+  }
+  if (kind === "gear" && c === undefined) {
+    if (!Object.hasOwn(gear, a) || !/^[1-3]$/.test(b ?? "")) return null;
+    const rank = Number(b);
+    return {
+      id,
+      kind,
+      key: `gear/${a}`,
+      count: rank,
+      max: 3,
+      ranked: true,
+      slot: gear[a][0],
+      price: rank === 1 ? gear[a][2] : gearUpgrade(rank),
     };
   }
   return null;

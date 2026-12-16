@@ -1,7 +1,7 @@
 // Reads and writes the v2 save in browser storage and upgrades an old game the
 // first time it is seen. Pass any Storage-like object (getItem / setItem).
-import { SCHEMA, normalise, freshSave, serialise } from "./schema.js?v=59ec2d3bbf37";
-import { isOdyssey, migrateOdyssey } from "./migrate.js?v=c0f88b98ebac";
+import { SCHEMA, normalise, freshSave, serialise } from "./schema.js?v=e243f4da8275";
+import { isOdyssey, migrateOdyssey } from "./migrate.js?v=3a41806cccfd";
 
 export const KEY = "fleecefall.save";
 export const OLD_KEY = "odyssey";

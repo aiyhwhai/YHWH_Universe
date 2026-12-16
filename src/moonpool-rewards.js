@@ -5,8 +5,8 @@
 // Wool is paid once for each new tier reached, and for each frame won against
 // the computer. The amounts are the defaults recorded in docs/moonpool.md
 // until the economy draft (F1) sets them.
-import { openSave } from "./save/store.js?v=a81b4e429c87";
-import { earnLocal, woolBalance, medalKey } from "./save/schema.js?v=59ec2d3bbf37";
+import { openSave } from "./save/store.js?v=0756171f135c";
+import { earnLocal, woolBalance, medalKey } from "./save/schema.js?v=e243f4da8275";
 
 /** Wool for reaching bronze, silver and gold the first time. */
 export const TIER_WOOL = [0, 5, 10, 20];
