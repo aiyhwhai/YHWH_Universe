@@ -38,6 +38,8 @@ jobs:
     env:
       ENVIRONMENT: ${{ github.event.inputs.environment || 'staging' }}
       RELEASE: ${{ github.event.inputs.release || '' }}
+      # Both servers hold a Cloudflare Realtime TURN key (deploy/README.md).
+      EXPECT_TURN: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
