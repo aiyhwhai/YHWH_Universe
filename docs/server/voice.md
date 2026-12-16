@@ -14,7 +14,7 @@ Peer to peer over WebRTC, with the Live Flock server as the signalling channel (
 
 1. The game asks `loom-ice { room }` for ICE servers (below). Only a member of the room gets them.
 2. Descriptions travel through `loom-signal { room, to, kind, sdp }` and arrive in the room heartbeat (`loom-state` → `signals`). The server has no channel for ICE candidates, so each description is sent once gathering is complete, with its candidates inside (no trickle). A description is an offer when it leaves the DTLS role open (`a=setup:actpass`).
-3. Voice: whoever is in voice offers to each member here and offers again every 25 s until answered. When two offer at once, the member whose pilot id sorts higher gives way (perfect negotiation).
+3. Voice: whoever is in voice offers to each member here and offers again every 15 s until answered (at once if an answer comes back for an offer it has replaced). When two offer at once, the member whose pilot id sorts higher gives way (perfect negotiation).
 4. Screen: the presenter takes the screen (`loom-present`), offers send-only video to each member here, and each viewer answers receive-only.
 5. While a call or a screen is live the room heartbeats every 3 s, and every second while one is being set up, instead of every 12 s.
 

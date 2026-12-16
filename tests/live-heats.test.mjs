@@ -209,3 +209,39 @@ test("a lost reply is sent again and counted once; a heat that is gone stops the
   assert.equal(gone.wanted, 1, "stopped for good");
   assert(limits.gap >= 250);
 });
+
+test("every rebuilt game with raceable events plays them and reports its course to the feed", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { catalogue } = await import("../fleecefall/src/play-events.js");
+  const { rebuiltGames } = await import("../fleecefall/src/data.js");
+  const play = readFileSync(new URL("../fleecefall/src/play.js", import.meta.url), "utf8");
+  for (const verb of ["reportStart", "reportProgress", "reportFinish", "reportLeave"]) assert(play.includes(verb + "("), "the frame calls " + verb);
+  let raced = 0;
+  for (const game of rebuiltGames) {
+    const events = heatEventsOf(game);
+    if (!events.length) continue;
+    raced++;
+    for (const e of events)
+      assert((catalogue[game] || []).some((x) => x.id === e.event.split("/")[1]), e.event + " plays in Fleecefall");
+    const file = /"([^"]+)": \(\) => import\("\.\/(game-[a-z]+\.js)/g;
+    const mod = [...play.matchAll(file)].find((m) => m[1] === game)?.[2];
+    assert(mod, game + " has a module");
+    const src = readFileSync(new URL("../fleecefall/src/" + mod, import.meta.url), "utf8");
+    assert(/\bcourse: \(\) =>/.test(src), mod + " reports course()");
+  }
+  assert(raced >= 6);
+});
+
+test("Loomworks answers name the offer they answer, and stale ones are dropped", async () => {
+  const { isOffer, answering, answers, politeTo } = await import("../fleecefall/src/loom-calls.js");
+  const offer = (id) => `v=0\r\no=- ${id} 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=setup:actpass\r\n`;
+  const answer = "v=0\r\no=- 999 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=setup:active\r\n";
+  assert(isOffer(offer(1)) && !isOffer(answer));
+  const marked = answering(answer, offer(4242));
+  assert(marked.includes("\r\ns=4242\r\n") && marked.includes("o=- 999 "), "only the session line changes");
+  assert(answers(marked, offer(4242)));
+  assert(!answers(marked, offer(4243)), "an answer to a replaced offer");
+  assert(answers(answer, offer(7)), "unmarked answers from older clients still count");
+  assert.equal(politeTo("b", "a"), true);
+  assert.equal(politeTo("a", "b"), false);
+});

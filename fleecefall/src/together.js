@@ -11,7 +11,7 @@ import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } fro
 import { N_, language } from "./strings.js?v=e745ddfc8fae";
 import { games, districts } from "./data.js?v=31b89dba9f2a";
 import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=4b40a3aa0d36";
-import { createCalls } from "./loom-calls.js?v=9c3d19767447";
+import { createCalls } from "./loom-calls.js?v=0987089d0305";
 import { DAY, payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
 
 // ---- Words --------------------------------------------------------------------
@@ -347,8 +347,7 @@ export function createTogether(ctx) {
         </div></div>`,
       { wide: true, focus: "#loomText", onClose: stopRoom },
     );
-    room.calls = createCalls({ room: id, me: myPilot, call: online.call, onChange: () => drawCall() });
-    room.chain = Promise.resolve();
+    room.calls = ctx.loomCalls = createCalls({ room: id, me: myPilot, call: online.call, onChange: () => drawCall() });
     room.tick = setInterval(drawFocus, 1000);
     await beat(id);
   }
@@ -383,8 +382,8 @@ export function createTogether(ctx) {
     room.messages.push(...fresh);
     if (room.messages.length > 200) room.messages.splice(0, room.messages.length - 200);
     draw(fresh);
-    const calls = room.calls;
-    room.chain = room.chain.then(() => calls.update(s)).catch(() => {});
+    // Calls collapse heartbeats that arrive while they are busy into the latest.
+    room.calls.update(s).catch(() => {});
   }
   function draw(fresh) {
     const s = room.state;

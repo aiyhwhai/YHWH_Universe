@@ -1035,7 +1035,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=7a275645a320").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=1738c8fb05db").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1119,6 +1119,10 @@ async function start() {
       fast: (k) => ctx.play$ && (ctx.play$.timeScale = k),
     },
     teleport: (x, y, z) => player.place(x, y, z, player.yaw),
+    // Loomworks calls in the open room, for the browser tests.
+    get calls() {
+      return ctx.loomCalls || null;
+    },
     openGame: (game, district) => {
       if (district && ctx.where !== district) ctx.arrive(district, true);
       gamePanel(game);

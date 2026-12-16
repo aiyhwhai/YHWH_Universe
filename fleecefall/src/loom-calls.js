@@ -9,6 +9,11 @@
 // offer or an answer: an offer is the side that leaves the DTLS role open
 // (a=setup:actpass), as every WebRTC offer does.
 //
+// Each answer names the offer it answers: its session line (s=, which
+// browsers ignore) carries the offer's session id. An answer to an offer that
+// has since been replaced is dropped instead of being paired with a
+// connection that never made it.
+//
 // Voice is one audio section and nothing else. Anyone in voice offers to the
 // members here; when two offer to each other at once, the member whose pilot
 // id sorts higher gives way (WebRTC "perfect negotiation").
@@ -25,9 +30,20 @@ const SETUP_OPEN = /^a=setup:actpass\r?$/m;
 export const isOffer = (sdp) => typeof sdp === "string" && SETUP_OPEN.test(sdp);
 /** The pair member who gives way when both offer at once. */
 export const politeTo = (me, other) => String(me) > String(other);
+const sessionOf = (sdp) => /^o=\S+ (\d+) /m.exec(sdp || "")?.[1] || "";
+/** An answer's description, marked with the offer it answers. */
+export const answering = (answer, offer) => {
+  const id = sessionOf(offer);
+  return id ? answer.replace(/^s=.*$/m, "s=" + id) : answer;
+};
+/** Does this answer belong to our current offer? Unmarked answers are taken as they are. */
+export const answers = (answer, offer) => {
+  const mark = /^s=(\d+)\r?$/m.exec(answer || "")?.[1];
+  return !mark || mark === sessionOf(offer);
+};
 export const callLimits = Object.freeze({
   // Offer again to a member who has not answered (the server keeps a signal 30 s).
-  reoffer: 25000,
+  reoffer: 15000,
   // The longest we wait for ICE gathering before sending what we have.
   gather: 3500,
   // Room heartbeats while a call or a shared screen is live, and while one is being set up.
@@ -62,6 +78,27 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   const voice = { on: false, stream: null, mic: true, peers: new Map(), calling: new Map(), error: "" };
   const screen = { stream: null, viewers: new Map(), view: null, viewStream: null, from: null, error: "" };
   let busy = 0, closed = false;
+  // All call work runs one step at a time: two descriptions being made on one
+  // connection at once would send the wrong one. Heartbeats that arrive while
+  // work is waiting collapse into the latest.
+  let queue = Promise.resolve();
+  const serial = (fn) => {
+    const r = queue.then(fn);
+    queue = r.catch(() => {});
+    return r;
+  };
+  let latest = null, waiting = false;
+  function queueUpdate(state) {
+    latest = state;
+    if (waiting) return queue;
+    waiting = true;
+    return serial(async () => {
+      waiting = false;
+      const s = latest;
+      latest = null;
+      await update(s);
+    });
+  }
   const changed = () => !closed && onChange();
 
   async function iceServers() {
@@ -71,10 +108,11 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
     iceUntil = now() + Math.max(60, Math.min(+r.body?.ttl || 300, 4 * 3600) - 60) * 1000;
     return ice;
   }
-  async function signal(to, kind, pc) {
+  async function signal(to, kind, pc, offer) {
     await gathered(pc);
-    const sdp = pc.localDescription?.sdp;
+    let sdp = pc.localDescription?.sdp;
     if (!sdp || closed) return false;
+    if (offer) sdp = answering(sdp, offer);
     const r = await call("loom-signal", { room, to, kind, sdp });
     return r.status === 200;
   }
@@ -91,13 +129,13 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   };
 
   // ---- Voice ------------------------------------------------------------------
+  // Every attempt gets a connection of its own: offers are sent whole (no
+  // trickled candidates), so there is nothing to renegotiate, and a stale
+  // offer or answer can never leave a connection half changed.
   async function voicePeer(pilot) {
-    let p = voice.peers.get(pilot);
-    if (p && !["failed", "closed"].includes(p.pc.connectionState)) return p;
-    p?.pc.close();
-    p?.audio?.remove();
+    dropVoicePeer(pilot);
     const pc = new RTC({ iceServers: await iceServers() });
-    p = { pc, audio: null, offered: 0, state: "calling" };
+    const p = { pc, audio: null, offered: now() };
     voice.peers.set(pilot, p);
     pc.ontrack = (e) => {
       if (!p.audio) {
@@ -111,20 +149,20 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
       p.audio.muted = muted.has(pilot);
       p.audio.play?.().catch(() => {});
     };
-    pc.onconnectionstatechange = () => {
-      p.state = pc.connectionState === "connected" ? "connected" : pc.connectionState === "failed" ? "failed" : p.state;
-      changed();
-    };
+    pc.onconnectionstatechange = () => changed();
     return p;
+  }
+  function dropVoicePeer(pilot) {
+    const p = voice.peers.get(pilot);
+    if (!p) return;
+    p.pc.close();
+    p.audio?.remove();
+    voice.peers.delete(pilot);
   }
   async function offerVoice(pilot) {
     const p = await voicePeer(pilot);
-    // An offer nobody answered: take it back and make a fresh one.
-    if (p.pc.signalingState === "have-local-offer") await p.pc.setLocalDescription({ type: "rollback" });
-    else if (p.pc.signalingState !== "stable") return;
     // One audio section, sending our microphone and receiving theirs.
-    if (!p.pc.getTransceivers().length) p.pc.addTransceiver(voice.stream.getAudioTracks()[0], { direction: "sendrecv" });
-    p.offered = now();
+    p.pc.addTransceiver(voice.stream.getAudioTracks()[0], { direction: "sendrecv" });
     await p.pc.setLocalDescription(await p.pc.createOffer());
     await signal(pilot, "voice", p.pc);
   }
@@ -134,23 +172,26 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
       if (isOffer(sdp)) voice.calling.set(from, { at: now(), sdp });
       return;
     }
-    const p = await voicePeer(from);
-    const pc = p.pc;
+    const old = voice.peers.get(from);
     if (isOffer(sdp)) {
-      const glare = pc.signalingState !== "stable";
-      if (glare && !politeTo(me, from)) return; // ours wins; they give way
-      if (glare) await pc.setLocalDescription({ type: "rollback" });
-      await pc.setRemoteDescription({ type: "offer", sdp });
+      // Both called at once: the higher pilot id keeps its own offer.
+      if (old?.pc.signalingState === "have-local-offer" && !politeTo(me, from)) return;
+      const p = await voicePeer(from);
+      await p.pc.setRemoteDescription({ type: "offer", sdp });
       // Answer on the offer's own audio section, with our microphone in it.
-      for (const t of pc.getTransceivers()) {
+      for (const t of p.pc.getTransceivers()) {
         t.direction = "sendrecv";
         await t.sender.replaceTrack(voice.stream?.getAudioTracks()[0] || null);
       }
-      await pc.setLocalDescription(await pc.createAnswer());
+      await p.pc.setLocalDescription(await p.pc.createAnswer());
       p.offered = now();
-      await signal(from, "voice", pc);
-    } else if (pc.signalingState === "have-local-offer") {
-      await pc.setRemoteDescription({ type: "answer", sdp });
+      await signal(from, "voice", p.pc, sdp);
+    } else if (old?.pc.signalingState === "have-local-offer" && answers(sdp, old.pc.localDescription?.sdp)) {
+      try {
+        await old.pc.setRemoteDescription({ type: "answer", sdp });
+      } catch {
+        dropVoicePeer(from); // not an answer to this offer: call again
+      }
     }
   }
   async function joinVoice() {
@@ -205,6 +246,10 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
     } catch {
       return false; // the player cancelled the picker
     }
+    // The rest waits its turn with the room's other call work.
+    return serial(() => presentWith(stream));
+  }
+  async function presentWith(stream) {
     const r = await call("loom-present", { room, on: true });
     if (r.status !== 200) {
       stream.getTracks().forEach((t) => t.stop());
@@ -215,7 +260,7 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
     screen.stream = stream;
     presenter = me;
     // The browser's own "Stop sharing" ends it too.
-    stream.getVideoTracks()[0]?.addEventListener("ended", () => stopPresenting());
+    stream.getVideoTracks()[0]?.addEventListener("ended", () => serial(() => stopPresenting()));
     changed();
     await work(() => upkeep());
     return true;
@@ -260,10 +305,10 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
       // Receive only: nothing of ours goes back to the presenter.
       for (const t of pc.getTransceivers()) t.direction = "recvonly";
       await pc.setLocalDescription(await pc.createAnswer());
-      await signal(from, "screen", pc);
+      await signal(from, "screen", pc, sdp);
     } else {
       const v = screen.viewers.get(from);
-      if (v?.pc.signalingState === "have-local-offer") await v.pc.setRemoteDescription({ type: "answer", sdp });
+      if (v?.pc.signalingState === "have-local-offer" && answers(sdp, v.pc.localDescription?.sdp)) await v.pc.setRemoteDescription({ type: "answer", sdp });
     }
   }
   function closeView() {
@@ -344,13 +389,13 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   }
 
   return {
-    update,
+    update: queueUpdate,
     pace,
-    joinVoice,
-    leaveVoice,
+    joinVoice: () => serial(joinVoice),
+    leaveVoice: () => serial(leaveVoice),
     setMic,
     present,
-    stopPresenting: () => stopPresenting(),
+    stopPresenting: () => serial(() => stopPresenting()),
     close,
     get voice() {
       return {
@@ -358,7 +403,7 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
         mic: voice.mic,
         error: voice.error,
         calling: [...voice.calling.keys()],
-        peers: [...voice.peers].map(([pilot, p]) => ({ pilot, state: p.pc.connectionState })),
+        peers: [...voice.peers].map(([pilot, p]) => ({ pilot, state: p.pc.connectionState, })),
       };
     },
     get screen() {
