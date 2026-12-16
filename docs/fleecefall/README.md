@@ -69,7 +69,7 @@ A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) override
 
 ### The Blender pilots
 
-Seven starters fly as their Blender models (`assets/fleecefall/sheep/`, sources and rebuild steps in `art/fleecefall/sheep/`): GodSheep, Party Sheep, CrazySheep, Cool Sheep, Astronaut, Engineer Sheep and Sunny Sheep. Each is about 16,000 triangles and 530 to 670 KB, coloured by baked vertex colours with no textures, and is lazy: a player downloads only the pilot they wear and the pack.
+All eight starters fly as their Blender models (`assets/fleecefall/sheep/`, sources and rebuild steps in `art/fleecefall/sheep/`): GodSheep, Party Sheep, CrazySheep, Cool Sheep, Astronaut, Engineer Sheep, Sunny Sheep and BeetjiceeSheep. Each is about 16,000 triangles and 500 to 670 KB, coloured by baked vertex colours with no textures, and is lazy: a player downloads only the pilot they wear and the pack.
 
 A pilot entry carries a `rig`, so the player code keeps driving the same parts as on the placeholder:
 
@@ -85,7 +85,7 @@ A pilot entry carries a `rig`, so the player code keeps driving the same parts a
 
 The game lights with a sky and a sun but no environment map, so metal (gold horns, chains, the pack's tanks) gets a small sky-gradient reflection of its own instead of rendering black. The Aureus station's statue and the Golden ram landmark use the real GodSheep cast in gold once its GLB is in. The wardrobe shows each pilot's rendered portrait (`<art>.webp`, about 3 KB each).
 
-BeetjiceeSheep and the twelve Wild Flock sheep keep the placeholder until their art lands.
+The twelve Wild Flock sheep keep the placeholder until their art lands.
 
 | Name | Variants | What it is |
 |---|---|---|
@@ -135,4 +135,4 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 
 ## Next
 
-The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Daily and weekly goals, seasonal cups, island visits and the Loomworks client follow once their server work (PR 13) is merged. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. BeetjiceeSheep, the Wild Flock, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the seven pilots did.
+The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Daily and weekly goals, seasonal cups, island visits and the Loomworks client follow once their server work (PR 13) is merged. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The Wild Flock, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the eight starters did.

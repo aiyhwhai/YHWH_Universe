@@ -102,7 +102,7 @@ export const sheepLooks = Object.freeze({
   astro: { name: "Astronaut", wool: "#f3f6ff", face: "#33304a", horn: "#cfd6e6", extra: "helmet", art: "astro" },
   lab: { name: "Engineer Sheep", wool: "#f7fbef", face: "#353843", horn: "#d9bf8e", extra: "flightcap", art: "engineer" },
   sunny: { name: "Sunny Sheep", wool: "#fff6cf", face: "#4b3626", horn: "#f0c070", extra: "sunglasses", art: "sunny" },
-  club: { name: "BeetjiceeSheep", wool: "#efe9ff", face: "#2d2640", horn: "#c9a7ff", extra: "headphones" },
+  club: { name: "BeetjiceeSheep", wool: "#efe9ff", face: "#2d2640", horn: "#c9a7ff", extra: "headphones", art: "beetjicee" },
   bonbon: { name: "Bonbon", wool: "#ff96c6", face: "#5a2b47", horn: "#ffd0e6" },
   sleet: { name: "Sleet", wool: "#a4eaff", face: "#24405a", horn: "#e8fbff" },
   berry: { name: "Berrybud", wool: "#b8ef78", face: "#3a4a22", horn: "#f7a1c4" },

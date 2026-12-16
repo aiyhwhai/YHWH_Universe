@@ -342,3 +342,349 @@ def g_export_prop(N, only, name, origin=(0.0, 0.0, 0.0), target_tris=2400, sampl
         prefs.compute_device_type = old_dev
         win.scene = src_scene
     return info
+
+# ==== ffh_cast_part20.py
+# ---- part 20: BeetjiceeSheep, the clubhouse host. GodSheep's grin and pixel shades
+# without the horns, a logo-free hoodie (hood down, mint drawstrings, kangaroo
+# pocket, ribbed hem, neck and cuffs), black gloves, a gold chain with a coin
+# pendant, and a gold coin held high. Coins carry a plain star: no third-party marks.
+
+PED_COL['Beetjicee'] = '#D9B8FF'
+
+CAST['Beetjicee'] = dict(
+    seed=81, pos=(0, 0, 0), yaw=0.0, from_gs=True, skip=(' Horn',),
+    wool=['#FFFFFF', '#FBF7F2', '#F5F0EA', '#FFFDF9', '#FFFFFF'],
+    skin=dict(base='#F2DCC0', muzzle='#F2DCC0', nose='#4A2418', hoof='#1E1B22', limb='#E9CDB0', earin='#F4A3B5', rough=0.5, sheen=0.4),
+    body=dict(torso_r=(0.50, 0.56, 0.50), torso_n=120, puff_r=(0.12, 0.18), curl_n=200, curl_r=(0.05, 0.08), chest_n=0,
+              neck_c=(0.06, 0.0, 1.40), ruff_R=0.30, ruff_n=12, ruff_r=0.12, arm_mode='none',
+              arm_r0=0.145, arm_r1=0.105, hand=(0.12, 0.105, 0.10), hoof=(0.14, 0.12), hoof_h=0.15, leg_r=0.08, leg_y=0.19,
+              arm_r=[(0.02, -0.36, 1.30), (0.10, -0.84, 1.58), (0.16, -0.98, 2.00)],
+              arm_l=[(0.02, 0.36, 1.26), (0.10, 0.74, 1.02), (0.22, 0.62, 0.82)],
+              coat=dict(hem_z=0.50, top_z=1.42, open_bot=0.0, open_top=0.0, margin=0.0)),
+    head=dict(pos=(0.10, 0.0, 1.86), rot=(0.04, -0.05, -0.05), k=1.04),
+    acc=[('acc_backwool', dict()),
+         ('acc_hoodie', dict()),
+         ('acc_chain2', dict()),
+         ('acc_coin', dict(hand='R'))],
+)
+if 'Beetjicee' not in dict(LINEUP):
+    LINEUP.append(('Beetjicee', 5.74))
+
+
+def c_build_from_gs(N, C):
+    """c_build_god for any pilot: GodSheep's finished head (face, teeth, pixel shades),
+    leaving out the parts named in C['skip']."""
+    sc, coll = c_scene()
+    win = bpy.context.window
+    if win: win.scene = sc
+    pfx = 'FFH C ' + N
+    c_clear(pfx)
+    seed = C.get('seed', 1)
+    root = c_empty(pfx + ' root', coll, None, C.get('pos', (0, 0, 0)), (0, 0, C.get('yaw', 0.0)), C.get('scale', 1.0))
+    M = c_char_mats(N, C)
+    BP = dict(CAST_BODY, **C.get('body', {}))
+    body = c_body(pfx, root, coll, BP, M, C['wool'], seed)
+    HP = C['head']
+    hpos = Vector(HP.get('pos', (0.10, 0.0, 1.70))) + Vector((0, 0, BP['lift']))
+    H = c_empty(pfx + ' head', coll, root, hpos, HP.get('rot', (0, 0, 0)), HP.get('k', 1.0))
+    skip = C.get('skip', ())
+    src = bpy.data.objects['FFH GS head']
+    for o in list(src.children):
+        if o.type != 'MESH' or o.hide_render or any(s in o.name for s in skip):
+            continue
+        n = o.copy()
+        n.name = pfx + ' ' + o.name.replace('FFH GS ', '')
+        coll.objects.link(n)
+        n.parent = H; n.matrix_parent_inverse = Matrix.Identity(4)
+        n.matrix_basis = o.matrix_basis.copy()
+    ctx = dict(N=N, pfx=pfx, root=root, H=H, coll=coll, M=M, info={}, bvh=None, body=body, C=C, BP=BP, sc=sc)
+    for fn, kw in C.get('acc', []):
+        globals()[fn](ctx, **kw)
+    return ctx
+
+
+def c_lineup_build(names=None):
+    out = {}
+    for N, y in LINEUP:
+        if names and N not in names: continue
+        pos, yaw = c_lineup_pos(N, y)
+        C = CAST[N]; C['pos'] = pos; C['yaw'] = yaw
+        if N == 'God':
+            c_build_god(C)
+        elif C.get('from_gs'):
+            c_build_from_gs(N, C)
+        else:
+            c_build_char(N, C)
+        out[N] = (pos, round(yaw, 3))
+    return out
+
+
+def acc_backwool(ctx, n=420, xmax=-0.02, zmin=-0.30, r=(0.075, 0.11), ear_y=0.80, ear_z=0.30, seed=91):
+    """Wool over the back of a copied GodSheep head. GodSheep's horns frame that bare
+    skin; a hornless pilot seen from the chase camera needs curls there instead."""
+    H, coll, pfx, C, M = ctx['H'], ctx['coll'], ctx['pfx'], ctx['C'], ctx['M']
+    ho = bpy.data.objects[pfx + ' Head']
+    mb = ho.matrix_basis
+    me = ho.data
+    bvh = BVHTree.FromPolygons([mb @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    rnd = random.Random(seed)
+    specs = []
+    for d in c_fib(n):
+        if d.x > xmax or d.z < zmin: continue
+        if abs(d.y) > ear_y and d.z < ear_z: continue
+        loc, nrm, idx, dist = bvh.ray_cast(d*3.0, -d, 6.0)
+        if loc is None: continue
+        rr = rnd.uniform(*r)
+        specs.append((loc + nrm.normalized()*(rr*0.25), rr, 2))
+    if specs:
+        f2_obj(pfx + ' Back wool', c_wool_bm(specs, C['wool'], seed), [M['wool']], H, coll)
+    ctx['info']['back_wool'] = len(specs)
+
+
+def acc_hoodie(ctx, color='#2C2833', rib='#211E27', cord='#3DDC97', lining='#2FBF83', tip='#EEF3F0', pad=0.11, flare=0.05, se=2.4,
+               shoulder=0.80, thick=0.03, sleeve_r=0.14, band_r=0.034, stripes=(0.40, 0.47), pocket=True, hood=True):
+    root, coll, pfx, BP = ctx['root'], ctx['coll'], ctx['pfx'], ctx['BP']
+    cv = dict(hem_z=0.50, top_z=1.42); cv.update(BP.get('coat', {}))
+    hem_z, top_z = cv['hem_z'], cv['top_z']
+    lift = BP['lift']; C0 = Vector(BP['torso_c'])
+    radii, spt = c_coat_shape(BP, hem_z, top_z, pad, flare, se, shoulder)
+    TAU = 2*math.pi
+    mh = c_add_bump(f2_mat(pfx + ' Hoodie', color, rough=0.82, sheen=0.8), scale=170.0, strength=0.18, dist=0.0015)
+    mr = f2_mat(pfx + ' Hoodie rib', rib, rough=0.9, sheen=0.6)
+
+    def outward(bm):
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.faces.ensure_lookup_table()
+        f = bm.faces[len(bm.faces)//2]; cc = f.calc_center_median()
+        if f.normal.dot(Vector((cc.x - C0.x, cc.y - C0.y, 0.0))) < 0:
+            for f in bm.faces:
+                f.normal_flip()
+
+    # the body: one closed shell from the hem to the neckline
+    rows, cols = 30, 96
+    rings = [[spt(hem_z + (top_z - hem_z)*i/rows, TAU*j/cols, 0.0, lift) for j in range(cols)] for i in range(rows + 1)]
+    bm = bmesh.new(); c_grid(bm, rings, closed=True); outward(bm)
+    ctx['body']['hoodie_bvh'] = BVHTree.FromBMesh(bm)
+    o = f2_obj(pfx + ' Hoodie', bm, [mh], root, coll)
+    sm = o.modifiers.new('solid', 'SOLIDIFY'); sm.thickness = thick; sm.offset = -1.0
+
+    # ribbing: hem, neckline and cuffs
+    rb = bmesh.new()
+    hem = [spt(hem_z + 0.012, TAU*j/cols, 0.006, lift) for j in range(cols)]
+    f2_sweep(rb, hem, [band_r]*cols, ring=12, closed=True, caps=False)
+    neck = [spt(top_z - 0.004, TAU*j/cols, 0.004, lift) for j in range(cols)]
+    f2_sweep(rb, neck, [band_r*0.85]*cols, ring=12, closed=True, caps=False)
+
+    # sleeves over the arm paths, ending in a cuff above each glove
+    sl = bmesh.new()
+    for side in ('L', 'R'):
+        path = ctx['body'].get('arm_paths', {}).get(side)
+        if not path: continue
+        p2 = path[:-1]
+        f2_sweep(sl, p2, [sleeve_r*(1.0 - 0.12*k/max(1, len(p2) - 1)) for k in range(len(p2))], ring=24, closed=False, caps=True)
+        end = p2[-1]; dv = (p2[-1] - p2[-2]).normalized()
+        e1 = dv.orthogonal().normalized(); e2 = dv.cross(e1)
+        rc = sleeve_r*0.86
+        cuff = [end - dv*0.03 + (e1*math.cos(TAU*k/24) + e2*math.sin(TAU*k/24))*rc for k in range(24)]
+        f2_sweep(rb, cuff, [band_r*0.95]*24, ring=10, closed=True, caps=False)
+    bmesh.ops.recalc_face_normals(sl, faces=sl.faces[:])
+    f2_obj(pfx + ' Sleeves', sl, [mh], root, coll)
+    mc = f2_mat(pfx + ' Cord', cord, rough=0.55, sheen=0.3)
+
+    # two mint bands round each upper sleeve: colour that shows from the chase camera
+    st = bmesh.new()
+    for side in ('L', 'R'):
+        path = ctx['body'].get('arm_paths', {}).get(side)
+        if not path or not stripes: continue
+        p2 = path[:-1]; m = len(p2) - 1
+        for tt in stripes:
+            x = tt*m; i0 = min(m - 1, int(x)); f = x - i0
+            c = p2[i0].lerp(p2[i0 + 1], f)
+            dv = (p2[i0 + 1] - p2[i0]).normalized()
+            e1 = dv.orthogonal().normalized(); e2 = dv.cross(e1)
+            rr = sleeve_r*(1.0 - 0.12*tt) + 0.002
+            ring_pts = [c + (e1*math.cos(TAU*k/32) + e2*math.sin(TAU*k/32))*rr for k in range(32)]
+            f2_sweep(st, ring_pts, [0.012]*32, ring=8, closed=True, caps=False)
+    if len(st.verts):
+        bmesh.ops.recalc_face_normals(st, faces=st.faces[:])
+        f2_obj(pfx + ' Stripes', st, [mc], root, coll)
+    else:
+        st.free()
+
+    # the hood, down: a soft double roll behind the neck
+    # (the upper roll is the hood's opening folded over, so it shows the mint lining)
+    if hood:
+        hb = bmesh.new(); lb = bmesh.new()
+        n = 29
+        for bmx, (dz, ex, r0, r1, span) in ((hb, (0.03, 0.07, 0.16, 0.06, 1.35)), (lb, (0.15, 0.16, 0.10, 0.045, 1.05))):
+            pts, rr = [], []
+            for k in range(n):
+                t = k/(n - 1)
+                w = math.sin(math.pi*t)
+                ph = math.pi + (2*t - 1)*span
+                pts.append(spt(top_z - 0.02 + dz*w, ph, ex*w + 0.02, lift))
+                rr.append(r1 + (r0 - r1)*w**0.7)
+            f2_sweep(bmx, pts, rr, ring=18, closed=False, caps=True)
+        bmesh.ops.recalc_face_normals(hb, faces=hb.faces[:])
+        bmesh.ops.recalc_face_normals(lb, faces=lb.faces[:])
+        f2_obj(pfx + ' Hood', hb, [mh], root, coll)
+        f2_obj(pfx + ' Hood lining', lb, [f2_mat(pfx + ' Lining', lining, rough=0.7, sheen=0.6)], root, coll)
+
+    # kangaroo pocket, with darker piping so it reads at game size
+    if pocket:
+        pb = bmesh.new()
+        z0, z1 = hem_z + 0.08, hem_z + 0.36
+        PR, PC = 8, 28
+        grid = []
+        for i in range(PR + 1):
+            u = i/PR; z = z0 + (z1 - z0)*u
+            half = 0.66 - 0.24*u
+            grid.append([spt(z, -half + 2*half*j/PC, 0.012, lift) for j in range(PC + 1)])
+        c_grid(pb, grid, closed=False); outward(pb)
+        op = f2_obj(pfx + ' Pocket', pb, [mh], root, coll)
+        sp = op.modifiers.new('solid', 'SOLIDIFY'); sp.thickness = 0.014; sp.offset = -1.0
+        loop = [grid[0][j] for j in range(PC + 1)] + [grid[i][PC] for i in range(1, PR + 1)] \
+            + [grid[PR][j] for j in range(PC - 1, -1, -1)] + [grid[i][0] for i in range(PR - 1, 0, -1)]
+        loop = [p + Vector((p.x - C0.x, p.y - C0.y, 0.0)).normalized()*0.004 for p in loop]
+        f2_sweep(rb, loop, [0.009]*len(loop), ring=8, closed=True, caps=False)
+
+    bmesh.ops.recalc_face_normals(rb, faces=rb.faces[:])
+    f2_obj(pfx + ' Hoodie rib', rb, [mr], root, coll)
+
+    # drawstrings with metal tips, through eyelets on the neckline
+    cb = bmesh.new(); tb = bmesh.new()
+    for s in (1, -1):
+        pts = [spt(top_z - 0.05 - 0.30*k/9, s*(0.20 + 0.06*k/9), 0.020 + 0.008*k/9, lift) for k in range(10)]
+        pts = globals()['catmull_open'](pts, 4)
+        f2_sweep(cb, pts, [0.010]*len(pts), ring=10, closed=False, caps=True)
+        d = (pts[-1] - pts[-2]).normalized()
+        f2_sweep(tb, [pts[-1] - d*0.004, pts[-1] + d*0.05], [0.0145, 0.0135], ring=12, closed=False, caps=True)
+        e = spt(top_z - 0.05, s*0.20, 0.004, lift)
+        nrm = Vector((e.x - C0.x, e.y - C0.y, 0.0)).normalized()
+        globals()['add_torus'](tb, c_frame_m4(e, nrm), 0.017, 0.0055, 18, 6)
+    bmesh.ops.recalc_face_normals(cb, faces=cb.faces[:])
+    bmesh.ops.recalc_face_normals(tb, faces=tb.faces[:])
+    f2_obj(pfx + ' Cords', cb, [mc], root, coll)
+    ob = f2_obj(pfx + ' Cord tips', tb, [c_glossy(pfx + ' Cord tip', tip, rough=0.25, metal=0.6, coat=0.3)], root, coll)
+    c_sharp(ob)
+
+
+def c_coin(bm, C, Nrm, Up, R, t, seg=48):
+    """A coin centred on C, facing Nrm: a rounded rim and a recessed face on both sides."""
+    M4 = c_frame_m4(C, Nrm, Up)
+    h = t*0.5; rec = t*0.22
+    prof = [(-h + rec, 0.0), (-h + rec, R*0.80), (-h, R*0.84), (-h, R*0.97), (-h*0.7, R), (h*0.7, R), (h, R*0.97),
+            (h, R*0.84), (h - rec, R*0.80), (h - rec, 0.0)]
+    c_lathe(bm, prof, seg, M4)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
+def c_coin_star(bm, C, Nrm, Up, R, t, both=False):
+    """A raised five-point star on the coin's face (and back, with both)."""
+    Z = Nrm.normalized(); X = (Up - Z*Up.dot(Z)).normalized(); Y = Z.cross(X)
+    h = t*0.5; rec = t*0.22
+    poly = [(u*R*0.60, v*R*0.60) for u, v in c_poly('star', n=5, r2=0.48)]
+    for s in ((1, -1) if both else (1,)):
+        Wn = Z*s
+        c_prism(bm, poly, rec*1.1, C + Wn*(h - rec + rec*0.55), Y*s, X, Wn, bevel=rec*0.3)
+
+
+def c_gold():
+    return bpy.data.materials.get('FFH GS Gold') or c_glossy('FFH C Gold', '#F2B53C', rough=0.2, metal=1.0)
+
+
+def acc_chain2(ctx, c=(0.12, 0.0, 1.36), rad=(0.46, 0.56), drop=0.26, n=48, R=0.040, r=0.012, sx=1.45, off=0.034,
+               coin_R=0.095, coin_t=0.026):
+    """acc_chain over the hoodie (or the wool), with a coin pendant on the front link."""
+    root, coll, pfx, BP = ctx['root'], ctx['coll'], ctx['pfx'], ctx['BP']
+    lift = BP['lift']
+    bvh = ctx['body'].get('hoodie_bvh')
+    if bvh is None:
+        me = ctx['body']['wool'].data
+        bvh = BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons])
+    cen = Vector(BP['torso_c']) + Vector((0, 0, lift))
+    pts, nrms = [], []
+    for k in range(n):
+        ph = 2*math.pi*k/n
+        p = Vector((c[0] + rad[0]*math.cos(ph), c[1] + rad[1]*math.sin(ph), c[2] + lift - drop*max(0.0, math.cos(ph))**2))
+        d = p - cen; d.z *= 0.3; d.normalize()
+        loc, nrm, idx, dist = bvh.ray_cast(p + d*1.0, -d, 2.0)
+        if loc is not None:
+            nn = nrm.normalized()
+            if nn.dot(d) < 0: nn = -nn
+            pts.append(loc + nn*off); nrms.append(nn)
+        else:
+            pts.append(p); nrms.append(d.copy())
+    pts = f2_smooth_closed(pts, 2, 0.5)
+    bm = bmesh.new()
+    for k in range(n):
+        p = pts[k]; T = (pts[(k + 1) % n] - pts[k - 1]).normalized()
+        nn = (p - cen).normalized()
+        Z = nn if k % 2 == 0 else T.cross(nn).normalized()
+        X = T
+        Y = Z.cross(X).normalized(); Z = X.cross(Y).normalized()
+        M4 = Matrix((X, Y, Z)).transposed().to_4x4(); M4.translation = p
+        globals()['add_torus'](bm, M4, R, r, 20, 8, sx)
+    f2_obj(pfx + ' Chain', bm, [c_gold()], root, coll)
+    # the pendant: a bail through the front link, then the coin lying on the chest
+    nf = nrms[0]; p0 = pts[0]
+    dn = Vector((0, 0, -1)); dn = (dn - nf*dn.dot(nf)).normalized()
+    cb = bmesh.new()
+    bail = p0 + dn*(R*0.9)
+    globals()['add_torus'](cb, c_frame_m4(bail, nf.cross(dn), dn), 0.026, 0.008, 18, 6)
+    ctr = bail + dn*(0.026 + coin_R*0.98) + nf*0.004
+    c_coin(cb, ctr, nf, -dn, coin_R, coin_t)
+    o1 = f2_obj(pfx + ' Pendant', cb, [c_gold()], root, coll); c_sharp(o1, 40)
+    sb = bmesh.new(); c_coin_star(sb, ctr, nf, -dn, coin_R, coin_t)
+    o2 = f2_obj(pfx + ' Pendant star', sb, [c_glossy(pfx + ' Coin star', '#FFE08A', rough=0.15, metal=1.0, coat=0.4)], root, coll)
+    c_sharp(o2, 40)
+
+
+def acc_coin(ctx, hand='R', R=0.19, t=0.04, grip=0.12, rise=0.72, fwd=0.03, face=(1.0, 0.0, 0.12), tilt=-0.12):
+    """A big gold coin held up in one glove (its lower edge in the grip), a star on both faces."""
+    root, coll, pfx = ctx['root'], ctx['coll'], ctx['pfx']
+    hc, hd, Y, Z = ctx['body']['hands'][hand]
+    Nrm = Vector(face).normalized()
+    C = hc + hd*grip + Vector((fwd, 0.0, R*rise))
+    upv = Vector((0.0, math.sin(tilt), math.cos(tilt)))
+    cb = bmesh.new(); c_coin(cb, C, Nrm, upv, R, t)
+    o1 = f2_obj(pfx + ' Coin', cb, [c_gold()], root, coll); c_sharp(o1, 40)
+    sb = bmesh.new(); c_coin_star(sb, C, Nrm, upv, R, t, both=True)
+    o2 = f2_obj(pfx + ' Coin star', sb, [c_glossy(pfx + ' Coin star', '#FFE08A', rough=0.15, metal=1.0, coat=0.4)], root, coll)
+    c_sharp(o2, 40)
+
+
+def c_stage_ped(N, pos, col='#FFFFFF'):
+    """One lineup pedestal, as c_stage_lineup makes them, for a pilot added later."""
+    sc, coll = c_scene()
+    h = pos[2]; R = STAGE['ped_r']
+    b = bmesh.new()
+    c_lathe(b, [(0.0, 0.0), (0.0, R), (h - 0.035, R), (h - 0.01, R - 0.02), (h, R - 0.05), (h, 0.0)], 72, Matrix.Translation((pos[0], pos[1], 0.0)))
+    c_stage_obj('FFH Stage Ped ' + N, b, [c_glossy('FFH Stage Ped ' + N, col, rough=0.28, metal=0.0, coat=0.6)], coll)
+    rb = bmesh.new()
+    globals()['add_torus'](rb, Matrix.Translation((pos[0], pos[1], h - 0.03)), R + 0.005, 0.022, 72, 10)
+    c_stage_obj('FFH Stage Ped ring ' + N, rb, [c_glossy('FFH Stage Ring', '#FFFFFF', rough=0.15, coat=0.8)], coll)
+
+
+def c_beet_build():
+    """Build BeetjiceeSheep on its lineup slot, with its pedestal."""
+    N = 'Beetjicee'
+    y = dict(LINEUP)[N]
+    pos, yaw = c_lineup_pos(N, y)
+    C = CAST[N]; C['pos'] = pos; C['yaw'] = yaw
+    ctx = c_build_from_gs(N, C)
+    c_stage_ped(N, pos, PED_COL.get(N, '#FFFFFF'))
+    return {'pos': [round(v, 3) for v in pos], 'yaw': round(yaw, 3),
+            'objs': sorted(o.name[6:] for o in ctx['coll'].objects if o.name.startswith('FFH C ' + N + ' '))}
+
+
+def c_solo_shot(N, fname, side=0.0, zc=1.75, dist=6.0, lens=72.0, fstop=2.0, pct=40, samples=24):
+    """A quick solo render of one pilot on the stage, from the front (side=0) or any angle."""
+    sc = bpy.data.scenes[CAST_SCN]
+    try:
+        c_portrait_solo(N)
+        cam = c_portrait_cam(N, dist=dist, lens=lens, zc=zc, fstop=fstop, side=side)
+        return c_render(sc, fname, pct=pct, samples=samples, cam=cam.name, res=(1080, 1350))
+    finally:
+        c_stage_show_all()
+        sc.camera = bpy.data.objects['FFH Cam Lineup']
