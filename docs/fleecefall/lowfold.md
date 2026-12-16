@@ -119,6 +119,10 @@ stamps for the Golden Bells.
 | Hand of YHWH | Hipped terracotta tiles | Tall cypresses | Wooden posts with a paper lantern | Open wagons under a wooden canopy |
 | The Real Sheep | Slate gables with brick chimneys | Broad oaks | Iron posts with a lantern | Pickups carrying a bale of wool |
 
+![The same street in Old Fold in the four universes: flat roofs and round trees, candy vaults and puff trees, hipped tiles and cypresses, slate gables with chimneys and oaks](style/lowfold-kits-streets.jpg)
+
+![The Hop car in the four universes: a glide car, a bubble car, a canopy wagon and a pickup with a bale of wool](style/lowfold-kits-cars.jpg)
+
 The kit changes what the city looks like, never what it is. Streets, lots,
 doors, markers, tree and lamp positions, car sizes and handling are the
 same everywhere, so a medal means the same in every universe. Roofs are the
