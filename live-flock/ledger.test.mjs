@@ -11,7 +11,7 @@ import {
   weeklyGoals,
 } from "../src/save/goals.js";
 import { WOOL_PER_CREDIT } from "../src/save/migrate.js";
-import { islandPieces } from "../src/save/catalog.js";
+import { islandPieces, rocketParts, outfits, gear, gearUpgrade } from "../src/save/catalog.js";
 import { fleet, parts } from "../src/paddock.js";
 
 const id = (n) => "op-" + String(n).padStart(8, "0");
@@ -218,6 +218,36 @@ test("island pieces are bought one copy at a time at the catalogue price", async
   const owned = (await p.as("wool")).body.items;
   assert.deepEqual(owned, [{ item: "piece/puff-bush", count: 2, source: "bought" }]);
   assert.equal((await p.as("wool")).body.balance, 20000 - 2 * islandPieces["puff-bush"]);
+  audit(s.sql);
+});
+
+test("rocket parts, outfits and gear ranks are sold for Wool at the catalogue price (F4, F9, F10)", async () => {
+  const s = server();
+  const p = await funded(s, 200000);
+  let rev = 1;
+  const buy = async (it) => {
+    const r = await p.as("spend", { id: fresh(), item: it, revision: rev });
+    if (r.status === 200) rev = r.body.revision;
+    return r;
+  };
+  assert.equal((await buy("rocket/hull/chrome")).body.spent, rocketParts.hull.chrome);
+  assert.equal((await buy("rocket/hull/chrome")).body.error, "owned");
+  assert.equal((await buy("outfit/helmet/cap")).body.spent, outfits.helmet.cap);
+  assert.equal((await buy("gear/halo-shield/2")).body.error, "rank");
+  assert.equal((await buy("gear/halo-shield/1")).body.spent, gear["halo-shield"][2]);
+  assert.equal((await buy("gear/halo-shield/2")).body.spent, gearUpgrade(2));
+  assert.equal((await buy("gear/halo-shield/2")).body.error, "owned");
+  for (const bad of ["rocket/hull/starter", "rocket/trail/mint", "outfit/helmet/nope", "gear/halo-shield/4", "gear/constructor/1", "rocket/constructor/name"])
+    assert.equal(item(bad), null, bad);
+  const owned = (await p.as("wool")).body.items.map((r) => r.item + ":" + r.count).sort();
+  assert.deepEqual(owned, ["gear/halo-shield:2", "outfit/helmet/cap:1", "rocket/hull/chrome:1"]);
+  const spent = rocketParts.hull.chrome + outfits.helmet.cap + gear["halo-shield"][2] + gearUpgrade(2);
+  assert.equal((await p.as("wool")).body.balance, 200000 - spent);
+  // A guest's gear comes over with its ranks, valued rank by rank.
+  const q = await s.signIn();
+  const r = await q.as("carry", { save: "s-" + "b".repeat(16), rev: 1, wool: 0, items: ["gear/meteor-racket/3", "rocket/trail/aurora"] });
+  assert.deepEqual(r.body.items, ["gear/meteor-racket/3", "rocket/trail/aurora"]);
+  assert.equal(r.body.value, gear["meteor-racket"][2] + gearUpgrade(2) + gearUpgrade(3) + rocketParts.trail.aurora);
   audit(s.sql);
 });
 

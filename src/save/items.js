@@ -5,10 +5,19 @@
 //   vehicle/<id>                  a paid vehicle
 //   part/<vehicle>/<slot>/<rank>  rank 1 to 3 of one of the six vehicle parts
 //   piece/<id>/<n>                the nth copy of an island set piece
-//
-// Rocket parts and outfits get IDs here when F2 prices them.
-import { vehicles, freeVehicles, vehicleParts, islandPieces } from "./catalog.js?v=2ed1dd4c5271";
-import { vehicleSpec } from "./schema.js?v=59ec2d3bbf37";
+//   rocket/<slot>/<id>            a rocket part (save: rocket.owned "slot/id")
+//   outfit/<slot>/<id>            an outfit (save: pilot.wardrobe "slot/id")
+//   gear/<id>/<rank>              a gear item at a rank (save: kit.gear)
+import {
+  vehicles,
+  freeVehicles,
+  vehicleParts,
+  islandPieces,
+  rocketParts,
+  outfits,
+  gear,
+} from "./catalog.js?v=d94712c9af2c";
+import { vehicleSpec } from "./schema.js?v=e243f4da8275";
 
 const free = Object.values(freeVehicles);
 const paid = (key) => vehicles.some(([k]) => k === key) && !free.includes(key);
@@ -24,7 +33,24 @@ export function ownedItems(save) {
   }
   for (const [id, n] of Object.entries(save.island.owned))
     if (Object.hasOwn(islandPieces, id)) out.push(`piece/${id}/${Math.min(n, 99)}`);
+  for (const entry of save.rocket.owned)
+    if (sold(rocketParts, entry)) out.push("rocket/" + entry);
+  for (const entry of save.pilot.wardrobe)
+    if (sold(outfits, entry)) out.push("outfit/" + entry);
+  for (const [id, rank] of Object.entries(save.kit?.gear ?? {}))
+    if (Object.hasOwn(gear, id)) out.push(`gear/${id}/${rank}`);
   return out;
+}
+
+// "slot/id" of a priced entry in a slot table.
+function sold(table, entry) {
+  const [slot, id, more] = String(entry).split("/");
+  return (
+    more === undefined &&
+    Object.hasOwn(table, slot) &&
+    Object.hasOwn(table[slot], id) &&
+    table[slot][id] > 0
+  );
 }
 
 // Add an item the server says is owned. Never removes or lowers anything.
@@ -38,6 +64,21 @@ export function grantItem(save, id) {
     const owned = save.island.owned;
     if ((owned[key] || 0) >= n) return false;
     owned[key] = n;
+    return true;
+  }
+  if (kind === "rocket" || kind === "outfit") {
+    const entry = `${key}/${slot}`;
+    const list = kind === "rocket" ? save.rocket.owned : save.pilot.wardrobe;
+    if (rank !== undefined || !sold(kind === "rocket" ? rocketParts : outfits, entry) || list.includes(entry)) return false;
+    list.push(entry);
+    return true;
+  }
+  if (kind === "gear") {
+    const r = Number(slot);
+    if (!Object.hasOwn(gear, key) || rank !== undefined || !Number.isInteger(r) || r < 1 || r > 3) return false;
+    save.kit ??= { gear: {}, worn: {} };
+    if ((save.kit.gear[key] || 0) >= r) return false;
+    save.kit.gear[key] = r;
     return true;
   }
   const known = vehicles.some(([k]) => k === key);
@@ -64,7 +105,9 @@ export function grantItem(save, id) {
 // The server's ownership rows ({ item, count }) as item IDs.
 export const itemsFromRows = (rows) =>
   rows.map((row) =>
-    row.item.startsWith("part/") || row.item.startsWith("piece/")
+    row.item.startsWith("part/") ||
+    row.item.startsWith("piece/") ||
+    row.item.startsWith("gear/")
       ? `${row.item}/${row.count}`
       : row.item,
   );

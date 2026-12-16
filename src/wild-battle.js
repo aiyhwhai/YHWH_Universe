@@ -1,6 +1,6 @@
 import { power } from "./wild.js?v=065088391fbe";
 import { charm, element } from "./charms.js?v=77fbe68f92ee";
-import { bench, duel, preview } from "./arena.js?v=67fc712f171d";
+import { bench, duel, preview } from "./arena.js?v=b54300f69025";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import {
   T,

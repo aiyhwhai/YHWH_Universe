@@ -8,7 +8,7 @@ import {
   leaveClub,
 } from "./club.js?v=d64f96015773";
 import { playPool, moonpoolHub } from "./moonpool.js?v=0f3d4faaea10";
-import { playSnooker } from "./snooker-view.js?v=582e68180882";
+import { playSnooker } from "./snooker-view.js?v=0db963863841";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -30,7 +30,7 @@ import {
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=f874c9a2a203";
+} from "./arcade.js?v=8a18ab4e36a8";
 import { accounts } from "./accounts.js?v=9e2720efae9d";
 import {
   starChart,
@@ -43,7 +43,7 @@ import {
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=e1b53b9ade16";
+} from "./quests.js?v=ad39d3f9ac9d";
 import { createProjects } from "./projects.js?v=b52567d8af28";
 import {
   forge,
@@ -58,7 +58,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=cf49fe0b6a5f";
+} from "./panels.js?v=98d4f2521ddc";
 import {
   wildLink,
   guide,
@@ -104,7 +104,7 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=c4513488f133";
+} from "./progression.js?v=01b1d3903469";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 let bag = inventory();
 import { renderMarket } from "./market.js?v=e037de35c56e";
@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=bc0689e295a5";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=b7b04cc498d5";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -1685,7 +1685,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=86d5bd10072b");
+    const { start } = await import("./game.js?v=b9a51bca9e99");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

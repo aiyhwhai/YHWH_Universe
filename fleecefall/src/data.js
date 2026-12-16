@@ -1,9 +1,9 @@
 // RocketSheep Fleecefall: districts, games, set pieces and the economy numbers
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
-import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { localise } from "./strings.js?v=6513b9a84fa9";
+import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=d94712c9af2c";
+import { payouts } from "../../src/save/economy.js?v=9bcb9406754b";
+import { localise } from "./strings.js?v=e831750a5dd0";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -154,6 +154,8 @@ export const rebuiltGames = Object.freeze([
   "comet-chase",
   "comet-capers",
   "wild-flock",
+  "sunbreak-surf",
+  "snowboard-downhill",
 ]);
 
 // Districts on the star map. `angle` places each island around the Loom.
@@ -185,7 +187,7 @@ export const districts = Object.freeze({
       L("Echo Bloom", "event-bloom"),
       L("Nova Bounce", "event-pulse"),
       L("Star Festival coaches", "trials"),
-      L("Step counter", "activity"),
+      Object.assign(L("Step counter", "activity"), { act: "activity" }),
     ],
   },
   sky: {
@@ -209,6 +211,7 @@ export const districts = Object.freeze({
     angle: 2.85,
     blurb: "A lantern forest under Lyra's tower. Lyra's Lantern, Comet Capers and Wild Flock.",
     extras: [
+      Object.assign(L("Island story", "shrine"), { act: "story" }),
       L("Macaron Run", "play-hop"),
       L("Flock Duel and the field guide", "guide"),
     ],

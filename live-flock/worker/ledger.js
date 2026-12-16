@@ -203,10 +203,13 @@ async function spend(s, pilot, body, now, reply) {
         // Island pieces are bought one copy at a time, in order.
         if (current !== entry.count - 1)
           return fail(current >= entry.count ? "owned" : "count", 409);
-      } else if (entry.kind === "part") {
-        const free = Object.values(freeVehicles).includes(entry.vehicle);
-        if (!free && !has("vehicle/" + entry.vehicle))
-          return fail("vehicle", 409);
+      } else if (entry.ranked) {
+        // Vehicle parts and gear go up one rank at a time; a part needs its vehicle.
+        if (entry.kind === "part") {
+          const free = Object.values(freeVehicles).includes(entry.vehicle);
+          if (!free && !has("vehicle/" + entry.vehicle))
+            return fail("vehicle", 409);
+        }
         if (current !== entry.count - 1)
           return fail(current >= entry.count ? "owned" : "rank", 409);
       } else if (current) return fail("owned", 409);
@@ -689,14 +692,13 @@ async function carry(s, pilot, body, now, reply) {
         seen.add(entry.key);
         const have = owned.get(entry.key) ?? 0;
         if (have >= entry.count) continue;
-        // Value of what is new to the account: for parts, every rank above the
+        // Value of what is new to the account: for parts and gear, every rank above the
         // one already owned.
         let value = 0;
         for (let r = have + 1; r <= entry.count; r++)
-          value +=
-            entry.kind === "part"
-              ? item(`${entry.key}/${r}`).price
-              : entry.price;
+          value += entry.ranked
+            ? item(`${entry.key}/${r}`).price
+            : entry.price;
         if (value > budget) {
           kept.push(id);
           continue;

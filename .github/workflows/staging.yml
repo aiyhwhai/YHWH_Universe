@@ -66,8 +66,17 @@ jobs:
           grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
           pip install playwright
           python -m playwright install --with-deps chromium
-      - name: Browser critical path on staging
-        if: env.ENVIRONMENT == 'staging'
+      # A pull request tests its own game, served from the checkout on
+      # localhost, against the staging server; the deployed staging copy is a
+      # pinned release and lags main until it is released (deploy/README.md).
+      - name: Browser critical path, this checkout against the staging server
+        if: env.ENVIRONMENT == 'staging' && github.event_name == 'pull_request'
+        run: |
+          python -m http.server 8000 >/dev/null 2>&1 &
+          sleep 1
+          SITE="$GAME" SHOTS=shots python tests/staging.py http://localhost:8000/ "$FLOCK"
+      - name: Browser critical path on the staging copy
+        if: env.ENVIRONMENT == 'staging' && github.event_name != 'pull_request'
         run: SHOTS=shots python tests/staging.py "$GAME" "$FLOCK" $RELEASE
       - name: Keep screenshots
         if: always()

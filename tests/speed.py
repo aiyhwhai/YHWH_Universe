@@ -34,7 +34,12 @@ with sync_playwright() as pw:
     cmd('buy')
     cmd('tab-2')
     cmd('stage-0')
-    assert saved()['credits']==106
+    # F4: the garage spends the island's Wool. 180 old credits became 180,000
+    # Wool once; the car and its first part cost 65,000 and 9,000 of it.
+    wool=lambda: p.evaluate("JSON.parse(localStorage['fleecefall.save']).wool.local")
+    assert wool()==106000, wool()
+    assert saved()['credits']==180, 'credits are never spent or converted again'
+    assert p.evaluate("JSON.parse(localStorage['fleecefall.save']).garage.vehicles.manta.rank[0]")==1
     cmd('preset-1')
     p.set_viewport_size(dict(width=390,height=844))
     snap('Reactor')
@@ -56,7 +61,7 @@ with sync_playwright() as pw:
     p.keyboard.up('w')
     snap('Finish')
     data=saved()
-    assert data['credits']>106 and data['garage']['records'][0]['runs']==1
+    assert data['credits']>180 and data['garage']['records'][0]['runs']==1
     cmd('back')
     cmd('exit')
     snap('Club')

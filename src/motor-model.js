@@ -9,7 +9,7 @@ import {
   ring,
 } from "./models.js?v=d9f1f303d1fb";
 import { piece } from "./atelier.js?v=04dc00b1f09e";
-import { fleet } from "./paddock.js?v=f75a472bfc08";
+import { fleet } from "./paddock.js?v=5be989b87c42";
 export function tex(w, h, draw) {
   const c = document.createElement("canvas");
   c.width = w;

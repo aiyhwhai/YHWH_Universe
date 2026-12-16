@@ -6,7 +6,7 @@
 // Lyra keys, flags. Choices that cannot be combined (which sheep is worn, the
 // island layout, paint) come from the `prefer` side. Device-only parts (settings,
 // local Wool and the reward queue) always stay with the device copy.
-import { normalise, deviceOnly } from "./schema.js?v=59ec2d3bbf37";
+import { normalise, deviceOnly } from "./schema.js?v=e243f4da8275";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const union = (a, b) => [...new Set([...a, ...b])];
@@ -144,6 +144,16 @@ export function mergeSaves(
       vehicles,
       active: choice("garage", "active"),
       flight: choice("garage", "flight"),
+    },
+    // Gear from both games at the higher rank; what is worn follows the choice.
+    kit: {
+      gear: Object.fromEntries(
+        union(Object.keys(p.kit?.gear ?? {}), Object.keys(o.kit?.gear ?? {})).map((k) => [
+          k,
+          Math.max(p.kit?.gear?.[k] ?? 0, o.kit?.gear?.[k] ?? 0),
+        ]),
+      ),
+      worn: choice("kit", "worn"),
     },
     wool: {
       local: device.wool.local,

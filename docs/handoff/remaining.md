@@ -12,9 +12,9 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 ## Next: the core loop
 
 6. **Live heats (G6)** in the rebuilt games, and **Loomworks voice and screen sharing** (the server relays both; needs a TURN server choice). Goals, cups, visits, rooms and the age question are in PR 19.
-7. **E1–E5, E9–E13, E21–E26: rebuild the games** in Fleecefall, flagships first (Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern), each reporting results as `finish` claims through the common frame (E20).
-8. **F4, F9, F10: catalogue ids and Wool prices** for rocket parts, outfits and gear, then move the classic garage off credits; **F7** economy playtest.
-9. **D7: missions, passport, eggs, crystals and XP** in Fleecefall (T30); **D5** search by activity and guided flight (T32 audit).
+7. **Section E is built** (PR 21 and PR 28): sixteen games play inside Fleecefall through the common frame, with My activity and the island story. Left: playtests for the new medal ladders and the Speed divisions and rivals (E2/T21, E3/T22), Lyra's online partner in Fleecefall, and Moonpool (E15–E19, its own thread).
+8. **Review PR 25**: the island shop, the forge and the classic garage on Wool (F4, F9, F10), the simulated economy playtest and its three proposals (F7, `docs/save/economy-sim.md`), and Fred's check of the draft prices in `docs/save/shop.md`. A human economy playtest is still to run.
+9. **D7 and D5 are in PR 25**: missions, passport, eggs, crystals and XP come home (T30, rates in `docs/save/passport.md`), and the star map searches by activity with guided flight (T32). Next in this area: pilot skills in the rebuilt games (F8) and the classic pilot store on Wool.
 10. **K4/T01: physical devices** (iPhone, Android, Windows, Mac) against the K1 budget, using the opt-in diagnostics report as the record. K3 is done: phone mode loads a lighter phone version of every Blender model and grows half the meadow grass ("Phone versions" in `docs/fleecefall/README.md`).
 
 ## Then: polish, safety and launch
