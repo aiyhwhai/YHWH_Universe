@@ -2,7 +2,7 @@
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
 import { T } from "./models.js?v=8f71a2c82bae";
-import { loadOverrides, dispose } from "./models.js?v=8f71a2c82bae";
+import { loadOverrides, dispose, setDetail } from "./models.js?v=8f71a2c82bae";
 import { createEngine, particles } from "./engine.js?v=1788c1044f0f";
 import { createInput, bindable, keyName, reserved } from "./input.js?v=7edd7f2c23c4";
 import { createPlayer } from "./player.js?v=d6c9944b5488";
