@@ -207,12 +207,23 @@ with sync_playwright() as pw:
         fleecefall(page)
         finish_tutorial(page)
         wait(page, 'fleecefall.online.state.status === "synced"', timeout=60000)
-        wait(page, 'fleecefall.save.wool.server && fleecefall.save.wool.server.balance === 10000 && !fleecefall.save.wool.pending.length', timeout=60000)
+        # The welcome 10,000 is paid by the server. Guest Wool the device
+        # earned before the session reached Fleecefall is carried into the
+        # account too (B7), so the balance is 10,000 plus whatever was carried.
+        try:
+            wait(page, 'fleecefall.save.wool.server && fleecefall.save.wool.server.balance >= 10000 && !fleecefall.save.wool.pending.length', timeout=60000)
+        except TimeoutError:
+            print('Wool state:', page.evaluate('JSON.stringify({wool: fleecefall.save.wool, online: fleecefall.online.state})'))
+            raise
+        start = page.evaluate('fleecefall.save.wool.server.balance')
+        assert start >= 10000, start
+        if start != 10000:
+            print('Wool carried from the guest save into the account:', start - 10000)
         page.keyboard.press('b')
         page.wait_for_selector('#builder:not([hidden])')
         page.click('[data-piece="puff-bush"]')
         assert page.evaluate('fleecefall.builder.placeAt(3, -3)')
-        wait(page, 'fleecefall.save.wool.server.balance === 7500')
+        wait(page, f'fleecefall.save.wool.server.balance === {start - 2500}')
         page.click('#buildDone')
         page.wait_for_selector('#builder', state='hidden')
         wait(page, 'fleecefall.online.state.status === "synced"', timeout=60000)
@@ -234,7 +245,7 @@ with sync_playwright() as pw:
         wait(page2, 'fleecefall.save.island.owned["puff-bush"] === 1', timeout=60000)
         assert page2.evaluate('fleecefall.save.id') == save_id
         assert page2.evaluate('fleecefall.save.flags.includes("tutorial")')
-        assert page2.evaluate('fleecefall.save.wool.server.balance') == 7500
+        assert page2.evaluate('fleecefall.save.wool.server.balance') == start - 2500
         snap(page2, '3-second-device')
         print('Second device: the same wallet restores the game from the cloud (T06)')
         assert not errors2, errors2
