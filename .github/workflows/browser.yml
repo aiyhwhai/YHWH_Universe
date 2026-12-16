@@ -12,7 +12,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     # Private-repo runners have 2 vCPUs and render WebGL in software, so
     # suites run one at a time inside each shard. Shards are balanced by
     # measured duration and run on separate runners.
@@ -56,7 +56,9 @@ jobs:
           mkdir -p logs shots
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
-            if SHOTS=shots/{} timeout 900 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
+            # Fleecefall draws every Blender model in software: allow it longer.
+            limit=900; [ {} = fleecefall ] && limit=1500
+            if SHOTS=shots/{} timeout $limit python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else
               echo "FAIL {} $(( $(date +%s)-start ))s"; tail -60 logs/{}.log; touch logs/{}.failed
