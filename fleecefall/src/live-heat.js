@@ -133,6 +133,9 @@ const style = `
  * { status, body }. `start(event)` begins the run (by default, the starter
  * the page registered for the event's game). `names(pilot)` names a racer.
  */
+// How long a heartbeat may wait for its reply before it counts as offline.
+const CALL_WAIT = 8000;
+
 export function runHeat({ heat, call, start, home = null, now = () => Date.now(), root = document.body }) {
   if (!validHeat(heat)) return null;
   if (!document.getElementById("liveHeatStyle")) {
@@ -175,13 +178,26 @@ export function runHeat({ heat, call, start, home = null, now = () => Date.now()
   }
   const nameOf = (pilot) => (pilot === me ? t("You") : names.get(pilot) || t("Pilot {id}", { id: String(pilot).slice(0, 6) }));
 
+  // One heartbeat at a time. A reply that never comes (a stalled connection)
+  // counts as offline after a while, and nothing can end the chain early:
+  // the next heartbeat is always set, and tick() restarts a chain that went
+  // quiet, so the standings never freeze.
+  let polling = false, polled = 0;
   async function poll() {
     clearTimeout(timer);
+    if (closed || polling) return;
+    polling = true;
+    let r = { status: 0, body: {} };
+    try {
+      r = await Promise.race([timed("heat-state"), new Promise((done) => setTimeout(() => done({ status: 0, body: { error: "offline" } }), CALL_WAIT))]);
+      if (!closed && r.status === 200) accept(r.body);
+    } catch {
+    } finally {
+      polling = false;
+      polled = now();
+    }
     if (closed) return;
-    const r = await timed("heat-state");
-    if (closed) return;
-    if (r.status === 200) accept(r.body);
-    else if (r.status === 404 || r.status === 401) return fail(r);
+    if (r.status === 404 || r.status === 401) return fail(r);
     const p = phase(view, me, offset(), now());
     if (p === "over") return;
     timer = setTimeout(poll, p === "lobby" ? limits.lobby : p === "countdown" ? Math.min(limits.lobby, Math.max(250, untilStart(view, offset(), now()) - 400)) : limits.racing);
@@ -205,6 +221,7 @@ export function runHeat({ heat, call, start, home = null, now = () => Date.now()
     }
     const p = phase(view, me, offset(), now());
     if (p !== lastPhase || p === "countdown" || p === "racing") draw();
+    if (p !== "over" && !polling && polled && now() - polled > 2 * limits.racing + CALL_WAIT) poll();
   }
 
   // Progress from the game, whichever game it is.

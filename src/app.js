@@ -425,7 +425,7 @@ if (heatId) liveHeat(heatId);
 async function liveHeat(id) {
   const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
     await Promise.all([
-      import("../fleecefall/src/live-heat.js?v=70afabba60a8"),
+      import("../fleecefall/src/live-heat.js?v=21962e3bc2ff"),
       import("./activity-feed.js?v=0f44afd7fdc8"),
       import("./live-heats.js?v=8d4c38727be2"),
       import("./save/cloud.js?v=a539168cfcfd"),
