@@ -12,14 +12,23 @@ export const tierTag = (tier) =>
   tier ? `<span class="tag ${["", "bronze", "silver", "gold"][tier]}">${["", "Bronze", "Silver", "Gold"][tier]}</span>` : "";
 
 export function toast(html, { big = false, ms = 3200 } = {}) {
+  const box = $("#toasts");
   const t = document.createElement("div");
   t.className = "toast" + (big ? " big" : "");
   t.innerHTML = html;
-  const box = $("#toasts");
+  // The same message twice in a row shows once, for longer.
+  const same = [...box.children].find((c) => c.innerHTML === t.innerHTML && !c.classList.contains("out"));
+  if (same) {
+    clearTimeout(same._out);
+    clearTimeout(same._gone);
+    same._out = setTimeout(() => same.classList.add("out"), ms);
+    same._gone = setTimeout(() => same.remove(), ms + 450);
+    return same;
+  }
   box.append(t);
   while (box.children.length > 3) box.firstElementChild.remove();
-  setTimeout(() => t.classList.add("out"), ms);
-  setTimeout(() => t.remove(), ms + 450);
+  t._out = setTimeout(() => t.classList.add("out"), ms);
+  t._gone = setTimeout(() => t.remove(), ms + 450);
   return t;
 }
 

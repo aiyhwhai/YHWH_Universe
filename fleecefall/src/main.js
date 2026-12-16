@@ -6,13 +6,13 @@ import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
 import { createEngine, particles } from "./engine.js?v=07107a1622a5";
 import { createInput } from "./input.js?v=b114d31cac7b";
 import { createPlayer } from "./player.js?v=90309b3d8149";
-import { buildHome, buildHub } from "./worlds.js?v=3d944cfc4483";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=9305829d1de8";
-import { createBuilder } from "./builder.js?v=3069f4a232d8";
-import { createStarMap } from "./starmap.js?v=ad41fe70ab4c";
+import { buildHome, buildHub } from "./worlds.js?v=d37300bc100b";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=9ed11d8415bb";
+import { createBuilder } from "./builder.js?v=52e86406f532";
+import { createStarMap } from "./starmap.js?v=f16b5a448fc7";
 import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=1f410c07917f";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=f5776d3118ca";
+import { createSocial } from "./social.js?v=f1e2194dea2c";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=63fae116348b";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
 import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
@@ -179,11 +179,21 @@ async function start() {
     enter(ctx.where, { spawn: false });
     player.place(p.x, Math.max(0, p.y), p.z, yaw);
   };
+  // C10: growing is a moment. The island swells to its new size, a ring of
+  // sparkles runs round the new rim, and the camera eases out to show it.
   ctx.grew = () => {
+    const oldR = ctx.world?.radius ?? islandRadius(save.island.stage - 1);
     ctx.rebuild();
+    const R = ctx.world.radius;
+    if (!reducedMotion) ctx.world.growFrom?.(oldR);
     sfx("grow");
-    toast(`Your island grew!<small>Stage ${save.island.stage + 1} of ${growth.length}. More room to build.</small>`, { big: true, ms: 4600 });
-    for (let i = 0; i < 40; i++) fx.emit(new T.Vector3((Math.random() - 0.5) * 20, 0.5, (Math.random() - 0.5) * 20), { color: "#7cf0c2", v: [0, 3, 0], spread: 2, life: 1.4, size: 0.6, glow: true });
+    toast(`Your island grew!<small>Stage ${save.island.stage + 1} of ${growth.length}: ${Math.round(Math.PI * (R * R - oldR * oldR))} m² more to build on.</small>`, { big: true, ms: 4600 });
+    const n = phone ? 36 : 72;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      setTimeout(() => fx.emit(new T.Vector3(Math.cos(a) * R, 0.4, Math.sin(a) * R), { color: i % 2 ? "#7cf0c2" : "#ffcc33", v: [0, 3.2, 0], spread: 1.2, life: 1.3, size: 0.7, glow: true }), reducedMotion ? 0 : (i / n) * 900);
+    }
+    if (!builder.active && !reducedMotion) ctx.cam.dist = Math.min(ctx.cam.dist + 3, 16);
   };
 
   // ---- Camera ---------------------------------------------------------------
