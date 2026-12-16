@@ -4,6 +4,7 @@ import { tableRoute } from "./pool.js";
 import { snookerRoute } from "./snooker-room.js";
 import { account } from "./accounts.js";
 import { youngestBirth, MIN_AGE } from "./age.js";
+import { siteOf, allowedOrigin } from "./site.js";
 import { allowed } from "./limits.js";
 // Only the bearer of a per-tab, random 256-bit capability can update its digest.
 // Never send that capability to other clients or write it into D1.
@@ -592,62 +593,11 @@ export default {
       path !== "/v1/screen"
     )
       return reply({}, 404);
-    if (request.headers.get("Origin") !== host) return reply({}, 403);
-    if (request.method === "OPTIONS")
-      return new Response(null, { status: 204, headers });
-    if (request.method !== "POST") return reply({}, 405);
-    if (!/^text\/plain\b/i.test(request.headers.get("Content-Type") || ""))
-      return reply({}, 415);
-    // Account requests carry a whole v2 save for cloud sync (up to 96 KB of
-    // JSON); everything else stays small.
-    const cap = path === "/v1/account" ? 131072 : 26624;
-    if (Number(request.headers.get("Content-Length")) > cap)
-      return reply({}, 413);
-    let payload;
-    try {
-      const reader = request.body.getReader(),
-        buffer = new Uint8Array(cap);
-      let length = 0;
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (length + value.length > cap) {
-          await reader.cancel();
-          return reply({}, 413);
-        }
-        buffer.set(value, length);
-        length += value.length;
-      }
-      payload = JSON.parse(
-        new TextDecoder().decode(buffer.subarray(0, length)),
-      );
-      if (!payload || typeof payload !== "object") throw new Error();
-    } catch {
-      return reply({}, 400);
-    }
-    try {
-      if (path === "/v1/screen")
-        return await screenSignal(env.DB, payload, Date.now(), reply);
-      const digest = async (text) =>
-        Array.from(
-          new Uint8Array(
-            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
-          ),
-          (v) => v.toString(16).padStart(2, "0"),
-        ).join("");
-      if (path === "/v1/pool")
-        return await tableRoute(env.DB, payload, Date.now(), reply, digest);
-      if (path === "/v1/snooker")
-        return await snookerRoute(env.DB, payload, Date.now(), reply, digest);
-      if (path === "/v1/account") {
-        if (!(await allowed(env, request, payload.op)))
-          return reply({ error: "busy" }, 429);
-        return await account(env, payload, Date.now(), reply);
-      }
-      return await sync(env.DB, payload, Date.now());
-    } catch {
-      return reply({ error: "retry" }, 503);
-    }
+    const origin = request.headers.get("Origin");
+    if (!allowedOrigin(site, origin)) return reply({}, 403);
+    const response = await handle(request, env, path);
+    response.headers.set("Access-Control-Allow-Origin", origin);
+    return response;
   },
 };
 async function handle(request, env, path) {
@@ -697,8 +647,11 @@ async function handle(request, env, path) {
       return await tableRoute(env.DB, payload, Date.now(), reply, digest);
     if (path === "/v1/snooker")
       return await snookerRoute(env.DB, payload, Date.now(), reply, digest);
-    if (path === "/v1/account")
+    if (path === "/v1/account") {
+      if (!(await allowed(env, request, payload.op)))
+        return reply({ error: "busy" }, 429);
       return await account(env, payload, Date.now(), reply);
+    }
     return await sync(env.DB, payload, Date.now());
   } catch {
     return reply({ error: "retry" }, 503);
