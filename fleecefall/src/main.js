@@ -830,8 +830,11 @@ async function start() {
     const can = (id) => sheepIds.indexOf(id) < starters || save.pilot.flock.includes(id);
     const tile = (id) => {
       const l = sheepLooks[id];
-      const face = l.art
-        ? `<img class="portrait" src="${look?.portraits || "../assets/fleecefall/sheep/"}${l.art}.webp" alt="" width="64" height="64" decoding="async">`
+      // A universe has its own portrait of every pilot, named by id for the
+      // roster pilots whose house-style art hasn't landed yet.
+      const art = look?.portraits ? l.art || id : l.art;
+      const face = art
+        ? `<img class="portrait" src="${look?.portraits || "../assets/fleecefall/sheep/"}${art}.webp" alt="" width="64" height="64" decoding="async">`
         : `<span class="swatch" style="background:${l.wool};--face:${l.face}"></span>`;
       return `<button type="button" data-act="pilot" data-id="${id}" aria-pressed="${save.pilot.sheep === id}" ${can(id) ? "" : "disabled"}>
         ${face}${esc(l.name)}${can(id) ? "" : `<small>${t("Catch in Wild Flock")}</small>`}</button>`;

@@ -40,10 +40,23 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
     return cam
 
 
+def pick(ids):
+    """all = the first twenty, new = the roster's pilots, g:<group> = one
+    roster group (sport, race, wild, hero, sweet, isle, orig), else ids."""
+    from cast import CAST, NEW
+    if ids == ["all"]:
+        return [c["id"] for c in CAST]
+    if ids == ["new"]:
+        return [c["id"] for c in NEW]
+    if len(ids) == 1 and ids[0].startswith("g:"):
+        return [c["id"] for c in NEW if c["roster"]["group"] == ids[0][2:]]
+    return ids
+
+
 def job_sheep(style, ids, preview=False):
     import sheep as SH
-    from cast import CAST
-    ids = [c["id"] for c in CAST] if ids == ["all"] else ids
+    from cast import CAST, NEW
+    ids = pick(ids)
     meta = {}
     mp = out_dir(style, "glb", "sheep.json")
     if os.path.exists(mp):
@@ -61,7 +74,8 @@ def job_sheep(style, ids, preview=False):
                 decimate(head, int(tris(head) * r))
             if style == "real":
                 bake_ao([body, head], samples=32, strength=0.8, floor=0.42)
-            p = os.path.join(out_dir(style, "glb"), sid + ".glb")
+            # sheep- keeps pilots apart from the props (the roster has a "rocket").
+            p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
             size = export_glb(p, [root], colors=(style == "real"))
             from cast import BY_ID
             meta[sid] = dict(node=BY_ID[sid]["node"], tris=tris(body) + tris(head), bytes=size, pack=seat)
@@ -136,8 +150,8 @@ def portrait_stage(style, head_objs):
 
 def job_portraits(style, ids):
     import sheep as SH
-    from cast import CAST, ART
-    ids = [c["id"] for c in CAST] if ids == ["all"] else ids
+    from cast import ART
+    ids = pick(ids)
     for sid in ids:
         reset()
         try:

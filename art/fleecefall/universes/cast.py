@@ -29,11 +29,20 @@ CAST = [
     dict(id="coral", node="Coraline", name="Coraline", wool="#ffa2a7", face="#4b1f2c", horn="#f84d85", iris="#ff6f61", look="coral"),
     dict(id="nova", node="Supernova", name="Supernova", wool="#807afa", face="#1e1b4a", horn="#42f9fc", iris="#42f9fc", look="nova"),
 ]
-BY_ID = {c["id"]: c for c in CAST}
-BY_NODE = {c["node"]: c for c in CAST}
+# The roster's new pilots (21 to 100), dressed from their traits (parts.py).
+try:
+    from parts import cast_entries
+    NEW = cast_entries([c["node"] for c in CAST])
+except Exception:
+    NEW = []
+ALL = CAST + NEW
+BY_ID = {c["id"]: c for c in ALL}
+BY_NODE = {c["node"]: c for c in ALL}
 STARTERS = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"]
 FLOCK = ["bonbon", "sleet", "berry", "quartz", "kip", "flare", "buzz", "bat", "lune", "storm", "coral", "nova"]
 # Portrait file names the wardrobe uses (<art>.webp), from sheepLooks.art.
 ART = {"god": "god", "party": "party", "crazy": "crazy", "coat": "cool", "astro": "astro", "lab": "engineer", "sunny": "sunny", "club": "beetjicee",
        "bonbon": "bonbon", "sleet": "sleet", "berry": "berrybud", "quartz": "quartz", "kip": "kip", "flare": "emberhorn", "buzz": "bumble",
        "bat": "velvet", "lune": "lunelle", "storm": "jolt", "coral": "coraline", "nova": "supernova"}
+for _c in NEW:
+    ART.setdefault(_c["id"], _c["id"])

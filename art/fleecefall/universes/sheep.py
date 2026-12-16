@@ -79,7 +79,7 @@ def cartoon_sheep(C, S):
     A = dict(H=H, hs=V(0.41, 0.37, 0.38), eyes=eyes, er=0.15, fy=-0.97, nose=V(0, -1.0, 1.395), mouth=V(0, -1.01, 1.26), crown=V(0, -0.6, 1.98), brow=V(0, -0.92, 1.7),
              ears=[V(-0.47, -0.55, 1.5), V(0.47, -0.55, 1.5)], hornb=[V(-0.26, -0.5, 1.72), V(0.26, -0.5, 1.72)], neck=V(0, -0.42, 1.22), B=B, bs=V(0.7, 0.8, 0.55),
              back=V(0, 0.55, 1.05), top=V(0, 0.05, 1.42), tail=V(0, 0.8, 1.0), body=body, headobj=head, scale=1.0)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro"):
+    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
         for s in (-1, 1):
             pts = [V(0.26, -0.5, 1.7), V(0.4, -0.44, 1.87), V(0.58, -0.32, 1.84), V(0.66, -0.28, 1.64), V(0.56, -0.38, 1.47), V(0.46, -0.48, 1.53)]
             pts = pts if s > 0 else mirror_pts(pts)
@@ -170,7 +170,7 @@ def hand_sheep(C, S):
     A = dict(H=H, hs=V(0.23, 0.3, 0.22), eyes=eyes, er=0.06, fy=-0.92, nose=V(0, -1.0, 1.45), mouth=V(0, -1.0, 1.37), crown=V(0, -0.66, 1.84), brow=V(0, -0.88, 1.74),
              ears=[V(-0.26, -0.6, 1.66), V(0.26, -0.6, 1.66)], hornb=[V(-0.13, -0.58, 1.72), V(0.13, -0.58, 1.72)], neck=V(0, -0.5, 1.3), B=B, bs=V(0.6, 0.74, 0.54),
              back=V(0, 0.5, 1.3), top=V(0, 0.0, 1.56), tail=V(0, 0.74, 1.18), body=body, headobj=head, scale=0.7)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro"):
+    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
         for s in (-1, 1):
             b = A["hornb"][0 if s < 0 else 1]
             pts = [b, b + V(s * 0.08, 0.02, 0.07), b + V(s * 0.16, 0.08, 0.03), b + V(s * 0.17, 0.05, -0.06), b + V(s * 0.12, 0.0, -0.04)]
@@ -251,7 +251,7 @@ def real_sheep(C, S):
              ears=[V(-0.3, -0.86, 1.64), V(0.3, -0.86, 1.64)], hornb=[V(-0.12, -0.86, 1.76), V(0.12, -0.86, 1.76)], neck=V(0, -0.72, 1.36), B=B, bs=V(0.52, 0.95, 0.5),
              back=V(0, 0.4, 1.36), top=V(0, 0.08, 1.46), tail=V(0, 0.96, 1.08), body=body, headobj=head, scale=0.62,
              glasses=[V(-0.1, -1.08, 1.665), V(0.1, -1.08, 1.665)], gy=-1.1, ger=0.062)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro"):
+    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
         for s in (-1, 1):
             b = A["hornb"][0 if s < 0 else 1]
             # A ram's spiral: out, back, down and forward around the ear.
@@ -338,6 +338,10 @@ def chain(S, A, P, gold="#ffcf3a", coin=True):
 
 def acc(S, A, C, P, style):
     look = C["look"]
+    if look == "roster":
+        import parts
+        parts.build(S, A, C, P, style)
+        return
     rnd = random.Random(len(C["id"]) * 31)
     k = A["scale"]
     cr, br = A["crown"], A["brow"]

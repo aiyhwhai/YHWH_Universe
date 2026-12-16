@@ -18,6 +18,7 @@ const write = process.argv.includes("--write");
 const { universes, chosenUniverse, chooseUniverse, UNIVERSE_KEY, universeById } = await import("../fleecefall/src/universe.js");
 const { modelNames, sheepLooks } = await import("../fleecefall/src/models.js");
 const hashOf = (path) => createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12);
+const roster = new Set(JSON.parse(readFileSync(new URL("art/fleecefall/universes/pilots.json", root), "utf8")).pilots.map((p) => p.id));
 const art = universes.filter((u) => u.id !== "rocketsheep");
 
 const budget = {
@@ -90,7 +91,7 @@ for (const u of art) {
     let next = text;
     const names = Object.keys(map);
     for (const need of ["ff.pack", "ff.rocket", "ff.station.pad", "ff.island.kit"]) assert.ok(names.includes(need), `${u.id} has ${need}`);
-    assert.equal(names.filter((n) => n.startsWith("ff.sheep.")).length, 20, u.id + " draws all twenty pilots");
+    for (const look of [...Object.keys(sheepLooks), ...roster]) assert.ok(names.includes("ff.sheep." + look), `${u.id} draws ${look}`);
     for (const [name, entry] of Object.entries(map)) {
       assert.match(name, /^ff\.[a-z.-]+$/, name);
       const base = name.split(".").slice(0, 2).join(".");
@@ -123,11 +124,11 @@ for (const u of art) {
         continue;
       }
       const look = name.split(".")[2];
-      assert.ok(sheepLooks[look], name + " is one of the twenty pilots");
+      assert.ok(sheepLooks[look] || roster.has(look), name + " is a wardrobe or roster pilot");
       assert.ok(nodes.includes(entry.rig.head), `${u.id} ${name} has its head ${entry.rig.head}`);
       assert.ok(entry.rig.pack.length === 3 && entry.rig.pack.every(Number.isFinite), name + " pack seat");
       // The wardrobe shows this universe's own portrait of the pilot.
-      const portrait = new URL(`assets/fleecefall/universes/${u.id}/sheep/${sheepLooks[look].art}.webp`, root);
+      const portrait = new URL(`assets/fleecefall/universes/${u.id}/sheep/${sheepLooks[look]?.art ?? look}.webp`, root);
       assert.ok(existsSync(portrait), `${u.id} has a portrait of ${look}`);
     }
     for (const v of ["ff.venue.jupiter", "ff.venue.pump", "ff.venue.meteora", "ff.venue.pancake"])

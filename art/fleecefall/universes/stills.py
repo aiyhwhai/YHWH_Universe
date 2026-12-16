@@ -23,9 +23,10 @@ for uid in ids:
         if f.endswith(".png"):
             im = Image.open(os.path.join(src, f)).convert("RGB")
             if uid == "real-sheep":
-                # A photographer's grade: set the black and white points, a
-                # little more colour (the bright studio sky flattens it).
-                im = ImageEnhance.Color(ImageOps.autocontrast(im, cutoff=(2, 0.5))).enhance(1.3)
+                # A photographer's grade: set the black and white points on
+                # luminance only (no colour casts), a little more colour (the
+                # bright studio sky flattens it).
+                im = ImageEnhance.Color(ImageOps.autocontrast(im, cutoff=(1, 0.5), preserve_tone=True)).enhance(1.15)
             im = im.resize((160, 160), Image.LANCZOS)
             im.save(os.path.join(dst, f[:-4] + ".webp"), quality=86, method=6)
             n += 1

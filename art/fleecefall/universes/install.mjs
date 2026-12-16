@@ -11,7 +11,7 @@
 // names as fleecefall/models.json, so the game swaps them in with no code of
 // its own. GT points at a node_modules with @gltf-transform/core,
 // extensions and functions 4 (not a game dependency).
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -82,9 +82,23 @@ if (P("pad"))
   map["ff.station.pad"] = { url: await install("pad.glb", "pad"), scale: 1, y: 0, lazy: true, rig: { lights: Array.from({ length: 12 }, (_, i) => "Pad_Light_" + i) } };
 for (const s of ["garage", "shelf", "wardrobe", "bench"]) if (P(s)) map["ff.station." + s] = { url: await install(s + ".glb", s), scale: 1, y: 0, lazy: true };
 if (P("kit")) map["ff.island.kit"] = { url: await install("kit.glb", "kit"), scale: 1, y: 0, lazy: true };
+// The twenty wardrobe pilots plus the roster's eighty (IDs 21-100, the same
+// in every universe). A roster pilot the wardrobe doesn't list yet is mapped
+// anyway: make() only asks for it once the wardrobe offers it.
+const { sheepLooks } = await import(pathToFileURL(join(repo, "fleecefall/src/models.js")).href);
+const roster = new Set(JSON.parse(readFileSync(new URL("./pilots.json", import.meta.url), "utf8")).pilots.map((p) => p.id));
 for (const [id, m] of Object.entries(sheep)) {
   if (m.error) continue;
-  map["ff.sheep." + id] = { url: await install(id + ".glb", m.node), scale: 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack } };
+  if (!sheepLooks[id] && !roster.has(id)) {
+    console.log("not a pilot, skipped", id);
+    continue;
+  }
+  // Pilots export as sheep-<id>.glb (older runs wrote <id>.glb).
+  if (!existsSync(join(src, "sheep-" + id + ".glb"))) {
+    if (roster.has(id) && props[id]) throw new Error(`${id}.glb is the ${id} prop; re-export pilot ${id}`);
+    copyFileSync(join(src, id + ".glb"), join(src, "sheep-" + id + ".glb"));
+  }
+  map["ff.sheep." + id] = { url: await install("sheep-" + id + ".glb", m.node), scale: 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack } };
 }
 for (const k of Object.keys(props).sort()) {
   if (!P(k)) continue;

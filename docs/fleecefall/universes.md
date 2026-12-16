@@ -49,9 +49,15 @@ uploaded), like the graphics setting.
 
 ## Assets
 
-Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (71
-GLBs: 20 pilots, the pack, rocket, pad, four stations, the island kit, 33
-set pieces, 6 landmarks and 4 venues) and `sheep/` (20 wardrobe portraits).
+Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (151
+GLBs: 100 pilots, the pack, rocket, pad, four stations, the island kit, 33
+set pieces, 6 landmarks and 4 venues) and `sheep/` (100 wardrobe portraits).
+The 80 roster pilots (IDs 21-100, `art/fleecefall/universes/pilots.json`,
+copied from the character roster) are built from their written look by
+`parts.py`, so a new roster line becomes a model in all three styles. They
+are mapped as `ff.sheep.<id>` before the wardrobe lists them; `make()` only
+asks for one once the wardrobe offers it, and the portrait is `sheep/<id>.webp`
+(so the wardrobe entry's `art` is its id).
 `assets/fleecefall/universes/cards/` holds the four switcher cards and
 `fonts/` the four OFL fonts (see its README).
 

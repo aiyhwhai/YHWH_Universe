@@ -9,8 +9,10 @@ the game uses them.
 | --- | --- |
 | `common.py` | Mesh, material, modifier, light, camera, render and glTF export helpers; `mat()` writes the material class (`ff_kind`) into glTF extras; `bake_ao()` bakes Cycles ambient occlusion into vertex colours. |
 | `kits.py` | One kit per universe: `CartoonKit` (saturated, big bevels, flat "CS" materials), `HandKit` (pigment palette, matte "HY" materials, jittered surfaces, ink stroke ribbons) and `RealKit` (graded colour, physical "RS" presets per class). |
-| `cast.py` | The twenty pilots: colours, GLB node names, signature pieces, portrait names. Shared by all universes. |
-| `sheep.py` | The three pilot builders (chibi, sketchbook, anatomical) and the signature accessories of all twenty looks, with the pack seat found on the wool. |
+| `cast.py` | The twenty wardrobe pilots (colours, GLB node names, signature pieces, portrait names) plus the eighty roster pilots read from `pilots.json`. Shared by all universes. |
+| `pilots.json` | The roster's pilots 21-100 (name, id, group, written look, colours), copied from the project's character roster. |
+| `parts.py` | Reads a roster pilot's written look clause by clause (colours, eyes, horns, garments, headwear, held and worn pieces) and builds those pieces on the pilot in each style. |
+| `sheep.py` | The three pilot builders (chibi, sketchbook, anatomical) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool. |
 | `props.py` | Pack, rocket, pad, the four stations, the island kit, 33 set pieces, 6 landmarks and 4 venues, per universe. |
 | `run.py` | Background-Blender entry: `sheep`, `props`, `portraits` and `card` jobs, preview studios per universe. |
 | `install.mjs` | Shrinks the GLBs with glTF Transform, copies them into `assets/fleecefall/universes/<id>/models/` and writes `fleecefall/universes/<id>/models.json`. |
@@ -22,7 +24,9 @@ the game uses them.
 # On the machine with Blender (outputs go to $FF_UNIVERSES or next to src/):
 blender -b --factory-startup -noaudio --python run.py -- sheep  cartoon all preview
 blender -b --factory-startup -noaudio --python run.py -- props  cartoon all preview
+blender -b --factory-startup -noaudio --python run.py -- sheep  cartoon new preview   # the 80 roster pilots (or g:<group>)
 blender -b --factory-startup -noaudio --python run.py -- portraits cartoon all
+blender -b --factory-startup -noaudio --python run.py -- portraits cartoon new
 blender -b --factory-startup -noaudio --python run.py -- card   cartoon
 # styles: cartoon, hand, real. Then, in the repository:
 GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <outputs> cartoon
