@@ -3,6 +3,7 @@ import { screenSignal } from "./screen.js";
 import { tableRoute } from "./pool.js";
 import { snookerRoute } from "./snooker-room.js";
 import { account } from "./accounts.js";
+import { youngestBirth, MIN_AGE } from "./age.js";
 // Only the bearer of a per-tab, random 256-bit capability can update its digest.
 // Never send that capability to other clients or write it into D1.
 const host = "https://aiyhwhai.github.io";
@@ -94,14 +95,36 @@ function validComms(s) {
   }
   return true;
 }
+// Safety tools in the shared world (G8). A guest attached to a signed-in pilot
+// carries that pilot's blocks and mutes: neither side of a block sees the
+// other in a room, and a muted pilot's messages, voice and calls never reach
+// the one who muted them. A pilot declared under 16 neither sends nor reads
+// room chat, and has no voice with anyone. Guests who never sign in are unchanged, so v1 stays compatible.
+const pilotOf = (guest, now) =>
+  `(SELECT pilot FROM pilot_sessions WHERE guest=${guest} AND expires>${now})`;
+// Whether `me` shields `them` (block or mute) or `them` blocked `me`.
+const shielded = (me, them) =>
+  `EXISTS(SELECT 1 FROM pilot_shields WHERE (owner=${me} AND target=${them}) OR (owner=${them} AND target=${me} AND kind='block'))`;
+const blocked = (me, them) =>
+  `EXISTS(SELECT 1 FROM pilot_shields WHERE kind='block' AND ((owner=${me} AND target=${them}) OR (owner=${them} AND target=${me})))`;
+const underAge = (guest, now, youngest) =>
+  `EXISTS(SELECT 1 FROM pilot_sessions ps JOIN pilots p ON p.pilot=ps.pilot
+    LEFT JOIN pilot_profiles pp ON pp.pilot=ps.pilot LEFT JOIN age_locks l ON l.subject=p.subject
+    WHERE ps.guest=${guest} AND ps.expires>${now} AND COALESCE(pp.birth,l.birth)>${youngest})`;
+// Room chat shows for a minute; the server keeps it a little longer so that a
+// player can report what they saw (report with `chat`, social.js).
+export const chatShown = 60000;
+export const chatKept = 15 * 60000;
+
 // Bind chat identity and room to the accepted presence record. WebRTC signaling
 // is directed, and voice fallback frames must include a recipient list.
 function communications(queries, query, id, seq, now, s) {
   const { chat, voice, signal } = s || {};
   const read = {};
+  const youngest = youngestBirth(now, MIN_AGE);
   if (!s || chat || voice || seq % 32 === 1) {
     queries.push(
-      query("DELETE FROM chatter WHERE sent<?", now - 60000),
+      query("DELETE FROM chatter WHERE sent<?", now - chatKept),
       query("DELETE FROM signal WHERE sent<?", now - 24000),
     );
   }
@@ -111,12 +134,14 @@ function communications(queries, query, id, seq, now, s) {
         query(
           `INSERT OR IGNORE INTO chatter(lobby,sender,nonce,sent,message)
      SELECT lobby,id,?4,?3,?5 FROM flock WHERE id=?1 AND lobby>=0 AND seq=?2 AND seen=?3
-     AND NOT EXISTS(SELECT 1 FROM chatter WHERE sender=?1 AND sent>?3-1200)`,
+     AND NOT EXISTS(SELECT 1 FROM chatter WHERE sender=?1 AND sent>?3-1200)
+     AND NOT ${underAge("?1", "?3", "?6")}`,
           id,
           seq,
           now,
           chat.nonce,
           chat.message.trim(),
+          youngest,
         ),
       );
       read.ack =
@@ -132,11 +157,15 @@ function communications(queries, query, id, seq, now, s) {
       queries.push(
         query(
           `SELECT n,sender,message FROM chatter
-      WHERE lobby=(SELECT lobby FROM flock WHERE id=?) AND n>? AND sent>=?
+      WHERE lobby=(SELECT lobby FROM flock WHERE id=?1) AND n>?2 AND sent>=?3
+      AND NOT ${shielded(pilotOf("?1", "?4"), pilotOf("chatter.sender", "?4"))}
+      AND NOT ${underAge("?1", "?4", "?5")}
       ORDER BY n DESC LIMIT 40`,
           id,
           chat.after,
-          now - 60000,
+          now - chatShown,
+          now,
+          youngest,
         ),
       ) - 1;
   }
@@ -155,6 +184,7 @@ function communications(queries, query, id, seq, now, s) {
      SELECT me.id,them.id,?4,?5,?3,?6 FROM flock me JOIN flock them ON me.lobby=them.lobby
       WHERE me.lobby>=0 AND me.id=?1 AND me.seq=?2 AND me.seen=?3 AND them.id=?7
       AND json_extract(them.snapshot,'$.voice.key')=?5
+      AND NOT ${underAge("?1", "?3", "?8")} AND NOT ${underAge("?7", "?3", "?8")}
      ON CONFLICT(sender,recipient) DO UPDATE SET epoch=excluded.epoch,target=excluded.target,
       sent=excluded.sent,packet=excluded.packet WHERE signal.sent<=?3-600`,
         id,
@@ -164,6 +194,7 @@ function communications(queries, query, id, seq, now, s) {
         signal.key,
         packet,
         signal.to,
+        youngest,
       ),
     );
     read.sent =
@@ -182,12 +213,15 @@ function communications(queries, query, id, seq, now, s) {
     queries.push(
       query(
         `SELECT sender,epoch,packet FROM signal JOIN flock ON flock.id=signal.sender
-  WHERE recipient=? AND target=? AND sent>=? AND json_extract(flock.snapshot,'$.voice.key')=epoch
-  AND flock.lobby=(SELECT lobby FROM flock WHERE id=?) LIMIT 11`,
+  WHERE recipient=?1 AND target=?2 AND sent>=?3 AND json_extract(flock.snapshot,'$.voice.key')=epoch
+  AND flock.lobby=(SELECT lobby FROM flock WHERE id=?1)
+  AND NOT ${shielded(pilotOf("?1", "?4"), pilotOf("signal.sender", "?4"))}
+  AND NOT ${underAge("?1", "?4", "?5")} LIMIT 11`,
         id,
         voice.key,
         now - 24000,
-        id,
+        now,
+        youngest,
       ),
     ) - 1;
   return read;
@@ -465,12 +499,17 @@ async function sync(db, body, now) {
     query("DELETE FROM flock WHERE seen<? OR lobby<0", cut),
     query(upsert, id, seq, now, state ? snapshot(state) : null, cut),
     query("SELECT lobby,seq FROM flock WHERE id=?", id),
+    // Pilots on either side of a block do not see each other at all.
     query(
-      "SELECT id,seq,seen,snapshot,(SELECT pilot FROM pilot_sessions WHERE guest=flock.id AND expires>?) AS pilot FROM flock WHERE lobby=(SELECT lobby FROM flock WHERE id=?) AND id<>? AND seen>=? AND snapshot IS NOT NULL ORDER BY id LIMIT 11",
+      `SELECT id,seq,seen,snapshot,${pilotOf("flock.id", "?1")} AS pilot,
+       ${shielded(pilotOf("?2", "?1"), pilotOf("flock.id", "?1"))} AS muted,
+       ${underAge("flock.id", "?1", "?4")} OR ${underAge("?2", "?1", "?4")} AS young
+       FROM flock WHERE lobby=(SELECT lobby FROM flock WHERE id=?2) AND id<>?2 AND seen>=?3 AND snapshot IS NOT NULL
+       AND NOT ${blocked(pilotOf("?2", "?1"), pilotOf("flock.id", "?1"))} ORDER BY id LIMIT 11`,
       now,
       id,
-      id,
       cut,
+      youngestBirth(now, MIN_AGE),
     ),
   ];
   const read = communications(queries, query, id, seq, now, state);
@@ -490,6 +529,12 @@ async function sync(db, body, now) {
         });
     }
     if (data.link && data.link.to !== id) delete data.link;
+    // Muted: still in the room, but no voice reaches the one who muted.
+    // No voice either way for a pilot declared under 16.
+    if (row.muted || row.young) {
+      delete data.speech;
+      delete data.voice;
+    }
     return {
       id: row.id,
       seq: row.seq,
@@ -515,7 +560,7 @@ export default {
     if (path === "/exchange" && request.method === "GET") return terminal();
     if (path === "/" && request.method === "GET")
       return new Response(
-        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>RocketSheep Odyssey</title><style>body{display:grid;place-items:center;min-height:90vh;background:#160e39;color:#fff;font:1rem system-ui}main{max-width:31rem;padding:2rem}a{color:#7dffed}</style><main><h1>RocketSheep Odyssey</h1><p>This service connects pilots in the same game room. You can show a project role to your room until you withdraw it or leave. Room chat expires after a minute. Voice is optional and uses direct connections with an encrypted relay fallback. Choose Solo in the Live Flock menu to disconnect.</p><a href="https://aiyhwhai.github.io/HWYH/?play">Play RocketSheep Odyssey</a></main>',
+        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>RocketSheep Odyssey</title><style>body{display:grid;place-items:center;min-height:90vh;background:#160e39;color:#fff;font:1rem system-ui}main{max-width:31rem;padding:2rem}a{color:#7dffed}</style><main><h1>RocketSheep Odyssey</h1><p>This service connects pilots in the same game room. You can show a project role to your room until you withdraw it or leave. Room chat shows for a minute and is kept for fifteen so that players can report abuse. Signed-in players can block, mute and report others. Voice is optional and uses direct connections with an encrypted relay fallback. Choose Solo in the Live Flock menu to disconnect.</p><a href="https://aiyhwhai.github.io/HWYH/?play">Play RocketSheep Odyssey</a></main>',
         { headers: { "Content-Type": "text/html; charset=utf-8" } },
       );
     if (

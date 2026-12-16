@@ -25,10 +25,10 @@ Codes are 8 characters from 31 letters and digits without look-alikes (no 0, O, 
 | `block { pilot }`, `unblock` | Ends any friendship, stops requests both ways, and hides each of you from the other's boards. A blocked request gets exactly the same answer as an unknown code, so nothing reveals a block |
 | `mute { pilot }`, `unmute` | A private list for the game to apply to chat and voice |
 | `shields` | Your block and mute lists. Nobody else can see them |
-| `report { pilot, reason, place, note? }` | Reasons: harassment, hate, cheating, inappropriate, spam, underage, other. `place` says where (`plaza/room-3`), and the note is up to 280 characters. The same report twice is kept once. Ten a day. Reporting also mutes the person for you |
+| `report { pilot, reason, place, note? }` | Reasons: harassment, hate, cheating, inappropriate, spam, underage, other. `place` says where (`plaza/room-3`), and the note is up to 280 characters. The same report twice is kept once. Ten a day. Reporting also mutes the person for you. With `chat: [n, ...]` (room chat) or `loom: [n, ...]` (Loomworks text) instead of `pilot`, the server finds the writer and keeps a copy of the lines (`docs/server/world.md`) |
 | `social { on }` | Off: you can't be found by code, you don't appear on anyone's board, friends see you as away, and you can't send requests |
 
-People are named by the random public callsign the rooms already show, never by wallet or Google identity. Reports go to `pilot_reports` for moderation. A moderation console and room-level enforcement in the live relay are follow-ups: the relay identifies guests per tab, and T35 reviews that.
+People are named by the random public callsign the rooms already show, never by wallet or Google identity. Reports go to `pilot_reports` for moderation. The live relay now applies blocks, mutes and the age rules to signed-in pilots in the shared world (`docs/server/world.md`). A moderation console is a follow-up.
 
 ## G4: friend boards
 

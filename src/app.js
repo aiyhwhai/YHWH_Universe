@@ -115,6 +115,8 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=f257b87d1a90";
+import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
   article = $("article");
@@ -394,6 +396,24 @@ function fail(stage, error) {
     params.has("play")
   )
     panel("offline");
+}
+// RocketSheep Fleecefall opens places, menus and games here with ?open=<key>.
+// Only keys in src/classic-links.js are accepted, so a link never buys or claims.
+function openShared(key) {
+  const place = classicPlace(key, worlds.length);
+  if (place) return place.room ? visit(place.room) : visit(0, place.side);
+  if (key === "play" || !isClassicLink(key, worlds.length)) return visit(0);
+  if (room < 0 && !["garage", "spacesheep", "island-speed"].includes(key))
+    visit(0);
+  panel(key);
+}
+if (params.get("from") === "fleecefall") {
+  const home = document.createElement("a");
+  home.id = "fleecefallHome";
+  home.href = "fleecefall/";
+  home.textContent = "My island";
+  home.setAttribute("aria-label", "Back to my island in RocketSheep Fleecefall");
+  document.body.append(home);
 }
 function retry(safe) {
   const url = new URL(location.href);
@@ -1612,6 +1632,13 @@ function panel(key) {
     title = "RocketSheep";
     body = dashboard(bag, chosen, room, game, best, buddy);
   }
+  // E20: one frame for every game's pause and results screens.
+  if (["solo-pause", "eventpause", "race-pause"].includes(key) && body)
+    body = pauseFrame(body, b);
+  if (key === "finish" && result)
+    body = resultsFrame(body, result, islandPayout(), {
+      fromIsland: !!document.getElementById("fleecefallHome"),
+    });
   dialogs.show(key, title, body);
   if (key === "missions") missionFilters(article);
   if (key === "activity") mountTraining(article, cast[chosen][0]);
@@ -1699,6 +1726,7 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
+  else if (params.has("open") && !modal.open) openShared(params.get("open"));
   else if (params.has("speed") && !modal.open)
     panel(
       params.get("speed") === "island"

@@ -14,6 +14,7 @@
 import { address, isAddress, isSignature, encode58 } from "./solana.js";
 import { statements } from "./ledger.js";
 import { profileOf } from "./social.js";
+import { ageOf, ADULT } from "./age.js";
 
 export const deskOps = Object.freeze([
   "desk",
@@ -72,13 +73,14 @@ export async function desk(env, profile, body, now, reply) {
 
   // Everything else needs the wallet that signed in, and an adult account.
   const mine = await profileOf(s, pilot, now);
+  const adult = (ageOf(mine.birth, now) ?? 0) >= ADULT;
   if (body.op === "desk")
     return reply({
       open: true,
       rate: 1,
       mint: MINT,
       receiver,
-      adult: !!mine.adult,
+      adult: adult && !!mine.adult,
       rules: deskRules,
     });
   if (
@@ -97,7 +99,9 @@ export async function desk(env, profile, body, now, reply) {
   // A different wallet from the one that signed in: refused.
   if (!owner) return reply({ error: "wrong-wallet" }, 403);
   const wallet = address(body.key);
-  if (!mine.adult) return reply({ error: "adult" }, 403);
+  // Adults only: a declared age of 18 or more, and the verified-adult flag
+  // that only L4's adult check may set.
+  if (!adult || !mine.adult) return reply({ error: "adult" }, 403);
 
   if (body.op === "buy-quote") {
     const wool = body.wool;

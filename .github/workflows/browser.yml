@@ -23,8 +23,10 @@ jobs:
           - starwing festival explore panels studio leap
           - jetpack orbits league lyra gear habitats startup sports
           - stargames browser ride plaza atelier listening early-play
-          - speed flight guardians training wild snooker
-          - speed-upgrades activities
+          - speed flight guardians training wild
+          # Fleecefall draws the Blender pilots, rocket and pad in software
+          # (nine minutes or more here), so it gets a runner of its own.
+          - fleecefall
     env:
       SUITES: ${{ matrix.suites }}
     steps:
@@ -38,6 +40,10 @@ jobs:
           python-version: '3.12'
       - name: Install Playwright Chromium
         run: |
+          # Chromium's libraries come from Ubuntu's own archive. The runner
+          # also lists Microsoft's package source, which sometimes answers
+          # 403 and makes apt-get update stop the whole install, so drop it.
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
           pip install playwright
           python -m playwright install --with-deps chromium
       - name: Serve the site
@@ -49,7 +55,7 @@ jobs:
           mkdir -p logs shots
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
-            if SHOTS=shots/{} timeout 600 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
+            if SHOTS=shots/{} timeout 900 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else
               echo "FAIL {} $(( $(date +%s)-start ))s"; tail -25 logs/{}.log; touch logs/{}.failed

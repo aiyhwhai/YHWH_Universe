@@ -40,9 +40,9 @@ function load(file, trail = []) {
       throw Error(
         `${relative(root, file)}: only relative imports can be bundled (${spec})`,
       );
-    // The game imports with ?v= cache tags (tests/versions.test.mjs); the
-    // bundle only needs the file.
-    const target = resolve(dirname(file), spec.replace(/\?v=[\da-f]+$/, ""));
+    // The game's cache-busting suffix (?v=hash, tests/versions.test.mjs)
+    // names the same file on disk.
+    const target = resolve(dirname(file), spec.replace(/\?.*$/, ""));
     deps.push(target);
     const fields = names
       .split(",")

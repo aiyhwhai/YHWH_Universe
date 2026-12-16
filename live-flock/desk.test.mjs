@@ -84,8 +84,10 @@ function chain(t) {
 }
 
 async function buyer(s, { adult = true } = {}) {
-  const p = await s.signIn();
-  await p.as("me");
+  const p = await s.signIn(undefined, {
+    birth: adult ? "1990-01" : "2009-01",
+  });
+  // Both rules: an adult birth month, and the verified-adult flag L4 sets.
   if (adult)
     s.sql
       .prepare("UPDATE pilot_profiles SET adult=1 WHERE pilot=?")
@@ -147,6 +149,17 @@ test("H5: only an adult account signed in with the paying wallet can buy", async
   assert.equal(
     (await minor.desk("buy-quote", { wool: 5000 })).body.error,
     "adult",
+  );
+  // A typed-in adult birth month alone is not enough: L4's check must pass.
+  const unverified = await s.signIn();
+  assert.equal(
+    (await unverified.as("buy-quote", { key: unverified.key, wool: 5000 })).body
+      .error,
+    "adult",
+  );
+  assert.equal(
+    (await unverified.as("desk", { key: unverified.key })).body.adult,
+    false,
   );
   const p = await buyer(s);
   const other = await crypto.subtle.generateKey("Ed25519", true, [
