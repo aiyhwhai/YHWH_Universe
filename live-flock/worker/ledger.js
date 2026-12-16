@@ -20,6 +20,15 @@ import {
   item,
 } from "../../src/save/economy.js";
 import { freeVehicles } from "../../src/save/catalog.js";
+import {
+  goalsOfDay,
+  goalOfWeek,
+  dailyGoals,
+  weeklyGoals,
+  weekStart,
+  seasonOf,
+  cupOf,
+} from "../../src/save/goals.js";
 import { isKey, medalKey } from "../../src/save/schema.js";
 
 export const woolOps = Object.freeze([
@@ -33,6 +42,8 @@ export const woolOps = Object.freeze([
 const opId = (v) => typeof v === "string" && /^[a-z0-9-]{8,40}$/.test(v);
 const whole = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const attempts = 4;
+// Share of a Loomworks focus block a member must be seen for to be paid.
+export const focusShare = 0.8;
 
 export function statements(db) {
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
@@ -188,7 +199,11 @@ async function spend(s, pilot, body, now, reply) {
       if (head.revision !== body.revision) return fail("stale", 409);
       const has = (key) => owned.find((r) => r.item === key)?.count ?? 0;
       const current = has(entry.key);
-      if (entry.kind === "part") {
+      if (entry.kind === "piece") {
+        // Island pieces are bought one copy at a time, in order.
+        if (current !== entry.count - 1)
+          return fail(current >= entry.count ? "owned" : "count", 409);
+      } else if (entry.kind === "part") {
         const free = Object.values(freeVehicles).includes(entry.vehicle);
         if (!free && !has("vehicle/" + entry.vehicle))
           return fail("vehicle", 409);
@@ -315,8 +330,35 @@ async function claim(s, pilot, body, now, reply) {
         pilot,
         day,
       ),
+      // Loomworks focus blocks the claims name that this pilot took part in,
+      // with their minutes in them, and whether each was claimed already.
+      s.q(
+        `SELECT f.id,f.ends,f.minutes AS need,m.minutes AS got,
+           EXISTS(SELECT 1 FROM wool_ops o WHERE o.pilot=?1 AND o.kind='focus' AND o.ref=f.id) AS claimed
+         FROM loom_focus f JOIN loom_focus_members m ON m.block=f.id AND m.pilot=?1
+         WHERE f.id IN (SELECT value FROM json_each(?2))`,
+        pilot,
+        JSON.stringify(
+          list.filter((c) => c?.kind === "focus").map((c) => c.ref),
+        ),
+      ),
+      // This week's accepted finishes, for daily and weekly goals (F5).
+      s.q(
+        "SELECT ref,day,COALESCE(json_extract(answer,'$.run'),0) AS tier FROM wool_ops WHERE pilot=? AND kind='finish' AND day>=? AND json_extract(answer,'$.status')<>'practice'",
+        pilot,
+        weekStart(week),
+      ),
     ],
-    ([[h], done, today, paid, medalRows, [{ n: opsToday }]]) => {
+    ([
+      [h],
+      done,
+      today,
+      paid,
+      medalRows,
+      [{ n: opsToday }],
+      blockRows,
+      weekRows,
+    ]) => {
       const head = h ?? empty;
       const state = { ...head };
       const ledger = chain(s, pilot, state, now);
@@ -327,11 +369,26 @@ async function claim(s, pilot, body, now, reply) {
         today.filter(
           (t) => t.kind === kind && (ref === undefined || t.ref === ref),
         );
+      const blocks = new Map(blockRows.map((b) => [b.id, { ...b }]));
+      const runs = weekRows.map((r) => ({
+        game: r.ref.split("/")[0],
+        tier: r.tier,
+        day: r.day,
+      }));
+      const season = seasonOf(now);
+      // Whether a goal is complete on the server's records, this batch included.
+      const complete = (table, id, from) =>
+        table[id].progress(
+          runs.filter((r) => r.day >= from && !practice.includes(r.game)),
+        ) >= table[id].need;
       const tally = {
         finishWool: count("finish").reduce((a, t) => a + t.wool, 0),
         finishes: new Map(count("finish").map((t) => [t.ref, t.n])),
         daily: paid.filter((p) => p.op.startsWith(`daily/${day}/`)).length,
-        focus: count("focus").reduce((a, t) => a + t.n, 0),
+        // Focus units (25 minutes each) paid today.
+        focus: Math.round(
+          count("focus").reduce((a, t) => a + t.wool, 0) / payouts.focus,
+        ),
       };
       const write = [];
       const touched = new Set();
@@ -351,7 +408,17 @@ async function claim(s, pilot, body, now, reply) {
         );
         return answer;
       };
-      const results = list.map((c) => {
+      // Goals are decided after everything else in the request, so finishes
+      // sent with a goal's claim count towards it whatever their order.
+      const goal = (c) => c?.kind === "daily" || c?.kind === "weekly";
+      const results = new Array(list.length);
+      list.forEach((c, i) => {
+        if (!goal(c)) results[i] = decide(c);
+      });
+      list.forEach((c, i) => {
+        if (goal(c)) results[i] = decide(c);
+      });
+      function decide(c) {
         if (!c || !opId(c.id) || touched.has(c.id))
           return { id: c?.id ?? null, status: "invalid" };
         touched.add(c.id);
@@ -364,6 +431,12 @@ async function claim(s, pilot, body, now, reply) {
         if (kind === "daily") {
           if (!isKey(ref)) return { id: c.id, status: "invalid" };
           const key = `daily/${day}/${ref}`;
+          // Only today's goals, and only once the server's records show them
+          // done. Neither answer is stored, so the claim can be sent again.
+          if (!goalsOfDay(day).includes(ref))
+            return { id: c.id, status: "not-today" };
+          if (!once.has(key) && !complete(dailyGoals, ref, day))
+            return { id: c.id, status: "not-done" };
           if (!once.has(key)) {
             if (tally.daily >= ceilings.dailyGoals)
               return record(c, kind, ref, 0, {
@@ -377,14 +450,45 @@ async function claim(s, pilot, body, now, reply) {
         }
         if (kind === "weekly") {
           if (!isKey(ref)) return { id: c.id, status: "invalid" };
+          if (ref !== goalOfWeek(week))
+            return { id: c.id, status: "not-this-week" };
+          if (
+            !once.has("weekly/" + week) &&
+            !complete(weeklyGoals, ref, weekStart(week))
+          )
+            return { id: c.id, status: "not-done" };
           return single(c, kind, "weekly/" + week, payouts.weekly, ref);
         }
         if (kind === "focus") {
-          if (typeof ref !== "string" || ref.length > 80)
+          if (typeof ref !== "string" || !/^[a-f0-9]{24}$/.test(ref))
             return { id: c.id, status: "invalid" };
-          const pay = tally.focus < ceilings.focusBlocks ? payouts.focus : 0;
-          tally.focus++;
-          ledger.add("earned", pay, "focus", c.id);
+          const block = blocks.get(ref);
+          // Not a block this pilot took part in: final, nothing stored.
+          if (!block) return { id: c.id, status: "not-found" };
+          // Not over yet: nothing stored, the game asks again later.
+          if (block.ends > now) return { id: c.id, status: "not-done" };
+          if (block.claimed)
+            return record(c, kind, ref, 0, {
+              id: c.id,
+              status: "done",
+              wool: 0,
+            });
+          block.claimed = 1;
+          // Seen for most of the block, or it pays nothing.
+          if (block.got < Math.ceil(block.need * focusShare))
+            return record(c, kind, ref, 0, {
+              id: c.id,
+              status: "absent",
+              wool: 0,
+            });
+          // 2,500 Wool for each 25 minutes, up to the day's ceiling.
+          const units = Math.min(
+            block.need / 25,
+            Math.max(0, ceilings.focusBlocks - tally.focus),
+          );
+          tally.focus += units;
+          const pay = units * payouts.focus;
+          ledger.add("earned", pay, "focus", "focus/" + ref);
           return record(c, kind, ref, pay, {
             id: c.id,
             status: pay ? "paid" : "capped",
@@ -392,7 +496,7 @@ async function claim(s, pilot, body, now, reply) {
           });
         }
         return { id: c.id, status: "invalid" };
-      });
+      }
 
       // A reward paid at most once per player (tutorial) or per period.
       function single(c, kind, key, pay, ref = "") {
@@ -475,12 +579,31 @@ async function claim(s, pilot, body, now, reply) {
             key,
           );
         }
+        runs.push({ game, tier: result.tier, day });
+        // A medal in this season's cup game of its district keeps the best
+        // as a badge (F6). It pays nothing.
+        const cup = result.tier ? cupOf(game, season) : null;
+        if (cup)
+          write.push(
+            s.q(
+              "INSERT INTO pilot_cups(pilot,season,district,event,tier,at) VALUES(?,?,?,?,?,?) ON CONFLICT(pilot,season,district) DO UPDATE SET tier=excluded.tier,event=excluded.event,at=excluded.at WHERE excluded.tier>tier",
+              pilot,
+              season,
+              cup,
+              ref,
+              result.tier,
+              now,
+            ),
+          );
         return record(c, "finish", ref, pay, {
           id: c.id,
           status: pay || !finishPay(game, result.tier) ? "paid" : "capped",
           wool: pay,
           bonus,
           medal: best,
+          // This run's own tier, which goals count (F5).
+          run: result.tier,
+          ...(cup ? { cup } : {}),
         });
       }
 

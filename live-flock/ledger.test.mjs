@@ -3,8 +3,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { server } from "./testing/pilot.mjs";
-import { item, payouts, ceilings, dayOf } from "../src/save/economy.js";
+import { item, payouts, ceilings, dayOf, weekOf } from "../src/save/economy.js";
+import {
+  goalsOfDay,
+  goalOfWeek,
+  dailyGoals,
+  weeklyGoals,
+} from "../src/save/goals.js";
 import { WOOL_PER_CREDIT } from "../src/save/migrate.js";
+import { islandPieces } from "../src/save/catalog.js";
 import { fleet, parts } from "../src/paddock.js";
 
 const id = (n) => "op-" + String(n).padStart(8, "0");
@@ -192,6 +199,28 @@ test("vehicle parts are bought rank by rank, only for owned vehicles", async () 
   audit(s.sql);
 });
 
+test("island pieces are bought one copy at a time at the catalogue price", async () => {
+  const s = server();
+  const p = await funded(s, 20000);
+  let rev = 1;
+  const buy = async (it) => {
+    const r = await p.as("spend", { id: fresh(), item: it, revision: rev });
+    if (r.status === 200) rev = r.body.revision;
+    return r;
+  };
+  assert.equal((await buy("piece/puff-bush/2")).body.error, "count");
+  assert.equal((await buy("piece/puff-bush/1")).body.spent, islandPieces["puff-bush"]);
+  assert.equal((await buy("piece/puff-bush/1")).body.error, "owned");
+  assert.equal((await buy("piece/puff-bush/2")).body.spent, islandPieces["puff-bush"]);
+  assert.equal((await buy("piece/observatory/1")).body.error, "funds");
+  for (const bad of ["piece/nope/1", "piece/puff-bush/0", "piece/puff-bush/100", "piece/puff-bush"])
+    assert.equal(item(bad), null, bad);
+  const owned = (await p.as("wool")).body.items;
+  assert.deepEqual(owned, [{ item: "piece/puff-bush", count: 2, source: "bought" }]);
+  assert.equal((await p.as("wool")).body.balance, 20000 - 2 * islandPieces["puff-bush"]);
+  audit(s.sql);
+});
+
 test("two devices spending the same Wool at once: exactly one wins", async () => {
   const s = server();
   const p = await funded(s, 60000);
@@ -346,6 +375,7 @@ test("finishes pay from the server's table, with first-medal bonuses once per ga
     wool: payouts.short[1],
     bonus: payouts.firstMedal[1],
     medal: { medal: "ring-rally/gate-1", tier: 1, time: 95000, score: null },
+    run: 1,
   });
   assert.equal(r.balance, 1500 + 5000);
 
@@ -532,7 +562,7 @@ test("repeat payouts halve after five a day, stop after thirty, and the day has 
   s.at(null);
 });
 
-test("tutorial once ever, three daily goals a day, one weekly goal a week, four focus blocks a day", async () => {
+test("tutorial once ever; daily and weekly goals pay only when the server's finishes show them done", async () => {
   const s = server();
   s.at(NOON);
   let p = await s.signIn();
@@ -540,43 +570,83 @@ test("tutorial once ever, three daily goals a day, one weekly goal a week, four 
     s.at(ms);
     p = await s.signIn(p.pair);
   };
-  const claim = async (kind, ref) =>
-    (await p.as("claim", { claims: [{ id: fresh(), kind, ref }] })).body
-      .results[0];
+  const claim = async (kind, ref, cid = fresh()) =>
+    (await p.as("claim", { claims: [{ id: cid, kind, ref }] })).body.results[0];
+  // Gold in each district's flagship: five finishes, every district, gold.
+  const tour = () =>
+    p.as("claim", {
+      claims: [
+        "fleece-speed/sprint",
+        "cloud-court/rally",
+        "comet-wing/loop",
+        "lyras-lantern/glow",
+        "snooker/frame",
+      ].map((ref) => ({
+        id: fresh(),
+        kind: "finish",
+        ref,
+        result: { tier: 3, time: 60000 },
+      })),
+    });
   assert.equal((await claim("tutorial")).wool, 10000);
   assert.equal((await claim("tutorial")).status, "done");
-  assert.equal((await claim("daily", "race-twice")).wool, 5000);
+
+  const today = goalsOfDay(dayOf(NOON));
+  const other = Object.keys(dailyGoals).find((g) => !today.includes(g));
+  assert.equal((await claim("daily", other)).status, "not-today");
+  // Not done yet: not stored, so the same claim can be sent again later.
+  const early = fresh();
+  assert.equal((await claim("daily", today[0], early)).status, "not-done");
+  await tour();
+  assert.equal((await claim("daily", today[0], early)).wool, 5000);
   assert.equal(
-    (await claim("daily", "race-twice")).status,
+    (await claim("daily", today[0])).status,
     "done",
     "the same goal twice in a day",
   );
-  assert.equal((await claim("daily", "catch-a-sheep")).wool, 5000);
-  assert.equal((await claim("daily", "win-a-frame")).wool, 5000);
-  assert.equal(
-    (await claim("daily", "fly-the-rings")).status,
-    "capped",
-    "a fourth goal",
-  );
-  assert.equal((await claim("weekly", "district-tour")).wool, 50000);
-  assert.equal((await claim("weekly", "another")).status, "done");
-  for (let i = 0; i < 4; i++)
-    assert.equal((await claim("focus", "block")).wool, 2500);
-  assert.equal((await claim("focus", "block")).status, "capped");
+  assert.equal((await claim("daily", today[1])).wool, 5000);
+  assert.equal((await claim("daily", today[2])).wool, 5000);
 
+  const week = goalOfWeek(weekOf(NOON));
+  const otherWeek = Object.keys(weeklyGoals).find((g) => g !== week);
+  assert.equal((await claim("weekly", otherWeek)).status, "not-this-week");
+  if (week !== "district-tour")
+    assert.equal((await claim("weekly", week)).status, "not-done");
+  for (let i = 0; i < 4; i++) await tour();
+  assert.equal((await claim("weekly", week)).wool, 50000);
+  assert.equal((await claim("weekly", week)).status, "done");
+  // Focus blocks are checked against Loomworks rooms (loom.test.mjs).
+  assert.equal((await claim("focus", "block")).status, "invalid");
+  assert.equal((await claim("focus", "a".repeat(24))).status, "not-found");
+
+  // A new day brings new goals; finishes and the claim can share a request.
   await later(NOON + DAY);
-  assert.equal(
-    (await claim("daily", "race-twice")).wool,
-    5000,
-    "a new day, the goals return",
-  );
+  const next = goalsOfDay(dayOf(NOON + DAY));
+  const both = await p.as("claim", {
+    claims: [
+      ...[
+        "fleece-speed/sprint",
+        "cloud-court/rally",
+        "comet-wing/loop",
+        "lyras-lantern/glow",
+        "snooker/frame",
+      ].map((ref) => ({
+        id: fresh(),
+        kind: "finish",
+        ref,
+        result: { tier: 3, time: 60000 },
+      })),
+      { id: fresh(), kind: "daily", ref: next[0] },
+    ],
+  });
+  assert.equal(both.body.results[5].wool, 5000, "a new day, new goals");
   assert.equal((await claim("tutorial")).status, "done");
   await later(NOON + 7 * DAY);
-  assert.equal(
-    (await claim("weekly", "district-tour")).wool,
-    50000,
-    "a new week",
-  );
+  const nextWeek = goalOfWeek(weekOf(NOON + 7 * DAY));
+  if (nextWeek !== "district-tour")
+    assert.equal((await claim("weekly", nextWeek)).status, "not-done");
+  for (let i = 0; i < 5; i++) await tour();
+  assert.equal((await claim("weekly", nextWeek)).wool, 50000, "a new week");
   const { body } = await p.as("history");
   assert.equal(body.rows[0].ref, "weekly");
   assert(

@@ -31,7 +31,9 @@ function fingerprint(file) {
 }
 test("Pages loads matching versions of scripts, styles and nested imports", () => {
   fingerprint("index.html");
+  fingerprint("fleecefall/index.html");
   assert(fingerprints.has("src/game.js"));
+  assert(fingerprints.has("fleecefall/src/main.js"));
   if (!process.argv.includes("--write"))
     assert.deepEqual(
       modified,

@@ -18,8 +18,14 @@ with sync_playwright() as pw:
     def click(selector):
         page.locator(selector).first.click()
 
-    def check(expression, timeout=None):
-        page.wait_for_function(expression, polling=100, timeout=timeout)
+    def check(expression):
+        try:
+            page.wait_for_function(expression, polling=100)
+        except Exception:
+            # Say which wait timed out and what the screen showed, for CI logs.
+            score = page.evaluate("document.querySelector('#score')?.innerText || ''")
+            dialog = page.evaluate("document.querySelector('dialog[open]')?.innerText?.slice(0, 200) || ''")
+            raise AssertionError(f'Timed out waiting for: {expression} | score: {score!r} | dialog: {dialog!r}')
 
     def shot(name):
         page.wait_for_timeout(900)

@@ -23,7 +23,7 @@ jobs:
           - starwing festival explore panels studio leap
           - jetpack orbits league lyra gear habitats startup
           - stargames browser ride plaza atelier listening early-play
-          - speed flight guardians training wild
+          - speed flight guardians training wild fleecefall
     env:
       SUITES: ${{ matrix.suites }}
     steps:

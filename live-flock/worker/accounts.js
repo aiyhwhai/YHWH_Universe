@@ -1,10 +1,15 @@
 import { balanceGate, permitted } from "./gate.js";
 import { address } from "./solana.js";
+import { ageGate, declareAge } from "./age.js";
 import { wool, woolOps } from "./ledger.js";
 import { cloud, cloudOps } from "./cloud.js";
 import { social, socialOps } from "./social.js";
 import { accountData, dataOps } from "./data.js";
 import { desk, deskOps } from "./desk.js";
+import { islands, islandOps } from "./islands.js";
+import { goals, goalOps } from "./goals.js";
+import { loom, loomOps } from "./loom.js";
+import { heats, heatOps } from "./heats.js";
 // The site bundle includes this module alongside the Worker entry point.
 // Challenges are consumed by a conditional DELETE, so even concurrent
 // confirmations of the same proof can only create one session.
@@ -235,6 +240,10 @@ export async function account(env, body, now, reply) {
     ),
   );
   if (!profile) return reject();
+  // Age rules: 16 and over for anything social, adults only to buy.
+  const refused = await ageGate(db, profile.pilot, op, now);
+  if (refused) return reply({ error: refused.error }, refused.status);
+  if (op === "age") return declareAge(db, profile.pilot, body, now, reply);
   if (op === "aureus") {
     if (
       profile.provider !== "phantom" ||
@@ -271,6 +280,13 @@ export async function account(env, body, now, reply) {
   if (socialOps.includes(op)) return social(db, profile, body, now, reply);
   if (dataOps.includes(op)) return accountData(db, profile, body, now, reply);
   if (deskOps.includes(op)) return desk(env, profile, body, now, reply);
+  // Island visits (G2), goals and cups (F5, F6).
+  if (islandOps.includes(op)) return islands(db, profile, body, now, reply);
+  if (goalOps.includes(op)) return goals(db, profile, body, now, reply);
+  // Loomworks rooms.
+  if (loomOps.includes(op)) return loom(db, profile, body, now, reply);
+  // Live heats on the server's clock (G6).
+  if (heatOps.includes(op)) return heats(db, profile, body, now, reply);
   if (op === "attach" && hexString(body.guestToken, 64)) {
     const id = (await digest(body.guestToken)).slice(0, 24);
     await db.batch([

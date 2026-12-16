@@ -66,9 +66,40 @@ assert(
 const friend = await s.signIn();
 const { code } = (await friend.as("me")).body;
 assert.equal((await pilot.as("friend-add", { code })).body.state, "sent");
-assert.equal((await friend.as("friend-accept", { pilot: pilot.pilot })).body.state, "friends");
+assert.equal(
+  (await friend.as("friend-accept", { pilot: pilot.pilot })).body.state,
+  "friends",
+);
 const board = await friend.as("board", { ref: "ring-rally/gate-1" });
 assert.equal(board.body.entries[0].pilot, pilot.pilot);
 assert.equal((await pilot.as("export")).body.account.pilot, pilot.pilot);
-assert.equal((await pilot.as("desk")).status, 404, "the Buy Wool desk is off by default");
-console.log("Bundled ledger, rewards, cloud save, friends, boards and export answer correctly");
+assert.equal(
+  (await pilot.as("desk")).status,
+  404,
+  "the Buy Wool desk is off by default",
+);
+// Batch 3: goals, island visits, Loomworks, heats and the age rules.
+const goals = (await pilot.as("goals")).body;
+assert.equal(goals.daily.length, 3);
+assert.equal((await friend.as("visit", { pilot: pilot.pilot })).status, 200);
+const room = (await pilot.as("loom-create", { name: "Smoke room" })).body;
+assert.equal(
+  (await friend.as("loom-join", { code: room.code })).body.room,
+  room.room,
+);
+assert.equal(
+  (await friend.as("loom-state", { room: room.room })).body.members.length,
+  2,
+);
+const heat = (
+  await pilot.as("heat-create", { event: "ring-rally/gate-1", checkpoints: 2 })
+).body;
+assert.equal(
+  (await friend.as("heat-join", { code: heat.code })).body.heat,
+  heat.heat,
+);
+const young = await s.signIn(undefined, { birth: "2015-01" });
+assert.equal((await young.as("me")).body.error, "age");
+console.log(
+  "Bundled ledger, rewards, cloud save, friends, boards, export, goals, islands, rooms, heats and age rules answer correctly",
+);

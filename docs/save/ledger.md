@@ -34,22 +34,22 @@ The database itself keeps the ledger honest, whatever the worker code does:
 
 **Spending** (`op: "spend"`, `{ id, item, revision }`). The device names the item and the revision it last saw, never a price. The server refuses a stale revision (409 `stale`, with the current balance and revision), an item already owned (`owned`), a part rank out of order (`rank`), a part for a vehicle not owned (`vehicle`) and a balance that is too low (402 `funds`). Earned and carried Wool is spent before bought Wool (choice 3 in the trust rules). The answer is stored with the operation id: sending the same spend again, after a lost answer for example, returns the first answer and charges nothing.
 
-**What the server sells today.** Paid vehicles (`vehicle/<id>`) and vehicle part ranks (`part/<vehicle>/<slot>/<rank>`), at today's candy-credit prices times 1,000, so a full six-part build costs 336,000 Wool, as in the economy draft. `ledger.test.mjs` checks the table against `src/paddock.js`. Island pieces, rocket parts, outfits and gear need catalogue IDs and prices from F2 before they can be bought with server Wool; `item()` in `src/save/economy.js` is the one place to add them.
+**What the server sells today.** Paid vehicles (`vehicle/<id>`) and vehicle part ranks (`part/<vehicle>/<slot>/<rank>`), at today's candy-credit prices times 1,000, so a full six-part build costs 336,000 Wool, as in the economy draft. `ledger.test.mjs` checks the table against `src/paddock.js`. Island set pieces (`piece/<id>/<n>`, the nth copy, up to 99) sell at the prices in `islandPieces` in `src/save/catalog.js`, which the Fleecefall builder shows too; copies are bought in order, so a repeat answers `owned` and a gap answers `count`. Rocket parts, outfits and gear need catalogue IDs and prices from F2 before they can be bought with server Wool; `item()` in `src/save/economy.js` is the one place to add them.
 
 **Reading** (`op: "wool"`): balance, revision, bought part, carried total and limit, and owned items. `op: "history"` pages the ledger newest first, 50 rows at a time, for a Wool history or receipts screen (H7).
 
 ## B5: rewards the server checks
 
-The game queues each reward in `wool.pending` with a unique id; signed-in, nothing is paid locally. `op: "claim"` sends up to 50 at a time. Each comes back `paid`, `capped`, `done` (a once-only reward already paid), `practice` or `invalid`, and the game drops it from the queue. The amount is always the server's: an `amount` in a claim is ignored.
+The game queues each reward in `wool.pending` with a unique id; signed-in, nothing is paid locally. `op: "claim"` sends up to 50 at a time. Each comes back `paid`, `capped`, `done` (a once-only reward already paid), `practice`, `absent` (a focus block not attended), `not-found` (a focus block the pilot was not in) or `invalid`, and the game drops it from the queue. `not-done`, `not-today` and `not-this-week` are not stored. The game keeps a `not-done` claim and sends it again at the next sync, and drops the other two. The amount is always the server's: an `amount` in a claim is ignored.
 
 | Claim | Pays | Limits |
 |---|---|---|
 | `finish`, ref `game/event`, `result { tier, time, score }` | Short game 1,000 / 1,500 / 2,500 / 4,000 by tier; flagship 3,000 / 5,000 / 8,000 / 12,000 | Halves after the 5th finish of one event in a day, nothing after the 30th, and at most 300,000 Wool from finishes a day. Practice games pay nothing |
 | first medal bonus (automatic with a finish) | 5,000 / 10,000 / 20,000 the first time a game reaches bronze / silver / gold | Once per player, game and tier: 35,000 a game, 525,000 across the 15 |
 | `tutorial` | 10,000 | Once per player |
-| `daily`, ref goal ID | 5,000 | Three goals a day, each once |
-| `weekly`, ref goal ID | 50,000 | Once a week |
-| `focus` (Loomworks) | 2,500 | Four blocks a day |
+| `daily`, ref goal ID | 5,000 | One of today's three goals, once each, when the server's finishes show it done (F5, `docs/server/world.md`) |
+| `weekly`, ref goal ID | 50,000 | This week's goal, once, when the server's finishes show it done |
+| `focus`, ref Loomworks block | 2,500 per 25 minutes | A finished block the pilot was seen in for 80% of it; four 25-minute units a day |
 
 The day is the server's UTC day and the week starts on Monday, so changing the device clock gains nothing. Flagships are Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern, Wild Flock and Moonpool Snooker.
 
@@ -109,7 +109,7 @@ Fred was away; these follow the trust rules' recommended defaults and the econom
 
 - **A3**: apply `0006_wool.sql` to staging and production databases and deploy the worker.
 - **The client (C4, C9)**: create the cloud at start, show `state.status` as the sync badge, call `cloud.signIn` after Phantom or Google sign-in, `cloud.finish` after each run and `cloud.spend` in the shops, and wire `cloud.flush()` to page hide and `cloud.online()` to the browser's `online` event.
-- **D6**: medal targets in `bounds.targets`. **F1, F2**: tune the tables and add prices for island pieces, rocket parts, outfits and gear. **F5**: the daily and weekly goal list.
+- **D6**: medal targets in `bounds.targets`. **F1, F2**: tune the tables and add prices for island pieces, rocket parts, outfits and gear. **F5**: the daily and weekly goal list is now `src/save/goals.js`; tune it there.
 - **H5, B8**: since built, see [../server/social-and-desk.md](../server/social-and-desk.md). The desk credits `bought` rows and is off by default. **H3**: refunds, which the `refunded` source is ready for.
 - **G4, G6**: ranked results need replay checks (T09) on top of the recorded medals here.
 
