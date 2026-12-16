@@ -4,7 +4,7 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-import { t as tr, fmt } from "./strings.js?v=7f84819b94c3";
+import { t as tr, fmt } from "./strings.js?v=cac45ea809cf";
 export { fmt, tr as t };
 export const woolIcon = '<i class="ico wool" aria-hidden="true"></i>';
 // Medal tiers never rely on colour alone (J5): each filled dot carries its

@@ -2168,3 +2168,14 @@ body.photoMode #toasts {
   white-space: normal;
   text-align: center;
 }
+/* L6: long Portuguese labels at large text on small phones wrap instead of
+   running off the panel. */
+.tabs {
+  flex-wrap: wrap;
+}
+.pilots button,
+.pilots button small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}

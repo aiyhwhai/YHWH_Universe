@@ -4,26 +4,26 @@
 import { T } from "./models.js?v=80a858ba67a5";
 import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
 import { createEngine, particles } from "./engine.js?v=70e2cc06db2e";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=9f398f20d6a3";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=4e12039e2f51";
 import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=293946937000";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=cad50cb27bd4";
-import { createBuilder } from "./builder.js?v=6c4bfe7d838b";
-import { createStarMap } from "./starmap.js?v=f9194d116fce";
+import { buildHome, buildHub } from "./worlds.js?v=e57b1332e8bb";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=f1f323efddc6";
+import { createBuilder } from "./builder.js?v=aed4efc2b97a";
+import { createStarMap } from "./starmap.js?v=44a4d777e7e9";
 import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=3c8c7a4e5b23";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=7f84819b94c3";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=f71685be39a7";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=813ca4ba1ef3";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=235dd8e93349";
+import { createSocial } from "./social.js?v=cdf4c549ab71";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=cac45ea809cf";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=67d8c264953d";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=8f34acaa0be3";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=bb29178d4374";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=eb295eb4ed03";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=ecc186cf1960";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=ac25fa191c67";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=30fe6ef47bc6";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -540,7 +540,7 @@ async function start() {
       if (k === "hints") settings.hints = !settings.hints;
       if (k === "captions") settings.captions = !settings.captions;
       if (k === "diagnostics") diag.set((settings.diagnostics = !settings.diagnostics));
-      if (k === "motion") settings.reducedMotion = settings.reducedMotion === true ? false : true;
+      if (k === "motion") settings.reducedMotion = settings.reducedMotion === null ? true : settings.reducedMotion ? false : null;
       if (k === "sound") settings.audio.sfx = !settings.audio.sfx;
       if (k === "graphics") settings.graphics = { auto: "full", full: "phone", phone: "auto" }[settings.graphics];
       applySettings();
@@ -672,7 +672,7 @@ async function start() {
        ${toggle("captions", settings.captions, t("Sound captions"), t("Names each sound on screen, for playing without sound"))}
        <div class="setting"><span>${t("Keyboard controls")}<br><small class="note">${t("Change any key")}</small></span><button type="button" data-act="controls">${t("Controls")}</button></div>
        <h3 class="section">${t("Places")}</h3>
-       <div class="setting"><span>${t("WallSheep market district")}<br><small class="note">${t("Opt-in. Token prices and outside venues appear only there.")}</small></span><button class="toggle" type="button" data-act="${wallsheepOpen(save) ? "wallsheepOff" : "wallsheepOn"}" aria-pressed="${wallsheepOpen(save)}">${wallsheepOpen(save) ? t("Shown") : t("Hidden")}</button></div>
+       <div class="setting"><span>${t("WallSheep market district")}<br><small class="note">${t("Opt-in. Token prices and outside venues appear only there.")}</small></span><button class="toggle" type="button" data-act="${wallsheepOpen(save) ? "wallsheepOff" : "wallsheepOn"}" aria-pressed="${wallsheepOpen(save)}"><span class="sr">${t("WallSheep market district")}: </span>${wallsheepOpen(save) ? t("Shown") : t("Hidden")}</button></div>
        <h3 class="section">${t("Diagnostics")}</h3>
        ${toggle("diagnostics", settings.diagnostics, t("Local diagnostics"), t("Keeps load times, frame times and errors on this device, to share if you report a problem. Never wallet, chat or account data."))}
        ${settings.diagnostics ? `<div class="setting"><span>${t("Diagnostics report")}</span><button type="button" data-act="diagnostics">${t("View")}</button></div>` : ""}
@@ -1028,7 +1028,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=a85c10755ac8").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=d532bee4aff9").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1039,7 +1039,7 @@ async function start() {
     if (opening || builder.active || !has(save, "tutorial")) return;
     closePanel(true);
     if (map.open) ctx.closeMap();
-    photoLoad ??= import("./photo.js?v=88e82b8a9f03").then((m) => (photo = m.createPhoto(ctx)));
+    photoLoad ??= import("./photo.js?v=33df53285af1").then((m) => (photo = m.createPhoto(ctx)));
     return photoLoad.then((p) => p.open());
   }
   ctx.afterPhoto = () => (snapCamera(), (promptKey = null));

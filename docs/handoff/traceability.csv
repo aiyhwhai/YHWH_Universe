@@ -24,7 +24,7 @@ Requirement,R22,Run an integrated swap form,H8,Kept in classic,Classic Jupiter f
 Requirement,R23,Provide native exchange parity across providers,"H8, H5, H6",Needs Fred,One embedded and three external routes in classic; scope decision H8 (T03) and security review H6 (T04) pending.
 Requirement,R24,Keep player and trading identities separate,H2,In review,"Fleecefall has no wallet code; market code loads only in WallSheep; tests fail on signing, sending, wallet-connect or POST in market code (PR 11)."
 Requirement,R25,Allow falling or jumping beyond supported land,C4,In review,Classic (leap.py). Fleecefall edge flip and rocket recovery (fleecefall.py §4).
-Requirement,R26,Respect reduced motion,J5,In review,"Classic (game.js). Fleecefall reduced motion: no spin, warps instead of flights (fleecefall.py §9)."
+Requirement,R26,Respect reduced motion,J5,In review,"Classic (game.js). Fleecefall: warps instead of flights and no looping animation when the device asks for less motion, checked on every screen by tests/fleecefall-a11y.py (PR 23); reduced motion now cycles System, On, Off."
 Requirement,R27,Improve stadium structure and spectators,"E6, I10",Partial,Classic stadium kept. PR 12 adds crowd waves; arena art I10 not started.
 Requirement,R28,Improve field and match feedback,E6,Improved in PR 12,"Landing marker, graded contact, called serves (PR 12)."
 Requirement,R29,"Preserve training, surfaces, skill shots and friendly play","E6, E7",Improved in PR 12,"Training, surfaces and friendly kept; new drills and head-to-head records (PR 12). Balance pass E7 (T29) not started."
@@ -69,7 +69,7 @@ Task,T30,Check the passport economy end to end,R32; D7,Not started,D7.
 Task,T31,Improve short activities and festival readability,"R32; E22, J6",In review,Every Fleecefall sound has a visual cue and captions (PR 11). Festival readability E22 not started.
 Task,T32,Audit map links and landings everywhere,R02; D5,Started,"Every classic place and panel has a Fleecefall door, test-enforced (PR 11); the landing audit itself not run."
 Task,T33,Strengthen slow and offline startup,R36; K2,In review,"Measured: first play 2.95 s → 2.47 s on emulated Slow 4G, 0.2 s repeat visits, offline reload tested (PR 11). Low-detail packs K3 not started."
-Task,T34,"Audit controller focus, readability and reduced motion",R26; J5,Started,"Keyboard-only, focus, contrast, text to 200%, reduced motion in Fleecefall (PR 11); a repeatable checklist run on every screen not done."
+Task,T34,"Audit controller focus, readability and reduced motion",R26; J5,In review,"Repeatable checklist on 40+ screens in PR 23: axe-core WCAG 2.2 AA, keyboard focus and Tab trapping, 200% text on laptop and phone, contrast, reduced motion, 44 px targets (tests/fleecefall-a11y.py, -large.py; docs/handoff/accessibility.md). Screen readers and real phones still need people."
 Task,T35,Review room safety and privacy controls,R17; G8,In review,"Mute, block, report server side (PR 10, PR 13) and client (PR 11)."
 Task,T20,Make the master round-trip easier,R35; I2,Not started,"Build list I2: [Started] Scripted export, naming rules and the quantize step, tested in the game: PR 14; template and low-detail versions next"
 Task,T25,Expand the island beyond the existing closed circuits,R11; E21,Not started,Build list E21: [Not started]
@@ -114,7 +114,7 @@ Build list,D4,Shared world,,Started,PR 11: opens today's world
 Build list,D5,Fold old navigation into the star map,T32,Started,PR 11: every classic place and panel has a door (test). Search by activity and guided flight not built.
 Build list,D6,District medals,,In review,PR 11
 Build list,D7,"Carry over missions, passport, eggs and XP",T30,Not started,
-Build list,D8,Loomworks district,,Started,"Rooms in PR 19; desks and project shelf to build"
+Build list,D8,Loomworks district,,Started,Rooms in PR 19; desks and project shelf to build
 Build list,D9,Guides,,Not started,
 Build list,D10,Collectables and power cans,,Not started,
 Build list,D11,Watch together and radio,,Not started,
@@ -203,12 +203,12 @@ Build list,J1,New HUD and menus,,Started,PR 11
 Build list,J2,Phone controls,,Started,PR 11: touch controls and touch building
 Build list,J3,Gamepad support,,Started,PR 11: gamepad play and menus in Fleecefall
 Build list,J4,Key remapping,,In review,PR 11
-Build list,J5,Accessibility pass,T34,Started,PR 11: keyboard-only menus and reduced motion
+Build list,J5,Accessibility pass,T34,In review,PR 23: checklist run on every screen and its failures fixed (docs/handoff/accessibility.md)
 Build list,J6,Non-audio cues,T31,In review,PR 11: cues table in audio.js (test-enforced) and sound captions (fleecefall.py §12)
 Build list,J7,Separate text from code,T38,In review,PR 11
 Build list,J8,European Portuguese,,In review,PR 11
 Build list,J9,Help and settings,,In review,PR 11
-Build list,J10,Photo mode,,Not started,
+Build list,J10,Photo mode,,In review,"PR 23: photo mode with filters, frames, lenses, PNG save and share (fleecefall.py §14)"
 Build list,K1,Performance budget,,Started,PR 11: proposed budget in docs/fleecefall/README.md; needs Fred to agree
 Build list,K2,Faster first load,T33,In review,"PR 11: measured 2.95 s → 2.47 s (Slow 4G), 5.44 s → 4.50 s (Fast 3G), 0.2 s repeat"
 Build list,K3,Low-detail models,,Not started,
@@ -216,11 +216,11 @@ Build list,K4,Real-device testing,T01,Not started,
 Build list,K5,Offline and poor network,,In review,"PR 9 sync queue; PR 11 offline copy (sw.js), network chip, offline reload in fleecefall.py §12"
 Build list,K6,Opt-in diagnostics,T39,In review,PR 11: diagnostics.js; scrubbing tested in fleecefall.test.mjs
 Build list,L1,Full regression suite,,Started,"CI runs the Node, server and browser suites"
-Build list,L2,Security review,,Not started,
-Build list,L3,Privacy policy and terms,,Not started,
+Build list,L2,Security review,,In review,"PR 23: docs/handoff/security-review.md; S2–S5 fixed (sign-in flood limit, CSP, number coercion, referrer); S1 endpoint moves with the server deployment (A3/A4)"
+Build list,L3,Privacy policy and terms,,Needs Fred,PR 23: docs/legal/ privacy policy and terms drafts from the code; need a lawyer's review and Fred's details
 Build list,L4,Age and consent rules,,In review,"Server PR 13, age question PR 19"
 Build list,L5,External playtests,,Not started,
-Build list,L6,Bug bash,,Not started,
+Build list,L6,Bug bash,,Started,PR 23: tests/fleecefall-bugbash.py and docs/handoff/bug-bash.md; 3 bugs found and fixed; repeat before M2 with people (L5)
 Build list,L7,Content-complete review,,Not started,
 Build list,L8,Feature parity sign-off,"R01, R40",Not started,
 Build list,M1,Closed beta,,Not started,

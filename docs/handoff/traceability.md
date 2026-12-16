@@ -33,7 +33,7 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R23 | Provide native exchange parity across providers | H8, H5, H6 | Needs Fred | One embedded and three external routes in classic; scope decision H8 (T03) and security review H6 (T04) pending. |
 | R24 | Keep player and trading identities separate | H2 | In review | Fleecefall has no wallet code; market code loads only in WallSheep; tests fail on signing, sending, wallet-connect or POST in market code (PR 11). |
 | R25 | Allow falling or jumping beyond supported land | C4 | In review | Classic (leap.py). Fleecefall edge flip and rocket recovery (fleecefall.py §4). |
-| R26 | Respect reduced motion | J5 | In review | Classic (game.js). Fleecefall reduced motion: no spin, warps instead of flights (fleecefall.py §9). |
+| R26 | Respect reduced motion | J5 | In review | Classic (game.js). Fleecefall: warps instead of flights and no looping animation when the device asks for less motion, checked on every screen by tests/fleecefall-a11y.py (PR 23); reduced motion now cycles System, On, Off. |
 | R27 | Improve stadium structure and spectators | E6, I10 | Partial | Classic stadium kept. PR 12 adds crowd waves; arena art I10 not started. |
 | R28 | Improve field and match feedback | E6 | Improved in PR 12 | Landing marker, graded contact, called serves (PR 12). |
 | R29 | Preserve training, surfaces, skill shots and friendly play | E6, E7 | Improved in PR 12 | Training, surfaces and friendly kept; new drills and head-to-head records (PR 12). Balance pass E7 (T29) not started. |
@@ -88,7 +88,7 @@ The brief's backlog lists these by priority; they are in number order here.
 | T31 | P1 | Improve short activities and festival readability | R32 | E22, J6 | In review | Every Fleecefall sound has a visual cue and captions (PR 11). Festival readability E22 not started. |
 | T32 | P1 | Audit map links and landings everywhere | R02 | D5 | Started | Every classic place and panel has a Fleecefall door, test-enforced (PR 11); the landing audit itself not run. |
 | T33 | P1 | Strengthen slow and offline startup | R36 | K2 | In review | Measured: first play 2.95 s → 2.47 s on emulated Slow 4G, 0.2 s repeat visits, offline reload tested (PR 11). Low-detail packs K3 not started. |
-| T34 | P1 | Audit controller focus, readability and reduced motion | R26 | J5 | Started | Keyboard-only, focus, contrast, text to 200%, reduced motion in Fleecefall (PR 11); a repeatable checklist run on every screen not done. |
+| T34 | P1 | Audit controller focus, readability and reduced motion | R26 | J5 | In review | Repeatable checklist on 40+ screens in PR 23: axe-core WCAG 2.2 AA, keyboard focus and Tab trapping, 200% text on laptop and phone, contrast, reduced motion, 44 px targets (tests/fleecefall-a11y.py, -large.py; docs/handoff/accessibility.md). Screen readers and real phones still need people. |
 | T35 | P1 | Review room safety and privacy controls | R17 | G8 | In review | Mute, block, report server side (PR 10, PR 13) and client (PR 11). |
 | T36 | P2 | Deepen the island story without mandatory trading | R32 | E13 | Not started | Build list E13: [Not started] |
 | T37 | P2 | Give vehicles and sports distinct sound profiles | R13 | I20 | Not started | Build list I20: [Not started] |
@@ -226,12 +226,12 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | J2 | Phone controls |  | Started | PR 11: touch controls and touch building |
 | J3 | Gamepad support |  | Started | PR 11: gamepad play and menus in Fleecefall |
 | J4 | Key remapping |  | In review | PR 11 |
-| J5 | Accessibility pass | T34 | Started | PR 11: keyboard-only menus and reduced motion |
+| J5 | Accessibility pass | T34 | In review | PR 23: checklist run on every screen and its failures fixed (docs/handoff/accessibility.md) |
 | J6 | Non-audio cues | T31 | In review | PR 11: cues table in audio.js (test-enforced) and sound captions (fleecefall.py §12) |
 | J7 | Separate text from code | T38 | In review | PR 11 |
 | J8 | European Portuguese |  | In review | PR 11 |
 | J9 | Help and settings |  | In review | PR 11 |
-| J10 | Photo mode |  | Not started |  |
+| J10 | Photo mode |  | In review | PR 23: photo mode with filters, frames, lenses, PNG save and share (fleecefall.py §14) |
 | K1 | Performance budget |  | Started | PR 11: proposed budget in docs/fleecefall/README.md; needs Fred to agree |
 | K2 | Faster first load | T33 | In review | PR 11: measured 2.95 s → 2.47 s (Slow 4G), 5.44 s → 4.50 s (Fast 3G), 0.2 s repeat |
 | K3 | Low-detail models |  | Not started |  |
@@ -239,11 +239,11 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | K5 | Offline and poor network |  | In review | PR 9 sync queue; PR 11 offline copy (sw.js), network chip, offline reload in fleecefall.py §12 |
 | K6 | Opt-in diagnostics | T39 | In review | PR 11: diagnostics.js; scrubbing tested in fleecefall.test.mjs |
 | L1 | Full regression suite |  | Started | CI runs the Node, server and browser suites |
-| L2 | Security review |  | Not started |  |
-| L3 | Privacy policy and terms |  | Not started |  |
+| L2 | Security review |  | In review | PR 23: docs/handoff/security-review.md; S2–S5 fixed (sign-in flood limit, CSP, number coercion, referrer); S1 endpoint moves with the server deployment (A3/A4) |
+| L3 | Privacy policy and terms |  | Needs Fred | PR 23: docs/legal/ privacy policy and terms drafts from the code; need a lawyer's review and Fred's details |
 | L4 | Age and consent rules |  | In review | Server PR 13, age question PR 19 |
 | L5 | External playtests |  | Not started |  |
-| L6 | Bug bash |  | Not started |  |
+| L6 | Bug bash |  | Started | PR 23: tests/fleecefall-bugbash.py and docs/handoff/bug-bash.md; 3 bugs found and fixed; repeat before M2 with people (L5) |
 | L7 | Content-complete review |  | Not started |  |
 | L8 | Feature parity sign-off | R01, R40 | Not started |  |
 | M1 | Closed beta |  | Not started |  |

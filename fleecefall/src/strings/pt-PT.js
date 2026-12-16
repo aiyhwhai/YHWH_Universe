@@ -960,4 +960,6 @@ export default Object.freeze({
   "Photo saved as {name}.": "Foto guardada como {name}.",
   "Saved to your downloads as {name}.": "Guardada nas transferências como {name}.",
   "Photo taken. Save it, share it or take another.": "Foto tirada. Guarda-a, partilha-a ou tira outra.",
+  "Progress": "Progresso",
+  "Focus block": "Bloco de concentração",
 });

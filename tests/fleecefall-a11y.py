@@ -468,7 +468,7 @@ with sync_playwright() as pw:
             page.wait_for_function('fleecefall.online.state.status === "synced"', timeout=30000)
             page.evaluate(f'fleecefall.online.call("friend-add", {{ code: {json.dumps(b["code"])} }})')
             axe(page, 'signed-in home HUD')
-            for act, name, wait in [('flock', 'signed-in Flock', '#panelBody .row'), ('account', 'signed-in account', '#panelBody .row'),
+            for act, name, wait in [('flock', 'signed-in Flock', '#panelBody .row'), ('account', 'signed-in account', None),
                                     ('goals', 'signed-in goals', '.goals'), ('loom', 'signed-in Loomworks', '#loomName')]:
                 panel(page, name, act, wait)
             page.fill('#loomName', 'Study table')

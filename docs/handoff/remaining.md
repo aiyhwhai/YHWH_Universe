@@ -20,9 +20,9 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 ## Then: polish, safety and launch
 
 11. **Section I art**: style guide (A9, I4), island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19).
-12. **Accessibility checklist run** on every screen (J5, T34); photo mode (J10).
+12. ~~Accessibility checklist run on every screen (J5, T34); photo mode (J10)~~: in PR 23 ([accessibility.md](accessibility.md)). Left for people: screen-reader play, real phones at the largest system text.
 13. **H3–H7 Buy Wool desk** only after H4 legal advice and H6 security review (T04), adults only (L4 in PR 13).
-14. **L2 security review, L3 privacy policy and terms, L5 external playtests, L6 bug bash, L7–L8 content and parity sign-off.**
+14. **L3 lawyer review** of the drafts in `docs/legal/` (PR 23), **L5 external playtests**, a **people's L6 bug bash** using `tests/fleecefall-bugbash.py` as its starting list, **L7–L8 content and parity sign-off**. The L2 review is in PR 23 ([security-review.md](security-review.md)); its follow-ups (S1 endpoint, S2/S7 rate limits, S6 headers) go with A3–A5.
 15. **M1–M6**: closed beta, launch checklist, store pages, launch, first week, first update.
 
 ## Small follow-ups found tonight

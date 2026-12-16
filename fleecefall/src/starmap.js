@@ -3,12 +3,12 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
 import { skyDome, starField, glowSprite } from "./engine.js?v=70e2cc06db2e";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=f71685be39a7";
-import { localise } from "./strings.js?v=7f84819b94c3";
-import { districts, destinations, games, ranks } from "./data.js?v=eb295eb4ed03";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=ecc186cf1960";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=67d8c264953d";
+import { localise } from "./strings.js?v=cac45ea809cf";
+import { districts, destinations, games, ranks } from "./data.js?v=ac25fa191c67";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=30fe6ef47bc6";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=235dd8e93349";
+import { wallsheepOpen } from "./wallsheep.js?v=bb29178d4374";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -206,6 +206,22 @@ export function createStarMap(ctx) {
         b.style.left = Math.min(w - half, Math.max(half, ((proj.x + 1) / 2) * w)) + "px";
         b.style.top = ((1 - proj.y) / 2) * h + "px";
       }
+    }
+    // J5: labels that land on each other (close islands, large text) are
+    // nudged down until every one can be read and tapped on its own.
+    const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
+    shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const boxes = [];
+    for (const b of shown) {
+      let top = parseFloat(b.style.top);
+      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (!hit) break;
+        top = hit.y + (hit.h + ht) / 2 + 4;
+      }
+      b.style.top = top + "px";
+      boxes.push({ x: left, y: top, w: wd, h: ht });
     }
   });
 

@@ -2,9 +2,9 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=f71685be39a7";
-import { N_, language } from "./strings.js?v=7f84819b94c3";
-import { games, tierNames } from "./data.js?v=eb295eb4ed03";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=67d8c264953d";
+import { N_, language } from "./strings.js?v=cac45ea809cf";
+import { games, tierNames } from "./data.js?v=ac25fa191c67";
 import { sheepLooks } from "./models.js?v=80a858ba67a5";
 // Numbers from the server are shown as whole numbers only (L2: defence in
 // depth, since t() fills slots without escaping).
@@ -170,7 +170,7 @@ export function createSocial(ctx) {
         <button type="button" data-act="new-code" title="${t("Your old code stops working")}">${t("New code")}</button>
       </div>
       <div class="setting"><span id="flockFeatures">${t("Flock features")}<br><small class="note">${t("Off: nobody can find you by code, you're hidden from boards, and friends see you as away.")}</small></span>
-        <button class="toggle" type="button" data-act="social" aria-labelledby="flockFeatures" aria-pressed="${me.social}">${me.social ? t("On") : t("Off")}</button></div>
+        <button class="toggle" type="button" data-act="social" aria-describedby="flockFeatures" aria-pressed="${me.social}"><span class="sr">${t("Flock features")}: </span>${me.social ? t("On") : t("Off")}</button></div>
       <form class="addFriend" data-form="add">
         <label for="friendCode">${t("Add a friend by code")}</label>
         <div class="row"><input id="friendCode" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="ABCD-2345" ${me.social ? "" : "disabled"}>
