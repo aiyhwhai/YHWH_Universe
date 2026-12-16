@@ -93,6 +93,10 @@ def regalia():
             oval((a*(1.109+.415*cos(i)),.31+.359*sin(i),.289),.226,ivory if i%2 else W)
         for i in range(3):
             plait(a*(.424+.331*i),-.28,.81-i*.277,a*.397,-1.084+.32*i,-.41,.295,'5c59d0',.13)
+    for k in range(24):
+        phi=tau*k/24
+        r=.939*(1+.055*cos(phi*8))
+        oval((r*sin(phi),-1.397,r*cos(phi)),.046,G if k%2 else aether,7,5)
     finish(ao=.253)
     begin('SolarChain','cloudspire')
     for i in range(19):

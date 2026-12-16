@@ -19,6 +19,9 @@ for j in range(4):
         oval((sin(a)*.839,2.25,cos(a)*.839),(.43-k*.12,.43-k*.12,.43-k*.12),gold if not k else glass,10,7)
     oval((sin(a)*1.13,2.25,cos(a)*1.13),.245,glass,10,6)
     oval((sin(a)*1.31,2.33,cos(a)*1.31),.101,cyan,8,5)
+for k in range(14):
+    a=tau*k/14
+    oval((.808*sin(a),3.113,.808*cos(a)),.068,cyan,6,5)
 finish(lod=.256,ao=.21)
 
 begin("Astrolabe","outer")

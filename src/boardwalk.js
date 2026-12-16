@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
 import {
   T,
   mesh,
@@ -9,16 +9,16 @@ import {
   star,
   box,
   batch,
-} from "./models.js?v=cbe06fb81e70";
-import { barrel } from "./freestyle.js?v=149d8f1e9a1c";
+} from "./models.js?v=d9f1f303d1fb";
+import { barrel } from "./freestyle.js?v=efcf0d2fbee4";
 import {
   breakers,
   horizon,
   waterHeight,
   parkProps,
-} from "./breakers.js?v=59ef785b1efd";
-import { plant } from "./festival-islands.js?v=17786fdab9e9";
-import { lineAt } from "./festival.js?v=d3d1cfc5679c";
+} from "./breakers.js?v=a0290d85d4dc";
+import { plant } from "./festival-islands.js?v=69cdc29de11e";
+import { lineAt } from "./festival.js?v=0f6563cf9174";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.
 const bend = (d, surf) =>
@@ -444,23 +444,31 @@ export function boardwalk(root, surf) {
     const side = still
       ? 0
       : s.rail
-        ? s.railMove === "50-50"
-          ? 0
-          : s.railMove === "Lipslide"
-            ? -1.11
-            : 1.38 * s.stance * Math.cos((Math.PI * s.shiftTime) / 0.271)
+        ? s.railMove === "Bluntslide" || s.railMove === "Noseblunt"
+          ? 1.86 * s.stance
+          : s.railMove === "50-50"
+            ? 0
+            : s.railMove === "Lipslide"
+              ? -1.11
+              : 1.38 * s.stance * Math.cos((Math.PI * s.shiftTime) / 0.271)
         : s.cutOff
           ? -1.57 * Math.sin((s.cutOff * Math.PI) / 0.54)
           : s.cut
-            ? Math.sin(s.cut * 6.98) * 0.87 * s.carveSign
+            ? Math.sin(s.cut * 6.98) *
+              (s.roundhouse ? 2.71 : 0.87) *
+              s.carveSign
             : 0;
     const railLean =
       !still && s.rail
-        ? s.railMove === "Nosepress"
-          ? -0.287
-          : s.railMove === "Tailpress"
-            ? 0.287
-            : 0
+        ? s.railMove === "Noseblunt"
+          ? -0.46
+          : s.railMove === "Bluntslide"
+            ? 0.46
+            : s.railMove === "Nosepress"
+              ? -0.287
+              : s.railMove === "Tailpress"
+                ? 0.287
+                : 0
         : 0;
     const tuck = s.tuck || s.hand || s.tube > 0;
     const crouch = (tuck ? 0.43 : 0.57) - s.drop * 0.48;
@@ -474,7 +482,10 @@ export function boardwalk(root, surf) {
       : Math.atan(level(s.x, 0.6) - level(s.x, -0.4));
     deck.rotation.set(
       pitch + railLean + (s.flip ? spin : 0) + (s.hand ? s.grabSide * 0.37 : 0),
-      yaw + side + (s.flip || s.barrelRoll ? 0 : spin),
+      yaw +
+        side +
+        (s.cork ? s.cork * s.rotDir * spin : 0) +
+        (s.flip || s.barrelRoll ? 0 : spin),
       lean + (s.barrelRoll ? spin : 0) + (s.hand ? 0.34 : 0) + s.slide * 1.36,
       "YXZ",
     );

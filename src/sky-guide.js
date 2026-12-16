@@ -1,6 +1,6 @@
-import { places, lands, venues, isles } from "./rules.js?v=102ef7895264";
-import { worlds } from "./space.js?v=c34197377331";
-import { wild, shrine } from "./wild.js?v=3415e7b27c00";
+import { places, lands, venues, isles } from "./rules.js?v=b2eb0fcd8fb8";
+import { worlds } from "./space.js?v=44c72b99e580";
+import { wild, shrine } from "./wild.js?v=065088391fbe";
 const destinations = [
   ...places.map(({ name }, room) => ({ name, room })),
   ...[...isles, ...lands, ...venues, ...worlds].map((p, side) => ({
@@ -28,6 +28,14 @@ function aliases(d) {
   const type = worlds[d.side - 10]?.type;
   if (type === "surf") titles.push("surf", "surfing");
   if (type === "snow") titles.push("snowboarding", "snowboard");
+  if (type === "speed")
+    titles.push(
+      "garage",
+      "vehicle workshop",
+      "spacesheep",
+      "car racing",
+      "sheep for speed",
+    );
   if (type === "pool") titles.push("pool", "8 ball", "moonpool", "billiards");
   if (type === "vivapath") titles.push("vivapath", "mahdiya");
   if (type === "concert") titles.push("youtube");

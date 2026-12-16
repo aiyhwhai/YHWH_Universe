@@ -31,7 +31,9 @@ const names = [
   "Wild Flock",
 ];
 export const liveName = (h) =>
-  names[h[0]] +
+  (h[0] === 0 && h[2] >= 5
+    ? "Sheep for Speed · " + (h[1] ? "Orbit" : "Street")
+    : names[h[0]]) +
   (h[3]
     ? " training"
     : (h[0] === 1 || h[0] === 2) && h[2]
@@ -63,7 +65,16 @@ export function validHeat(h) {
   return (
     bounded(event, 12) &&
     bounded(stage, [1, 2, 2, 2, 5, 2, 2, 0, 0, 0, 0, 3, 11][event]) &&
-    bounded(venue, [4, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0][event]) &&
+    bounded(venue, [14, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0][event]) &&
+    (event !== 0 ||
+      venue < 5 ||
+      (stage === Number(venue >= 10) &&
+        bounded(y, 10) &&
+        stage === Number(y >= 6) &&
+        Math.abs(x) <= 10 &&
+        z >= 0 &&
+        z <= 200 &&
+        style <= 0xffffff)) &&
     bounded(drill, event === 11 ? 1 : 0) &&
     bounded(seed, 2147483647) &&
     seed > 0 &&
@@ -101,8 +112,8 @@ export function reading(key, s, pos, yaw, phase = 0) {
     round(pos.y),
     round(pos.z),
     round(Math.atan2(Math.sin(yaw), Math.cos(yaw))),
-    phase,
-    Math.round(s.style || 0),
+    s.e && s.finished ? 1 : phase,
+    s.e ? parseInt(s.car.paint.slice(1), 16) : Math.round(s.style || 0),
   ];
   return validHeat(h) ? h : undefined;
 }
@@ -118,6 +129,7 @@ export function line(h) {
       time / 100
     );
   const elapsed = (time / 100).toFixed(1) + "s";
+  if (id === 0 && h[2] === 7) return result + score + " pts";
   if (id === 0) return result + (phase === 1 ? elapsed : Math.floor(d) + " m");
   if ((id === 1 || id === 2) && h[2]) return result + style + " pts";
   return result + score + " · " + elapsed;
@@ -125,14 +137,16 @@ export function line(h) {
 export function compareHeats(a, b) {
   const quality = (h) => (h[12] === 1 ? 2 : h[12] === 2 ? 0 : 1);
   const value = (h) =>
-    h[0] === 0
-      ? h[12] === 1
-        ? 0
-        : h[7]
-      : (h[0] === 1 || h[0] === 2) && h[2]
-        ? h[13]
-        : h[0] === 12 && h[12] === 1
+    h[0] === 0 && h[2] === 7
+      ? h[5]
+      : h[0] === 0
+        ? h[12] === 1
           ? 0
-          : h[5];
+          : h[7]
+        : (h[0] === 1 || h[0] === 2) && h[2]
+          ? h[13]
+          : h[0] === 12 && h[12] === 1
+            ? 0
+            : h[5];
   return quality(b) - quality(a) || value(b) - value(a) || a[6] - b[6];
 }

@@ -1,5 +1,5 @@
-import { styleTarget } from "./freestyle.js?v=149d8f1e9a1c";
-import { cupLink } from "./hangar.js?v=bb3122e9374a";
+import { styleTarget } from "./freestyle.js?v=efcf0d2fbee4";
+import { cupLink } from "./hangar.js?v=5d3e5759e1c9";
 import {
   events,
   entry,
@@ -7,10 +7,10 @@ import {
   openStage,
   targetFor,
   riding,
-} from "./festival.js?v=d3d1cfc5679c";
-import { worlds } from "./space.js?v=c34197377331";
+} from "./festival.js?v=0f6563cf9174";
+import { worlds } from "./space.js?v=44c72b99e580";
 import { charm } from "./charms.js?v=77fbe68f92ee";
-import { gear } from "./progression.js?v=30ee9e7fe00f";
+import { gear } from "./progression.js?v=fbaf55053c42";
 
 const slot = {
   bloom: "Chime",
@@ -66,7 +66,7 @@ function trickGuide(e) {
   return `<details class="trickGuide"><summary>Trick guide & controls</summary>
   <p>Steer with the stick or A and D. Pull back to brake. Shift or ${e.id === "snow" ? "Tuck" : "Pump"} builds speed and uses a full boost meter.</p>
   <p>Jump with Space. Tap Spin (Z) early for a 360. Push forward for a front flip, pull back for a backflip, or steer hard sideways without Grab for a roll. Hold Spin off a high launch for a 720. Hold Grab (X) in the air and steer left or right for nose and tail grabs. Release before landing.</p>
-  <p>${e.id === "snow" ? "Hold Grab on a gold rail. Tap Spin to switch stance, lean forward or back to press, or steer left for a 50-50 and right for a lipslide. Jump to link a rail trick into an aerial." : "Hold Grab near the mint trail inside the barrel. Reverse direction at the lip for a cutback or at the bottom to build speed. Tap Spin on the crest to cut off and recover balance."} Link different moves within three seconds to build a ×5 multiplier. Repeats earn less. A late rotation breaks the chain.</p></details>`;
+  <p>${e.id === "snow" ? "Hold Grab on a gold rail. Tap Spin to switch stance, lean forward or back to press, or steer left for a 50-50 and right for a lipslide. Lean diagonally for a noseblunt or bluntslide. Chain three stance changes for a rail 540. Jump off and Spin diagonally for a Rodeo or Misty 360." : "Hold Grab near the mint trail inside the barrel. Reverse direction at the lip for a cutback or at the bottom to build speed. Link a bottom turn to a cutback with Grab for a roundhouse. Tap Spin on the crest for a cut-off. Spin diagonally in the air for a twisted flip."} Link different moves within three seconds to build a ×5 multiplier. Repeats earn less. A late rotation breaks the chain.</p></details>`;
 }
 export function eventPage(e, done, best, pilot, bag, free = false) {
   const id = pilot.slots[slot[e.id]];

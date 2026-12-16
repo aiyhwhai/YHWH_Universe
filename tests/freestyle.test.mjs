@@ -141,6 +141,8 @@ test("Backflips and side rolls bank on landing for surf and snow", () => {
   for (const mode of ["surf", "snow"])
     for (const [axes, name] of [
       [{ v: 1 }, /Backflip/],
+      [{ u: 1, v: 1 }, mode === "surf" ? /Twisted backflip/ : /Rodeo 360/],
+      [{ u: -1, v: -1 }, mode === "surf" ? /Twisted front flip/ : /Misty 360/],
       [{ u: 1 }, mode === "surf" ? /Barrel roll/ : /Cork roll/],
     ]) {
       const s = ride(mode);
@@ -163,6 +165,8 @@ test("Switch rail stances and presses cash out on release", () => {
     [{ spin: true }, /Switch slide/],
     [{ v: -1 }, /Nosepress/],
     [{ v: 1 }, /Tailpress/],
+    [{ u: 1, v: 1 }, /Bluntslide/],
+    [{ u: -1, v: -1 }, /Noseblunt/],
     [{ u: 1 }, /Lipslide/],
     [{ u: -1 }, /50-50/],
   ]) {
@@ -177,4 +181,35 @@ test("Switch rail stances and presses cash out on release", () => {
     assert.match(s.highlight, move);
     assert.ok(s.style > 0 && !s.rail);
   }
+});
+
+test("Link a bottom turn to a grabbed roundhouse cutback", () => {
+  const s = ride("surf");
+  s.d = 20;
+  s.speed = 14;
+  s.turn = 7;
+  s.vx = -6;
+  s.x = lineAt("surf", 20, 0) + 2.05;
+  stepEvent(s, dt, { u: -1 });
+  assert.equal(s.lastMove, "Bottom turn");
+  ticks(s, 103, { u: -1 });
+  s.turn = -7;
+  s.vx = 6;
+  s.x = lineAt("surf", s.d, 0) - 2.15;
+  stepEvent(s, dt, { u: 1, grab: true });
+  assert.equal(s.lastMove, "Roundhouse cutback");
+});
+test("Chain three completed stance changes and land the rail 540", () => {
+  const s = ride("snow");
+  const r = s.rails[0];
+  s.d = r.d;
+  s.x = r.x;
+  s.speed = 12;
+  ticks(s, 14, { grab: true });
+  for (let i = 0; i < 3; i++) {
+    ticks(s, 1, { grab: true, spin: true });
+    ticks(s, 34, { grab: true });
+  }
+  ticks(s, 1);
+  assert.equal(s.lastMove, "Rail 540");
 });

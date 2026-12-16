@@ -32,17 +32,36 @@ spire(0,9.228,-.72,.579)
 loop((0,8.261,.296),1.116,.104,gold,'z',24)
 oval((0,8.261,.296),(1.047,1.047,.31),ink,15,8)
 star(0,8.261,.662,.921,gold)
-finish(lod=.24,ao=.215)
+finish(lod=.18,ao=.215)
 for j,(name,c,h) in enumerate([('OrbitExchange','29f2c9',8.4),('BubbleLaunch','7dd953',6.9),('SunriseVault','ffb335',6.41),('MeteorHall','e880ee',8.18)]):
     begin(name,'bourse')
     lathe((0,0,0),[(0,1.89),(.252,1.863),(.483,1.56),(h-1,1.387),(h,1.56)],ink,16)
-    for i in range(1,11):
-        y=.367+(h-1)*i/10
-        loop((0,y,0),1.516-.012*i,.084,c if (i+j)%3 else glow,n=16,sides=5)
+    # Four silhouettes. The launchpad spirals, the orbital desk has a
+    # ring gallery, the vault steps back and the meteor facade is folded.
+    for k in range(8):
+        a=tau*k/8
+        r=1.48
+        if j==3:
+            pipe([(1.55*sin(a),.5,1.55*cos(a)),(1.93*sin(a+.24),h*.58,1.93*cos(a+.24)),(1.56*sin(a+.42),h+1.01,1.56*cos(a+.42))],.079,c,5)
+        elif j==1:
+            pipe([(1.63*sin(a+i*.177),.46+(h-.48)*i/10,1.63*cos(a+i*.177)) for i in range(11)],.092,c,5)
+        elif j==2:
+            for i in range(3):
+                y=h*(.26+i*.267)
+                pipe([(1.58*sin(a),y-1,1.58*cos(a)),(1.78*sin(a),y,1.78*cos(a))],.104,cream,5)
+        else:
+            pipe([(r*sin(a),.34,r*cos(a)),(r*sin(a),h+.12,r*cos(a))],.076,cream,5)
+    for s in [-1,1]:
+        pillar(s*.738,1.412,2.81,.139,cream)
+        oval((s*.301,1.17,1.577),(.289,1.13,.061),"21609b",8,5,k=.24)
+    oval((0,2.57,1.569),(1.24,.133,.612),c,10,5,k=.42)
+    for i in range(1,8):
+        y=.367+(h-1)*i/7
+        loop((0,y,0),(1.941-.053*i if j==2 else 1.516-.012*i),.072,c if (i+j)%3 else glow,n=12,sides=5)
     for k in range(6):
         a=tau*(k+.5)/6
         pipe([(1.614*sin(a),.24,1.614*cos(a)),(1.524*sin(a),h-.67,1.524*cos(a)),(1.713*sin(a),h,1.713*cos(a))],.112,steel,6)
-    for y in [.535,h]:loop((0,y,0),1.645,.133,gold,n=16)
+    for y in [.535,h]:loop((0,y,0),1.645,.133,gold,n=12,sides=5)
     oval((0,h-.953,0),(1.657,.344,1.663),c,16,6,k=.4)
     if not j:
         oval((0,h+.467,0),1.239,c,16,9)
@@ -56,7 +75,7 @@ for j,(name,c,h) in enumerate([('OrbitExchange','29f2c9',8.4),('BubbleLaunch','7
         spire(0,h+1.15,0,.368)
     else:
         for i in range(3):prism([(-.95+i*.731,h+.31),(-.58+i*.73,h+1.84+.77*(i%2)),(.162+i*.72,h+.47),(-.39+i*.74,h+.066)],0,.88,cream if i==1 else c)
-    finish(lod=.237,ao=.22)
+    finish(lod=.17,ao=.26)
 save_pack("bourse",str(base.parent/"assets/bourse.glb"))
 if "--" in sys.argv:
     destination=Path(sys.argv[sys.argv.index("--")+1]).resolve()

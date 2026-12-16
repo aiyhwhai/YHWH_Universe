@@ -123,6 +123,7 @@ function launch(s, v, name) {
   s.buffer = 0;
   s.vy = v;
   s.airName = name;
+  s.cork = 0;
   s.barrelRoll = s.backflip = false;
   s.grabSide = 0;
   s.spin = 0;
@@ -143,19 +144,27 @@ function touchdown(s) {
     const parts = [];
     if (s.rot)
       parts.push(
-        s.rot === 2
-          ? "720"
-          : s.barrelRoll
-            ? s.mode === "surf"
-              ? "Barrel roll"
-              : "Cork roll"
+        s.cork
+          ? s.mode === "snow"
+            ? s.backflip
+              ? "Rodeo 360"
+              : "Misty 360"
             : s.backflip
-              ? "Backflip"
-              : s.flip
-                ? "Front Flip"
-                : s.mode === "surf"
-                  ? "Air reverse"
-                  : "360",
+              ? "Twisted backflip"
+              : "Twisted front flip"
+          : s.rot === 2
+            ? "720"
+            : s.barrelRoll
+              ? s.mode === "surf"
+                ? "Barrel roll"
+                : "Cork roll"
+              : s.backflip
+                ? "Backflip"
+                : s.flip
+                  ? "Front Flip"
+                  : s.mode === "surf"
+                    ? "Air reverse"
+                    : "360",
       );
     if (s.grab > 0.09)
       parts.push(
@@ -188,7 +197,8 @@ function touchdown(s) {
                 ? 360
                 : 250
           : 0) +
-      Math.floor(295 * s.grab);
+      Math.floor(295 * s.grab) +
+      (s.cork ? 195 : 0);
     if (parts.length || s.airName)
       cash(s, parts.join(" + ") || s.airName, pts * (clean ? 1 : 0.52));
     if (linked) {
@@ -224,7 +234,8 @@ function shoot(s, h, u, v, grab, spin) {
     s.flip = v < -0.48 || s.backflip;
     s.barrelRoll = !s.flip && !grab && Math.abs(u) > 0.66;
     if (s.flip) s.rotDir = s.backflip ? -1 : 1;
-    s.spinLength = s.barrelRoll ? 0.61 : s.flip ? 0.66 : 0.5;
+    s.cork = s.flip && Math.abs(u) > 0.58 ? Math.sign(u) : 0;
+    s.spinLength = s.cork ? 0.697 : s.barrelRoll ? 0.61 : s.flip ? 0.66 : 0.5;
   }
   if (s.spinning) {
     s.spinTime += h;
@@ -282,7 +293,17 @@ function water(s, h, grab, offset, hurt, press) {
       Math.abs(s.turn) > 3.6 &&
       s.turn * s.vx < 0
     ) {
-      cash(s, offset > 0 ? "Bottom turn" : "Cutback", grab ? 165 : 95);
+      s.roundhouse =
+        offset < 0 && grab && s.link > 0 && s.lastMove === "Bottom turn";
+      cash(
+        s,
+        s.roundhouse
+          ? "Roundhouse cutback"
+          : offset > 0
+            ? "Bottom turn"
+            : "Cutback",
+        s.roundhouse ? 365 : grab ? 165 : 95,
+      );
       s.flow = 0.92;
       s.cut = 0.45;
       s.carveSign = Math.sign(offset);
@@ -327,9 +348,21 @@ function park(s, h, grab, previousD, u, v, spin) {
       const press = v < -0.48 ? -1 : v > 0.48 ? 1 : 0;
       if (press && !s.shiftTime) s.pressTime += h;
       if (press && s.pressTime > 0.15)
-        s.railMove = press < 0 ? "Nosepress" : "Tailpress";
+        s.railMove =
+          Math.abs(u) > 0.61
+            ? press < 0
+              ? "Noseblunt"
+              : "Bluntslide"
+            : press < 0
+              ? "Nosepress"
+              : "Tailpress";
       else if (s.switchCount)
-        s.railMove = s.switchCount === 1 ? "Switch slide" : "Rail 360";
+        s.railMove =
+          s.switchCount === 1
+            ? "Switch slide"
+            : s.switchCount === 2
+              ? "Rail 360"
+              : "Rail 540";
       else if (Math.abs(u) > 0.61) s.railMove = u > 0 ? "Lipslide" : "50-50";
       s.railTime += h;
       s.grindTime += h;
@@ -363,7 +396,8 @@ function park(s, h, grab, previousD, u, v, spin) {
 function railPoints(s) {
   return Math.round(
     s.railTime * 265 +
-      Math.min(s.switchCount, 2) * 127 +
+      Math.min(s.switchCount, 3) * 127 +
+      (s.railMove === "Noseblunt" || s.railMove === "Bluntslide" ? 122 : 0) +
       s.pressTime * 205 +
       (s.railMove === "Lipslide" ? 78 : 0),
   );

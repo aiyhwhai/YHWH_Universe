@@ -1,0 +1,633 @@
+body[data-extra="speed"] :is(#stick, #heatBadge, #chatDock) {
+  display: none !important;
+}
+#sfs {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  --acid: #d5ff3b;
+  --stroke: #a8bee431;
+  --sub: #bfc7de;
+  --dark: #101423;
+  --top: max(12px, env(safe-area-inset-top));
+  --safe: max(14px, env(safe-area-inset-bottom));
+  font:
+    700 16px/1.26 Round,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+  color: #f5f7ff;
+}
+#sfs button {
+  border: 1px solid var(--stroke);
+  border-radius: 11px;
+  min-height: 42px;
+  padding: 8px 13px;
+  color: inherit;
+  line-height: 1.1;
+  background: #1a2135;
+  box-shadow: none;
+  font-weight: 800;
+  transition: background 0.12s;
+}
+#sfs button:hover {
+  background: #323e5a;
+  transform: none;
+}
+#sfs button[aria-pressed="true"] {
+  color: var(--acid);
+  border-color: #caff426e;
+  background: #d4ff3817;
+}
+#sfs button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#sfs button.sfsHot,
+#sfs .held {
+  background: var(--acid);
+  color: #121929;
+  border: 0;
+  font: 19px Pop;
+  min-height: 49px;
+}
+#sfs small,
+#sfs p {
+  display: block;
+  color: var(--sub);
+  font: 700 14px/1.35 Round;
+}
+#sfs em {
+  font-style: normal;
+  color: var(--acid);
+}
+.sfsShop {
+  display: grid;
+  grid-template-columns: 1fr clamp(365px, 33vw, 540px);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    #0b0f21ef,
+    transparent 39%,
+    transparent 65%,
+    #0b0d1ee8
+  );
+  padding: var(--top) max(20px, env(safe-area-inset-right)) var(--safe)
+    max(20px, env(safe-area-inset-left));
+  gap: 16px;
+}
+.sfsTop,
+.sfsGroup,
+.sfsOrbit,
+.sfsTour,
+.sfsLine,
+.sfsEvent,
+.sfsKeys,
+#sfsRaceTop,
+.sfsTouches,
+.sfsTouches > div,
+#sfsFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sfsTop,
+.sfsTour,
+.sfsLine,
+.sfsTouches {
+  justify-content: space-between;
+}
+.sfsTop {
+  grid-column: 1/-1;
+}
+.sfsTop b,
+.sfsHero h1,
+.sfsSpeed strong,
+#sfs .sfsOverlay h2,
+.sfsWord {
+  font:
+    italic 1000 clamp(20px, 2.1vw, 36px) / 1 Arial,
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.sfsTop strong {
+  color: var(--acid);
+  font: 20px Pop;
+}
+.sfsStage {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 8px;
+  padding: 3vh 1.65vw 1.1vh;
+  min-width: 0;
+}
+#sfs .sfsHero small {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b9ffef;
+}
+.sfsHero h1 {
+  font-size: clamp(34px, 4.7vw, 86px);
+  margin: 5px 0 0;
+  text-transform: uppercase;
+}
+#sfsView {
+  touch-action: none;
+  cursor: grab;
+}
+#sfs .sfsOrbit button {
+  background: #0b0f23bf;
+  min-height: 36px;
+  font-size: 14px;
+}
+.sfsOrbit span {
+  font-size: 13px;
+  color: var(--sub);
+}
+.sfsOrbit {
+  justify-content: center;
+}
+#sfsStats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 16px 2px;
+  background: #0b1021d6;
+  border: 1px solid var(--stroke);
+  border-radius: 15px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+#sfsStats span {
+  font-size: 12px;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#sfsStats span + span {
+  border-left: 1px solid var(--stroke);
+}
+#sfsStats b {
+  font: clamp(18px, 2vw, 30px) Pop;
+  display: block;
+  color: white;
+}
+.sfsSide {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #0c1123f5;
+  border: 1px solid var(--stroke);
+  padding: 18px;
+  border-radius: 20px;
+  min-height: 0;
+  overflow: hidden;
+}
+.sfsScroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 2px 6px 6px 1px;
+  scrollbar-color: #485471 transparent;
+  scrollbar-width: thin;
+}
+#sfs .sfsGroup button {
+  flex: 1;
+  padding: 6px;
+  min-height: 38px;
+  font-size: 14px;
+}
+#sfs .sfsClass button {
+  font: 19px Pop;
+  min-height: 46px;
+}
+#sfs .sfsClass button[aria-pressed="true"] {
+  background: white;
+  color: #101124;
+}
+.sfsRows {
+  display: grid;
+  gap: 7px;
+}
+#sfs .sfsRows button {
+  text-align: left;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 61px;
+}
+.sfsRows span {
+  flex: 1;
+}
+#sfs .sfsRows small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.sfsRows i {
+  height: 31px;
+  width: 9px;
+  transform: skew(-11deg);
+  border-radius: 2px;
+}
+.sfsRows b {
+  font-size: 14px;
+  color: #c6ffeb;
+}
+#sfsFoot {
+  border-top: 1px solid var(--stroke);
+  padding-top: 12px;
+}
+#sfsFoot button {
+  flex: 1;
+}
+#sfsFoot .sfsHot {
+  flex: 1.6;
+}
+.sfsSwatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+  padding: 13px 5px;
+}
+#sfs .sfsSwatches button {
+  min-height: 32px;
+  border-radius: 7px;
+}
+#sfs .sfsSwatches button[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.sfsLine {
+  min-height: 48px;
+  border-bottom: 1px solid var(--stroke);
+  font-size: 15px;
+}
+#sfs select,
+#sfs input {
+  font: inherit;
+  border: 1px solid var(--stroke);
+  color: white;
+  background: #202942;
+  border-radius: 8px;
+  height: 36px;
+  accent-color: var(--acid);
+  padding: 3px 8px;
+  vertical-align: middle;
+  min-width: 0;
+}
+#sfs select {
+  min-width: 45%;
+}
+#sfs input[type="number"] {
+  width: 70px;
+}
+.sfsSlider {
+  display: block;
+  margin: 21px 0;
+}
+#sfs .sfsSlider input {
+  display: block;
+  width: 100%;
+  padding: 0;
+  height: 26px;
+  touch-action: pan-y;
+}
+.sfsSlider output,
+.sfsSlider em {
+  float: right;
+}
+.sfsTour {
+  font-size: 17px;
+  color: var(--acid);
+  margin: 0 0 10px;
+}
+.sfsMap {
+  width: 128px;
+  height: 128px;
+  filter: drop-shadow(0 2px 4px #0e0920);
+}
+.sfsEvent {
+  margin: 8px 0;
+}
+.sfsEvent .sfsMap {
+  width: 85px;
+  height: 85px;
+}
+#sfsNotice:not(:empty) {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--acid);
+  padding: 9px 16px;
+  border-radius: 12px;
+  color: #12172a;
+  pointer-events: none;
+}
+.sfsHud {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  background: linear-gradient(
+    #05061f7a,
+    transparent 26%,
+    transparent 72%,
+    #05061f7a
+  );
+}
+.sfsHud > .sfsMap,
+#sfsRaceTop,
+.sfsSpeed,
+.sfsKeys,
+.sfsWord,
+.sfsTouches,
+.sfsLive {
+  position: absolute;
+}
+.sfsHud > .sfsMap {
+  left: 16px;
+  top: var(--top);
+  background: #10182aba;
+  border-radius: 28px;
+}
+#sfsRaceTop {
+  right: 16px;
+  top: var(--top);
+  font-size: 18px;
+}
+#sfsRaceTop span,
+.sfsSpeed,
+.sfsOverlay section,
+.sfsLive:not(:empty) {
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: #0a1024e3;
+  padding: 11px 15px;
+}
+.sfsSpeed {
+  right: 20px;
+  bottom: var(--safe);
+}
+.sfsSpeed strong {
+  font-size: 52px;
+}
+.sfsSpeed b,
+#sfsPlace {
+  color: var(--acid);
+}
+.sfsSpeed div {
+  height: 7px;
+  background: #424c66;
+  border-radius: 9px;
+  overflow: hidden;
+  margin-top: 7px;
+}
+.sfsSpeed i {
+  height: 100%;
+  background: #56fff4;
+}
+.sfsKeys {
+  bottom: var(--safe);
+  left: 20px;
+  font-size: 13px;
+  text-shadow: 0 2px 3px #010519;
+}
+.sfsWord {
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(24px, 4vw, 70px);
+  white-space: nowrap;
+  color: var(--acid);
+  text-shadow: 0 3px 7px #040619;
+}
+.sfsLive {
+  right: 15px;
+  top: calc(var(--top) + 60px);
+  max-width: 60%;
+  font-size: 14px;
+}
+.sfsTouches {
+  display: none;
+  left: 2vw;
+  right: 2vw;
+  bottom: var(--safe);
+  align-items: end;
+}
+#sfs .sfsTouches button {
+  background: #11172ada;
+  min-width: 64px;
+  min-height: 63px;
+  font: 18px Pop;
+  touch-action: none;
+  border: 1px solid #fff9;
+}
+#sfs .sfsTouches button.held {
+  background: var(--acid);
+  color: #090f23;
+}
+#sfs .sfsTouches button[data-pit="boost"] {
+  color: #66ffed;
+}
+#sfs .sfsTouches button[data-pit="gas"] {
+  color: #d5ff3b;
+}
+#sfs .sfsTouches button.held:is([data-pit="gas"], [data-pit="boost"]) {
+  color: #0e1921;
+}
+#sfs.touch .sfsTouches {
+  display: flex;
+}
+#sfs.touch .sfsKeys span {
+  display: none;
+}
+#sfs.touch .sfsSpeed,
+#sfs.touch .sfsKeys {
+  bottom: calc(var(--safe) + 82px);
+}
+.sfsOverlay {
+  position: absolute;
+  inset: 0;
+  background: #05092490;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(5px);
+  touch-action: pan-y;
+  overflow: auto;
+  padding: 14px;
+}
+.sfsOverlay section {
+  width: min(415px, 95vw);
+  display: grid;
+  gap: 9px;
+  text-align: center;
+}
+.sfsOverlay strong {
+  color: var(--acid);
+}
+#sfs .sfsOverlay h2 {
+  margin: 4px 0;
+  font-size: 36px;
+}
+#sfs .sfsOverlay p {
+  margin: 5px 0;
+}
+#sfsResults {
+  font-size: 14px;
+}
+@media (max-width: 950px) {
+  .sfsKeys span,
+  .sfsOrbit span {
+    display: none;
+  }
+  .sfsShop {
+    padding-inline: 10px;
+    gap: 8px;
+    grid-template-columns: 1fr 340px;
+  }
+  .sfsStage {
+    padding: 0 5px;
+  }
+  .sfsSide {
+    padding: 10px;
+    gap: 7px;
+  }
+  #sfsStats span {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 730px) and (orientation: portrait) {
+  .sfsShop {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 39%) 1fr;
+    gap: 6px;
+    padding: var(--top) 8px var(--safe);
+  }
+  .sfsTop b {
+    font-size: 16px;
+  }
+  .sfsTop strong {
+    font-size: 16px;
+  }
+  #sfs .sfsTop button {
+    min-height: 38px;
+    font-size: 14px;
+    padding: 7px;
+  }
+  .sfsHero h1 {
+    font-size: 29px;
+    margin: 2px 0;
+  }
+  #sfs .sfsHero small {
+    font-size: 10px;
+  }
+  .sfsStage {
+    gap: 4px;
+  }
+  #sfsStats {
+    padding: 6px 0;
+  }
+  #sfs .sfsOrbit button {
+    min-height: 31px;
+    font-size: 13px;
+    padding: 4px 11px;
+  }
+  #sfs .sfsClass button,
+  #sfs .sfsGroup button {
+    min-height: 35px;
+  }
+  #sfsFoot {
+    padding-top: 5px;
+  }
+  #sfs .sfsRows button {
+    min-height: 56px;
+  }
+  #sfsRaceTop {
+    right: 8px;
+    left: 8px;
+    gap: 5px;
+    font-size: 14px;
+    justify-content: flex-end;
+  }
+  #sfsRaceTop span {
+    padding: 12px 8px;
+  }
+  .sfsHud > .sfsMap {
+    width: 92px;
+    height: 92px;
+    left: 10px;
+    top: calc(var(--top) + 54px);
+  }
+  .sfsTouches > div {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  #sfs .sfsTouches button {
+    min-width: 58px;
+    padding: 5px 10px;
+  }
+  #sfs.touch .sfsSpeed {
+    bottom: calc(var(--safe) + 140px);
+    padding: 8px 12px;
+    right: 10px;
+  }
+  #sfs.touch .sfsKeys {
+    bottom: calc(var(--safe) + 78px);
+    left: 10px;
+  }
+  .sfsSpeed strong {
+    font-size: 35px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .sfsShop {
+    grid-template-columns: 1fr minmax(310px, 41%);
+    gap: 4px;
+    padding-block: 5px;
+  }
+  .sfsTop b {
+    font-size: 17px;
+  }
+  .sfsHero h1 {
+    font-size: 25px;
+  }
+  #sfs .sfsHero small {
+    font-size: 10px;
+  }
+  #sfs .sfsShop :is(.sfsTop, .sfsGroup, #sfsFoot, .sfsOrbit) button {
+    font-size: 13px;
+    min-height: 31px;
+    padding: 6px;
+  }
+  .sfsSide {
+    gap: 5px;
+    padding: 7px;
+  }
+  #sfsFoot {
+    padding-top: 5px;
+  }
+  #sfsStats {
+    padding: 5px 0;
+  }
+  .sfsSpeed strong {
+    font-size: 26px;
+  }
+  .sfsSpeed {
+    padding: 6px 9px;
+  }
+  .sfsHud > .sfsMap {
+    width: 82px;
+    height: 82px;
+  }
+  #sfs .sfsTouches button {
+    min-width: 54px;
+    min-height: 49px;
+    padding: 6px;
+  }
+  #sfs.touch .sfsSpeed,
+  #sfs.touch .sfsKeys {
+    bottom: calc(var(--safe) + 56px);
+  }
+}

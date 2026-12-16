@@ -1,7 +1,7 @@
-import { T, group, sheep, ring } from "./models.js?v=cbe06fb81e70";
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
-import { cast } from "./rules.js?v=102ef7895264";
-import { alias } from "./room.js?v=dc1f5601339a";
+import { T, group, sheep, ring } from "./models.js?v=d9f1f303d1fb";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
+import { cast } from "./rules.js?v=b2eb0fcd8fb8";
+import { alias } from "./room.js?v=a663037fcb32";
 import {
   events,
   reading,
@@ -10,7 +10,7 @@ import {
   compareHeats,
   forming,
   makeSeed,
-} from "./heats.js?v=ce3a48fb6c3e";
+} from "./heats.js?v=6219b7901173";
 // The relay streams comparable progress even in puzzle games where a second
 // body would cover a clue. Riders share the stage as non-colliding ghosts.
 export function heats(scene, show, local) {

@@ -1,9 +1,10 @@
-import { skyLight } from "./celestial.js?v=b263cbeb4592";
-import { piece, loadOuter, available } from "./atelier.js?v=0c1a8618bd7a";
-import { eventIsland } from "./festival-islands.js?v=17786fdab9e9";
+import { skyLight } from "./celestial.js?v=a099ba4a49ec";
+import { piece, loadOuter, available } from "./atelier.js?v=04dc00b1f09e";
+import { eventIsland } from "./festival-islands.js?v=69cdc29de11e";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
-import { moonIsland } from "./moon-island.js?v=a4a77c848648";
-import { vivaIsland } from "./viva-island.js?v=4b6af0a9e824";
+import { pitIsland } from "./motor-view.js?v=cda5a5c4a9a2";
+import { moonIsland } from "./moon-island.js?v=222cb02f1be1";
+import { vivaIsland } from "./viva-island.js?v=eae82cecb78b";
 import {
   T,
   group,
@@ -17,8 +18,8 @@ import {
   footprints,
   white,
   gold,
-} from "./models.js?v=cbe06fb81e70";
-import { worlds, bodies } from "./space.js?v=c34197377331";
+} from "./models.js?v=d9f1f303d1fb";
+import { worlds, bodies } from "./space.js?v=44c72b99e580";
 const tau = 2 * Math.PI;
 function seeded(state) {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
@@ -525,6 +526,7 @@ function amphitheatre(base) {
 }
 function outpostModel(land, w, index) {
   if (w.festival !== undefined) return eventIsland(land, w);
+  if (w.type === "speed") return pitIsland(land, w);
   if (w.type === "pool") return moonIsland(land, w);
   if (w.type === "vivapath") return vivaIsland(land, w);
   const root = group(land, w.x, 0, w.z),

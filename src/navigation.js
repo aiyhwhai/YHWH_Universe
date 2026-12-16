@@ -1,5 +1,5 @@
 import { byCloud } from "./cloud-travel.js?v=29609b389777";
-import { events as festivalEvents } from "./festival.js?v=d3d1cfc5679c";
+import { events as festivalEvents } from "./festival.js?v=0f6563cf9174";
 import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
   places,
@@ -7,9 +7,9 @@ import {
   isles,
   venues,
   region,
-} from "./rules.js?v=102ef7895264";
-import { worlds } from "./space.js?v=c34197377331";
-import { portGames, courts, tracks } from "./galaxy.js?v=96ad52107ffa";
+} from "./rules.js?v=b2eb0fcd8fb8";
+import { worlds } from "./space.js?v=44c72b99e580";
+import { portGames, courts, tracks } from "./galaxy.js?v=9e7560b84cae";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];
@@ -58,6 +58,7 @@ function markers({ here, visitors }, name) {
   );
 }
 const options = [
+  ["island-speed","flag","sun","Sheep for Speed","Vehicle workshop & racing"],
   ["island-pool", "ball", "mint", "Moonpool Club", "Miniclip 8 Ball Pool"],
   ["island-viva", "leaf", "mint", "VivaPath Island", "Meet Mahdiya"],
   ["venue", "play", "rose", "YouTube Planet", "Watch together"],
@@ -127,6 +128,7 @@ function routePreview(i, done) {
       : race
         ? ["flag", race.name, race.hint, null]
         : {
+            speed:["flag","Sheep for Speed","Buy, tune and race cars and SpaceSheeps. Pick a vehicle to enter the Street or Orbit cup.",null],
             pool: [
               "ball",
               "Moonpool Club",
@@ -154,7 +156,7 @@ function routePreview(i, done) {
           }[w.type];
   const activities = events.filter(
     (g) =>
-      f || ["Tennis", "Race", "Adventure", "Project", "Pool"].includes(g.kind),
+      f || ["Tennis", "Race", "Adventure", "Project", "Pool","Motors"].includes(g.kind),
   );
   return `<section class="routePreview" style="--planet:${w.color}">
  <div class="routeBanner">${art ? `<img alt="" src="img/${art}">` : badge(mark, "sun")}<div>${title}<p>${hint}</p></div></div>

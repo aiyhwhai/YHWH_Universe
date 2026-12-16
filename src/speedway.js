@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
 import {
   T,
   group,
@@ -9,8 +9,8 @@ import {
   ring,
   star,
   batch,
-} from "./models.js?v=cbe06fb81e70";
-import { width } from "./aurora.js?v=0277fc91a27d";
+} from "./models.js?v=d9f1f303d1fb";
+import { width } from "./aurora.js?v=5ac5cdb59d2e";
 const shape = new T.Matrix4();
 export function anchor(course, parent, d, x = 0, h = 0) {
   const { p, right, up, f } = course.frameAt(d);

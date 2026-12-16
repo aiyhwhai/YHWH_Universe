@@ -57,7 +57,7 @@ for s in sides:
 star(0,.351,.059,.079,honey)
 end(.35)
 part("TourBall")
-oval((0,0,0),1,lime,16,11)
+oval((0,0,0),1,lime,24,16)
 for s in sides:
     def seam(a):
         u=.63+.37*sin(a)**2
@@ -119,6 +119,10 @@ for surf in (True,False):
             oval((s*.208,-.121,.89),(.029,.17,.185),blue,8,6,tilt=-.45)
         else:
             pipe([(-.29,.17,s*.49),(-.21,.29,s*.45),(.21,.291,s*.45),(.29,.17,s*.49)],.057,ice,6)
+    for s in sides:
+        pipe([(s*width(z)*.951,.096+curve(z),z) for z in [a*.12 for a in range(-11,11)]],.018,ice,5)
+        for j in range(-1,2):
+            oval((s*.241,.186,.48+j*.073),(.023,.011,.021),gold,6,4)
     for i in range(3):
         z=-1.24+.148*i
         pipe([(-.24,.148+curve(z),z),(0,.148+curve(z-.113),z-.113),(.24,.148+curve(z),z)],.045,pearl if i else rose,6)

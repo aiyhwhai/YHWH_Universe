@@ -79,6 +79,7 @@ export const worlds = [
     festival: 4,
   },
   { name: "Moonpool Club", x: -13, z: 126, color: "#64ffd4", type: "pool" },
+  { name: "Sheep for Speed", x: 243, z: -228, color: "#cafa32", type: "speed" },
 ];
 export function outpost(x, z) {
   return worlds.find((w) => Math.hypot(w.x - x, w.z - z) < 17.65);
@@ -109,6 +110,7 @@ export const bodies = [
   [160, 65, 123, 24, ["#563ab0", "#967afa", "#efa5ff", "#85ffda"], "swirl"],
   [-143, 59, -89, 22, ["#2250a5", "#0ad6c2", "#ffc68a", "#ff83aa"], "rings"],
   [-25, 62, 171, 20, ["#3d1355", "#3764be", "#4bdad4", "#dffff3"], "rings"],
+  [268, 60, -267, 23, ["#3b1a78", "#fc3674", "#daff35", "#51faff"], "swirl"],
 ];
 export function avoidBody(p, m, centers = bodies) {
   for (const [x, y, z, r] of centers) {
@@ -227,7 +229,7 @@ export function arrival(i) {
   );
   return {
     ...world,
-    z: world.z + (screen ? 5.8 : 2.4),
+    z: world.z + (world.type === "speed" ? 6.4 : screen ? 5.8 : 2.4),
     pitch: screen ? 0.086 : 0.195,
   };
 }

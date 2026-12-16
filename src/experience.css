@@ -615,3 +615,106 @@ body[data-studio] :is(#game, header, #toast) {
     padding: 4px 7px;
   }
 }
+dialog:is([data-page="swap-desk"], [data-page="token"]) {
+  width: min(1050px, 96vw);
+  max-width: 96vw;
+}
+.wsDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.13fr);
+  gap: 17px;
+  text-align: left;
+}
+.wsSide,
+.tape {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tape {
+  align-self: start;
+  padding: 16px;
+  border: 1px solid #5366a4;
+  background: #0d1330;
+  border-radius: 20px;
+}
+.tape small,
+.tape label {
+  color: #c4cdeb;
+  font: 13px/1.45 system-ui;
+}
+#wsPool {
+  display: block;
+  width: 100%;
+  font: 600 14px system-ui;
+  color: #fff;
+  background: #232950;
+  padding: 10px;
+  border-radius: 10px;
+  margin-top: 6px;
+  border: 1px solid #6173b7;
+}
+#wsDates {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#wsDates strong {
+  margin-right: auto;
+  font-size: 15px;
+}
+#wsDates button {
+  font: 600 14px system-ui;
+  width: 42px;
+  padding: 3px;
+  min-height: 36px;
+  margin: 0;
+}
+#wsDates button[aria-pressed="true"] {
+  color: #102846;
+  background: #67ffd3;
+}
+#wsChart {
+  font: 14px/1.45 system-ui;
+  background: #090e22;
+  color: #e5e8ff;
+  border-radius: 12px;
+  padding: 10px;
+  overflow: hidden;
+}
+#wsChart svg {
+  width: 100%;
+  height: auto;
+}
+.tape #stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.tape #stats div {
+  font: 13px system-ui;
+  min-width: 0;
+  background: #192043;
+  padding: 9px;
+  border-radius: 11px;
+  overflow-wrap: anywhere;
+  display: block;
+}
+.tape #stats div b {
+  display: block;
+  font: 700 15px system-ui;
+  margin-top: 4px;
+}
+@media (max-width: 770px) {
+  .wsDesk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tape {
+    padding: 10px;
+  }
+  .tape #stats div b {
+    font-size: 13px;
+  }
+}

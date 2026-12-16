@@ -4,6 +4,35 @@
 
 Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/. The game runs with locally served libraries. Optional services including the Jupiter terminal require network access. After editing JavaScript or styles run `node tests/versions.test.mjs --write` to refresh content hashes in the import graph and index. Commit these changes together. The old universe.html entry launches play mode.
 
+## Sheep for Speed and WallSheep
+
+[Street workshop](https://aiyhwhai.github.io/HWYH/?speed) · [Orbit workshop](https://aiyhwhai.github.io/HWYH/?speed=orbit) · [Visit the island](https://aiyhwhai.github.io/HWYH/?speed=island) · [WallSheep](https://aiyhwhai.github.io/HWYH/?wallsheep)
+
+Open Games → Sheep for Speed. You start with a Merino RS and a Skipper. The shared bag also funds pilot gear, so check the price before choosing **Buy & equip** or **Fit**. Both spend in-game credits immediately. Style and slider changes are free and saved automatically. Drag to rotate. Preview, buy or equip a ride, then open Races. Press F outside to fly the equipped SpaceSheep, or choose **Use jetpack** in the Orbit workshop. Clear the twelve Arcade Passport games to earn ten extra credits each, once per save per game from this release onward.
+
+Use W/S to accelerate or brake, A/D to steer, Space to drift, Shift to boost, V to change camera, Esc to pause and R to restart solo. Arrows also work. Touch starts with auto gas enabled. Tap Boost during the last half-second of the countdown to launch. Draft, drift and cross flux pads to charge. Earn six stars within each division to enter its final. A live race uses the existing Live Flock room. Host from a selected event, have the second pilot open Live and join, then start together. Peer cars are non-colliding. Only solo races affect cup records.
+
+WallSheep has a pool selector, 15-minute, hourly and daily candles when supplied, metrics, and an opt-in embedded Jupiter swap form. Each tower has its own destination. The other three venues open separately. The swap frame accepts the GitHub Pages origin only. Never put signing keys in this repo or a game save. No real transaction is required for play.
+
+For freestyle, try Spin (Z) early in the air with a diagonal direction. Snow adds a Rodeo or Misty 360 and water adds twisted flips. On rails hold Grab (X) and lean diagonally for a noseblunt or bluntslide. Tap Spin three times with a short beat between presses for a rail 540. On water, link a bottom turn to a grabbed cutback for a roundhouse. The stadium now uses venue-specific surfaces and live rally counts.
+
+### Building the Blender work project
+
+Use Blender 4.3.2 and a fresh output directory. Commands run from the project root and rebuild assets in place. The scripts reject existing destination blend files. Python Playwright with Chromium is needed only for the assembly capture. Set CHROME to the Chromium executable if needed.
+
+```sh
+mkdir -p ../scenes
+for item in build:build motors:Motors bourse:WallSheep centre_court:centre_court stardust:stardust cloudspire:cloudspire constellation:constellation moonpool:moonpool; do
+  blender -b --factory-startup -t 6 --python-exit-code 1 -P "art/${item%:*}.py" -- "../scenes/${item#*:}.blend" || exit 1
+done
+node tests/versions.test.mjs --write
+python3 art/capture.py ../assembly.json
+blender -b --factory-startup --python-exit-code 1 -P art/master.py -- ../assembly.json ../scenes ../RocketSheep-Studio.blend
+npm test
+```
+
+Scene 01 contains eleven animated turntables. Advance 120 frames for the next vehicle. Scenes 02–05 hold the stadium, two islands and a recovery study. Scenes 06–13 preserve the editable art sources. The browser supplies live data, transparent effects and custom shader work. The native scenes are independent copies. Rebuild from the art scripts after changing the game geometry. For browser tests use `tests/speed.py` and `tests/stargames.py` against a local web server. Use `tests/speed-live.py` with two isolated guests against Pages. See [the project specification](PROJECT.md) for the requirements and work queue.
+
 ## Moonpool Club
 
 Open [Moonpool Club](https://aiyhwhai.github.io/HWYH/?pool) and use **Play on Miniclip**. Miniclip handles sign-in, friend matching and play on its own site. Play web against web or mobile against mobile. Under **Big screen** you can preview a browser game tab on the island. Tab sharing requires browser support and explicit permission. There is no microphone, audio, game login or remote control involved. Always stop before entering private information, switching sites in the captured tab or making a purchase.
@@ -116,7 +145,7 @@ Generate the sports equipment with `blender -b --factory-startup --python-exit-c
 
 ### Blender workshop
 
-The browser reads nine core indexed GLB packs. Six come from the character and scenery workshop below. The remaining three add stadium seating and spectators, exchange architecture and sports gear. The outer districts, Moonpool and Cloudspire have their own packs. The game positions the separate local-coordinate parts on its animated joints. For the posed scene, use the Blender source below. The viewport includes a linked library underneath the framed shot.
+The browser reads ten core indexed GLB packs. Six come from the character and scenery workshop below. The remaining four add the vehicle workshop, stadium seating and spectators, exchange architecture and sports gear. The outer districts, Moonpool and Cloudspire have their own packs. The game positions the separate local-coordinate parts on its animated joints. For the posed scene, use the Blender source below. The viewport includes a linked library underneath the framed shot.
 
 Run these commands from the repository root with Blender 4.3.2 and Node. Choose a new destination for the editable file. The script runs in a fresh background process and regenerates the files in `assets/`. Do not run it inside an open Blender project.
 
@@ -128,12 +157,12 @@ npm test
 
 `art/flock.py` defines the fleece, face, hooves and hard surfaces. `art/places.py` defines the architecture, botanical models and furniture. `art/workshop.py` bakes ambient occlusion into vertex colors and writes the compact GLBs. `art/display.py` poses linked instances for a Cycles illustration. `src/atelier.js` decodes this specific format, without support for arbitrary user files. `src/detail.js` swaps resolution based on projected size. A missing pack falls back independently of other downloads.
 
-Serve the root on localhost port 8021 and run `python3 tests/atelier.py` with Playwright and Chromium. It checks all nine core model requests, desktop and touch layouts, three rooms and a local-only corrupted-download test. Set `CHROME` to a custom browser executable if needed.
+Serve the root on localhost port 8021 and run `python3 tests/atelier.py` with Playwright and Chromium. It checks all ten core model requests, desktop and touch layouts, three rooms and a local-only corrupted-download test. Set `CHROME` to a custom browser executable if needed.
 
 
 ## Star chart and orbital flight
 
-Map → Star chart lists sixteen walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
+Map → Star chart lists eighteen walkable outposts. Pick a destination for a guided flight and landing. Steer manually to take over. Walk up to a gold star at each port for supplies. In free flight, follow the nine gates above the kingdom, or climb above 31 m or leave the inner islands to chase the nearest uncollected moon signal. The compass shows the turn, horizontal distance and climb or dive. Enter the gold halo around a moon to recover its signal. Landing pads are on the islands and outposts. Planet surfaces deflect the pilot.
 
 Free flight spans 680 × 680 m and reaches 145 m in altitude. G engages cruise, A and D steer in cruise or strafe in hover. B air brakes and E rolls in the selected direction. V switches chase views, I and J tilt the camera, Z and X turn, C resets. Touch players can drag the view and use the stick and flight buttons. The ambient motion setting also freezes the sky.
 

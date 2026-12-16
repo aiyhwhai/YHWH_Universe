@@ -10,11 +10,11 @@ import {
   footprints,
   sheep,
   star,
-} from "./models.js?v=cbe06fb81e70";
+} from "./models.js?v=d9f1f303d1fb";
 import { house, feed } from "./club.js?v=e0b63333daeb";
 import { poster, project } from "./marquee.js?v=6a5a9879813c";
 import { rack } from "./billiards.js?v=aba7b153f181";
-import { loadClub, piece } from "./atelier.js?v=0c1a8618bd7a";
+import { loadClub, piece } from "./atelier.js?v=04dc00b1f09e";
 import { makeBoard, colorOf } from "./baize.js?v=18827000b8e9";
 import { channel, boardTitle } from "./pool-table.js?v=c893a9358651";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";

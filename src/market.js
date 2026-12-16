@@ -1,4 +1,5 @@
-import { mint, quote } from "./rules.js?v=102ef7895264";
+import { mint, quote } from "./rules.js?v=b2eb0fcd8fb8";
+import { poolList, mountTape } from "./tape.js?v=17ce10bb001c";
 let snapshot, request;
 const value = (n) => typeof n === "number" && Number.isFinite(n);
 const usd = (n) =>
@@ -42,11 +43,14 @@ export async function readMarket(force = false) {
         );
         if (!response.ok) continue;
         const data = await response.json();
-        const pair = quote(Array.isArray(data) ? data : data?.pairs);
+        const list = Array.isArray(data) ? data : data?.pairs;
+        const pools = poolList(list);
+        const pair = pools[0] || quote(list);
         if (!pair) continue;
         snapshot = {
           at: Date.now(),
           rows: metrics(pair),
+          pools,
           dex: String(pair.dexId || "Solana"),
           address: pair.pairAddress,
         };
@@ -68,26 +72,29 @@ export async function renderMarket(force) {
   if (!el) return;
   const data = await readMarket(force);
   if (!el.isConnected) return;
-  grid.replaceChildren();
-  if (!data) {
-    el.textContent = "Price unavailable · check the source below.";
-    return;
+  const refresh = () => renderMarket(true);
+  function display(pair) {
+    grid.replaceChildren();
+    const rows = pair ? metrics(pair) : data?.rows;
+    if (!rows) {
+      el.textContent = "Price unavailable · check the source below.";
+      return;
+    }
+    el.textContent =
+      rows[0][1] +
+      " · " +
+      (pair?.dexId || data.dex) +
+      " · " +
+      new Date(data.at).toLocaleTimeString();
+    for (const [label, v] of rows) {
+      const row = document.createElement("div"),
+        num = document.createElement("b");
+      row.textContent = label;
+      num.textContent = v;
+      row.append(num);
+      grid.append(row);
+    }
   }
-  el.textContent =
-    data.rows[0][1] +
-    " · " +
-    data.dex +
-    " · fetched " +
-    new Date(data.at).toLocaleTimeString();
-  for (const [label, v] of data.rows) {
-    const row = document.createElement("div"),
-      num = document.createElement("b");
-    row.textContent = label;
-    num.textContent = v;
-    row.append(num);
-    grid.append(row);
-  }
-  if (/^[a-zA-Z0-9]{32,48}$/.test(data.address))
-    document.querySelector("#pool").href =
-      "https://dexscreener.com/solana/" + data.address;
+  display();
+  mountTape(data?.pools || [], display, refresh);
 }

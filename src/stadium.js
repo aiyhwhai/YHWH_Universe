@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
 import {
   T,
   group,
@@ -9,8 +9,8 @@ import {
   ring,
   batch,
   white,
-} from "./models.js?v=cbe06fb81e70";
-import { opponentFor, points } from "./tennis.js?v=e5341b28bb1b";
+} from "./models.js?v=d9f1f303d1fb";
+import { opponentFor, points } from "./tennis.js?v=96e522dd302f";
 
 const midnight = "#19194d",
   steel = "#515780",
@@ -51,7 +51,7 @@ function board(parent, w, h, x, y, z, vertical = false) {
     },
   };
 }
-function surface() {
+function surface(kind) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 1536;
@@ -62,7 +62,14 @@ function surface() {
   let seed = 318;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 16; i++) {
-    c.fillStyle = i % 2 ? "#1a283214" : "#1c102204";
+    c.fillStyle =
+      i % 2
+        ? kind === "GRASS"
+          ? "#1a283230"
+          : kind === "CLAY"
+            ? "#5d281508"
+            : "#1a283214"
+        : "#1c102204";
     c.fillRect(0, i * 96, 1024, 96);
   }
   c.fillStyle = "#34284c20";
@@ -90,6 +97,16 @@ function surface() {
     c.arc(80 + 864 * rand(), rand() * 1536, 12 + rand() * 64, 0, rand() * 1.46);
     c.stroke();
   }
+  if (kind === "CLAY" || kind === "GRASS") {
+    for (const by of [96, 1440]) {
+      for (let i = 0; i < 1700; i++) {
+        c.fillStyle = i % 3 ? "#602d1b14" : "#ffe18517";
+        const x = 512 + 450 * (rand() + rand() - 1),
+          y = by + 119 * (rand() + rand() - 1);
+        c.fillRect(x, y, kind === "CLAY" ? 13 : 4, rand() * 8);
+      }
+    }
+  }
   const tex = new T.CanvasTexture(canvas);
   tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -101,7 +118,12 @@ function fan(g, x, y, z, rotation, i) {
   f.rotation.y = rotation + Math.sin(i * 31.1) * 0.25;
   f.scale.setScalar(0.87 + 0.16 * (0.5 + 0.5 * Math.sin(i * 73.9)));
   f.rotation.z = Math.sin(i * 2.821) * 0.103;
-  if (piece(f, "Fan" + (Math.floor(Math.abs(Math.cos(i * 37.215)) * 23) % 4)))
+  if (
+    piece(
+      f,
+      "Fan" + (Math.floor(Math.abs(Math.sin(i * 12.9898) * 43758.5453)) % 4),
+    )
+  )
     return;
   const dot = (color, x, y, z, w, h = w, d = w) =>
     mesh(f, round, color, x, y, z).scale.set(w, h, d);
@@ -136,7 +158,8 @@ export function grandstand(root) {
     rear = group(root),
     fans = [],
     signs = [];
-  const tex = surface();
+  let tex = surface(),
+    materialKind;
   const paint = new T.MeshStandardMaterial({
       map: tex,
       roughness: 0.88,
@@ -207,7 +230,7 @@ export function grandstand(root) {
             y + 0.69,
             z,
             -s * Math.PI * 0.5,
-            (i + 11) * 13 + j * 129,
+            (i + 11) * 13 + j * 129 + (s + 1) * 31,
           );
       }
     }
@@ -225,6 +248,14 @@ export function grandstand(root) {
       ).rotation.z = -s * 0.18;
     }
     for (let section = 0; section < 6; section++) {
+      const rib = piece(
+        fixture,
+        "SkyTruss",
+        s * 9.57,
+        4.51,
+        -7 + section * 2.8,
+      );
+      if (rib) rib.rotation.y = (-s * Math.PI) / 2;
       const canopy = piece(
         fixture,
         "Parasol",
@@ -366,6 +397,16 @@ export function grandstand(root) {
       piece(flag, "OrbitStar", 0.649, 1.64, 0.049, 0.259);
     }
   }
+  for (let i = -3; i <= 3; i++) {
+    const z = -11.72 + i * i * 0.143;
+    const beam = piece(rear, "SkyTruss", i * 2.8, 4.89, z);
+    if (beam) beam.rotation.y = -i * 0.099;
+    const roof = box(rear, midnight, i * 2.8, 5.19, z - 1.42, 2.88, 0.12, 3);
+    roof.rotation.y = -i * 0.099;
+    roof.rotation.x = -0.06;
+    box(rear, trim, i * 2.8, 5.12, z, 2.86, 0.084, 0.093).rotation.y =
+      -i * 0.099;
+  }
   batch(fixture);
   batch(rear);
   // Keep only five instanced groups for synchronized crowd waves.
@@ -383,6 +424,25 @@ export function grandstand(root) {
     if (plan !== previous) {
       previous = plan;
       shown = "";
+      const kind = ["CLAY", "GRASS"].includes(plan.surface)
+        ? plan.surface
+        : "HARD";
+      if (kind !== materialKind) {
+        if (kind !== "HARD" || materialKind) {
+          const old = tex;
+          paint.map = edge.map = tex = surface(kind);
+          old?.dispose();
+        }
+        paint.roughness =
+          kind === "CLAY"
+            ? 0.97
+            : kind === "GRASS"
+              ? 0.88
+              : plan.surface === "GLASS"
+                ? 0.38
+                : 0.66;
+        materialKind = kind;
+      }
       paint.color.set(plan.paint);
       edge.color.set(plan.edge).multiplyScalar(0.69);
       trim.color.set(plan.edge);
@@ -398,11 +458,24 @@ export function grandstand(root) {
       const label = s.drill
         ? "TARGET PRACTICE"
         : "YOU    " + value + "    " + plan.name.toUpperCase();
-      if (shown !== label) {
-        shown = label;
-        main.write(label, plan.edge, plan.court.toUpperCase());
+      const detail =
+        plan.court.toUpperCase() +
+        "   •   RALLY " +
+        (s.rally || 0) +
+        "   /   BEST " +
+        (s.longest || 0);
+      if (shown !== label + detail) {
+        shown = label + detail;
+        main.write(label, plan.edge, detail);
       }
     }
+    rows.forEach((g, i) => {
+      const x = match && s.ball ? s.ball.x || 0 : 0;
+      g.position.x = x * 0.013;
+      g.position.z =
+        Math.cos(2 * t + i) * 0.017 +
+        (match && s.phase === "point" ? 0.082 : 0);
+    });
     rows.forEach(
       (g, i) =>
         (g.position.y =

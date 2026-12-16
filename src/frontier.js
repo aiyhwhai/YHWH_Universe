@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
 import { crystalAt } from "./objectives.js?v=a594a26a4d4e";
 import {
   T,
@@ -12,8 +12,8 @@ import {
   batch,
   white,
   gold,
-} from "./models.js?v=cbe06fb81e70";
-import { lands, items } from "./rules.js?v=102ef7895264";
+} from "./models.js?v=d9f1f303d1fb";
+import { lands, items } from "./rules.js?v=b2eb0fcd8fb8";
 const mint = "#37ffe2",
   pink = "#ff4d9d",
   blue = "#43388d";
@@ -98,8 +98,8 @@ export function frontier(root, obstacles, targets, castle, candy) {
     const land = group(root, x, 0, z);
     islands.push(land);
     if (i === 4) {
-      cyl(land, "#5344a2", 0, -0.32, 3.75, 12.12, 0.654, 11.74);
-      if (!piece(land, "Cliff", 0, -0.255, 3.75, 3.06, "stone", "#9494ee"))
+      cyl(land, "#292a57", 0, -0.32, 3.75, 12.12, 0.654, 11.74);
+      if (!piece(land, "Cliff", 0, -0.68, 3.75, 3.06, "stone", "#9494ee"))
         cyl(land, blue, 0, -2.36, 3.75, 11.9, 3.55, 5);
       for (const r of [7, 10.45, 11.5])
         ring(
@@ -153,8 +153,11 @@ export function frontier(root, obstacles, targets, castle, candy) {
       for (const [key, name, asset, u, v, tint] of desks) {
         const tower = group(hall, u, 0, -v);
         tower.rotation.y = -Math.sign(u) * 0.41;
-        if (!piece(tower, asset, 0, 0, 0, 1, "metal"))
-          cyl(tower, blue, 0, 3.5, 0, 1.6, 7);
+        const building = piece(tower, asset, 0, 0, 0, 1, "metal");
+        if (building)
+          building.scale.y =
+            key === "pump" ? 1.24 : key === "pancake" ? 1.37 : 1.16;
+        if (!building) cyl(tower, blue, 0, 3.5, 0, 1.6, 7);
         for (let j = 0; j < 3; j++)
           ring(
             tower,
@@ -165,7 +168,34 @@ export function frontier(root, obstacles, targets, castle, candy) {
             1.92 - j * 0.094,
             0.051,
           ).rotation.x = Math.PI / 2;
-        signboard(tower, name, tint, 3.96, 1.012, 3.42, 1.82);
+        signboard(tower, name, tint, 4.12, 1.08, 3.94, 2.03);
+        for (const side of [-1, 1]) {
+          box(tower, "!" + tint, side * 0.94, 1.56, 1.72, 0.071, 3.04, 0.073);
+          for (let j = 0; j < 4; j++)
+            box(
+              tower,
+              j % 2 ? "#473873" : "!" + tint,
+              side * 0.83,
+              0.066,
+              2.1 + j * 0.53,
+              0.107,
+              0.041,
+              0.44,
+            );
+        }
+        for (let j = 0; j < 3; j++)
+          box(tower, "!" + tint, 0, 0.056, 2.64 + j * 0.54, 0.64, 0.03, 0.067);
+        signboard(
+          tower,
+          ["SWAP", "LAUNCH", "SOLANA", "POOLS"][
+            desks.findIndex((d) => d[0] === key)
+          ],
+          tint,
+          1.91,
+          0.537,
+          2.59,
+          1.87,
+        );
         obstacles.push([x - u, z + v, 1.87]);
         targets.push({
           x: x - u,
@@ -265,7 +295,7 @@ export function frontier(root, obstacles, targets, castle, candy) {
     });
   };
 }
-import { readMarket } from "./market.js?v=45dfa9d50dc1";
+import { readMarket } from "./market.js?v=e037de35c56e";
 const desks = [
   ["jupiter", "Jupiter", "OrbitExchange", -5.61, 6.45, "#5affdb"],
   ["pump", "pump.fun", "BubbleLaunch", -9.08, 3.23, "#b6ff78"],

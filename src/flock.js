@@ -1,16 +1,16 @@
-import { liveName, joinable, forming } from "./heats.js?v=ce3a48fb6c3e";
-import { communications } from "./chat.js?v=fadc0366c711";
-import { tools, power } from "./wild.js?v=3415e7b27c00";
+import { liveName, joinable, forming } from "./heats.js?v=6219b7901173";
+import { communications } from "./chat.js?v=dc7a37bdf099";
+import { tools, power } from "./wild.js?v=065088391fbe";
 const activities = ["Sky Tennis", "Flock Duel", "Lyra co-op"];
 const describe = [
   "First to 3",
   "Choose moves together · No captures",
   "Two pilots · Shared hearts and bosses",
 ];
-import { cast, places, region } from "./rules.js?v=102ef7895264";
-import { createRoom, alias, hex } from "./room.js?v=dc1f5601339a";
-import { greetings, visitors } from "./visitors.js?v=ed67bd594a3b";
-import { friendly, packet } from "./friendly.js?v=20fd681810dc";
+import { cast, places, region } from "./rules.js?v=b2eb0fcd8fb8";
+import { createRoom, alias, hex } from "./room.js?v=a663037fcb32";
+import { greetings, visitors } from "./visitors.js?v=d913850cf946";
+import { friendly, packet } from "./friendly.js?v=25e41c2d7ee6";
 
 const nearest = (p) =>
   p.zone === 4

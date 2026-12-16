@@ -198,19 +198,22 @@ def save_pack(pack,filename):
                         right=n.orthogonal().normalized()
                         up=n.cross(right)
                         source=q+n*.004
-                        for j in range(9):
+                        for j in range(17):
                             phi=j*2.39996
-                            d=n*.68+(right*cos(phi)+up*sin(phi))*.735
+                            # Fibonacci hemisphere with a cosine-weighted distribution.
+                            radius=sqrt((j+.5)/17)
+                            d=n*sqrt(1-radius*radius)+(right*cos(phi)+up*sin(phi))*radius
                             hit=tree.ray_cast(source,d,reach)
                             if hit[0]!=None:total+=1-hit[3]/reach
-                        ao[i]=max(.27,1-total*.081)
+                        # Warm skylight on top surfaces, cooler indirect light below.
+                        ao[i]=max(.24,1-total*.046)*(.939+.061*n.z)
                     vertex=(q.x,q.z,-q.y)
                     for j,k in enumerate(vertex):
                         low[j]=min(low[j],k)
                         high[j]=max(high[j],k)
                     pos.extend(struct.pack('<fff',*vertex))
                     norm.extend(struct.pack('<bbbb',round(n.x*127),round(n.z*127),round(-n.y*127),0))
-                    col.extend(struct.pack('<4H',*[round(min(1,c*ao[i])*65535) for c in shades[t.material_index]],65535))
+                    col.extend(struct.pack('<4H',*[round(min(1,c*ao[i]*bounce)*65535) for c,bounce in zip(shades[t.material_index],(1+.024*n.z,1,1-.062*n.z))],65535))
                 idx.extend(struct.pack('<H',seen[key]))
         count=len(seen)
         attrs=dict(POSITION=add(pos,'VEC3',5126,count,min=low,max=high),NORMAL=add(norm,'VEC3',5120,count,normalized=True),COLOR_0=add(col,'VEC4',5123,count,normalized=True))

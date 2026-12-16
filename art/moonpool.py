@@ -38,6 +38,12 @@ for z,c in [(-.55,oak),(-.32,rosewood)]:
     loop((p[0],.87,p[2]),.04,.01,gold,n=12)
     lathe(p,[(2.85,.02),(2.89,.02)],'47ecff',12)
 oval((-2.97,.055,-.43),(.16,.07,.29),gold,k=.4)
+# Ivory sights and leather pocket surrounds.
+for s in (-1,1):
+    for k in (-1,0,1):
+        loop((k*2.51,1.093,s*1.26),.182,.026,rosewood,n=18)
+    for k in (-1,0,1):
+        oval((s*2.696,1.123,.615*k),(.035,.013,.046),ivory,8,4)
 finish(ao=.19)
 save_pack("pool",str(base.parent/"assets/pool.glb"))
 if "--" in sys.argv:

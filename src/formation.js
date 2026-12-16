@@ -1,6 +1,6 @@
 import { cloud, byCloud, cloudWalk } from "./cloud-travel.js?v=29609b389777";
-import { sheep, group, ball, T } from "./models.js?v=cbe06fb81e70";
-import { cast, allowed } from "./rules.js?v=102ef7895264";
+import { sheep, group, ball, T } from "./models.js?v=d9f1f303d1fb";
+import { cast, allowed } from "./rules.js?v=b2eb0fcd8fb8";
 
 // A local companion. It has its own articulated model and never occupies a multiplayer slot.
 export function formation(scene) {

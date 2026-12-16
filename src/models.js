@@ -1,6 +1,6 @@
-import { piece, available } from "./atelier.js?v=0c1a8618bd7a";
+import { piece, available } from "./atelier.js?v=04dc00b1f09e";
 import { vivaOutfit } from "./mahdiya.js?v=9698ad1501e7";
-import { creature } from "./wild.js?v=3415e7b27c00";
+import { creature } from "./wild.js?v=065088391fbe";
 import * as T from "../assets/three.module.min.js?v=f7cee3c75334";
 export { T };
 import { small, sphere, hasDetail } from "./detail.js?v=2fe475c08b80";
@@ -1042,6 +1042,16 @@ export function sheep(p, style = "god", walking = false) {
     ? [-1, 1].map((side) => {
         const jet = group(body, side * 0.37, -0.575, -0.86);
         cyl(jet, "!#87fcff", 0, 0, 0, 0.201, 0.066);
+        const rotor = group(jet, 0, -0.05, 0);
+        for (let i = 0; i < 3; i++) {
+          const vane = group(rotor);
+          vane.rotation.y = (i * Math.PI * 2) / 3;
+          box(vane, "#5e83d1", 0.203, 0, 0, 0.252, 0.038, 0.077).rotation.x =
+            0.34;
+          box(vane, "!#ffe570", 0.335, 0, 0, 0.055, 0.047, 0.085);
+        }
+        batch(rotor);
+        jet.name="Jet exhaust";
         const flame = group(jet);
         for (const [color, y, w, h] of [
           ["!#ff5d43", -0.64, 0.137, 0.74],
@@ -1054,14 +1064,15 @@ export function sheep(p, style = "god", walking = false) {
           ball(flame, new T.MeshBasicMaterial(), 0, 0, 0, 0.07),
         );
         jet.visible = false;
-        return { jet, flame, sparks };
+        return { jet, flame, sparks, rotor };
       })
     : [];
   g.fly = (t, power, bank, trail = 0) => {
     g.animate(t, false);
-    jets.forEach(({ jet, flame, sparks }, i) => {
+    jets.forEach(({ jet, flame, sparks, rotor }, i) => {
       const side = i * 2 - 1;
       jet.visible = true;
+      rotor.rotation.y = t * side * (29 + 9 * power);
       jet.rotation.x = 0.16 + power * 0.18;
       flame.scale.y =
         power * (1 + 0.085 * Math.sin(32 * t + i) + side * bank * 0.23);

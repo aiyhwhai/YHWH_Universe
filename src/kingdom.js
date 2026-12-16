@@ -1,4 +1,4 @@
-import { piece } from "./atelier.js?v=0c1a8618bd7a";
+import { piece } from "./atelier.js?v=04dc00b1f09e";
 import {
   T,
   mesh,
@@ -12,8 +12,8 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js?v=cbe06fb81e70";
-import { isles, gates, places } from "./rules.js?v=102ef7895264";
+} from "./models.js?v=d9f1f303d1fb";
+import { isles, gates, places } from "./rules.js?v=b2eb0fcd8fb8";
 const palette = [
   "#ff3883",
   "#ff954c",

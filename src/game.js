@@ -1,9 +1,20 @@
-import { heats } from "./heat-view.js?v=09fd88744d93";
+import { motors } from "./motors.js?v=c2e6e2c1ecdb";
+import {
+  calendar,
+  unlocked as eventOpen,
+  activeSpec,
+  flightSetup,
+} from "./paddock.js?v=8331fb8f8b4e";
+import {
+  vehicle,
+  dispose as releaseVehicle,
+} from "./motor-model.js?v=3d9fac5945e3";
+import { heats } from "./heat-view.js?v=2089ddcf033b";
 import {
   events as heatModes,
   makeSeed,
   forming,
-} from "./heats.js?v=ce3a48fb6c3e";
+} from "./heats.js?v=6219b7901173";
 import {
   cloud,
   cloudWalk,
@@ -14,12 +25,12 @@ import {
   respectCloud,
 } from "./cloud-travel.js?v=29609b389777";
 import { house, leaveClub } from "./club.js?v=e0b63333daeb";
-import { cloudspire } from "./cloudspire.js?v=5441b68eaf1c";
-import { wonderland } from "./celestial.js?v=b263cbeb4592";
-import { artReady } from "./atelier.js?v=0c1a8618bd7a";
-import { studio } from "./studio.js?v=4c6382cfd326";
-import { formation } from "./formation.js?v=92c0fa8821e8";
-import { wingView } from "./starwing-view.js?v=51b4be241bbf";
+import { cloudspire } from "./cloudspire.js?v=cd77b3237a5b";
+import { wonderland } from "./celestial.js?v=a099ba4a49ec";
+import { artReady } from "./atelier.js?v=04dc00b1f09e";
+import { studio } from "./studio.js?v=06d16fb52bbc";
+import { formation } from "./formation.js?v=15588b24c216";
+import { wingView } from "./starwing-view.js?v=6df317bd0943";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
@@ -28,29 +39,29 @@ import {
   startEvent,
   guideAt,
   guides,
-} from "./festival.js?v=d3d1cfc5679c";
-import { eventView } from "./festival-view.js?v=33b1dd7e7507";
+} from "./festival.js?v=0f6563cf9174";
+import { eventView } from "./festival-view.js?v=3f21c68d663b";
 import { objective } from "./objectives.js?v=a594a26a4d4e";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
 import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
-import { wild, shrine, havens, havenAt } from "./wild.js?v=3415e7b27c00";
-import { habitats } from "./habitats.js?v=6c80a763a1d8";
-import { wildBattle } from "./wild-battle.js?v=2a6589ef4104";
-import { lyra } from "./lyra.js?v=06c2183ccf90";
-import { flock } from "./flock.js?v=3eafb7bbf0e9";
-import { friendlyStep } from "./friendly.js?v=20fd681810dc";
-import { cast } from "./rules.js?v=102ef7895264";
-import { adventure, capersStep, chapters } from "./capers.js?v=477825f84889";
-import { capersView } from "./capers-view.js?v=c9f2aa07dba6";
+import { wild, shrine, havens, havenAt } from "./wild.js?v=065088391fbe";
+import { habitats } from "./habitats.js?v=a525cc81514f";
+import { wildBattle } from "./wild-battle.js?v=844c3b142b55";
+import { lyra } from "./lyra.js?v=2c0b95c16ed0";
+import { flock } from "./flock.js?v=762ec24d449d";
+import { friendlyStep } from "./friendly.js?v=25e41c2d7ee6";
+import { cast } from "./rules.js?v=b2eb0fcd8fb8";
+import { adventure, capersStep, chapters } from "./capers.js?v=8d75cc385257";
+import { capersView } from "./capers-view.js?v=975e1dc44d69";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=96ad52107ffa";
-import { useCandy } from "./candy-race.js?v=d477b7a86721";
-import { cosmos } from "./cosmos.js?v=967941e2954c";
+} from "./galaxy.js?v=9e7560b84cae";
+import { useCandy } from "./candy-race.js?v=88c243475c55";
+import { cosmos } from "./cosmos.js?v=41f430d7858d";
 import {
   worlds,
   approachVelocity,
@@ -60,16 +71,16 @@ import {
   nearestMoon,
   cameraClearance,
   avoidBody,
-} from "./space.js?v=c34197377331";
-import { scoreboard } from "./court.js?v=e1850eb7d86f";
+} from "./space.js?v=44c72b99e580";
+import { scoreboard } from "./court.js?v=87a27675ae3c";
 import {
   bearing,
   roll,
   bank,
   crossed,
   hoops,
-} from "./aerobatics.js?v=ecc892f7df8f";
-import { airspace } from "./airspace.js?v=21a3cfc434e5";
+} from "./aerobatics.js?v=f2614065fd44";
+import { airspace } from "./airspace.js?v=787cbbf369e7";
 import {
   fresh,
   approach,
@@ -83,18 +94,18 @@ import {
   stickAxes,
   ease,
   clamp,
-} from "./motion.js?v=5ad1273a5c04";
-import { districts } from "./districts.js?v=074033ba6c74";
-import { raceStep, startRace } from "./aurora.js?v=0277fc91a27d";
-import { raceView } from "./race-view.js?v=b8aa34bb4a0f";
-import { venues } from "./rules.js?v=102ef7895264";
-import { armDrive, match, tennisStep } from "./tennis.js?v=e5341b28bb1b";
-import { routes, beacon, direction } from "./routes.js?v=ce6f87dd2088";
-import { sparks, traffic, tracks } from "./skyways.js?v=f497c8760d02";
-import { region, lands, items } from "./rules.js?v=102ef7895264";
-import { T, group, ball, pilot, sheep } from "./models.js?v=cbe06fb81e70";
-import { scenery, build } from "./world.js?v=cfa7d62b1986";
-import { allowed, onPad, isles, atExchange } from "./rules.js?v=102ef7895264";
+} from "./motion.js?v=d390ac36feec";
+import { districts } from "./districts.js?v=609f1ca36490";
+import { raceStep, startRace } from "./aurora.js?v=5ac5cdb59d2e";
+import { raceView } from "./race-view.js?v=2e4586a18c4a";
+import { venues } from "./rules.js?v=b2eb0fcd8fb8";
+import { armDrive, match, tennisStep } from "./tennis.js?v=96e522dd302f";
+import { routes, beacon, direction } from "./routes.js?v=de98af8f70bf";
+import { sparks, traffic, tracks } from "./skyways.js?v=326dc046b424";
+import { region, lands, items } from "./rules.js?v=b2eb0fcd8fb8";
+import { T, group, ball, pilot, sheep } from "./models.js?v=d9f1f303d1fb";
+import { scenery, build } from "./world.js?v=191337c7afc3";
+import { allowed, onPad, isles, atExchange } from "./rules.js?v=b2eb0fcd8fb8";
 await artReady;
 export function start({
   gl,
@@ -373,6 +384,44 @@ export function start({
         : t.panel?.startsWith("port-")
           ? 10.5
           : 2.65);
+  let ride, flightMods;
+  function resetShip() {
+    releaseVehicle(ride?.root);
+    ride = flightMods = null;
+    player.visible = true;
+  }
+  function garage(openShip = false, join) {
+    if (extra || watching || room !== 0 || mode !== "walk") return;
+    $("dialog").close();
+    reset();
+    motor();
+    heat.clear();
+    document.body.dataset.extra = "speed";
+    function close() {
+      extra?.dispose();
+      extra = null;
+      delete document.body.dataset.extra;
+      reset();
+      ability = skills();
+      social.wake();
+      toast("");
+    }
+    extra = motors({
+      bag,
+      save,
+      earn,
+      tone,
+      motor,
+      close,
+      down,
+      heat,
+      social,
+      reset,
+      still: settings().still,
+      openShip,
+      join,
+    });
+  }
   function encounter(i, session = null, seed) {
     const place = current?.targets.find(
       (t) => t.panel === (i === 12 ? "lyra" : "wild-" + i),
@@ -487,7 +536,13 @@ export function start({
     compass();
     watching?.leave();
     if (i < 0) stopStation();
+    if (document.body.dataset.extra === "speed") {
+      extra?.dispose();
+      extra = null;
+      delete document.body.dataset.extra;
+    }
     if (extra) extra.key("escape");
+    resetShip();
     if (run?.duel) social.cancel();
     reset();
     motor();
@@ -549,6 +604,21 @@ export function start({
         high: true,
       });
       worlds.forEach((w, i) => {
+        if (w.type === "speed") {
+          for (let k = -10; k <= 10; k++)
+            current.obstacles.push([w.x + k, w.z - 9.36, 1.3]);
+          for (const s of [-1, 1])
+            current.obstacles.push([w.x + s * 5, w.z - 4, 3.38]);
+          current.targets.push({
+            x: w.x,
+            y: 2.1,
+            z: w.z,
+            name: "Race & tune",
+            panel: "garage",
+            reach: 15,
+          });
+          return;
+        }
         if (w.type === "pool") {
           for (let k = -9; k <= 9; k++)
             current.obstacles.push([w.x + k, w.z - 8.4, 1.15]);
@@ -742,14 +812,23 @@ export function start({
   const labels = [];
   const heat = heats(scene, showPanel, () => ({
     run: extra?.challenge || run,
-    pos: mode === "circuit" ? { x: run.lane, y: run.air, z: 0 } : pos,
-    yaw: player.rotation.y,
+    pos:
+      extra?.packet?.() ??
+      (mode === "circuit" ? { x: run.lane, y: run.air, z: 0 } : pos),
+    yaw: extra?.challenge?.e ? extra.challenge.turn : player.rotation.y,
   }));
   const social = flock({
     heatRefresh: heat.refresh,
     joinHeat(p) {
       const [id, level, venue, drill, seed] = p.heat,
         name = heatModes[id];
+      if (id === 0 && venue >= 5) {
+        if (!eventOpen(bag.garage, calendar[venue - 5]))
+          return toast("Earn six stars in this cup first");
+        visit(0, 27);
+        garage(!!level, p);
+        return;
+      }
       if (name === "catch") {
         if (bag.caught.includes(wild[level].key))
           return toast("Already caught · Try a Flock Duel");
@@ -905,6 +984,7 @@ export function start({
   const down = (k) => keys.has(k) || touch.has(k);
   const jumpIcon = $("#jump").innerHTML;
   function controls() {
+    if (mode !== "fly" && ride) resetShip();
     stadium?.display(mode);
     refreshKit();
     if (mode === "fly") skyCourse ??= airspace(scene, $);
@@ -998,6 +1078,14 @@ export function start({
     if (room !== 0 || inTrial()) return;
     if (mode === "walk") {
       mode = "fly";
+      if (bag.garage.flight) {
+        resetShip();
+        const spec = activeSpec(bag.garage, true);
+        ride = vehicle(walker, spec, true);
+        ride.root.scale.setScalar(0.6);
+        flightMods = flightSetup(spec);
+        player.visible = false;
+      }
       if (motion.dive) {
         motion.dive = 0;
         motion.ignited = false;
@@ -1333,6 +1421,12 @@ export function start({
       if (k === "escape") watching.leave();
       return;
     }
+    if (
+      extra &&
+      k !== "escape" &&
+      e.target?.matches?.("#sfs input, #sfs select")
+    )
+      return;
     if (k === " " || k.startsWith("arrow")) e.preventDefault();
     if (e.repeat) return;
     if (k === "p" && !inTrial() && !extra) {
@@ -1488,17 +1582,19 @@ export function start({
     const wall = mode === "walk" && !room && atExchange(pos.x, pos.z);
     const atClub =
       wall ||
-      (mode === "walk" && !room && outpost(pos.x, pos.z)?.type === "pool");
+      (mode === "walk" &&
+        !room &&
+        ["speed", "pool"].includes(outpost(pos.x, pos.z)?.type));
     const atProject =
       wall ||
       (mode === "walk" &&
         !room &&
-        ["pool", "vivapath"].includes(outpost(pos.x, pos.z)?.type));
+        ["speed", "pool", "vivapath"].includes(outpost(pos.x, pos.z)?.type));
     const atScreen =
       wall ||
       (mode === "walk" &&
         !room &&
-        ["concert", "computer", "vivapath", "pool"].includes(
+        ["speed", "concert", "computer", "vivapath", "pool"].includes(
           outpost(pos.x, pos.z)?.type,
         ));
     const tilt = flight
@@ -1854,6 +1950,11 @@ export function start({
       recharge: 2.8 - 0.083 * (ability.Boost - 5),
       jumpBonus: (ability.Jump - 3) * 0.07,
     };
+    if (free && ride && !nav && !landing) {
+      input.drive = flightMods;
+      input.pace *= flightMods.pace;
+      input.recharge /= flightMods.recovery;
+    }
     if (!room && !air && !hop)
       input.support = high
         ? (x, z) => altitudeDistance(x, z) < 14.6
@@ -2019,6 +2120,7 @@ export function start({
             return;
           }
           player.rotation.x = settings().still ? 0 : step.flip;
+          player.rotation.z = settings().still ? 0 : 0.74 * Math.sin(step.flip);
           continue;
         }
         if (hop && m.ground && run.standing >= 0)
@@ -2139,6 +2241,15 @@ export function start({
       );
       player.fly(t, power, free ? m.bank : player.rotation.z, settings().trail);
       if (free) {
+        if (ride) {
+          ride.root.rotation.set(
+            clamp(-m.vy * 0.024, -0.36, 0.36),
+            player.rotation.y + Math.PI,
+            player.rotation.z,
+            "YXZ",
+          );
+          ride.drive({ speed, turn: 0, boost: m.dash }, dt, t);
+        }
         const moon =
           !landing && !nav && (pos.y > 31 || Math.hypot(pos.x, pos.z) > 111)
             ? nearestMoon(orbits, pos, done)
@@ -2342,6 +2453,7 @@ export function start({
       if (
         [
           "aureus",
+          "garage",
           "moonpool",
           "viva",
           "viva-app",
@@ -2462,7 +2574,7 @@ export function start({
       dirty = true;
     }
     if (extra) {
-      heat.draw(dt, time, still);
+      if (document.body.dataset.extra !== "speed") heat.draw(dt, time, still);
       extra.draw(renderer, dt, time);
       return;
     }
@@ -2585,7 +2697,22 @@ export function start({
     listen,
     stopStation,
     community: social,
+    garage,
+    desk(key) {
+      const counter = current.targets.find((o) => o.panel === key && o.z > 20);
+      if (!counter) return;
+      pos.set(counter.x, 0, counter.z - 0.82);
+      angle = Math.PI;
+      pitch = 0.11;
+      follow(1);
+      social.wake();
+      toast(counter.name);
+    },
     shutdown() {
+      if (document.body.dataset.extra === "speed") {
+        extra?.dispose();
+        delete document.body.dataset.extra;
+      }
       photos.close();
       watching?.leave();
       stopStation();

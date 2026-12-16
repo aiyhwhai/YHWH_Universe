@@ -1,4 +1,5 @@
-import { mint, jupiterURL } from "./rules.js?v=102ef7895264";
+import { tape } from "./tape.js?v=17ce10bb001c";
+import { mint, jupiterURL } from "./rules.js?v=b2eb0fcd8fb8";
 export const venues = {
   jupiter: [
     "Jupiter",
@@ -31,10 +32,10 @@ export function exchangePage(key) {
   let title = "WallSheep Exchange";
   let content;
   if (key === "token") {
-    content = `${header}<div class="marketTiles">${menu}</div>${mintRow}<div class="tickerTitle"><strong id="price" role="status">Checking price…</strong><button data-panel="token">Refresh</button></div><div id="stats"></div><p>DEX Screener · highest-liquidity matching Solana pool. Data can lag. FDV is fully diluted valuation.</p>${external("View pool on DEX Screener", "https://dexscreener.com/solana/" + mint, "pool")}${risk}`;
+    content = `<div class="wsDesk"><div class="wsSide">${header}<button class="primary" data-panel="swap-desk">Swap tokens · Jupiter</button><div class="marketTiles">${menu}</div>${mintRow}${risk}</div>${tape}</div>`;
   } else if (key === "swap-desk") {
-    title = "Jupiter swap";
-    content = `<iframe id="jupFrame" title="Jupiter swap form" src="https://rocketsheep-live-flock.safepesto5.chatgpt.site/exchange" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe><p>If the wallet or a route is unavailable, try Jupiter directly. Check that the selected token matches this mint.</p>${mintRow}${external("Open jup.ag", jupiterURL)}${risk}`;
+    title = "WallSheep · Jupiter swap";
+    content = `<div class="wsDesk"><div class="wsSide"><iframe id="jupFrame" title="Jupiter swap form" src="https://rocketsheep-live-flock.safepesto5.chatgpt.site/exchange" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe><button data-panel="token">Venue directory</button><p>If the wallet or a route is unavailable, try Jupiter directly. Check that the selected token matches this mint.</p>${mintRow}${external("Open jup.ag", jupiterURL)}${risk}</div>${tape}</div>`;
   } else {
     const [name, type, url] = venues[key];
     title = name;
@@ -44,6 +45,7 @@ export function exchangePage(key) {
  ${risk}
  ${inside ? '<button class="primary" data-panel="swap-desk">Load Jupiter swap</button>' : ""}
  ${external(inside ? "Review SOL → $YHWH on Jupiter" : "Open " + name, url, inside ? "trade" : "externalVenue")}
+ <button data-panel="desk-${key}">Go to the ${name} building</button>
  <button data-panel="token">All desks and metrics</button>`;
   }
   return [title, '<section class="bourse">' + content + "</section>"];

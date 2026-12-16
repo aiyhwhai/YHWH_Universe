@@ -1,6 +1,6 @@
 import { cloud } from "./cloud-travel.js?v=29609b389777";
 import { decode } from "./wishes.js?v=4999973a1def";
-import { meetGuardian } from "./access.js?v=d9836ab6492e";
+import { meetGuardian } from "./access.js?v=7d766913f2a0";
 import {
   house,
   invited,
@@ -17,7 +17,7 @@ import {
   wingFinish,
   buddyPage,
   soloPause,
-} from "./hangar.js?v=bb3122e9374a";
+} from "./hangar.js?v=5d3e5759e1c9";
 import { training, mountTraining } from "./activity.js?v=bba53591caa6";
 import {
   gameAt,
@@ -25,27 +25,27 @@ import {
   guides,
   gift,
   entry,
-} from "./festival.js?v=d3d1cfc5679c";
+} from "./festival.js?v=0f6563cf9174";
 import {
   arcade,
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=0edf19257f6c";
-import { accounts } from "./accounts.js?v=612a1bbee0e2";
+} from "./arcade.js?v=fab87ad2391a";
+import { accounts } from "./accounts.js?v=0b07ff50593f";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=724016c9f401";
+} from "./navigation.js?v=5f2383bd54bf";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=d2db94d623bd";
-import { createProjects } from "./projects.js?v=9d8095bb8b59";
+} from "./quests.js?v=55f184db7b9d";
+import { createProjects } from "./projects.js?v=74450cd72140";
 import {
   forge,
   forgeMenu,
@@ -59,13 +59,13 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=deba8e2048a6";
+} from "./panels.js?v=34d85007d063";
 import {
   wildLink,
   guide,
   kit,
   lyraCard,
-} from "./field-guide.js?v=4198b3ece7c8";
+} from "./field-guide.js?v=4fbef5575d01";
 import {
   wild,
   availableTool,
@@ -73,18 +73,18 @@ import {
   tools,
   shrine,
   ballMax,
-} from "./wild.js?v=3415e7b27c00";
-import { choice, eventMenu } from "./leagues.js?v=a0fab985d029";
+} from "./wild.js?v=065088391fbe";
+import { choice, eventMenu } from "./leagues.js?v=37ba36c2f046";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=96ad52107ffa";
-import { chapters } from "./capers.js?v=477825f84889";
+} from "./galaxy.js?v=9e7560b84cae";
+import { chapters } from "./capers.js?v=8d75cc385257";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
-import { worlds } from "./space.js?v=c34197377331";
-import { tour } from "./tennis.js?v=e5341b28bb1b";
+import { worlds } from "./space.js?v=44c72b99e580";
+import { tour } from "./tennis.js?v=96e522dd302f";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -94,16 +94,16 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=30ee9e7fe00f";
-import { venues } from "./rules.js?v=102ef7895264";
+} from "./progression.js?v=fbaf55053c42";
+import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 let bag = inventory();
-import { renderMarket } from "./market.js?v=45dfa9d50dc1";
+import { renderMarket } from "./market.js?v=e037de35c56e";
 import {
   exchangePage,
   venues as exchanges,
-} from "./exchange.js?v=27e4d92ea03d";
-import { lands } from "./rules.js?v=102ef7895264";
-import { isles, cast, places, mint } from "./rules.js?v=102ef7895264";
+} from "./exchange.js?v=f0c7c4a0788c";
+import { lands } from "./rules.js?v=b2eb0fcd8fb8";
+import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -471,6 +471,77 @@ const b = (name, key) =>
 const go = (name, i) => '<button data-go="' + i + '">' + name + "</button>";
 const link = (text, url) =>
   '<a target="_blank" rel="noopener" href="' + url + '">' + text + "</a>";
+const stamps = [
+  [
+    "tennis",
+    "Sky Tennis",
+    "serve",
+    "Win a match outside training. Aim diagonally to serve.",
+  ],
+  [
+    "surf",
+    "Sunbreak Surf",
+    "event-surf",
+    "Clear a stage. Carve back across the lip to stay on the wave.",
+  ],
+  [
+    "snow",
+    "Snowboard Downhill",
+    "event-snow",
+    "Finish a course on target. Grab over gold rails to start a grind.",
+  ],
+  [
+    "circuit",
+    "Rocket Circuit",
+    "grid",
+    "Win both laps as one race. Draft behind the leader before passing.",
+  ],
+  [
+    "wing",
+    "Starwing",
+    "starwing",
+    "Clear a flight course. Line up early for the next gate.",
+  ],
+  [
+    "comet",
+    "Comet Capers",
+    "capers",
+    "Clear a chapter. Save your second jump for the descent.",
+  ],
+  [
+    "bloom",
+    "Echo Bloom",
+    "event-bloom",
+    "Clear a melody. Remember the notes in pairs.",
+  ],
+  [
+    "pulse",
+    "Nova Bounce",
+    "event-pulse",
+    "Clear a stage. Jump as the approaching ripple reaches your feet.",
+  ],
+  [
+    "mail",
+    "Sky Mail",
+    "play-mail",
+    "Deliver all four stars before time runs out.",
+  ],
+  [
+    "dash",
+    "Comet Chase",
+    "play-dash",
+    "Intercept seven beacons. Aim ahead of each one.",
+  ],
+  ["race", "Ring Rally", "play-race", "Hit at least eight of the ten rings."],
+  [
+    "hop",
+    "Macaron Run",
+    "play-hop",
+    "Cross seven platforms. Wait for the next one to move closer.",
+  ],
+];
+const stamped = () =>
+  stamps.filter(([id]) => done.has("passport-" + id)).length;
 function report(run) {
   const { mode, seconds, score } = run;
   const festival = gameAt(mode);
@@ -552,8 +623,17 @@ function report(run) {
       : won
         ? [45, 24, 3, 2]
         : [15, 8, 1, 1];
+  const stamp = "passport-" + mode;
+  const bonus =
+    won && !run.drill && !done.has(stamp) && stamps.some(([id]) => id === mode)
+      ? 10
+      : 0;
+  if (bonus) {
+    done.add(stamp);
+    payout[1] += bonus;
+  }
   earn(...payout);
-  result = { ...run, won, payout };
+  result = { ...run, won, payout, bonus };
   save();
   tone(won ? 1060 : 280);
   panel("finish");
@@ -606,6 +686,18 @@ function panel(key) {
     });
   }
   if (key === "account") return login.open();
+  if (["island-speed", "garage", "spacesheep"].includes(key)) {
+    const side = 10 + worlds.findIndex((w) => w.type === "speed");
+    visit(0, side);
+    if (key !== "island-speed" && game && !lost)
+      game.garage(key === "spacesheep");
+    return;
+  }
+  if (key.startsWith("desk-") && Object.hasOwn(exchanges, key.slice(5))) {
+    visit(0, 6);
+    game?.desk(key.slice(5));
+    return;
+  }
   if (key === "island-pool")
     return lost
       ? panel(house ? "moonpool" : "pool-lounge")
@@ -1170,6 +1262,12 @@ function panel(key) {
       " wool · +" +
       ore +
       " ore</p>" +
+      (result.bonus
+        ? b(
+            `New stamp · ${stamped()}/12 · 10 bonus credits included`,
+            "passport",
+          )
+        : "") +
       body +
       b("Skills & gear", "profile");
   } else if (key === "gear") {
@@ -1179,13 +1277,31 @@ function panel(key) {
       b("Magic weapons & utilities", "carry") +
       b("Skills & equipment", "profile") +
       b("Candy Store", "shop") +
+      b("Vehicle workshop · SpaceSheeps", "spacesheep") +
       b("Workshop", "craft") +
       "<p>Walk into a glowing can to pick it up. Tap Use or press B for a 22-second power.</p><strong>Pink · Sugar rush</strong><p>Sprint without holding Run.</p><strong>Mint · Moon boots</strong><p>Jump higher around the islands.</p><strong>Gold · Star magnet</strong><p>Pull sun crystals from seven metres away.</p>" +
       b("Open map", "map");
+  } else if (key === "passport") {
+    title = "Arcade passport · " + stamped() + "/12";
+    body =
+      "<p>Earn 10 extra workshop credits for your first clear in each game since this passport opened. Training drills are separate.</p>" +
+      b("Vehicle workshop", "garage") +
+      stamps
+        .map(
+          ([id, label, link, hint]) =>
+            b((done.has("passport-" + id) ? "★ " : "☆ ") + label, link) +
+            "<p>" +
+            hint +
+            "</p>",
+        )
+        .join("") +
+      b("Games", "trials");
   } else if (key === "trials") {
     title = "Games";
     body =
+      b("Sheep for Speed · Race & tune", "garage") +
       b("Moonpool Club · Miniclip 8 Ball Pool", "island-pool") +
+      b("Arcade passport · " + stamped() + "/12", "passport") +
       arcade(done, best);
   } else if (key === "crazy" || key === "party") {
     const [id, name, art] = cast.find(([k]) => k === key);
@@ -1376,7 +1492,7 @@ function panel(key) {
   if (key === "activity") mountTraining(article, cast[chosen][0]);
   if (key === "atlas") chartControls(article, mapState());
   if (key === "music") music.refresh();
-  if (key === "token") {
+  if (key === "token" || key === "swap-desk") {
     renderMarket(true);
     refresh = setInterval(() => {
       if (!document.hidden) renderMarket(true);
@@ -1417,7 +1533,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=7cd628b1a3ef");
+    const { start } = await import("./game.js?v=022cfb78ccef");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1458,6 +1574,15 @@ async function boot() {
   }
   loading = false;
   if (pending !== undefined) visit(...pending);
+  else if (params.has("speed") && !modal.open)
+    panel(
+      params.get("speed") === "island"
+        ? "island-speed"
+        : params.get("speed") === "orbit"
+          ? "spacesheep"
+          : "garage",
+    );
+  else if (params.has("wallsheep") && !modal.open) visit(0, 6);
   else if (params.has("pool") && !modal.open) {
     panel("island-pool");
     if (invited && !house) panel("pool-lounge");

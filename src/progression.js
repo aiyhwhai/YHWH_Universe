@@ -1,9 +1,10 @@
+import { garage } from "./paddock.js?v=8331fb8f8b4e";
 import { activityBoost } from "./activity.js?v=bba53591caa6";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 import { campaign } from "./campaign.js?v=f7ef59c5cd2b";
-import { wild, tools, availableTool, ballMax } from "./wild.js?v=3415e7b27c00";
+import { wild, tools, availableTool, ballMax } from "./wild.js?v=065088391fbe";
 import { student } from "./academy.js?v=a25eea2b87de";
-import { cast } from "./rules.js?v=102ef7895264";
+import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 const traits = ["Speed", "Accuracy", "Life", "Tennis", "Boost", "Jump"];
 const base = [
   [5, 4, 5, 4, 6, 3],
@@ -140,6 +141,7 @@ export function upgrade(bag, id) {
 export function inventory(data = {}) {
   const safe = (n) => Number.isSafeInteger(n) && n >= 0;
   const bag = {
+    garage: garage(data.garage),
     caught: wild
       .filter((w) => Array.isArray(data.caught) && data.caught.includes(w.key))
       .map((w) => w.key),
@@ -364,6 +366,7 @@ export function kitPanel(bag, i, tab) {
   return (
     nav +
     balance +
+    '<button data-panel="garage">Vehicle workshop · Sheep for Speed</button>' +
     (tab === "profile"
       ? statPanel(bag, i)
       : "<strong>Equipping for " + cast[i][1] + "</strong>") +

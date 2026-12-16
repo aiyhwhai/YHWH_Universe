@@ -40,6 +40,8 @@ with sync_playwright() as pw:
  p.goto(base,wait_until="domcontentloaded")
  click('[data-panel="token"]')
  p.wait_for_selector("#price")
+ p.wait_for_function("""()=>!document.querySelector('#wsChart').innerText.match(/Waiting|Loading/)""",timeout=35000)
+ print("Quote",p.locator("#price").inner_text(),"Chart",p.locator("#wsChart").inner_text()[:100])
  shot("WallMenu")
  panel("isle-6")
  p.wait_for_selector('#action')

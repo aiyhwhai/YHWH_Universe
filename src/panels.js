@@ -1,9 +1,9 @@
-import { cupLink } from "./hangar.js?v=bb3122e9374a";
+import { cupLink } from "./hangar.js?v=5d3e5759e1c9";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=77fbe68f92ee";
-import { cast } from "./rules.js?v=102ef7895264";
-import { stats } from "./progression.js?v=30ee9e7fe00f";
-import { wild, power, elements } from "./wild.js?v=3415e7b27c00";
+import { cast } from "./rules.js?v=b2eb0fcd8fb8";
+import { stats } from "./progression.js?v=fbaf55053c42";
+import { wild, power, elements } from "./wild.js?v=065088391fbe";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
   `<button class="lane" data-panel="${key}" ${attrs}>${badge(mark, color)}<span>${name}${caption ? `<small>${caption}</small>` : ""}</span>${charm("next")}</button>`;
@@ -16,6 +16,7 @@ export function dashboard(bag, i, room, online, best = {}, buddy = null) {
   const next = wild.find((w) => !bag.caught.includes(w.key)) || wild[0];
   return `<button class="identity" data-panel="flock"><img src="img/${cast[i][2]}" alt=""><span><b>${cast[i][1]}</b><small>Level ${level} · ${level === 10 ? "Max level" : (p.xp % 60) + " / 60 XP"}</small><span class="progress"><span style="width:${level === 10 ? 100 : ((p.xp % 60) / 60) * 100}%"></span></span></span><span class="bank">${charm("coin")} ${bag.credits}<small>Credits</small></span></button>
  ${cupLink(best)}
+ <button class="festivalLink" data-panel="garage"><img src="img/astro.gif" alt=""><span>Sheep for Speed<small>Cars, SpaceSheeps & tuning</small></span>${charm("next")}</button>
  <button class="festivalLink" data-panel="trials"><img alt="" src="img/sleet.webp"><span>Star Festival<small>Snowboard, surf & play</small></span>${charm("next")}</button>
  <div class="features">${feature("guide", "Wild Flock", bag.caught.length + " / 12 caught", next.key + ".webp", "candy")}${feature("shrine", "Lyra", bag.temple.won ? bag.temple.stages.filter((s) => s.won).length + " / 4 cleared" : bag.temple.keys.length + " / 3 seals", "", "water")}</div>
  <button class="projectLane" data-panel="island-viva"><img src="img/mahdiya.png" alt=""><span><small>Community projects</small>VivaPath Island</span>${charm("next")}</button>

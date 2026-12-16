@@ -30,8 +30,25 @@ for i,(c,f) in enumerate([("f52861",ink),("23dfa8","7b3040"),("4882f4",plum),("f
         for j in [-1,0,1]:
             oval((j*.136,.548-.036*abs(j),.129),(.118,.136,.14),pearl,7,5)
         pipe([(-.16,.582,.209),(0,.64,.206),(.16,.582,.209)],.032,c,5)
+    for s in [-1,1]:
+        oval((s*.13,.258,.305),(.038,.018,.009),"fa987e",6,4)
+        oval((s*.061,.379,.345),(.012,.017,.007),pearl,6,4)
+    pipe([(-.059,.282,.312),(0,.257,.325),(.057,.282,.312)],.011,pearl,5)
+    if i%2:pipe([(-.211,.181,.144),(0,.133,.211),(.215,.181,.144)],.038,gold,6)
+    else:
+        for j in range(3):oval((.15*(j-1),.519,.22),(.074,.067,.058),pearl,7,5)
     star(0,-.006,.189,.099,gold)
     finish(lod=.225,ao=.21)
+# Prefabricated truss, bolted catwalk and curved roof ribs.
+begin('SkyTruss','centrecourt')
+for s in [-1,1]:
+    pipe([(-1.41,.2*s,.06), (1.41,.2*s,.06)],.041,pearl,6)
+    pipe([(s*1.37,-.76,-.07),(s*1.37,.23,-.07)],.052,navy,6)
+pipe([(-1.4+j*.35,(-1)**j*.18,.06) for j in range(9)],.032,sky,5)
+for j in [-1,0,1]:
+    oval((j*.81,-.24,.08),(.324,.087,.152),gold,8,4,.48)
+    oval((j*.81,-.267,.128),(.281,.071,.123),pearl,8,4,.42)
+finish(lod=.286,ao=.14)
 begin('TerraceSeat','centrecourt')
 oval((0,-.226,0),(.357,.083,.301),navy,8,5,k=.43)
 oval((0,.071,-.22),(.355,.382,.076),navy,9,6,k=.49,tilt=-.107)
@@ -48,6 +65,8 @@ for side in [0,1]:
     pipe([(0,-.63,2.8*side-1.4),arc(.721,side)],.066,glass,6)
 pipe([arc(1,0),arc(1,1)],.108,navy,8)
 pipe([(3.339,.91,-1.4),(3.339,.91,1.4)],.047,gold,6)
+for j in [1,3,5]:
+    pipe([arc(i/9,j/6) for i in range(10)],.042,sky if j==3 else navy,5)
 finish(lod=.37,ao=.17)
 
 begin("Sideline","centrecourt")

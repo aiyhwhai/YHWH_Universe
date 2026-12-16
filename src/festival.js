@@ -1,4 +1,4 @@
-import { lineAt, rideStep, setupRide } from "./freestyle.js?v=149d8f1e9a1c";
+import { lineAt, rideStep, setupRide } from "./freestyle.js?v=efcf0d2fbee4";
 export { lineAt };
 export const guides = [
   [

@@ -60,15 +60,16 @@ export function decodeParts(data) {
   return parts;
 }
 const sources = [
-  "../assets/centrecourt.glb?v=265f8a33a947",
-  "../assets/bourse.glb?v=0a582534a960",
-  "../assets/stardust.glb?v=1b574092776b",
-  "../assets/flock.glb?v=7c9738e02e4f",
-  "../assets/flight.glb?v=ebe24f08e9ec",
-  "../assets/gates.glb?v=07d23ffec20a",
-  "../assets/land.glb?v=8aabe9416185",
-  "../assets/lounge.glb?v=d9de3642b5da",
-  "../assets/palace.glb?v=299712053ce1",
+  "../assets/motors.glb?v=e1cd8a808c50",
+  "../assets/centrecourt.glb?v=5165717d62b1",
+  "../assets/bourse.glb?v=df6a6364b770",
+  "../assets/stardust.glb?v=f93456211e72",
+  "../assets/flock.glb?v=46542b9b5f3f",
+  "../assets/flight.glb?v=77ca38f6d8f0",
+  "../assets/gates.glb?v=f404a06ad4d7",
+  "../assets/land.glb?v=2808247e8fa3",
+  "../assets/lounge.glb?v=6febc0a1c7c9",
+  "../assets/palace.glb?v=259871c6621a",
 ];
 async function install(path) {
   const ctrl = new AbortController(),
@@ -89,13 +90,13 @@ async function install(path) {
 }
 let outer;
 export const loadOuter = () =>
-  (outer ??= install("../assets/outer.glb?v=d14ec32cb4a7"));
+  (outer ??= install("../assets/outer.glb?v=0774e9be4de1"));
 let club;
 export const loadClub = () =>
-  (club ??= install("../assets/pool.glb?v=3fd4a392faf5"));
+  (club ??= install("../assets/pool.glb?v=f68685c65fc2"));
 let summoning;
 export function summonAureus() {
-  return (summoning ??= install("../assets/cloudspire.glb?v=ff73f7c3ecfa"));
+  return (summoning ??= install("../assets/cloudspire.glb?v=9c998bd94650"));
 }
 export const artReady =
   typeof window === "undefined"

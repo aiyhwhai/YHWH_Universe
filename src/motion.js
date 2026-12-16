@@ -1,4 +1,4 @@
-import { extent, avoidBody } from "./space.js?v=c34197377331";
+import { extent, avoidBody } from "./space.js?v=44c72b99e580";
 // Inputs are normalized axes. Speeds are in world units per second.
 export const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 export const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -82,7 +82,11 @@ export function rescue(m, p, dt, surface = 0) {
   m.thrust = m.ignited ? 2 : 0;
   const f = clamp(m.dive / 0.72, 0, 1);
   const flip = -Math.PI * 2 * f * f * (3 - 2 * f);
-  return { ignition, flip, clear: m.ignited && p.y > surface + 0.43 };
+  return {
+    ignition,
+    flip,
+    clear: f === 1 && m.ignited && p.y > surface + 0.43,
+  };
 }
 export function groundMove(m, p, dt, input, canWalk, course = false) {
   const { x, z, fast, held } = input;
@@ -205,13 +209,16 @@ export function flightMove(m, p, dt, input, racing) {
     m.cruise = false;
   }
   if (!m.brake && fast && !m.cool && (racing || Math.hypot(x, z) > 0.1)) {
-    m.dash = 0.78;
+    m.dash = 0.78 * (input.drive?.duration || 1);
     m.cool = input.recharge || 2.8;
   }
   const travel = input.space
     ? clamp((Math.hypot(p.x, p.z) - 54) / 60, 0, 1)
     : 0;
-  const speed = (m.dash ? 22 : 11) * (input.pace || 1) * (1 + travel * 0.87);
+  const speed =
+    (m.dash ? 22 * (input.drive?.surge || 1) : 11) *
+    (input.pace || 1) *
+    (1 + travel * 0.87);
   if (racing) {
     m.vx = ease(m.vx, x * 8.6, 12, dt);
     m.vz = ease(m.vz, -(m.dash ? 14 : 8.4), 10, dt);
@@ -242,9 +249,11 @@ export function flightMove(m, p, dt, input, racing) {
         ? 0
         : (z * Math.cos(angle) - x * Math.sin(angle)) * scale -
           Math.sin(angle) * rollBurst) - m.vz;
-    const accel = m.brake ? 72 : m.rollTime ? 56 : m.dash ? 49 : 32;
+    const accel = m.brake
+      ? 72 * (input.drive?.stopping || 1)
+      : (m.rollTime ? 56 : m.dash ? 49 : 32) * (input.drive?.thrust || 1);
     const factor = Math.min(
-      1 - Math.exp(-(m.brake ? 16 : 6.7) * dt),
+      1 - Math.exp(-(m.brake ? 16 : 6.7 * (input.drive?.handling || 1)) * dt),
       (dt * accel) / Math.max(0.001, Math.hypot(dx, dz)),
     );
     m.vx += dx * factor;

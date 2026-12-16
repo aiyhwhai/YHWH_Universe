@@ -1,5 +1,5 @@
-import { validHeat } from "./heats.js?v=ce3a48fb6c3e";
-import { cast } from "./rules.js?v=102ef7895264";
+import { validHeat } from "./heats.js?v=6219b7901173";
+import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 // The private capability exists only in this tab. The relay publishes a short
 // digest as a display ID. Voice is a separate, opt-in peer connection.
 import {

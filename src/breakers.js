@@ -1,5 +1,5 @@
-import { T, mesh, group, box, cyl, batch } from "./models.js?v=cbe06fb81e70";
-import { lineAt, barrel, railX, clamp } from "./freestyle.js?v=149d8f1e9a1c";
+import { T, mesh, group, box, cyl, batch } from "./models.js?v=d9f1f303d1fb";
+import { lineAt, barrel, railX, clamp } from "./freestyle.js?v=efcf0d2fbee4";
 
 export function horizon(root, surf) {
   const palettes = surf
