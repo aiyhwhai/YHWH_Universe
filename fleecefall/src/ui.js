@@ -4,7 +4,7 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-import { t as tr, fmt } from "./strings.js?v=bd494de83f3f";
+import { t as tr, fmt } from "./strings.js?v=4be739c7a3ec";
 export { fmt, tr as t };
 export const woolIcon = '<i class="ico wool" aria-hidden="true"></i>';
 // Medal tiers never rely on colour alone (J5): each filled dot carries its
@@ -54,7 +54,7 @@ export function setWool(n, delta = 0) {
   if (delta) {
     const d = $("#woolDelta");
     d.textContent = (delta > 0 ? "+" : "−") + fmt(Math.abs(delta));
-    d.style.color = delta > 0 ? "" : "#ffb0b0";
+    d.classList.toggle("minus", delta < 0);
     d.classList.remove("show");
     void d.offsetWidth;
     d.classList.add("show");
@@ -62,7 +62,6 @@ export function setWool(n, delta = 0) {
     void $("#woolChip").offsetWidth;
     $("#woolChip").classList.add("pulse");
   }
-  $("#woolChip").setAttribute("aria-label", fmt(n) + " Wool");
 }
 
 let promptAction = null;
