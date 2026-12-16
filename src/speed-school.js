@@ -1,4 +1,4 @@
-import { newRun } from "./velocity.js?v=058a660ae5d5";
+import { newRun } from "./velocity.js?v=a6789f72ad38";
 // The driving school: short lessons that each teach one part of the handling,
 // with a bronze, silver and gold target. Lessons use the real race simulation;
 // only the distance, the rivals and what is measured change.

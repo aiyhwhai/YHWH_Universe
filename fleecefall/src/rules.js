@@ -8,10 +8,10 @@ import {
   woolBalance,
   limits,
   recordRun,
-} from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { finishPay, ceilings } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=c0f88b98ebac";
-import { sheep, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
+} from "../../src/save/schema.js?v=e243f4da8275";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=9bcb9406754b";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=3a41806cccfd";
+import { sheep, starters } from "../../src/save/catalog.js?v=d94712c9af2c";
 import {
   economy,
   games,
@@ -23,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=f81426849653";
+} from "./data.js?v=29ba14c0c1a4";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -170,13 +170,25 @@ export function syncClassic(save, old, now = Date.now()) {
       report.changed = true;
     }
   save.pilot.flock = sheep.slice(starters).filter((k) => save.pilot.flock.includes(k));
-  const garage = JSON.stringify(derived.garage);
-  if (garage !== JSON.stringify(save.garage)) {
-    save.garage = derived.garage;
-    report.changed = true;
-  }
+  // The garage merges both ways: a vehicle or part rank bought with Wool here
+  // is never lost, and builds tuned in the classic garage come across.
+  const garage = JSON.stringify(save.garage);
+  mergeGarage(save.garage, derived.garage);
+  if (garage !== JSON.stringify(save.garage)) report.changed = true;
   if (report.wool) report.changed = true;
   return report;
+}
+
+// Every vehicle either garage owns, at the higher rank of each part. The
+// classic build (paint, look, tuning) wins for vehicles it has; the active
+// choice stays this save's.
+export function mergeGarage(into, from) {
+  for (const [k, spec] of Object.entries(from.vehicles)) {
+    const mine = into.vehicles[k];
+    into.vehicles[k] = { ...spec, rank: spec.rank.map((r, i) => Math.max(r, mine?.rank[i] ?? 0)) };
+  }
+  into.flight = into.flight || from.flight;
+  return into;
 }
 
 /**
