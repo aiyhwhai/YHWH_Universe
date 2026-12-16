@@ -7,14 +7,14 @@ import { adventure, capersStep, chapters } from "../../src/capers.js?v=3b8a0a09c
 import { capersView } from "../../src/capers-view.js?v=f101e47f2bd9";
 import { sheep, group } from "./classic-sheep.js?v=ebc172e424aa";
 import { skyDome, starField } from "./engine.js?v=4190646763f2";
-import { capersTier } from "./play-events.js?v=98d6010d38db";
-import { t, N_ } from "./strings.js?v=836467358455";
+import { capersTier } from "./play-events.js?v=f4399bb062d2";
+import { t, N_ } from "./strings.js?v=b33d7b76b1e8";
 
 const cues = { flag: N_("Checkpoint!"), shield: N_("Star shield!"), respawn: N_("Back in action") };
 const sounds = { jump: "tick", pack: "go", spring: "go", flag: "win", spark: "gate", shield: "win", bounce: "hit", respawn: "miss", block: "hit" };
 
 export async function create(api, start) {
-  if (start.hop) return (await import("./game-hop.js?v=ecd2abc4faec")).create(api, start);
+  if (start.hop) return (await import("./game-hop.js?v=ed574f69cd07")).create(api, start);
   const { T, control } = api;
   const level = chapters[start.chapter];
   const scene = new T.Scene();
@@ -51,6 +51,8 @@ export async function create(api, start) {
       { id: "sprint", label: t("Sprint") },
       { id: "jump", label: t("Jump") },
     ],
+    // How far along the chapter, for live heats (E20 feed).
+    course: () => run.x / run.goal,
     info: () => ({ x: run.x, goal: run.goal, life: run.life, score: run.score, time: run.time, floor: run.floor, done }),
     update(dt, now) {
       const m = control.move;

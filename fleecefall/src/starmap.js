@@ -3,14 +3,14 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=17f3460b0a0e";
 import { decorateRocket } from "./looks.js?v=2b4ecd2416df";
-import { search } from "./finder.js?v=8410a4c7cec2";
+import { search } from "./finder.js?v=d09298fdafbf";
 import { skyDome, starField, glowSprite } from "./engine.js?v=4190646763f2";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=ff7c90c1a486";
-import { localise } from "./strings.js?v=836467358455";
-import { districts, destinations, games, ranks } from "./data.js?v=1a378f7acc35";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=7fc65940c4f7";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=9dbd73bd58c6";
+import { localise } from "./strings.js?v=b33d7b76b1e8";
+import { districts, destinations, games, ranks } from "./data.js?v=37a427b5c9ce";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=8bc61f994727";
 import { gameTier } from "../../src/save/schema.js?v=3857dc85c369";
-import { wallsheepOpen } from "./wallsheep.js?v=4ecda3a757e6";
+import { wallsheepOpen } from "./wallsheep.js?v=76ace51417b9";
 
 const RING = 46;
 export function createStarMap(ctx) {

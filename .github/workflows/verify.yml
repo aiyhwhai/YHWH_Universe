@@ -32,6 +32,6 @@ jobs:
       - name: Test and build the Live Flock worker
         working-directory: live-flock
         run: |
-          node --test test.mjs accounts.test.mjs moon.test.mjs ledger.test.mjs social.test.mjs desk.test.mjs world.test.mjs chat.test.mjs loom.test.mjs heats.test.mjs rooms.test.mjs site.test.mjs
+          node --test test.mjs accounts.test.mjs moon.test.mjs ledger.test.mjs social.test.mjs desk.test.mjs world.test.mjs chat.test.mjs loom.test.mjs heats.test.mjs rooms.test.mjs site.test.mjs turn.test.mjs
           npm run build
           npm run validate
