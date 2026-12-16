@@ -262,7 +262,7 @@ Do not reorder the model, port, calendar or pilot arrays without an explicit mig
 
 ### Multiplayer and worker
 
-The worker origin is `https://rocketsheep-live-flock.safepesto5.chatgpt.site`. Its source lives in `live-flock/` (export v19, service commit `14247fe`), which the Pages build excludes. See `live-flock/README.md` for the routes, tests, build and the seven SQL migrations in `live-flock/drizzle/`. Deploying it remains a separate step on the worker host. It contains no production database, deployment credential, player backup or session token.
+The worker origin is `https://rocketsheep-live-flock.safepesto5.chatgpt.site`. Its source lives in `live-flock/` (export v19, service commit `14247fe`), which the Pages build excludes. See `live-flock/README.md` for the routes, tests, build and the nine SQL migrations in `live-flock/drizzle/`. Deploying it remains a separate step on the worker host. It contains no production database, deployment credential, player backup or session token.
 
 | Endpoint | Function | Operating constraint |
 |---|---|---|

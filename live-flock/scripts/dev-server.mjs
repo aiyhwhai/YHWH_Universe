@@ -3,28 +3,10 @@
 // Requests are accepted from any origin and answered as if they came from the
 // game, so a test page can route its Live Flock calls here.
 import { createServer } from "node:http";
-import { DatabaseSync } from "node:sqlite";
-import { readFileSync, readdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import worker from "../worker/index.js";
+import { memoryD1 } from "../testing/d1.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const sql = new DatabaseSync(":memory:");
-for (const file of readdirSync(resolve(root, "drizzle")).filter((f) => f.endsWith(".sql")).sort())
-  sql.exec(readFileSync(resolve(root, "drizzle", file), "utf8"));
-const DB = {
-  prepare: (q) => ({
-    bind:
-      (...args) =>
-      () => ({
-        results: sql
-          .prepare(q.replaceAll(/\?(\d)/g, (_, n) => "$" + n))
-          .all(...(q.includes("?1") ? [Object.fromEntries(args.map((a, i) => ["$" + (i + 1), a]))] : args)),
-      }),
-  }),
-  batch: (q) => q.map((f) => f()),
-};
+const { DB } = memoryD1();
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "*",
