@@ -74,6 +74,8 @@ async function start() {
   translatePage();
   const reducedMotion = settings.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
   const phone = settings.graphics === "phone" || (settings.graphics === "auto" && (matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600));
+  // K3: phone mode loads the lighter phone version of every Blender model.
+  setDetail(phone ? "phone" : "full");
   applySettings();
 
   const engine = createEngine($("#view"), { phone, reducedMotion });
