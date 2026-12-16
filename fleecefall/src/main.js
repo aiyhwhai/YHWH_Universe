@@ -6,10 +6,12 @@ import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
 import { createEngine, particles } from "./engine.js?v=07107a1622a5";
 import { createInput } from "./input.js?v=b114d31cac7b";
 import { createPlayer } from "./player.js?v=90309b3d8149";
-import { buildHome, buildHub } from "./worlds.js?v=b3e2619bbdb6";
+import { buildHome, buildHub } from "./worlds.js?v=3d944cfc4483";
 import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=9305829d1de8";
-import { createBuilder } from "./builder.js?v=c8a723c403b5";
-import { createStarMap } from "./starmap.js?v=865b2dfb84ac";
+import { createBuilder } from "./builder.js?v=3069f4a232d8";
+import { createStarMap } from "./starmap.js?v=ad41fe70ab4c";
+import { createOnline } from "./online.js?v=cb213cadd752";
+import { createSocial } from "./social.js?v=1f410c07917f";
 import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=f5776d3118ca";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
@@ -17,7 +19,7 @@ import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks } from "./models.js?v=887e30f2821a";
 import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=f8cb13a309c3";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=c9b67fc97ecc";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=e9a90e15ba6d";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -76,6 +78,10 @@ async function start() {
     cam: { yaw: 0, pitch: 0.32, dist: 8.5 },
     setGoal,
   };
+  // Online parts (cloud backup, server Wool, Flock) start only with a session.
+  const online = createOnline({ handle, storage });
+  ctx.online = online;
+  ctx.handle = handle;
   const input = createInput($("#view"), { onKey: key });
   ctx.input = input;
   const player = createPlayer(engine.scene, save.pilot.sheep);
@@ -421,7 +427,8 @@ async function start() {
         ${menuButton("help", "How to play", "Controls for keyboard, touch and gamepad")}
         ${tutorial?.active ? menuButton("skipTutorial", "Skip the tutorial", "Fix the rocket and open the island now") : ""}
         ${menuButton("opening", "Watch the opening again")}
-        <button type="button" data-classic="account"><span>Account and backup<small>Sign in, back up or restore, in the classic game</small></span></button>
+        ${menuButton("flock", "Flock", online.hasSession ? "Friends, friend code and boards" : "Add friends after signing in")}
+        ${menuButton("account", "Account and backup", online.hasSession ? "Backup, Wool history, your data" : "Sign in to keep your island safe")}
         <a class="ghost" href="../" style="color:inherit;text-decoration:none;text-align:center;border-radius:16px;padding:12px">Play RocketSheep Odyssey, the classic game</a>
       </div>
       <p class="note" style="margin-top:12px">Fleecefall ${VERSION} · save schema ${SCHEMA} · ${handle.durable ? "saved on this device" : "not saved: storage is blocked"}${save.origin.from === "odyssey-v1" ? " · carried over from RocketSheep Odyssey" : ""}</p>`,
@@ -541,7 +548,8 @@ async function start() {
       `<div class="gameCard"><h3>${esc(g.name)} ${tierTag(tier)} ${g.kind === "flagship" ? '<span class="tag">Flagship</span>' : '<span class="tag">Short game</span>'} ${g.soon ? '<span class="tag soon">Being built</span>' : ""}</h3>
         <p>${esc(g.blurb)}</p>
         ${events.length ? `<div class="events">${events.map((m) => `<span>${esc(m.event.replace(/-/g, " "))}</span><span>${m.time ? (m.time / 1000).toFixed(1) + " s" : m.score ? fmt(m.score) + " pts" : ""}</span>${medalDots(m.tier)}`).join("")}</div>` : '<p class="note">No medals yet. Every finish pays Wool, and your first bronze pays a bonus.</p>'}
-        <div class="row">${g.links.map((l, i) => `<button class="${i ? "" : "primary"}" type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}</div></div>
+        <div class="row">${g.links.map((l, i) => `<button class="${i ? "" : "primary"}" type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}
+        <button type="button" data-act="board" data-game="${game}">Friends board</button></div></div>
        <p class="note">Plays in RocketSheep Odyssey with its classic rules while this game is rebuilt. Your medals and Wool come back here when you return with <b>My island</b>.</p>
        <p class="note">${esc(d.name)} district: ${ranks[districtRank(save, ctx.where)].name} rank.</p>`,
     );
@@ -713,6 +721,13 @@ async function start() {
 
   // ---- Go ---------------------------------------------------------------------
   enter("home");
+  const social = createSocial(ctx);
+  Object.assign(actions, social.actions);
+  ctx.refreshWool = () => setWool(woolBalance(save));
+  ctx.reload = () => location.reload();
+  online.start().then((st) => {
+    if (st.status === "synced") refreshHud();
+  });
   refreshHud();
   loadOverrides(new URL("../models.json", import.meta.url).href);
   $("#boot").classList.add("gone");
@@ -746,6 +761,7 @@ async function start() {
     player: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, grounded: player.grounded, recovering: !!player.recovering, recoveries: player.recoveries || 0 }),
     builder,
     map,
+    online,
     get radius() {
       return ctx.world.radius;
     },

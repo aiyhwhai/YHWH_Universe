@@ -4,7 +4,7 @@
 import { T, make, label, ball, cyl, box, mat } from "./models.js?v=887e30f2821a";
 import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
 import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=f8cb13a309c3";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=c9b67fc97ecc";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=e9a90e15ba6d";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));

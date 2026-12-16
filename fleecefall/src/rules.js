@@ -73,9 +73,9 @@ export function pay(save, wool, kind, ref, now = Date.now(), result = null) {
   }
   return earnLocal(save, wool);
 }
-// Spend Wool from the local balance. Server Wool is spent through the ledger
-// (B4), which is not open yet, so a signed-in player cannot spend here.
-export const canSpend = (save, wool) => !save.wool.server && woolBalance(save) >= wool;
+// Spend Wool. Guests spend their local balance here; a signed-in player's
+// Wool is spent only by the server ledger (`buyOnline`), so `spend` refuses.
+export const canSpend = (save, wool) => woolBalance(save) >= wool;
 export const spend = (save, wool) => !save.wool.server && spendLocal(save, wool);
 
 // District rank from the best medal of each of its three games.
@@ -197,11 +197,14 @@ export const ownedCount = (save, id) => save.island.owned[id] || 0;
 export const placedCount = (save, id) => save.island.pieces.filter((p) => p.piece === id).length;
 export const spare = (save, id) => ownedCount(save, id) - placedCount(save, id);
 
+// The ledger item for the next copy of a piece (src/save/economy.js).
+export const pieceItem = (save, id) => `piece/${id}/${ownedCount(save, id) + 1}`;
+
 export function buy(save, id) {
   const p = pieces[id];
   if (!p || !pieceOpen(save, id) || ownedCount(save, id) >= 999) return { ok: false, why: "locked" };
   if (Object.keys(save.island.owned).length >= limits.pieceKinds && !save.island.owned[id]) return { ok: false, why: "full" };
-  if (save.wool.server) return { ok: false, why: "ledger" };
+  if (save.wool.server) return { ok: false, why: "ledger", item: pieceItem(save, id) };
   if (!spend(save, p.price)) return { ok: false, why: "wool", need: p.price - woolBalance(save) };
   save.island.owned[id] = ownedCount(save, id) + 1;
   return { ok: true, grew: growIsland(save) };

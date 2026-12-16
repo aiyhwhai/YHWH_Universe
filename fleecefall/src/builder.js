@@ -4,7 +4,7 @@
 import { T, make, mat } from "./models.js?v=887e30f2821a";
 import { $, $$, esc, fmt, woolIcon, toast, setWool } from "./ui.js?v=f5776d3118ca";
 import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=f8cb13a309c3";
-import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=c9b67fc97ecc";
+import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=e9a90e15ba6d";
 import { woolBalance } from "../../src/save/schema.js?v=cb2c54483c37";
 import { islandRadius } from "./data.js?v=f8cb13a309c3";
 
@@ -147,21 +147,57 @@ export function createBuilder(ctx) {
       ctx.sfx("deny");
       if (!spare(save, id) && !canSpend(save, pieces[id].price)) {
         const need = pieces[id].price - woolBalance(save);
-        toast(save.wool.server ? "Spending signed-in Wool opens with the server ledger." : `You need ${fmt(need)} more Wool.<small>Play games in the districts, or collect today's tufts.</small>`);
+        toast(`You need ${fmt(need)} more Wool.<small>Play games in the districts${save.wool.server ? "" : ", or collect today's tufts"}.</small>`);
       } else toast("That spot is taken. Try a clear patch of grass.");
       return;
     }
     let bought = false;
+    const at = { x: ghost.position.x, z: ghost.position.z };
     if (spare(save, id) < 1) {
       const before = save.island.stage;
       const r = buy(save, id);
+      if (r.why === "ledger") return buyOnline(id, r.item, at);
       if (!r.ok) return ctx.sfx("deny");
       bought = true;
       undo.push({ type: "buy", id, price: pieces[id].price, stage: before });
       setWool(woolBalance(save), -pieces[id].price);
       if (r.grew) ctx.grew();
     }
-    const p = place(save, id, ghost.position.x, ghost.position.z, rot);
+    putDown(id, at, bought);
+  }
+  // Signed in, the server ledger sells the piece; it is placed once paid.
+  // A server purchase can't be undone here, so undo stores it instead.
+  let buying = false;
+  async function buyOnline(id, item, at) {
+    if (buying || !ctx.online) return;
+    buying = true;
+    $("#buildHint").textContent = "Buying " + pieces[id].name + "…";
+    const before = woolBalance(save);
+    const r = await ctx.online.spend(item);
+    buying = false;
+    $("#buildHint").innerHTML = hint();
+    if (!r.ok) {
+      ctx.sfx("deny");
+      const why = {
+        funds: "Not enough Wool on your account for that.",
+        stale: "Your Wool changed on another device. Check the new balance and try again.",
+        offline: "You're offline. Buying with account Wool needs a connection.",
+        "signed-out": "Your sign-in ended. Sign in again from the pause menu to buy.",
+        owned: "Your account already has that copy. Refreshing your island.",
+      }[r.reason] || "The shop couldn't finish that. Nothing was charged.";
+      toast(why);
+      return refresh();
+    }
+    setWool(woolBalance(save), woolBalance(save) - before);
+    if (growIsland(save)) ctx.grew();
+    if (active && chosen === id) putDown(id, at, false);
+    else {
+      ctx.commit();
+      refresh();
+    }
+  }
+  function putDown(id, at, bought) {
+    const p = place(save, id, at.x, at.z, rot);
     if (!p) return ctx.sfx("deny");
     undo.push({ type: "place", uid: p.id, bought });
     world().addPiece(p);
@@ -396,7 +432,9 @@ export function createBuilder(ctx) {
       ghost.visible = true;
       ghostOk = canPlace(save, chosen, x, z) && (spare(save, chosen) > 0 || canSpend(save, pieces[chosen].price));
       const n = save.island.pieces.length;
-      placeHere();
+      const r = placeHere();
+      // Signed in, the purchase goes to the server first.
+      if (r instanceof Promise) return r.then(() => save.island.pieces.length > n);
       return save.island.pieces.length > n;
     },
     undo: undoLast,

@@ -4,6 +4,7 @@ edge recovery and the phone layout. Serve the repository root, then run
 python tests/fleecefall.py http://localhost:8021/"""
 import json
 import os
+import subprocess
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -237,5 +238,116 @@ with sync_playwright() as pw:
     print('Phone layout, touch buttons and reduced-motion recovery work')
     assert not errors, errors
     ctx.close()
+
+    # 10. Online, against a local Live Flock (the real worker, in memory):
+    # cloud backup, Wool from the server, buying a piece through the ledger,
+    # friends by code, a friends board, safety tools and account data.
+    root = os.path.dirname(here)
+    dev = subprocess.Popen(['node', os.path.join(root, 'live-flock', 'testing', 'dev-server.mjs'), '8797', '2'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        live = json.loads(dev.stdout.readline())
+        a, b = live['pilots']
+
+        def online(pilot):
+            c = browser.new_context(viewport={'width': 1280, 'height': 720})
+            c.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
+            p = c.new_page()
+            return c, p, watch(p)
+
+        ctx, page, errors = online(a)
+        boot(page)
+        page.wait_for_function('fleecefall.opening')
+        page.keyboard.press('Escape')
+        page.wait_for_function('!fleecefall.opening')
+        finish_tutorial(page)
+        page.wait_for_function('fleecefall.online.state.status === "synced"', timeout=30000)
+        # The welcome grant is a server claim: paid by the server, not locally.
+        page.wait_for_function('fleecefall.save.wool.server && fleecefall.save.wool.server.balance === 10000 && !fleecefall.save.wool.pending.length', timeout=30000)
+        assert page.evaluate('fleecefall.save.wool.local') == 0
+        assert page.locator('#syncChip').is_visible()
+        # Buying a set piece goes through the server ledger.
+        page.keyboard.press('b')
+        page.wait_for_selector('#builder:not([hidden])')
+        page.click('[data-piece="puff-bush"]')
+        assert page.evaluate('fleecefall.builder.placeAt(3, -3)')
+        assert page.evaluate('fleecefall.save.wool.server.balance') == 7500
+        assert page.evaluate('fleecefall.save.island.owned["puff-bush"]') == 1
+        page.click('#buildDone')
+        page.wait_for_selector('#builder', state='hidden')
+        print('Signed in: the grant and a set piece go through the server ledger, and the game syncs')
+
+        # Friends by code: A asks, B accepts.
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#panel:not([hidden])')
+        snap(page, 'pause-online')
+        page.click('[data-act=flock]')
+        page.wait_for_selector('#myCode')
+        assert page.inner_text('#myCode') == a['code']
+        page.fill('#friendCode', b['code'].lower().replace('-', ' '))
+        page.click('form[data-form=add] [type=submit]')
+        page.wait_for_selector('.okNote')
+        ctx2, page2, errors2 = online(b)
+        boot(page2)
+        page2.wait_for_function('fleecefall.opening')
+        page2.keyboard.press('Escape')
+        page2.wait_for_function('!fleecefall.opening')
+        page2.wait_for_function('fleecefall.online.state.status === "synced"', timeout=30000)
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=flock]')
+        page2.wait_for_selector('[data-act=accept]')
+        page2.click('[data-act=accept]')
+        page2.wait_for_selector('.okNote')
+        assert "friends now" in page2.inner_text('.okNote')
+        page.click('[data-act=flock]')
+        page.wait_for_selector('.people [data-act=person]')
+        # A private name, then the friends board for a game.
+        page.click('.people [data-act=person]')
+        page.fill('#friendLabel', 'Lamb chop')
+        page.click('form[data-form=label] [type=submit]')
+        page.wait_for_selector('.okNote')
+        assert 'Lamb chop' in page.inner_text('.people')
+        snap(page, 'flock')
+        page.evaluate('fleecefall.online.call("board", { ref: "sky-mail" })')
+        print('Friends: a code request, an accept and a private name')
+
+        # Safety: mute, report (which also mutes), block, and the shield list.
+        page.click('.people [data-act=person]')
+        page.click('[data-act=mute]')
+        page.wait_for_selector('[data-act=unmute]')
+        page.click('[data-act=report-form]')
+        page.check('input[value=spam]')
+        page.click('form[data-form=report] [type=submit]')
+        page.wait_for_selector('.okNote')
+        page.click('.people [data-act=person]')
+        page.click('[data-act=block]')
+        page.wait_for_selector('.okNote')
+        assert page.locator('.people [data-act=person]').count() == 0
+        page.click('[data-act=safety]')
+        page.wait_for_selector('[data-act=unblock]')
+        print('Safety tools: mute, report and block work and show in the shield list')
+
+        # Account data: export downloads a file, delete needs the phrase.
+        page2.keyboard.press('Escape')
+        page2.keyboard.press('Escape')
+        page2.wait_for_selector('#panel:not([hidden])')
+        page2.click('[data-act=account]')
+        with page2.expect_download() as dl:
+            page2.click('[data-act=export]')
+        data = json.loads(open(dl.value.path()).read())
+        assert data.get('account') or data.get('profile'), list(data)[:6]
+        page2.click('[data-act=delete]')
+        page2.fill('#deletePhrase', 'delete')
+        page2.click('form[data-form=delete] [type=submit]')
+        assert page2.evaluate('fleecefall.online.hasSession')
+        page2.fill('#deletePhrase', 'delete my account')
+        page2.click('form[data-form=delete] [type=submit]')
+        page2.wait_for_function('!fleecefall.online.hasSession')
+        print('Account data: export downloads and delete asks for the phrase first')
+        assert not errors, errors
+        assert not errors2, errors2
+        ctx.close()
+        ctx2.close()
+    finally:
+        dev.kill()
     browser.close()
 print('Fleecefall passed')

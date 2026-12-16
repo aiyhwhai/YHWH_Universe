@@ -15,16 +15,16 @@
 // pushed a moment after each change, rewards wait in `wool.pending` until the
 // server confirms them (also across reloads and offline spells), and Wool is
 // spent only through the server. docs/save/ledger.md describes every state.
-import { normalise, earnLocal } from "./schema.js";
+import { normalise, earnLocal } from "./schema.js?v=cb2c54483c37";
 import {
   mergeSaves,
   cloudCopy,
   onDevice,
   summarise,
   isBlank,
-} from "./merge.js";
-import { ownedItems, grantItem } from "./items.js";
-import { finishPay, payouts } from "./economy.js";
+} from "./merge.js?v=2716af464e56";
+import { ownedItems, grantItem } from "./items.js?v=7144f9476e7b";
+import { finishPay, payouts } from "./economy.js?v=df1ea750d466";
 
 export const META_KEY = "fleecefall.sync";
 // The device copy a player replaced by choosing the cloud game, kept to rescue.

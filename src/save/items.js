@@ -7,8 +7,8 @@
 //   piece/<id>/<n>                the nth copy of an island set piece
 //
 // Rocket parts and outfits get IDs here when F2 prices them.
-import { vehicles, freeVehicles, vehicleParts, islandPieces } from "./catalog.js";
-import { vehicleSpec } from "./schema.js";
+import { vehicles, freeVehicles, vehicleParts, islandPieces } from "./catalog.js?v=2ed1dd4c5271";
+import { vehicleSpec } from "./schema.js?v=cb2c54483c37";
 
 const free = Object.values(freeVehicles);
 const paid = (key) => vehicles.some(([k]) => k === key) && !free.includes(key);
