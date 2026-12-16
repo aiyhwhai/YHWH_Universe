@@ -11,9 +11,9 @@
 //
 // Trust rules: the server keeps the clock and the order; a heat pays no Wool
 // of its own. The game's ordinary finish claim is what pays.
-import { esc, t } from "./ui.js?v=7048a2495b91";
-import { N_ } from "./strings.js?v=403206a1b476";
-import { games } from "./data.js?v=d325ed2c9e77";
+import { esc, t } from "./ui.js?v=297d6e37cc5c";
+import { N_ } from "./strings.js?v=e745ddfc8fae";
+import { games } from "./data.js?v=31b89dba9f2a";
 import {
   HEAT_CHECKPOINTS,
   limits,
@@ -28,7 +28,7 @@ import {
   board,
   passQueue,
 } from "../../src/live-heats.js?v=26dd22a3720f";
-import { onActivity, starterFor } from "../../src/activity-feed.js?v=8b46f44b8dae";
+import { onActivity, starterFor, leadFor } from "../../src/activity-feed.js?v=0f44afd7fdc8";
 
 const errors = {
   offline: N_("You're offline. Try again when the connection is back."),
@@ -196,7 +196,7 @@ export function runHeat({ heat, call, start, home = null, now = () => Date.now()
   function tick() {
     if (closed) return;
     const left = untilStart(view, offset(), now());
-    if (left !== null && !started && left <= limits.lead) {
+    if (left !== null && !started && left <= (leadFor(view.event) ?? limits.lead)) {
       started = true;
       const go = start || starterFor(view.event);
       try {

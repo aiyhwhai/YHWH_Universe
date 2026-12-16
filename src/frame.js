@@ -5,8 +5,8 @@
 // (fleecefall/src/rules.js), so a player sees in every game what a run is
 // worth on their island before they get there. The games' own summaries and
 // buttons stay inside the frame, unchanged.
-import { syncClassic } from "../fleecefall/src/rules.js?v=d75f3640df71";
-import { games, tierNames } from "../fleecefall/src/data.js?v=d325ed2c9e77";
+import { syncClassic } from "../fleecefall/src/rules.js?v=3d9c366e2928";
+import { games, tierNames } from "../fleecefall/src/data.js?v=31b89dba9f2a";
 import { KEY } from "./save/store.js?v=a81b4e429c87";
 import { normalise } from "./save/schema.js?v=59ec2d3bbf37";
 
@@ -69,4 +69,4 @@ export {
   reportLeave,
   onActivity,
   registerStarter,
-} from "./activity-feed.js?v=8b46f44b8dae";
+} from "./activity-feed.js?v=0f44afd7fdc8";

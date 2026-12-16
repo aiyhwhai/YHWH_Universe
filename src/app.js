@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=19c452a3f862";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=2e0c03d14a8b";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -425,8 +425,8 @@ if (heatId) liveHeat(heatId);
 async function liveHeat(id) {
   const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
     await Promise.all([
-      import("../fleecefall/src/live-heat.js?v=9211b7acd797"),
-      import("./activity-feed.js?v=8b46f44b8dae"),
+      import("../fleecefall/src/live-heat.js?v=6a991c18d4df"),
+      import("./activity-feed.js?v=0f44afd7fdc8"),
       import("./live-heats.js?v=26dd22a3720f"),
       import("./save/cloud.js?v=1e212f6dc4cf"),
       import("../fleecefall/src/online.js?v=2c53d408ee64"),
@@ -434,7 +434,7 @@ async function liveHeat(id) {
   try {
     const lang = JSON.parse(localStorage.getItem("fleecefall.save"))?.settings
       ?.language;
-    if (lang) (await import("../fleecefall/src/strings.js?v=403206a1b476")).setLanguage(lang);
+    if (lang) (await import("../fleecefall/src/strings.js?v=e745ddfc8fae")).setLanguage(lang);
   } catch {}
   const send = httpSend(ff.server() + "/account");
   const session = sessionStorage.getItem("rsPilotSession") || "";
@@ -1738,7 +1738,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=b8c2074a3512");
+    const { start } = await import("./game.js?v=c53bd705eba8");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

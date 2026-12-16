@@ -15,7 +15,7 @@ import {
   reportProgress,
   reportFinish,
   reportLeave,
-} from "./activity-feed.js?v=8b46f44b8dae";
+} from "./activity-feed.js?v=0f44afd7fdc8";
 import { heats } from "./heat-view.js?v=2089ddcf033b";
 import {
   events as heatModes,

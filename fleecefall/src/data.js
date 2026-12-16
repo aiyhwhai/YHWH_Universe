@@ -3,7 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { localise } from "./strings.js?v=403206a1b476";
+import { localise } from "./strings.js?v=e745ddfc8fae";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -140,6 +140,21 @@ export const games = Object.freeze({
     soon: true,
   },
 });
+
+// Games rebuilt inside Fleecefall (section E): their card lists the events
+// and plays them here. The others still open in the classic game.
+export const rebuiltGames = Object.freeze([
+  "fleece-speed",
+  "cloud-court",
+  "comet-wing",
+  "lyras-lantern",
+  "rocket-circuit",
+  "ring-rally",
+  "sky-mail",
+  "comet-chase",
+  "comet-capers",
+  "wild-flock",
+]);
 
 // Districts on the star map. `angle` places each island around the Loom.
 export const districts = Object.freeze({

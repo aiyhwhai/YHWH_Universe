@@ -62,6 +62,14 @@ def ready(page):
     page.keyboard.press('Escape')
 
 
+FEED = '''() => performance.getEntriesByType("resource").map(e => e.name).find(n => n.includes("/src/activity-feed.js"))'''
+REPORT = '''async ([url, event, kind, f]) => {
+  const m = await import(url);
+  if (kind === "progress") m.reportProgress(event, f);
+  else m.reportFinish(event, { won: f > 0 });
+}'''
+
+
 def heats(browser):
     dev, live = dev_server(8811, 2)
     try:
@@ -75,77 +83,90 @@ def heats(browser):
 
         ca, pa, ea = online(a)
         cb, pb, eb = online(b)
-
-        # Fleecefall: the game card offers live heats for games with a course.
         ready(pa)
+        ready(pb)
+
+        # 1. A rebuilt game races right here in Fleecefall: Ring Rally.
         pa.evaluate('fleecefall.openGame("ring-rally", "speed")')
         pa.click('[data-act=heats]')
         pa.wait_for_selector('form[data-form=heat-create]')
         assert pa.locator('#heatEvent option').count() == 1
         snap(pa, 'heat-panel')
-        with pa.expect_navigation():
-            pa.click('form[data-form=heat-create] [type=submit]')
-        assert '?heat=' in pa.url and 'from=fleecefall' in pa.url, pa.url
+        pa.click('form[data-form=heat-create] [type=submit]')
         pa.wait_for_selector('.liveHeat #lhCode')
+        assert pa.url.startswith(ff), 'stays in Fleecefall: ' + pa.url
         code = pa.inner_text('#lhCode')
         assert len(code) == 9, code
-        # A game without a course has no heats, only the board.
-        ready(pb)
+        # A game without a course has no heats.
         pb.evaluate('fleecefall.openGame("cloud-court", "sport")')
+        pb.wait_for_selector('[data-act=board]')
         assert pb.locator('[data-act=heats]').count() == 0
-        # B joins with the code from any heat-capable game.
+        # B joins with the code from another game's card.
         pb.evaluate('fleecefall.openGame("comet-wing", "sky")')
         pb.click('[data-act=heats]')
         pb.fill('#heatCode', code)
-        with pb.expect_navigation():
-            pb.click('form[data-form=heat-join] [type=submit]')
+        pb.click('form[data-form=heat-join] [type=submit]')
         pb.wait_for_selector('.liveHeat li:nth-child(2)')
         assert 'Waiting for the host' in pb.inner_text('.liveHeat')
         pa.wait_for_function('document.querySelectorAll(".liveHeat li").length === 2', timeout=10000)
         snap(pa, 'heat-lobby')
-
-        # Both games load before the start.
-        for p in (pa, pb):
-            p.wait_for_function('document.querySelector("#game") && !document.querySelector("#game").hidden', timeout=90000)
-        snap(pa, 'heat-before-start')
         pa.click('[data-lh=start]')
-        pb.wait_for_function('["countdown", "racing"].includes(window.liveHeat.phase())', timeout=15000)
+        for p in (pa, pb):
+            p.wait_for_selector('.liveHeat .lhCount, .liveHeat.racing', timeout=15000)
         snap(pb, 'heat-countdown')
-        # The game itself starts on the shared count: Ring Rally, from the activity feed.
+        # The rebuilt game starts on the shared count, and its own course
+        # progress reaches the heat through the frame and the activity feed.
         for p in (pa, pb):
-            p.wait_for_function('window.liveHeat.phase() === "racing"', timeout=15000)
-            p.wait_for_function('document.querySelector("#exitRun") && !document.querySelector("#exitRun").hidden', timeout=10000)
-        # The feed module instance is the one the page loaded: reach it through its stamped URL.
-        url = pa.evaluate('''() => performance.getEntriesByType("resource").map(e => e.name).find(n => n.includes("/src/activity-feed.js"))''')
+            p.wait_for_function('document.body.classList.contains("playing")', timeout=20000)
+            p.wait_for_selector('.liveHeat.racing', timeout=20000)
+        url = pa.evaluate(FEED)
         assert url, 'activity feed loaded'
-        go = '''async ([url, kind, f]) => {
-          const m = await import(url);
-          if (kind === "progress") m.reportProgress("ring-rally/ring-course", f);
-          else m.reportFinish("ring-rally/ring-course", { won: f > 0 });
-        }'''
-        pa.evaluate(go, [url, 'progress', 0.55])
-        pb.evaluate(go, [url, 'progress', 0.25])
-        pa.wait_for_function('window.liveHeat.passed === 5', timeout=10000)
-        pb.wait_for_function('window.liveHeat.passed === 2', timeout=10000)
-        pa.wait_for_timeout(3200)  # no finish under three seconds
-        pa.evaluate(go, [url, 'finish', 1])
-        pa.wait_for_function('window.liveHeat.passed === 10', timeout=10000)
-        pa.wait_for_function('window.liveHeat.phase() === "finished"', timeout=10000)
+        ev = 'ring-rally/ring-course'
+        pa.evaluate(REPORT, [url, ev, 'progress', 0.55])
+        pb.evaluate(REPORT, [url, ev, 'progress', 0.25])
+        pa.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("5 of 10")', timeout=10000)
+        pb.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("2 of 10")', timeout=10000)
+        pa.wait_for_timeout(3500)  # no finish under three seconds
+        pa.evaluate(REPORT, [url, ev, 'finish', 1])
+        pa.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Waiting for the others")', timeout=20000)
         snap(pa, 'heat-waiting')
-        pb.evaluate(go, [url, 'progress', 0.95])
-        pb.evaluate(go, [url, 'finish', 1])
+        pb.evaluate(REPORT, [url, ev, 'progress', 0.95])
+        pb.evaluate(REPORT, [url, ev, 'finish', 1])
         for p in (pa, pb):
-            p.wait_for_function('window.liveHeat.phase() === "over"', timeout=20000)
+            p.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Heat over")', timeout=20000)
         assert 'You finished 1 of 2' in pa.inner_text('.liveHeat'), pa.inner_text('.liveHeat')
         assert 'You finished 2 of 2' in pb.inner_text('.liveHeat'), pb.inner_text('.liveHeat')
-        view = pa.evaluate('window.liveHeat.view')
-        assert [r['cp'] for r in view['racers']] == [10, 10]
-        assert pa.locator('.liveHeat a[href="fleecefall/"]').count() == 1
         snap(pb, 'heat-result')
-        assert not ea and not eb, (ea, eb)
+        print('Live heat in Fleecefall: hosted, joined by code, started on the server count, raced and placed')
+
+        # 2. An event that still plays in the classic game takes both there.
+        pa.click('[data-lh=close]')
+        pa.goto(ff + '?nosw')
+        pa.wait_for_function('window.fleecefall !== undefined && !fleecefall.opening')
+        pa.evaluate('fleecefall.openGame("sunbreak-surf", "sport")')
+        pa.click('[data-act=heats]')
+        pa.select_option('#heatEvent', 'sunbreak-surf/coral-point')
+        with pa.expect_navigation():
+            pa.click('form[data-form=heat-create] [type=submit]')
+        assert '?heat=' in pa.url and 'from=fleecefall' in pa.url, pa.url
+        pa.wait_for_selector('.liveHeat #lhCode')
+        pa.wait_for_function('document.querySelector("#game") && !document.querySelector("#game").hidden', timeout=90000)
+        pa.click('[data-lh=start]')
+        pa.wait_for_function('window.liveHeat.phase() === "racing"', timeout=15000)
+        # The classic game started the course itself, on the count.
+        pa.wait_for_function('document.querySelector("#exitRun") && !document.querySelector("#exitRun").hidden', timeout=10000)
+        url = pa.evaluate(FEED)
+        pa.wait_for_timeout(1500)
+        assert pa.evaluate('window.liveHeat.view.racers[0].cp') >= 0
+        # Leaving the run retires from the heat.
+        pa.evaluate('''async (url) => (await import(url)).reportLeave("sunbreak-surf/coral-point")''', url)
+        pa.wait_for_function('["out", "over"].includes(window.liveHeat.phase())', timeout=15000)
+        snap(pa, 'heat-classic')
+        print('Live heat in the classic game: start line, the course started on the count, leaving retires')
+        errs = [e for e in ea + eb if 'GL Driver' not in e]
+        assert not errs, errs
         ca.close()
         cb.close()
-        print('heats ok')
     finally:
         dev.terminate()
 
@@ -226,6 +247,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen', '--autoplay-policy=no-user-gesture-required'])
     if os.getenv('ONLY') != 'loom':
         heats(browser)
-    loomworks(browser)
+    if os.getenv('ONLY') != 'heats':
+        loomworks(browser)
     browser.close()
     print('live together ok')

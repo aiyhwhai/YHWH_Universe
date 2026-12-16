@@ -57,8 +57,15 @@ export function onActivity(fn) {
  * A page that can play a game's events registers how to start one:
  * `start(event)` begins a run now. The last registration for a game wins.
  */
-export function registerStarter(game, start) {
-  starters.set(game, start);
-  return () => starters.get(game) === start && starters.delete(game);
+export function registerStarter(game, start, { lead = null } = {}) {
+  const entry = { start, lead };
+  starters.set(game, entry);
+  return () => starters.get(game) === entry && starters.delete(game);
 }
-export const starterFor = (event) => starters.get(String(event).split("/")[0]) || null;
+const entryFor = (event) => starters.get(String(event).split("/")[0]) || null;
+export const starterFor = (event) => entryFor(event)?.start || null;
+/**
+ * How long before a heat's start the game must be started so its own
+ * "Go" lands on the start (its countdown, and time to load), in ms.
+ */
+export const leadFor = (event) => entryFor(event)?.lead ?? null;
