@@ -251,7 +251,8 @@ export function createSocial(ctx) {
       body.innerHTML = `<p>${esc(say(r))}</p>`;
       return;
     }
-    const e = r.body.entries;
+    // Numbers from the server are drawn into the page, so keep them numbers.
+    const e = (Array.isArray(r.body.entries) ? r.body.entries : []).map((x) => ({ ...x, rank: Math.max(1, Math.trunc(+x.rank) || 1), tier: [0, 1, 2, 3].includes(x.tier) ? x.tier : 0 }));
     body.innerHTML = `${e.length > 1 ? "" : `<p class="note">${t("Just you so far. Add friends from the Flock to fill this board.")}</p>`}
       <ol class="board">${e
         .map((x) => `<li class="${x.you ? "you" : ""}"><span class="rank">${x.rank}</span><span class="who">${x.you ? t("You") : esc(x.name || t("Friend"))}</span>

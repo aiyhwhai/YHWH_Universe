@@ -11,7 +11,7 @@ import { playOpening, createTutorial, repairRocket, popStations } from "./intro.
 import { createBuilder } from "./builder.js?v=1f0117cfb6f7";
 import { createStarMap } from "./starmap.js?v=fa87f4ccd4af";
 import { createOnline } from "./online.js?v=b5fd61d5a182";
-import { createSocial } from "./social.js?v=042e5da170a6";
+import { createSocial } from "./social.js?v=aac0b9fd07c0";
 import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=2b15eadcd383";
 import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=9cf3bb813b09";
 import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=8ab4d376e327";
