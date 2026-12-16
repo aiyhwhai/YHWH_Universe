@@ -1,0 +1,552 @@
+{
+ "best": {
+  "wing0": 60
+ },
+ "bag": {
+  "garage": {
+   "cars": {
+    "merino": {
+     "id": 0,
+     "paint": "#ff433a",
+     "accent": "#ffe36e",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 7,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skip": {
+     "id": 6,
+     "paint": "#48cfff",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 3,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "active": [
+    0,
+    6
+   ],
+   "flight": false,
+   "records": [
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    }
+   ]
+  },
+  "caught": [
+   "kip"
+  ],
+  "balls": 5,
+  "temple": {
+   "won": false,
+   "keys": [],
+   "stages": [
+    {
+     "won": false,
+     "keys": []
+    },
+    {
+     "won": false,
+     "keys": []
+    },
+    {
+     "won": false,
+     "keys": []
+    },
+    {
+     "won": false,
+     "keys": []
+    }
+   ],
+   "selected": 0
+  },
+  "blades": [
+   0,
+   0,
+   0
+  ],
+  "credits": 318,
+  "parts": [
+   2,
+   1
+  ],
+  "owned": [],
+  "ranks": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "pilots": [
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   }
+  ]
+ },
+ "pilot": "kip",
+ "done": [
+  "wing0",
+  "cup1"
+ ],
+ "trail": 1
+}

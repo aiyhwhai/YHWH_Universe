@@ -1,0 +1,35 @@
+{
+ "done": [
+  "star0",
+  "talk0",
+  "tennis"
+ ],
+ "best": {
+  "tennis": 73.5
+ },
+ "pilot": "astro",
+ "trail": 1,
+ "bag": {
+  "credits": 55,
+  "parts": [
+   3,
+   1
+  ],
+  "owned": [
+   0,
+   1
+  ],
+  "ranks": [
+   1,
+   2
+  ],
+  "pilots": [
+   {
+    "xp": 120,
+    "slots": {
+     "Boots": 0
+    }
+   }
+  ]
+ }
+}
