@@ -278,13 +278,23 @@ function wool(d, fresh) {
           ids.add(c.id),
       )
       .slice(-limits.pending)
-      .map((c) => ({
-        id: c.id,
-        kind: c.kind,
-        ref: c.ref,
-        amount: c.amount,
-        at: int(c.at, 0, maxTime, 0),
-      })),
+      .map((c) => {
+        const claim = {
+          id: c.id,
+          kind: c.kind,
+          ref: c.ref,
+          amount: c.amount,
+          at: int(c.at, 0, maxTime, 0),
+        };
+        // The run a finish claim reports, checked again by the server.
+        if (isObject(c.result))
+          claim.result = {
+            tier: int(c.result.tier, 0, 3, 0),
+            time: int(c.result.time, 1, 864e5, null),
+            score: int(c.result.score, 0, 1e9, null),
+          };
+        return claim;
+      }),
   };
 }
 

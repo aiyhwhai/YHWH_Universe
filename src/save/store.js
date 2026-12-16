@@ -148,5 +148,45 @@ function api(storage, save, kind, writable) {
       durable = true;
       return true;
     },
+    // Make `next` the current game in place of what is stored, for example a
+    // copy merged with the cloud. It is written as newer than anything stored,
+    // so other tabs see it as the later game. `handle.save` keeps its identity.
+    // Like write(), it refuses when another tab has stored a later game.
+    replace(next, at = Date.now()) {
+      if (!writable || stale) return false;
+      const stored = parse(read(storage, KEY));
+      const found = inspect(stored);
+      if (
+        found === "newer" ||
+        (found === "current" &&
+          (stored.id !== save.id ||
+            (Number.isSafeInteger(stored.rev) && stored.rev > save.rev)))
+      ) {
+        stale = true;
+        return false;
+      }
+      const storedRev =
+        found === "current" && Number.isSafeInteger(stored.rev)
+          ? stored.rev
+          : 0;
+      const copy = {
+        ...next,
+        rev: Math.max(save.rev, storedRev, next.rev) + 1,
+        updated: Math.max(next.updated, at),
+      };
+      const text = serialise(copy);
+      try {
+        if (text === null) throw Error("size");
+        storage.setItem(KEY, text);
+      } catch {
+        durable = false;
+        return false;
+      }
+      for (const k of Object.keys(save)) delete save[k];
+      Object.assign(save, copy);
+      stale = false;
+      durable = true;
+      return true;
+    },
   };
 }

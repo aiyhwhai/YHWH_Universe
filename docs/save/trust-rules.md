@@ -90,6 +90,8 @@ Everything else may stay on the device. The local save can be edited by its owne
 
 ## What B4 and B5 need from the server
 
+*Built: [ledger.md](ledger.md) describes the ledger, the claim rules and the defaults taken for the three choices below.*
+
 A ledger table with one row per change (`pilot`, running sequence, source, amount, reference, claim id, balance after), unique on `pilot` + claim id. Five operations on the existing account endpoint are enough to start: read balance, claim a reward, spend on an item, carry over guest Wool, and claim a medal. Each write returns the new balance and revision, which the client stores in `wool.server`.
 
 ## Choices for Fred
