@@ -79,6 +79,10 @@ A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) override
 | `ff.piece` | the 34 piece IDs in `fleecefall/src/data.js` | Builder set pieces |
 | `ff.landmark` | `speed`, `sport`, `sky`, `story`, `moonpool` | District hub centrepieces |
 
+## The common game frame (E20)
+
+`src/frame.js` puts every classic game's pause and results screens in one frame. Pause always offers Resume, Restart and Leave (added only where a game's own screen lacks them) and says that Esc or Start resumes. Every results screen leads with the same strip: the medal the run raised, the game, and the Wool it pays on your island, worked out by the same `syncClassic` rules Fleecefall pays with, without changing either save. Signed in, it says the Wool waits for the server. With a Fleecefall island, a *Collect on my island* button goes home. The games' own summaries stay inside the frame, so nothing they show is lost; the rebuilt Fleecefall games will use the same frame directly.
+
 ## Code map
 
 | File | Purpose |
@@ -96,6 +100,7 @@ A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) override
 | `fleecefall/src/online.js` | Live Flock session, cloud sync and account calls |
 | `fleecefall/src/social.js` | Sync badge and choice, Flock, safety tools, boards, Wool history, data export and deletion |
 | `src/classic-links.js` | Allowlist for links into the classic game |
+| `src/frame.js` | The common game frame (E20) for pause and results screens |
 | `live-flock/testing/dev-server.mjs` | The real worker on an in-memory database, for browser tests and local play: `node live-flock/testing/dev-server.mjs 8787 2` prints signed-in sessions |
 
 Share links into Fleecefall itself: `?district=speed` (or any district), `?map`, `?build`, `?wardrobe`, `?shelf`, `?opening`.
