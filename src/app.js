@@ -2,14 +2,13 @@ import { cloud } from "./cloud-travel.js?v=29609b389777";
 import { decode } from "./wishes.js?v=4999973a1def";
 import { meetGuardian } from "./access.js?v=7d766913f2a0";
 import {
-  house,
   invited,
-  launch,
   loungeMenu,
   stopClub,
   leaveClub,
-} from "./club.js?v=e0b63333daeb";
-import { playPool } from "./moonpool.js?v=22ed9e69afa2";
+} from "./club.js?v=2e1e49c1ced3";
+import { playPool, moonpoolHub } from "./moonpool.js?v=a5fa838a4eb5";
+import { playSnooker } from "./snooker-view.js?v=713e3cc7774e";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -37,7 +36,7 @@ import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=5f2383bd54bf";
+} from "./navigation.js?v=d4b76f89f2e1";
 import {
   missionLog,
   missionFilters,
@@ -74,17 +73,17 @@ import {
   shrine,
   ballMax,
 } from "./wild.js?v=065088391fbe";
-import { choice, eventMenu } from "./leagues.js?v=37ba36c2f046";
+import { choice, eventMenu } from "./leagues.js?v=5805d73c11cc";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=9e7560b84cae";
+} from "./galaxy.js?v=3841afde0877";
 import { chapters } from "./capers.js?v=8d75cc385257";
 import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
 import { worlds } from "./space.js?v=44c72b99e580";
-import { tour } from "./tennis.js?v=96e522dd302f";
+import { tour } from "./tennis.js?v=135b1b5bb363";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -372,8 +371,9 @@ function fail(stage, error) {
   $("#game").hidden = $("#view").hidden = true;
   $("#game").dataset.mode = "walk";
   document.body.classList.add("fallback");
-  if (params.has("pool") && !modal.open)
-    panel(house ? "moonpool" : "pool-lounge");
+  if (params.has("snooker") && !modal.open) panel("snooker");
+  else if (params.has("pool") && !modal.open)
+    panel(params.get("pool") ? "moonpool" : "moonpool-hub");
   else if (params.get("project") === "vivapath" && !modal.open) panel("viva");
   else if (
     pending !== undefined ||
@@ -700,18 +700,27 @@ function panel(key) {
   }
   if (key === "island-pool")
     return lost
-      ? panel(house ? "moonpool" : "pool-lounge")
+      ? panel("moonpool-hub")
       : visit(0, 10 + worlds.findIndex((w) => w.type === "pool"));
   if (key === "pool-lounge")
     return loungeMenu({
       show: dialogs.show,
       article,
       modal,
-      canProject: !!game && !lost && !house,
+      canProject: !!game && !lost,
     });
-  if (key === "official-pool") return launch();
-  if (key === "moonpool")
-    return house ? playPool({ show: dialogs.show, article, modal }) : launch();
+  if (key === "moonpool-hub") return moonpoolHub({ show: dialogs.show });
+  if (key === "moonpool") return playPool({ show: dialogs.show, article, modal });
+  if (key === "snooker" || key.startsWith("snooker-")) {
+    const code = params.get("snooker")?.toUpperCase();
+    const start = /^[A-Z0-9]{6}$/.test(code || "") ? { room: code } : {};
+    params.delete("snooker");
+    if (key === "snooker-computer") start.menu = "levels";
+    if (key === "snooker-practice") start.menu = "practice";
+    if (key === "snooker-tricks") start.menu = "tricks";
+    if (key === "snooker-friend") start.menu = "friend";
+    return playSnooker({ show: dialogs.show, article, modal, start });
+  }
   if (key === "island-viva") {
     if ((!game && !loading) || lost) return projects.open("viva");
     return visit(0, 10 + worlds.findIndex((w) => w.type === "vivapath"));
@@ -1300,7 +1309,8 @@ function panel(key) {
     title = "Games";
     body =
       b("Sheep for Speed · Race & tune", "garage") +
-      b("Moonpool Club · Miniclip 8 Ball Pool", "island-pool") +
+      b("Moonpool Snooker · Computer, practice & trick shots", "snooker") +
+      b("Moonpool 8-ball · Online with friends", "moonpool") +
       b("Arcade passport · " + stamped() + "/12", "passport") +
       arcade(done, best);
   } else if (key === "crazy" || key === "party") {
@@ -1533,7 +1543,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=022cfb78ccef");
+    const { start } = await import("./game.js?v=edd05fdd2003");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1583,9 +1593,13 @@ async function boot() {
           : "garage",
     );
   else if (params.has("wallsheep") && !modal.open) visit(0, 6);
-  else if (params.has("pool") && !modal.open) {
+  else if (params.has("snooker") && !modal.open) {
+    visit(0, 10 + worlds.findIndex((w) => w.type === "pool"));
+    panel("snooker");
+  } else if (params.has("pool") && !modal.open) {
     panel("island-pool");
-    if (invited && !house) panel("pool-lounge");
+    if (invited) panel("pool-lounge");
+    else panel(params.get("pool") ? "moonpool" : "moonpool-hub");
   } else if (params.has("cloudspire") && !modal.open) {
     visit(0, cloud.side);
     if (

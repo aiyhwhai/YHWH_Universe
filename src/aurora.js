@@ -1,4 +1,4 @@
-import { tracks } from "./galaxy.js?v=9e7560b84cae";
+import { tracks } from "./galaxy.js?v=3841afde0877";
 import {
   gifts,
   effects,

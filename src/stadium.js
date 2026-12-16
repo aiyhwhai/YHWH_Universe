@@ -10,7 +10,7 @@ import {
   batch,
   white,
 } from "./models.js?v=d9f1f303d1fb";
-import { opponentFor, points } from "./tennis.js?v=96e522dd302f";
+import { opponentFor, points } from "./tennis.js?v=135b1b5bb363";
 
 const midnight = "#19194d",
   steel = "#515780",

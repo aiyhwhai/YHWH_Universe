@@ -238,9 +238,9 @@ export function portGames(port) {
     });
   if (port === 16)
     games.push({
-      name: "Miniclip 8 Ball Pool ↗",
-      kind: "Pool",
-      link: "official-pool",
+      name: "Moonpool Club · Snooker & 8-ball",
+      kind: "Cue sports",
+      link: "moonpool-hub",
     });
   if (port === 10)
     games.push({ name: "Meet Mahdiya", kind: "Project", link: "viva" });

@@ -77,7 +77,7 @@ The current cast comprises GodSheep, Party Sheep, CrazySheep, Cool Sheep, Astron
 | Sky Tennis | Quick play, Candy Cup, training, tour venues and friendly invitations share ball rules. Return timing, aim, charge, surface and movement matter. A normal match is first to five points. |
 | Wild Flock | Find and catch twelve wild sheep. Encounters, gear and collection status belong to the game save. |
 | Lyra | Sunken Shrine, Ember Vault, Glacier Keep and Eclipse Spire form a four-chapter expedition with keys, progression, checkpoints and optional pair play. |
-| Moonpool | The house table supports practice, linked play and viewers. The Miniclip route opens its own service. Spectator invitations use a separate, optional tab-sharing flow. |
+| Moonpool | The club hub offers snooker and 8-ball. Snooker: full-size 3D table with spin and cue ball in hand, three computer levels, practice routines, nine trick shots with medals, and online frames between friends with spectators. 8-ball: the house table with practice, linked play and viewers. See docs/moonpool.md. |
 | Cloudspire | Visitors can land on the deck. Aureus checks the configured holding threshold for personal-world changes. Only allowlisted sky, weather, garden, architecture and arch choices are applied. A built-in parser works without a downloaded model. |
 | Community | YouTube Planet supports a shared programme and per-viewer playback. Big Computer and VivaPath have project readers and outbound links. Room offers are optional. Music, photos, microphone and activity tracking have separate controls. |
 
@@ -262,13 +262,14 @@ Do not reorder the model, port, calendar or pilot arrays without an explicit mig
 
 ### Multiplayer and worker
 
-The worker origin is `https://rocketsheep-live-flock.safepesto5.chatgpt.site`. Its source lives in `live-flock/` (export v19, service commit `14247fe`), which the Pages build excludes. See `live-flock/README.md` for the routes, tests, build and the six SQL migrations in `live-flock/drizzle/`. Deploying it remains a separate step on the worker host. It contains no production database, deployment credential, player backup or session token.
+The worker origin is `https://rocketsheep-live-flock.safepesto5.chatgpt.site`. Its source lives in `live-flock/` (export v19, service commit `14247fe`), which the Pages build excludes. See `live-flock/README.md` for the routes, tests, build and the seven SQL migrations in `live-flock/drizzle/`. Deploying it remains a separate step on the worker host. It contains no production database, deployment credential, player backup or session token.
 
 | Endpoint | Function | Operating constraint |
 |---|---|---|
 | POST /v1 | Guest presence, room events, chat, shared playback and game state | 12 guest slots per room. Presence expires after 11.5 s. A guest updates its own row. |
 | POST /v1/account | Optional Phantom challenge or configured Google identity, profile, save and restore | Sign-in messages are separate from payments. Sessions expire after 12 hours. Google depends on server configuration. |
-| POST /v1/pool | House-table coordination | Keep table state separate from Miniclip and from race scores |
+| POST /v1/pool | 8-ball house-table coordination | Keep table state separate from race scores |
+| POST /v1/snooker | Online snooker frames: seats, turn, foul choices, rematch | The server plays each stroke with the shared rules and physics. Two-minute turns, 55 s seat expiry |
 | POST /v1/screen | One-use spectator signalling | Explicit sharing, short-lived invitation and spectator consent |
 | GET /exchange | Isolated Jupiter host | Restricted parent origin and pinned plug-in. The local development origin cannot embed it. |
 

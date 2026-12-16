@@ -1,4 +1,4 @@
-"""Play an 8-ball break and visit the new Blender venues. Set MATCH=1 on Pages for a shared match."""
+"""Open the Moonpool Club hub, play an 8-ball break and visit the new Blender venues. Set MATCH=1 on Pages for a shared match."""
 import os,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -31,21 +31,27 @@ with sync_playwright() as pw:
  code=secrets.token_hex(3).upper()
  def go(q):
     p.goto(base+('&' if '?' in base else '?')+q,wait_until="domcontentloaded")
- def act():
-    p.wait_for_function("document.querySelector('#action').textContent.includes('8-ball')&&!document.querySelector('#action').hidden")
  def board(mode):
     p.wait_for_function("s=>document.querySelector('#tableCode')?.textContent.includes(s)",arg=mode)
  def peer(op,secret,extra={}):
     return p.evaluate("""async ([room,op,secret,extra])=>{let r=await fetch('https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1/pool',{method:'POST',body:JSON.stringify({room,op,secret,...extra})});if(!r.ok)throw Error(r.status);return await r.json()}""",[code,op,secret,extra])
  try:
-    go("pool="+code)
-    act()
+    # Without a table code the club opens on its hub: snooker and 8-ball.
+    go("pool")
+    p.wait_for_selector('dialog[open] [data-panel="snooker-computer"]')
+    assert p.locator('dialog[open] [data-panel="moonpool"]').count()
+    assert not p.locator('a[href*="miniclip"]').count()
+    shot("Hub")
+    p.keyboard.press("Escape")
+    p.wait_for_function("!document.querySelector('dialog').open")
     p.wait_for_function("performance.getEntriesByType('resource').some(r=>r.name.includes('pool.glb'))")
+    p.wait_for_function("document.querySelector('#action').textContent.includes('8-ball')&&!document.querySelector('#action').hidden")
     p.wait_for_timeout(2000)
     shot("Club")
     size(390,844)
     shot("ClubMobile")
-    click('#action')
+    # A table code is an invitation straight to that 8-ball table.
+    go("pool="+code)
     p.wait_for_selector("#soloPool")
     click('#soloPool')
     board("Practice")

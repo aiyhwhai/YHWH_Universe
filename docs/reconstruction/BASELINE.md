@@ -148,7 +148,7 @@ All 29 suites that need only a local server were run against `0b486de` in headle
 | music.py | Dialog overflow / view size check fails | Same family as ascend.py | Fix together with ascend.py |
 | lines.py | Race prompt text never appears in 50 s | Prompt wording or flow changed | Compare with current prompt strings |
 
-Suites that touch the live relay, accounts, Miniclip, YouTube or provider fixtures stay manual: accounts, chat, club_live, cloudspire, computer, exchange, heats, live, miniclip, moonpool, partners, planet, realm, speed-live, viva, volunteers.
+Suites that touch the live relay, accounts, YouTube or provider fixtures stay manual: accounts, chat, club_live, cloudspire, computer, exchange, heats, live, moonpool, partners, planet, realm, speed-live, viva, volunteers.
 
 ## 6 · Safety boundaries for this work
 

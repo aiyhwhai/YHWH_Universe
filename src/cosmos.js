@@ -3,7 +3,7 @@ import { piece, loadOuter, available } from "./atelier.js?v=04dc00b1f09e";
 import { eventIsland } from "./festival-islands.js?v=69cdc29de11e";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
 import { pitIsland } from "./motor-view.js?v=cda5a5c4a9a2";
-import { moonIsland } from "./moon-island.js?v=222cb02f1be1";
+import { moonIsland } from "./moon-island.js?v=0b43db5a77f7";
 import { vivaIsland } from "./viva-island.js?v=eae82cecb78b";
 import {
   T,

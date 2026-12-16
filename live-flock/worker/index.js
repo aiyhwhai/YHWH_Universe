@@ -1,6 +1,7 @@
 import { terminal } from "./swap.js";
 import { screenSignal } from "./screen.js";
 import { tableRoute } from "./pool.js";
+import { snookerRoute } from "./snooker-room.js";
 import { account } from "./accounts.js";
 // Only the bearer of a per-tab, random 256-bit capability can update its digest.
 // Never send that capability to other clients or write it into D1.
@@ -521,6 +522,7 @@ export default {
       path !== "/v1" &&
       path !== "/v1/account" &&
       path !== "/v1/pool" &&
+      path !== "/v1/snooker" &&
       path !== "/v1/screen"
     )
       return reply({}, 404);
@@ -560,23 +562,17 @@ export default {
     try {
       if (path === "/v1/screen")
         return await screenSignal(env.DB, payload, Date.now(), reply);
+      const digest = async (text) =>
+        Array.from(
+          new Uint8Array(
+            await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+          ),
+          (v) => v.toString(16).padStart(2, "0"),
+        ).join("");
       if (path === "/v1/pool")
-        return await tableRoute(
-          env.DB,
-          payload,
-          Date.now(),
-          reply,
-          async (text) =>
-            Array.from(
-              new Uint8Array(
-                await crypto.subtle.digest(
-                  "SHA-256",
-                  new TextEncoder().encode(text),
-                ),
-              ),
-              (v) => v.toString(16).padStart(2, "0"),
-            ).join(""),
-        );
+        return await tableRoute(env.DB, payload, Date.now(), reply, digest);
+      if (path === "/v1/snooker")
+        return await snookerRoute(env.DB, payload, Date.now(), reply, digest);
       if (path === "/v1/account")
         return await account(env, payload, Date.now(), reply);
       return await sync(env.DB, payload, Date.now());

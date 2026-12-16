@@ -6,7 +6,7 @@ import {
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=9e7560b84cae";
+} from "./galaxy.js?v=3841afde0877";
 import { available, specialties } from "./academy.js?v=a25eea2b87de";
 import { chapters } from "./capers.js?v=8d75cc385257";
 import { worlds } from "./space.js?v=44c72b99e580";

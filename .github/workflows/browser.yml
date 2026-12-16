@@ -23,11 +23,15 @@ jobs:
           - starwing festival explore panels studio leap
           - jetpack orbits league lyra gear habitats startup
           - stargames browser ride plaza atelier listening early-play
-          - speed flight guardians training wild
+          - speed flight guardians training wild snooker
     env:
       SUITES: ${{ matrix.suites }}
     steps:
       - uses: actions/checkout@v4
+      # The snooker suite runs the Live Flock worker locally on node:sqlite.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

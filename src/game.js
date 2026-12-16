@@ -24,7 +24,7 @@ import {
   altitudeDistance,
   respectCloud,
 } from "./cloud-travel.js?v=29609b389777";
-import { house, leaveClub } from "./club.js?v=e0b63333daeb";
+import { leaveClub } from "./club.js?v=2e1e49c1ced3";
 import { cloudspire } from "./cloudspire.js?v=cd77b3237a5b";
 import { wonderland } from "./celestial.js?v=a099ba4a49ec";
 import { artReady } from "./atelier.js?v=04dc00b1f09e";
@@ -50,8 +50,8 @@ import { wild, shrine, havens, havenAt } from "./wild.js?v=065088391fbe";
 import { habitats } from "./habitats.js?v=a525cc81514f";
 import { wildBattle } from "./wild-battle.js?v=844c3b142b55";
 import { lyra } from "./lyra.js?v=2c0b95c16ed0";
-import { flock } from "./flock.js?v=762ec24d449d";
-import { friendlyStep } from "./friendly.js?v=25e41c2d7ee6";
+import { flock } from "./flock.js?v=3fb1737c8a9e";
+import { friendlyStep } from "./friendly.js?v=d7c5caeac5b0";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import { adventure, capersStep, chapters } from "./capers.js?v=8d75cc385257";
 import { capersView } from "./capers-view.js?v=975e1dc44d69";
@@ -59,9 +59,9 @@ import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=9e7560b84cae";
+} from "./galaxy.js?v=3841afde0877";
 import { useCandy } from "./candy-race.js?v=88c243475c55";
-import { cosmos } from "./cosmos.js?v=41f430d7858d";
+import { cosmos } from "./cosmos.js?v=546252595bf5";
 import {
   worlds,
   approachVelocity,
@@ -72,7 +72,7 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=44c72b99e580";
-import { scoreboard } from "./court.js?v=87a27675ae3c";
+import { scoreboard } from "./court.js?v=4675e737d3af";
 import {
   bearing,
   roll,
@@ -95,11 +95,11 @@ import {
   ease,
   clamp,
 } from "./motion.js?v=d390ac36feec";
-import { districts } from "./districts.js?v=609f1ca36490";
-import { raceStep, startRace } from "./aurora.js?v=5ac5cdb59d2e";
-import { raceView } from "./race-view.js?v=2e4586a18c4a";
+import { districts } from "./districts.js?v=1ea0561c03ea";
+import { raceStep, startRace } from "./aurora.js?v=8e8db3f395d7";
+import { raceView } from "./race-view.js?v=ebfb94e5ce39";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
-import { armDrive, match, tennisStep } from "./tennis.js?v=96e522dd302f";
+import { armDrive, match, tennisStep } from "./tennis.js?v=135b1b5bb363";
 import { routes, beacon, direction } from "./routes.js?v=de98af8f70bf";
 import { sparks, traffic, tracks } from "./skyways.js?v=326dc046b424";
 import { region, lands, items } from "./rules.js?v=b2eb0fcd8fb8";
@@ -634,8 +634,8 @@ export function start({
             x: w.x,
             y: 2.1,
             z: w.z,
-            name: house ? "Play 8-ball" : "Miniclip 8 Ball Pool ↗",
-            panel: "moonpool",
+            name: "Moonpool Club · Snooker & 8-ball",
+            panel: "moonpool-hub",
             reach: 15,
           });
           return;
@@ -2523,10 +2523,6 @@ export function start({
       if (item.el.hidden === item.displayed) item.el.hidden = !item.displayed;
     }
     action.hidden = !target;
-    action.toggleAttribute(
-      "data-miniclip",
-      !house && target?.panel === "moonpool",
-    );
     if (target) {
       let title =
         target.dest !== undefined

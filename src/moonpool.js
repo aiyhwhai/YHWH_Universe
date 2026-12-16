@@ -58,6 +58,25 @@ function score(s, i, label) {
           : "Ready")
   );
 }
+// The Moonpool Club front desk: snooker against the computer, practice,
+// trick shots and online snooker, beside the online 8-ball house table.
+export function moonpoolHub({ show }) {
+  show(
+    "moonpool-hub",
+    "Moonpool Club",
+    `<section class="poolHub">
+<p>Two tables under the hollow moon. Pick your game.</p>
+<div class="hubTables">
+<div class="hubTable snookerCard"><b class="hubBall red"></b><h3>Snooker</h3>
+<p>A full-size table in 3D. Take on Bonbon, Kip or Supernova, practise the line-up or try the trick shots for Wool and medals.</p>
+<button data-panel="snooker-computer">Play the computer</button>
+<div class="hubRow"><button data-panel="snooker-practice">Practice</button><button data-panel="snooker-tricks">Trick shots</button><button data-panel="snooker-friend">Play a friend</button></div></div>
+<div class="hubTable poolCard"><b class="hubBall eight">8</b><h3>8-ball</h3>
+<p>The house table, online. Sit down at the public table, invite a friend with a link, or warm up against Party Sheep. Anyone can watch.</p>
+<button data-panel="moonpool">Go to the 8-ball table</button></div>
+</div></section>`,
+  );
+}
 export function playPool({ show, article, modal }) {
   show("moonpool", "Moonpool Club", markup);
   const get = (id) => article.querySelector("#" + id),
