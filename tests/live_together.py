@@ -195,6 +195,16 @@ def heats(browser):
         assert not errs, errs
         ca.close()
         cb.close()
+    except Exception:
+        # What each racer's page shows, for the CI log.
+        for name, page, errs in (('A', locals().get('pa'), locals().get('ea')), ('B', locals().get('pb'), locals().get('eb'))):
+            if page is None:
+                continue
+            try:
+                print('Racer', name, page.url, page.evaluate('JSON.stringify({ body: document.body.className, overlay: document.querySelector(".liveHeat") && document.querySelector(".liveHeat").innerText, phase: window.liveHeat && window.liveHeat.phase && window.liveHeat.phase() })'), (errs or [])[-8:])
+            except Exception as e:
+                print('Racer', name, 'unreadable:', e)
+        raise
     finally:
         dev.terminate()
 
