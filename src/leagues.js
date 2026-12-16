@@ -1,4 +1,4 @@
-import { gameAt, openStage } from "./festival.js?v=fddb3603bd23";
+import { gameAt, openStage } from "./festival.js?v=853baad2ba69";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import {
   courts,
@@ -6,9 +6,9 @@ import {
   portGames,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=3e4d00fb7369";
+} from "./galaxy.js?v=d8a9d0622d9e";
 import { available, specialties } from "./academy.js?v=b73efe40052e";
-import { chapters } from "./capers.js?v=8d75cc385257";
+import { chapters } from "./capers.js?v=3b8a0a09c258";
 import { worlds } from "./space.js?v=44c72b99e580";
 import { readLog, h2hText } from "./sports-log.js?v=d57c9c76a112";
 export function choice(key, done) {

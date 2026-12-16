@@ -7,11 +7,12 @@ import {
   openStage,
   targetFor,
   riding,
-} from "./festival.js?v=fddb3603bd23";
+} from "./festival.js?v=853baad2ba69";
 import { worlds } from "./space.js?v=44c72b99e580";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 import { gear } from "./progression.js?v=c4513488f133";
 import { trickBook } from "./trick-book.js?v=64d8043f5b52";
+import { loadCoach, medalRow } from "./activity-coach.js?v=773c25ba4054";
 import { knownMoves } from "./sports-log.js?v=d57c9c76a112";
 
 const slot = {
@@ -44,6 +45,7 @@ const list = [
 ];
 const order = [1, 4, 0, 2];
 export function arcade(done, best) {
+  const won = loadCoach().medal;
   return `<section class="arcade">
  <div class="gameTop"><b>${charm("star")} Star Festival</b><span>${order.reduce((n, k) => n + chapterCount(events[k], done), 0)}/12 clears</span></div>
  <div class="eventRow">${order.map((k) => card(events[k], done)).join("")}</div>
@@ -52,8 +54,10 @@ export function arcade(done, best) {
  <div class="gameTop"><b>More adventures</b><button data-panel="missions">Missions ${charm("next")}</button></div>
  <div class="classicGames">${list
    .map(([key, icon, title, description], i) => {
-     const time = best[key.replace("play-", "")];
-     return `<button data-panel="${key}"><span class="gameIcon" style="--shine:${events[i % 5].color}">${charm(icon)}</span><span>${title}<small>${description}${time ? " · " + time.toFixed(1) + "s" : ""}</small></span>${charm("next")}</button>`;
+     const id = key.replace("play-", ""),
+       time = best[id],
+       medal = won[id === "grid" ? "circuit" : id === "capers" ? "comet" : id];
+     return `<button data-panel="${key}"><span class="gameIcon" style="--shine:${events[i % 5].color}">${charm(icon)}</span><span>${title}<small>${description}${time ? " · " + time.toFixed(1) + "s" : ""}</small></span>${medal ? medalRow(medal) : ""}${charm("next")}</button>`;
    })
    .join(
      "",

@@ -1,8 +1,8 @@
-import { events } from "./festival.js?v=fddb3603bd23";
+import { events } from "./festival.js?v=853baad2ba69";
 import { award } from "./progression.js?v=c4513488f133";
 import { lands, places, venues } from "./rules.js?v=b2eb0fcd8fb8";
 import { worlds } from "./space.js?v=44c72b99e580";
-import { hoops } from "./aerobatics.js?v=f2614065fd44";
+import { hoops } from "./aerobatics.js?v=82997ea70a2f";
 import { badge, charm } from "./charms.js?v=77fbe68f92ee";
 
 // Objectives read the same persistent flags as pickups and badges. A returning

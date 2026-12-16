@@ -268,6 +268,8 @@ function echo(s, h, n) {
   s.beat = n;
   s.glow = 0.26;
   if (n !== s.phrase[s.index]) {
+    // Remember the slip so the HUD can show which petal was due.
+    s.miss = { at: s.index, want: s.phrase[s.index], got: n };
     s.inv = 0;
     replay(s);
     s.timer = 1.18;
@@ -336,6 +338,19 @@ function nova(s, h, u, v, boost, e) {
     placeStar(s);
   }
   return e;
+}
+// Seconds until the nearest Nova Bounce ring reaches the player's feet, or
+// Infinity. Jumping 0.05 to 0.45 s before contact clears the ring.
+export function waveTiming(s) {
+  if (s.mode !== "pulse" || !s.waves) return Infinity;
+  const speed = 3.25 + 0.57 * s.stage;
+  let soon = Infinity;
+  for (const wave of s.waves) {
+    if (wave.hit) continue;
+    const gap = Math.hypot(s.x - wave.x, s.z - wave.z) - wave.r - 0.32;
+    if (gap >= 0) soon = Math.min(soon, gap / speed);
+  }
+  return soon;
 }
 // Inputs are edge-triggered for jumping and notes. Run physics in small steps
 // even on a phone that only renders a handful of frames per second.

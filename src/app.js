@@ -24,26 +24,26 @@ import {
   guides,
   gift,
   entry,
-} from "./festival.js?v=fddb3603bd23";
+} from "./festival.js?v=853baad2ba69";
 import {
   arcade,
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=8a76b36d0c5f";
+} from "./arcade.js?v=f874c9a2a203";
 import { accounts } from "./accounts.js?v=0b07ff50593f";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=fc874c011066";
+} from "./navigation.js?v=2aa4f16c8ad9";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=489dd9702f93";
+} from "./quests.js?v=e1b53b9ade16";
 import { createProjects } from "./projects.js?v=74450cd72140";
 import {
   forge,
@@ -73,18 +73,28 @@ import {
   shrine,
   ballMax,
 } from "./wild.js?v=065088391fbe";
-import { choice, eventMenu } from "./leagues.js?v=03bef4fd701c";
+import { choice, eventMenu } from "./leagues.js?v=43b266685ed9";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=3e4d00fb7369";
-import { chapters } from "./capers.js?v=8d75cc385257";
+} from "./galaxy.js?v=d8a9d0622d9e";
+import {
+  activities as coachInfo,
+  grade,
+  remember as coachRemember,
+  coachBlock,
+  howTo,
+  tip as coachTip,
+  loadCoach,
+  saveCoach,
+} from "./activity-coach.js?v=773c25ba4054";
+import { chapters } from "./capers.js?v=3b8a0a09c258";
 import { train, available, recordTennis } from "./academy.js?v=b73efe40052e";
 import { recordMatch, recordDrill, h2hText, recordMoves } from "./sports-log.js?v=d57c9c76a112";
 import { worlds } from "./space.js?v=44c72b99e580";
-import { tour } from "./tennis.js?v=08b4d0f050f0";
+import { tour } from "./tennis.js?v=6b267296c705";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -546,6 +556,7 @@ const stamped = () =>
 function report(run) {
   const { mode, seconds, score } = run;
   const festival = gameAt(mode);
+  const prevBest = best[mode];
   // Surf and snowboard runs add the moves they landed to the trick book.
   if (run.learned?.length) run.fresh = recordMoves(mode, run.learned);
   // A practice run keeps no records and pays nothing.
@@ -651,6 +662,13 @@ function report(run) {
   }
   earn(...payout);
   result = { ...run, won, payout, bonus };
+  // Medal ladder, cause-based tip and retry count for the coach card.
+  if (coachInfo[mode] && !run.drill) {
+    const store = loadCoach(),
+      medal = grade(mode, result);
+    result.coach = { medal, prevBest, ...coachRemember(store, mode, medal, won) };
+    saveCoach(store);
+  }
   save();
   tone(won ? 1060 : 280);
   panel("finish");
@@ -904,6 +922,17 @@ function panel(key) {
     }
     key = tab;
   }
+  // First visit to a short activity opens its guide; Start marks it seen.
+  if (key.startsWith("go-")) {
+    const store = loadCoach();
+    store.seen[key.slice(3)] = true;
+    saveCoach(store);
+    key = "play-" + key.slice(3);
+  } else if (
+    /^play-(mail|dash|race|hop)$/.test(key) &&
+    !loadCoach().seen[key.slice(5)]
+  )
+    key = "howto-" + key.slice(5);
   if (
     action ||
     [
@@ -1060,6 +1089,10 @@ function panel(key) {
       kitPanel(bag, chosen, key) +
       b("Gear", "carry") +
       b("Star forge", "forge");
+  } else if (/^howto-(mail|dash|race|hop)$/.test(key)) {
+    const m = key.slice(6);
+    title = coachInfo[m].name;
+    body = howTo(m, b, "go-" + m, loadCoach().medal[m] || 0);
   } else if (key === "grid") {
     title = "Aurora Rush";
     body =
@@ -1132,6 +1165,9 @@ function panel(key) {
           ? "Stage cleared!"
           : "Try another run";
       body = eventSummary(result, b, best);
+      // Echo Bloom and Nova Bounce add a cause-based tip to the recap.
+      const hint = !result.practice && coachTip(result.mode, result);
+      if (hint) body = '<p class="coachTip">' + hint + "</p>" + body;
     } else if (result.mode === "comet") {
       const j = result.stage;
       title = result.won ? "Stage cleared!" : "Out of hearts";
@@ -1145,6 +1181,9 @@ function panel(key) {
         " bounces · " +
         result.seconds.toFixed(2) +
         "s</p>" +
+        (result.coach
+          ? coachBlock("comet", result, result.coach.medal, result.coach)
+          : "") +
         (result.won && j < chapters.length - 1
           ? b("Next · " + chapters[j + 1].name, "level-" + (j + 1))
           : "") +
@@ -1231,6 +1270,9 @@ function panel(key) {
         " &nbsp; Hits · " +
         result.hits +
         "</p>" +
+        (result.coach
+          ? coachBlock("circuit", result, result.coach.medal, result.coach)
+          : "") +
         b("Race again", restartRace(result.venue, result.stage)) +
         b("Change circuit", "races") +
         b("More games", "trials") +
@@ -1291,36 +1333,48 @@ function panel(key) {
         b("Sky Cup", "serve") +
         b("More games", "trials") +
         go("Back to the plaza", 0);
-    } else if (result.mode === "mail" || result.mode === "dash") {
+    } else {
+      // Sky Mail, Comet Chase, Ring Rally and Macaron Run.
+      const m = result.mode,
+        a = coachInfo[m],
+        unit = { mail: "stars", dash: "beacons", race: "rings", hop: "platforms" }[m];
+      title = result.won
+        ? result.coach?.medal === 3
+          ? "Gold run!"
+          : "Mission complete!"
+        : m === "race"
+          ? "Missed the badge"
+          : "So close!";
       body =
         "<strong>" +
+        a.name +
+        " · " +
         result.score +
         " / " +
-        (result.mode === "mail" ? 4 : 7) +
-        " beacons · " +
-        result.seconds.toFixed(1) +
-        "s</strong>" +
-        b("Try again", "play-" + result.mode) +
-        b("More games", "trials") +
-        go("Back to the plaza", 0);
-    } else
-      body =
-        "<strong>" +
-        result.score +
-        (result.mode === "race" ? " / 10 rings" : " / 7 platforms") +
+        a.goal +
+        " " +
+        unit +
         " · " +
         result.seconds.toFixed(1) +
-        "s</strong><p>" +
-        (result.mode === "race"
-          ? result.won
-            ? result.seconds < 15.16
-              ? "You beat Party Sheep!"
-              : "Boost on the straights to beat Party Sheep."
-            : "Catch at least eight rings to earn your badge."
-          : "You crossed the candy clouds!") +
-        "</p>" +
-        b("Try again", "play-" + result.mode) +
+        "s</strong>" +
+        (m === "race" && result.score >= 8
+          ? "<p>" +
+            (result.seconds < a.rival
+              ? "You beat Party Sheep by " + (a.rival - result.seconds).toFixed(1) + "s!"
+              : "Party Sheep was " + (result.seconds - a.rival).toFixed(1) + "s ahead.") +
+            "</p>"
+          : "") +
+        (m === "hop" && result.falls
+          ? "<p>" + result.falls + (result.falls === 1 ? " fall" : " falls") + " · +" + result.falls * 3 + "s</p>"
+          : "") +
+        coachBlock(m, result, result.coach?.medal || 0, result.coach || {}, result.coach?.prevBest) +
+        '<div class="gameShort">' +
+        b("Try again", "play-" + m) +
+        b("How to play", "howto-" + m) +
+        "</div>" +
+        b("More games", "trials") +
         go("Back to the plaza", 0);
+    }
     const [xp, credits, wool, ore] = result.payout;
     body =
       '<p class="wallet">+' +
@@ -1604,7 +1658,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=f2291e91700e");
+    const { start } = await import("./game.js?v=fc776171550c");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

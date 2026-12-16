@@ -39,6 +39,34 @@ export const pads = [
   drift: i === 4 || i === 6 ? 0.87 : 0,
 }));
 export const padX = (i, t) => pads[i].x + pads[i].drift * Math.sin(t * 1.6);
+// Macaron Run timing cue. Standing on platform i, "GO" means the gap to the
+// next platform will be near its narrowest by the time a jump lands.
+export function hopCue(i, t, flight = 0.4) {
+  const next = pads[i + 1];
+  if (!pads[i] || !next || (!next.drift && !pads[i].drift)) return "";
+  const gap = (s) => Math.abs(padX(i + 1, s) - padX(i, s));
+  let lo = Infinity,
+    hi = 0;
+  const period = (2 * Math.PI) / 1.6;
+  for (let k = 0; k < 32; k++) {
+    const g = gap((k / 32) * period);
+    lo = Math.min(lo, g);
+    hi = Math.max(hi, g);
+  }
+  return gap(t + flight) - lo <= 0.4 * (hi - lo) ? "GO" : "WAIT";
+}
+// Ring Rally line-up arrow toward ring n: a dot when lined up.
+export function ringCue(p, n) {
+  const g = slalom[n];
+  if (!g) return "";
+  const dx = g.x - p.x,
+    dy = g.y - p.y;
+  if (Math.hypot(dx, dy) < 1.2) return "●";
+  const k = Math.round((Math.atan2(dx, dy) * 4) / Math.PI);
+  return ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][(k + 8) % 8];
+}
+// Seconds the player trails Party Sheep (negative when ahead).
+export const rivalGap = (z, seconds) => (z - (19 - 9.17 * seconds)) / 9.17;
 export const gateHit = (p, g, bonus = 0) =>
   Math.hypot(p.x - g.x, p.y - g.y) <= 2.15 + bonus;
 export function fresh() {

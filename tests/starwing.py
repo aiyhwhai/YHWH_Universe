@@ -159,6 +159,7 @@ with sync_playwright() as pw:
         click('#close')
         click('#trials')
         panel('play-hop')
+        panel('go-hop')
         pause()
         panel('leave-game')
         p.wait_for_selector('#game[data-mode=walk] #trials')

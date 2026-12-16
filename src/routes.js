@@ -1,4 +1,4 @@
-import { group, ring, star, ball, batch, gold } from "./models.js?v=d9f1f303d1fb";
+import { T, group, ring, star, ball, batch, gold } from "./models.js?v=d9f1f303d1fb";
 export const routes = {
   mail: {
     name: "Sky Mail",
@@ -51,4 +51,35 @@ export function direction(p, [x, z, y]) {
     "m" +
     height
   );
+}
+
+// Arrow relative to the camera heading, for the HUD. The camera yaw `angle`
+// maps forward to (-sin a, -cos a) and right to (cos a, -sin a).
+export function steer(p, [x, z, y], angle) {
+  const dx = x - p.x,
+    dz = z - p.z;
+  const ahead = -dx * Math.sin(angle) - dz * Math.cos(angle),
+    right = dx * Math.cos(angle) - dz * Math.sin(angle);
+  const k = Math.round((Math.atan2(right, ahead) * 4) / Math.PI);
+  const height = Math.abs(p.y - y) > 1.8 ? (p.y < y ? " ▲" : " ▼") : "";
+  return (
+    ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][(k + 8) % 8] +
+    " " +
+    Math.round(Math.hypot(dx, dz)) +
+    "m" +
+    height
+  );
+}
+// A chevron that floats over the pilot and points at the next beacon.
+export function pointer(scene) {
+  const g = group(scene);
+  const tip = new T.Mesh(
+    new T.ConeGeometry(0.28, 0.8, 4),
+    new T.MeshBasicMaterial({ color: "#fff69c", depthTest: false }),
+  );
+  tip.rotation.x = Math.PI / 2;
+  tip.renderOrder = 5;
+  g.add(tip);
+  g.visible = false;
+  return g;
 }

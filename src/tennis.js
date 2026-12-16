@@ -1,6 +1,6 @@
-import { courts } from "./galaxy.js?v=3e4d00fb7369";
+import { courts } from "./galaxy.js?v=d8a9d0622d9e";
 import { targetFor } from "./academy.js?v=b73efe40052e";
-import { clamp, ease } from "./motion.js?v=d390ac36feec";
+import { clamp, ease } from "./motion.js?v=621b9916d678";
 export const tour = [
   {
     name: "Sunny",

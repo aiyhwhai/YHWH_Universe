@@ -10,16 +10,17 @@ import {
   box,
   batch,
 } from "./models.js?v=d9f1f303d1fb";
-import { plant } from "./festival-islands.js?v=6274c0a378ee";
+import { plant } from "./festival-islands.js?v=f0b3549b87dc";
 import { barrel, lineAt, popWindow } from "./freestyle.js?v=eef320b34891";
-import { boardwalk } from "./boardwalk.js?v=6fb4ffdc0d41";
+import { boardwalk } from "./boardwalk.js?v=1c6717f4a885";
 import {
   gameAt,
   notes,
   pitch,
   riding,
   stepEvent,
-} from "./festival.js?v=fddb3603bd23";
+  waveTiming,
+} from "./festival.js?v=853baad2ba69";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 const TAU = Math.PI * 2;
 function arena(root, bloom) {
@@ -151,6 +152,13 @@ function arena(root, bloom) {
       token.rotation.y = Math.sin(t * 3) * 0.48;
     }
     dot.position.set(s.x, bloom ? 0.31 : 0.074, s.z);
+    // Ring timing cue: the ground marker swells when a ring is a step away.
+    if (!bloom) {
+      const soon = waveTiming(s);
+      dot.scale.setScalar(
+        s.y === 0 && soon < 0.45 ? 1.55 + 0.15 * Math.sin(t * 30) : 1,
+      );
+    }
     walker.position.set(s.x, s.y + (bloom ? 0.3 : 0.06), s.z);
     player.position.y = 0.595;
     player.rotation.set(0, bloom ? 0 : Math.atan2(s.vx, s.vz), 0);
@@ -186,7 +194,8 @@ export function eventView(scene, camera, walker, hud, tone) {
     popFill,
     balanceBar,
     needle,
-    coachLine;
+    coachLine,
+    pips;
   const say = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -214,7 +223,7 @@ export function eventView(scene, camera, walker, hud, tone) {
     stage.root.visible = true;
     hud.style.setProperty("--shine", e.color);
     hud.innerHTML = `<div class="raceBar">${charm(e.icon)}<span><small>${e.levels[s.stage]}</small><b></b></span><i></i><strong></strong><div><em></em></div></div><div class="racePrompt" role="status"></div>
-   ${e.id === "bloom" ? `<div class="petals">${notes.map((c, i) => `<button data-note="${i}" style="--note:${c}">${i + 1}</button>`).join("")}</div>` : ""}`;
+   ${e.id === "bloom" ? `<div class="phrasePips" aria-label="Phrase progress"></div><div class="petals">${notes.map((c, i) => `<button data-note="${i}" style="--note:${c}">${i + 1}</button>`).join("")}</div>` : ""}`;
     if (riding(e.id)) {
       hud.insertAdjacentHTML(
         "beforeend",
@@ -239,6 +248,7 @@ export function eventView(scene, camera, walker, hud, tone) {
     stat = hud.querySelector("i");
     hint = hud.querySelector(".racePrompt");
     keys = [...hud.querySelectorAll("[data-note]")];
+    pips = hud.querySelector(".phrasePips");
     for (const btn of keys) btn.onclick = () => press(Number(btn.dataset.note));
   }
   function press(n) {
@@ -353,6 +363,16 @@ export function eventView(scene, camera, walker, hud, tone) {
         keys[i].classList.toggle("lit", on);
       if (keys[i].disabled !== s.listen) keys[i].disabled = s.listen;
     }
+    if (pips) {
+      // Filled and hollow pips show the place in the phrase without colour.
+      const n = s.listen ? s.next : s.index;
+      say(
+        pips,
+        s.phrase.map((_, i) => (i < n ? "●" : "○")).join(" "),
+      );
+      pips.dataset.state = s.listen ? "watch" : "play";
+    }
+    const soon = waveTiming(s);
     let msg = "";
     if (s.delay)
       msg =
@@ -368,7 +388,14 @@ export function eventView(scene, camera, walker, hud, tone) {
                 : "Follow the mint trail"
               : "Jump the pink rings";
     else if (s.inv > 0.5)
-      msg = s.mode === "bloom" ? "Listen again" : "Heart lost";
+      msg =
+        s.mode === "bloom"
+          ? s.miss
+            ? "Note " + (s.miss.at + 1) + " was " + (s.miss.want + 1) + " · Listen again"
+            : "Listen again"
+          : "Heart lost";
+    else if (s.mode === "pulse" && s.y === 0 && soon < 0.45) msg = "JUMP!";
+    else if (s.mode === "pulse" && s.y === 0 && soon < 0.95) msg = "Ring coming…";
     else if (s.mode === "bloom")
       msg = s.listen
         ? s.flash

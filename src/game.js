@@ -28,7 +28,7 @@ import { leaveClub } from "./club.js?v=2e1e49c1ced3";
 import { cloudspire } from "./cloudspire.js?v=cd77b3237a5b";
 import { wonderland } from "./celestial.js?v=a099ba4a49ec";
 import { artReady } from "./atelier.js?v=04dc00b1f09e";
-import { studio } from "./studio.js?v=06d16fb52bbc";
+import { studio } from "./studio.js?v=869868ceb9f3";
 import { formation } from "./formation.js?v=15588b24c216";
 import { wingView } from "./starwing-view.js?v=6df317bd0943";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
@@ -39,8 +39,8 @@ import {
   startEvent,
   guideAt,
   guides,
-} from "./festival.js?v=fddb3603bd23";
-import { eventView } from "./festival-view.js?v=d0cba8bdad01";
+} from "./festival.js?v=853baad2ba69";
+import { eventView } from "./festival-view.js?v=fe126ab833cb";
 import { objective } from "./objectives.js?v=a594a26a4d4e";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
@@ -48,20 +48,20 @@ import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=065088391fbe";
 import { habitats } from "./habitats.js?v=a525cc81514f";
-import { wildBattle } from "./wild-battle.js?v=73b89db10b00";
-import { lyra } from "./lyra.js?v=3980b24e819e";
-import { flock } from "./flock.js?v=ebd585bcff41";
-import { friendlyStep } from "./friendly.js?v=f487abf0dc55";
+import { wildBattle } from "./wild-battle.js?v=60a9221c35e1";
+import { lyra } from "./lyra.js?v=bc0115a8cd78";
+import { flock } from "./flock.js?v=74de9ae56b22";
+import { friendlyStep } from "./friendly.js?v=acbc6b50dde5";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
-import { adventure, capersStep, chapters } from "./capers.js?v=8d75cc385257";
-import { capersView } from "./capers-view.js?v=975e1dc44d69";
+import { adventure, capersStep, chapters } from "./capers.js?v=3b8a0a09c258";
+import { capersView } from "./capers-view.js?v=b5a3a9fe9003";
 import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=3e4d00fb7369";
-import { useCandy } from "./candy-race.js?v=88c243475c55";
-import { cosmos } from "./cosmos.js?v=ad056ac9a3a1";
+} from "./galaxy.js?v=d8a9d0622d9e";
+import { useCandy } from "./candy-race.js?v=359421ba2426";
+import { cosmos } from "./cosmos.js?v=385956ca3e8b";
 import {
   worlds,
   approachVelocity,
@@ -72,15 +72,15 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=44c72b99e580";
-import { scoreboard } from "./court.js?v=9b21ed6b005d";
+import { scoreboard } from "./court.js?v=e92bc8c8da2d";
 import {
   bearing,
   roll,
   bank,
   crossed,
   hoops,
-} from "./aerobatics.js?v=f2614065fd44";
-import { airspace } from "./airspace.js?v=787cbbf369e7";
+} from "./aerobatics.js?v=82997ea70a2f";
+import { airspace } from "./airspace.js?v=f63ab4b1e66a";
 import {
   fresh,
   approach,
@@ -94,14 +94,17 @@ import {
   stickAxes,
   ease,
   clamp,
-} from "./motion.js?v=d390ac36feec";
-import { districts } from "./districts.js?v=6803d94fac03";
-import { raceStep, startRace } from "./aurora.js?v=022123de0de9";
-import { raceView } from "./race-view.js?v=4ed27e72a726";
+  hopCue,
+  ringCue,
+  rivalGap,
+} from "./motion.js?v=621b9916d678";
+import { districts } from "./districts.js?v=e6383f15f375";
+import { raceStep, startRace } from "./aurora.js?v=002f5155c71d";
+import { raceView } from "./race-view.js?v=4993f58f2548";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
-import { armDrive, match, tennisStep } from "./tennis.js?v=08b4d0f050f0";
-import { routes, beacon, direction } from "./routes.js?v=de98af8f70bf";
-import { sparks, traffic, tracks } from "./skyways.js?v=326dc046b424";
+import { armDrive, match, tennisStep } from "./tennis.js?v=6b267296c705";
+import { routes, beacon, steer, pointer } from "./routes.js?v=a200e7e50141";
+import { sparks, traffic, tracks } from "./skyways.js?v=7a6e4fad8998";
 import { region, lands, items } from "./rules.js?v=b2eb0fcd8fb8";
 import { T, group, ball, pilot, sheep } from "./models.js?v=d9f1f303d1fb";
 import { scenery, build } from "./world.js?v=191337c7afc3";
@@ -769,6 +772,7 @@ export function start({
     festival,
     wings,
     marker,
+    arrow,
     swing = false,
     stadium,
     ability = skills();
@@ -1007,6 +1011,7 @@ export function start({
     $("#drive").hidden = mode !== "tennis" || !!run?.drill;
     $("#game").dataset.venue = run?.venue || 0;
     if (marker) marker.visible = !!routes[mode];
+    if (arrow) arrow.visible = !!routes[mode];
     $("#jump").innerHTML =
       mode === "tennis" ? "Hit" : mode === "circuit" ? "Brake" : jumpIcon;
     $("#boost").hidden = false;
@@ -1331,6 +1336,7 @@ export function start({
       fx.tick(1);
     } else if (routes[name]) {
       marker ??= beacon(scene);
+      arrow ??= pointer(scene);
       pos.set(0, 15, 3);
       motion.altitude = 15;
       pitch = 0.29;
@@ -1395,6 +1401,11 @@ export function start({
       pops: run.pops,
       cleanExits: run.cleanExits,
       seconds: run.time + (run.penalty || 0),
+      // Coaching inputs: stars on offer, progress reached and hearts at start.
+      total: mode === "comet" ? run.pickups.length : undefined,
+      reach: mode === "comet" ? run.x / run.goal : undefined,
+      full: mode === "comet" ? run.full : undefined,
+      falls: mode === "hop" ? Math.round((run.penalty || 0) / 3) : undefined,
     };
     const publish = heat.finish(
       mode === "circuit"
@@ -2381,23 +2392,40 @@ export function start({
         const point = route.points[run.score];
         marker.position.set(point[0], point[2], point[1]);
         marker.rotation.y = t * 1.7;
+        // The chevron over the pilot and the HUD arrow both point at the
+        // next beacon relative to the camera, not the compass.
+        arrow.position.set(pos.x, pos.y + 1.9, pos.z);
+        arrow.lookAt(point[0], point[2], point[1]);
+        arrow.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
         $("#score").textContent = wait
           ? "Ready · " + Math.ceil(run.delay)
           : run.score +
             "/" +
             route.points.length +
             " · " +
-            direction(pos, point) +
+            steer(pos, point, angle) +
             " · " +
             Math.ceil(route.limit - run.time) +
             "s";
       } else if (inTrial()) {
         $("#score").textContent = wait
           ? "Ready · " + Math.ceil(run.delay)
-          : (race ? "◯ " + run.score + "/10" : "★ " + run.score + "/7") +
-            "   ·   " +
-            (run.time + run.penalty).toFixed(1) +
-            "s";
+          : (race
+              ? "◯ " + run.score + "/10 " + ringCue(pos, run.next)
+              : "★ " + run.score + "/7" +
+                (motion.ground && hopCue(run.standing, run.time)
+                  ? " · " + hopCue(run.standing, run.time)
+                  : "")) +
+            // Phones drop the clock in Ring Rally to keep the Party Sheep gap.
+            (race && viewport.width < 560 && run.next < slalom.length
+              ? ""
+              : "   ·   " + (run.time + run.penalty).toFixed(1) + "s") +
+            (race && run.next < slalom.length
+              ? (() => {
+                  const g = rivalGap(pos.z, run.time);
+                  return "   ·   Party " + (g > 0 ? "+" : "−") + Math.abs(g).toFixed(1) + "s";
+                })()
+              : "");
       } else {
         const label = air
           ? "Flying · " + Math.round(pos.y) + " m"

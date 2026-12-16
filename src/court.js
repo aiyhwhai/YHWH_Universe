@@ -1,6 +1,6 @@
 import { piece } from "./atelier.js?v=04dc00b1f09e";
-import { grandstand } from "./stadium.js?v=69a2f0627fcb";
-import { opponentFor, intercept, points } from "./tennis.js?v=08b4d0f050f0";
+import { grandstand } from "./stadium.js?v=2348f5b0d621";
+import { opponentFor, intercept, points } from "./tennis.js?v=6b267296c705";
 import {
   T,
   group,

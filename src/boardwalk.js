@@ -17,8 +17,8 @@ import {
   waterHeight,
   parkProps,
 } from "./breakers.js?v=fe9812a4e2cc";
-import { plant } from "./festival-islands.js?v=6274c0a378ee";
-import { lineAt } from "./festival.js?v=fddb3603bd23";
+import { plant } from "./festival-islands.js?v=f0b3549b87dc";
+import { lineAt } from "./festival.js?v=853baad2ba69";
 // Rendering uses distance along the course. Keeping the rider near the origin
 // lets the same strip of vertices be re-used for a run of any length.
 const bend = (d, surf) =>

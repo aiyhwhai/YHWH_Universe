@@ -14,6 +14,7 @@ import {
   white,
   gold,
 } from "./models.js?v=d9f1f303d1fb";
+import { wildTip, duelLine } from "./activity-coach.js?v=773c25ba4054";
 import { rocketBall, landmark } from "./habitats.js?v=a525cc81514f";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import {
@@ -183,7 +184,13 @@ export function wildBattle(ctx) {
         "<strong>" +
         label[s.result] +
         "</strong>" +
-        (pvp ? "<span>Friendly duel · " + (s.turn - 1) + " turns</span>" : "");
+        (pvp
+          ? "<span>Friendly duel · " +
+            duelLine(s.result === "win", s.turn - 1) +
+            "</span>"
+          : wildTip(s)
+            ? '<span class="coachTip">' + wildTip(s) + "</span>"
+            : "");
       list.innerHTML =
         (pvp
           ? ""

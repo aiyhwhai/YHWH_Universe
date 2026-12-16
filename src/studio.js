@@ -1,5 +1,5 @@
 import { T } from "./models.js?v=d9f1f303d1fb";
-import { boomRange, clamp } from "./motion.js?v=d390ac36feec";
+import { boomRange, clamp } from "./motion.js?v=621b9916d678";
 import { region, places } from "./rules.js?v=b2eb0fcd8fb8";
 import { cameraClearance } from "./space.js?v=44c72b99e580";
 import { charm } from "./charms.js?v=77fbe68f92ee";

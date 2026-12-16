@@ -1,6 +1,6 @@
 import { skyLight } from "./celestial.js?v=a099ba4a49ec";
 import { piece, loadOuter, available } from "./atelier.js?v=04dc00b1f09e";
-import { eventIsland } from "./festival-islands.js?v=6274c0a378ee";
+import { eventIsland } from "./festival-islands.js?v=f0b3549b87dc";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
 import { pitIsland } from "./motor-view.js?v=06d586da9b91";
 import { moonIsland } from "./moon-island.js?v=0b43db5a77f7";

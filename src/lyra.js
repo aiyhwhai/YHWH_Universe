@@ -1,4 +1,5 @@
 import { piece } from "./atelier.js?v=04dc00b1f09e";
+import { lyraTip } from "./activity-coach.js?v=773c25ba4054";
 import { teamRun } from "./team.js?v=88e972b83d72";
 import { pads, chimes } from "./shrine.js?v=bf27c7ea00c2";
 import {
@@ -23,7 +24,7 @@ import {
   gold,
 } from "./models.js?v=d9f1f303d1fb";
 import { landmark } from "./habitats.js?v=a525cc81514f";
-import { stage } from "./wild-battle.js?v=73b89db10b00";
+import { stage } from "./wild-battle.js?v=60a9221c35e1";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 
 import {
@@ -547,7 +548,7 @@ export function lyra(ctx) {
             ? unlocked(bag.temple, s.level)
               ? "The guardian rests again."
               : "You helped your partner win! Clear earlier chapters to unlock this reward."
-            : "Your seals are safe.") +
+            : "Your seals are safe. " + lyraTip(s)) +
         "</p>" +
         (won
           ? '<button data-cmd="gear">Equip your gear</button><button data-cmd="next">Chapters</button>'

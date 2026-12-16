@@ -24,7 +24,7 @@ jobs:
           - jetpack orbits league lyra gear habitats startup sports
           - stargames browser ride plaza atelier listening early-play
           - speed flight guardians training wild snooker
-          - speed-upgrades
+          - speed-upgrades activities
     env:
       SUITES: ${{ matrix.suites }}
     steps:

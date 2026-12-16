@@ -12,7 +12,7 @@ import {
   white,
   gold,
 } from "./models.js?v=d9f1f303d1fb";
-import { slalom, pads, padX } from "./motion.js?v=d390ac36feec";
+import { slalom, pads, padX } from "./motion.js?v=621b9916d678";
 const pink = "#ff2073",
   mint = "#15f7eb";
 export function traffic(parent) {
@@ -129,8 +129,35 @@ export function tracks(parent) {
     }
     batch(g);
     let prize = star(g, 0, 1, 0, 0.35);
-    return { g, prize };
+    // Moving macarons ride a visible rail with a shadow beneath them, so the
+    // drift range and the current position read without relying on colour.
+    let shade = null;
+    if (drift) {
+      const rail = group(hop, x, y - 1.35, z);
+      const bar = cyl(rail, white, 0, 0, 0, 0.05, 2 * drift + 2 * r);
+      bar.rotation.z = Math.PI / 2;
+      for (const side of [-1, 1])
+        ball(rail, gold, side * (drift + r), 0, 0, 0.16);
+      batch(rail);
+      shade = mesh(
+        hop,
+        new T.CircleGeometry(r * 0.92, 32),
+        new T.MeshBasicMaterial({
+          color: "#2a1640",
+          transparent: true,
+          opacity: 0.32,
+          depthWrite: false,
+        }),
+      );
+      shade.rotation.x = -Math.PI / 2;
+      shade.position.set(x, y - 1.3, z);
+    }
+    return { g, prize, shade };
   });
+  // The next platform wears a pulsing landing ring.
+  const target = group(hop);
+  ring(target, "!#ffb926", 0, 0, 0, 1, 0.11).rotation.x = Math.PI / 2;
+  ring(target, "!#fffbe0", 0, 0.02, 0, 0.78, 0.05).rotation.x = Math.PI / 2;
   return (mode, run, t) => {
     race.visible = mode === "race";
     hop.visible = mode === "hop";
@@ -141,11 +168,21 @@ export function tracks(parent) {
         halo.scale.setScalar(1 + 0.045 * Math.sin(t * 5));
       });
     if (hop.visible)
-      platforms.forEach(({ g, prize }, i) => {
+      platforms.forEach(({ g, prize, shade }, i) => {
         g.position.x = padX(i, run.time);
+        if (shade) shade.position.x = g.position.x;
         prize.visible = i > run.score;
         prize.rotation.y = t * 2;
       });
+    if (hop.visible) {
+      const n = run.score + 1,
+        pad = pads[n];
+      target.visible = !!pad;
+      if (pad) {
+        target.position.set(padX(n, run.time), pad.y + 0.1 + 0.06 * Math.sin(t * 5), pad.z);
+        target.scale.setScalar(pad.r * (0.92 + 0.06 * Math.sin(t * 5)));
+      }
+    }
   };
 }
 export function sparks(scene) {

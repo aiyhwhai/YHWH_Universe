@@ -677,3 +677,85 @@ body:has(#game[data-event]:not([hidden])) header,
     font-size: 23px;
   }
 }
+
+/* Echo Bloom phrase progress: filled and hollow pips, no colour needed. */
+#eventHUD .phrasePips {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(5vh, env(safe-area-inset-bottom)) + clamp(64px, 19vw, 94px));
+  transform: translateX(-50%);
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: #201348d0;
+  color: #fff7dd;
+  font: 18px/1.3 Pop, sans-serif;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+#eventHUD .phrasePips:empty {
+  display: none;
+}
+#eventHUD .phrasePips[data-state="watch"]::before {
+  content: "Watch ";
+  font-size: 13px;
+  letter-spacing: 0;
+}
+#eventHUD .phrasePips[data-state="play"]::before {
+  content: "Play ";
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+/* Activity coach: medal ladder, next goal and the cause-based tip. */
+.coachBox {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #ffffff2b;
+  border-radius: 14px;
+  background: #1c113e8a;
+  text-align: center;
+}
+.coachBox .charm {
+  width: 30px;
+  height: 30px;
+}
+.coachBox small {
+  opacity: 0.86;
+}
+.coachTip {
+  margin: 4px 0 0;
+  font-style: italic;
+}
+.coachHelp summary {
+  cursor: pointer;
+}
+.coachSteps {
+  margin: 6px 0;
+  padding-left: 22px;
+  text-align: left;
+}
+.coachSteps li + li {
+  margin-top: 4px;
+}
+.coachLadder {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.coachLadder span {
+  display: inline-block;
+  min-width: 58px;
+  font-weight: 700;
+}
+.coachRules {
+  font-weight: 600;
+}
+.classicGames .coachMedals .charm {
+  width: 16px;
+  height: 16px;
+}

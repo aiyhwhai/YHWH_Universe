@@ -11,7 +11,7 @@ import {
   gold,
 } from "./models.js?v=d9f1f303d1fb";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
-import { court } from "./court.js?v=9b21ed6b005d";
+import { court } from "./court.js?v=e92bc8c8da2d";
 import { track } from "./circuit.js?v=a180a46303ab";
 export function districts(scene, root, targets, obstacles) {
   const field = court(scene),
