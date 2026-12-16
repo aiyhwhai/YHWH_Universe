@@ -41,7 +41,7 @@ test("models.json lists real, current, in-budget GLBs for the pilots and the pac
   const text = readFileSync(mapUrl, "utf8");
   const map = JSON.parse(text);
   let next = text;
-  assert.ok(Object.keys(map).length >= 9, "the eight starter pilots and the pack");
+  assert.ok(Object.keys(map).length >= 21, "the twenty pilots and the pack");
   for (const [name, entry] of Object.entries(map)) {
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");

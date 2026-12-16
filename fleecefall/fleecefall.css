@@ -807,6 +807,10 @@ h3 {
 .pilots button[aria-pressed="true"] .portrait {
   border-color: var(--gold);
 }
+/* Wild Flock sheep not caught yet show in grey. */
+.pilots button:disabled .portrait {
+  filter: grayscale(1) brightness(0.7) contrast(1.1);
+}
 .swatch {
   width: 42px;
   height: 42px;
