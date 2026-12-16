@@ -136,7 +136,7 @@ A pilot entry carries a `rig`, so the player code keeps driving the same parts a
 
 The game lights with a sky and a sun but no environment map, so metal (gold horns, chains, the pack's tanks) gets a small sky-gradient reflection of its own instead of rendering black. The Aureus station's statue and the Golden ram landmark use the real GodSheep cast in gold once its GLB is in. The wardrobe shows each pilot's rendered portrait (`<art>.webp`, about 3 KB each).
 
-### The rocket and the launch pad
+### The rocket, the launch pad and the stations
 
 The player's rocket (`ff.rocket`) and the home island's launch pad (`ff.station.pad`) are Blender models too (`assets/fleecefall/island/`, sources and rebuild steps in `art/fleecefall/island/`): about 12,400 and 9,500 triangles, 250 and 270 KB, and lazy like the pilots. A model other than a pilot names, under `rig`, the GLB nodes that take over its placeholder's moving parts, and under `paint` the material to tint:
 
@@ -148,6 +148,8 @@ The player's rocket (`ff.rocket`) and the home island's launch pad (`ff.station.
 - The hull is a white `paint` material. Each copy of the rocket gets its own copy of that material, tinted with the `paint` option it was made with (the player's `save.rocket.paint`), so two rockets can wear two paints.
 - `rig.flame` becomes the model's own launch flame. A flame lit before the model arrived stays lit (the crash landing lights it at once), and it still casts no shadow.
 - The pad's `rig.lights` lists its twelve deck lights, which the home island runs as a chase and district pads blink, as on the placeholder. Its deck top stays at the collider's height, 0.28, and its gantry stands clear of the rocket's fins.
+- The garage, trophy shelf, wardrobe and builder's bench are Blender models as well (about 9,300, 3,200, 5,000 and 6,000 triangles; 120 to 290 KB). Each keeps inside its collider and under its label, faces the island's centre like the placeholder, and needs no rig. The garage's roll-up door is a node of its own (`Garage_Door`), ready to animate.
+- When a model arrives, only the placeholder it replaces is removed. Anything the game has hung on the model since stays, such as the medals `fillShelf` puts on the trophy shelf. The shelf keeps the game's board heights (a board top at 0.15 + 0.66 per shelf), so every medal still sits on a board.
 
 | Name | Variants | What it is |
 |---|---|---|
@@ -155,7 +157,7 @@ The player's rocket (`ff.rocket`) and the home island's launch pad (`ff.station.
 | `ff.pack` | | The twin-rocket pack a Blender pilot wears, in the pilot's units. Nozzle exits in `nozzles` |
 | `ff.rocket` | | The player's rocket, a Blender model. Rig: `flame` (the model's `Rocket_Flame`); the hull takes the `paint` option |
 | `ff.island` | | Floating island, built at the stage's radius |
-| `ff.station.pad`, `.garage`, `.shelf`, `.wardrobe`, `.bench`, `.aureus` | | Home island stations. The pad is a Blender model with its gantry; rig `lights` (twelve) |
+| `ff.station.pad`, `.garage`, `.shelf`, `.wardrobe`, `.bench`, `.aureus` | | Home island stations. All but Aureus are Blender models; the pad's rig is `lights` (twelve), the Aureus statue is the GodSheep GLB in gold |
 | `ff.medal` | tier 0 to 3 | Medal on a stand |
 | `ff.kiosk` | | Game pad in district hubs |
 | `ff.loom` | | The central wool-star |
@@ -181,7 +183,7 @@ The player's rocket (`ff.rocket`) and the home island's launch pad (`ff.station.
 | `fleecefall/src/starmap.js` | Star map and travel |
 | `fleecefall/src/player.js` | Sheep movement, jetpack and edge recovery |
 | `fleecefall/src/engine.js`, `input.js`, `models.js`, `ui.js`, `audio.js` | Renderer, controls, models (placeholders and GLB overrides), HTML helpers, sound |
-| `fleecefall/models.json`, `assets/fleecefall/sheep/`, `assets/fleecefall/island/`, `art/fleecefall/` | The model map, the Blender pilots and pack with their portraits, the rocket and launch pad, and the Blender sources that built them |
+| `fleecefall/models.json`, `assets/fleecefall/sheep/`, `assets/fleecefall/island/`, `art/fleecefall/` | The model map, the Blender pilots and pack with their portraits, the rocket, the launch pad and the stations, and the Blender sources that built them |
 | `fleecefall/src/online.js` | Live Flock session, cloud sync and account calls |
 | `fleecefall/src/social.js` | Sync badge and choice, Flock, safety tools, boards, Wool history, data export and deletion |
 | `fleecefall/src/strings.js`, `strings/pt-PT.js` | `t()`, the language choice, page text, and the European Portuguese dictionary |
@@ -198,11 +200,11 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 ## Tests
 
 - `tests/fleecefall.test.mjs` (Node, in Verify): the catalogue and link allowlist, medal sync and payouts, signed-in claims, ranks, builder rules, growth, tufts and repair of the Fleecefall save section.
-- `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer flies on the nozzles built into the model; a Wild Flock pilot shows its placeholder until its own GLB arrives; the rocket keeps a flame lit across the swap, casts no shadow from it and wears the player's paint, one material per copy; the pad runs its own twelve lights with its deck at the collider's height; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
+- `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer flies on the nozzles built into the model; a Wild Flock pilot shows its placeholder until its own GLB arrives; the rocket keeps a flame lit across the swap, casts no shadow from it and wears the player's paint, one material per copy; the pad runs its own twelve lights with its deck at the collider's height; each station stands on the ground inside its collider and under its label; the trophy shelf keeps the medals hung on it before its model arrived, with a board under every medal; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
 - `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, the phone layout with touch controls and reduced motion, keyboard-only menus, key rebinding and a gamepad, and, against a local Live Flock, a synced signed-in game, the grant and a piece paid through the server, a friend request and accept, a private name, mute, report and block, and data export and deletion. It also builds by keyboard (arrows, R and Space), uses the touch Rotate button on a phone, and plays a Portuguese browser in European Portuguese, switching languages from Settings. Round 4 adds WallSheep end to end (the gate, no market request before arrival, live, stale and unavailable prices from a stubbed feed, a venue link), sound captions, the diagnostics report, the offline chip and an offline reload.
 - `tests/fleecefall.test.mjs` also checks that market code stays out of start-up, the market states and cache, that every sound has a visual cue, the diagnostics scrubbing, the preload list, and that every classic place and panel has a door.
 - `tests/fleecefall-strings.mjs` lists every display string, for the translation test.
 
 ## Next
 
-The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Daily and weekly goals, seasonal cups, island visits and the Loomworks client follow once their server work (PR 13) is merged. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The other stations, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket and the pad did.
+The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Daily and weekly goals, seasonal cups, island visits and the Loomworks client follow once their server work (PR 13) is merged. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The island ground, the set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket, the pad and the stations did.

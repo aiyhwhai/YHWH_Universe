@@ -1,11 +1,13 @@
 # Fleecefall island art: Blender sources
 
-The player's rocket and the home island's launch pad in
-`assets/fleecefall/island/` were built from code in Blender 5.3 with the cast's
-helpers (`art/fleecefall/sheep/`), on a scene of their own, "Fleecefall •
-Launch pad". `rocket_pad.py` is part 22 of that work, kept as it ran: it only
-defines functions and data, so loading it changes nothing until you call a
-builder.
+The player's rocket, the home island's launch pad and its four other
+stations in `assets/fleecefall/island/` were built from code in Blender 5.3
+with the cast's helpers (`art/fleecefall/sheep/`). `rocket_pad.py` (part 22)
+builds the rocket and pad on a scene of their own, "Fleecefall • Launch pad";
+`stations.py` (part 23) builds the garage, trophy shelf, wardrobe and builder's
+bench, each in a collection of its own, shown in a row on "Fleecefall • Home
+stations". Both are kept as they ran: they only define functions and data, so
+loading one changes nothing until you call a builder.
 
 - **The rocket** (`ff.rocket`): a fat painted capsule with a red ogive nose, a
   gold collar and a glowing beacon, two purple belts with gold rivets, two
@@ -18,10 +20,33 @@ builder.
   a blast grate, twelve deck lights in steel cups, and a lattice gantry with a
   yellow swing arm, a floodlight and a red beacon. About 9,500 triangles and
   270 KB.
+- **The garage** (`ff.station.garage`): a little Quonset hangar on a violet
+  plinth, cream walls under a red ribbed barrel roof, a violet roll-up door in
+  its frame with a hazard sill, a yellow sign with a cog, chrome porthole
+  windows, two gooseneck lamps, a roof vent, a stack of tyres, a fuel can, and
+  a golden weathervane with a sheep riding the arrow. About 9,300 triangles
+  and 290 KB.
+- **The trophy shelf** (`ff.station.shelf`): a wooden cabinet on violet felt,
+  boards at the game's heights with gold lips and warm strip lights under them,
+  and a crest with a gold star in a laurel wreath. The game puts the medals on
+  it. About 3,200 triangles and 120 KB.
+- **The wardrobe** (`ff.station.wardrobe`): a lavender armoire on gold bun
+  feet with an arched bonnet and a star finial, a tall oval mirror in a gold
+  frame, a drawer, a pilot's helmet with a visor on one side and a striped
+  scarf on the other. About 5,000 triangles and 145 KB.
+- **The builder's bench** (`ff.station.bench`): a butcher-block workbench with
+  a rocket blueprint, a rolled-up plan, a mallet and a model island on a stand,
+  yarn balls and a toolbox on the lower shelf, and a little yellow crane with
+  a crate on its hook. About 6,000 triangles and 190 KB.
 - **The stage** (renders only): a slice of the home island under the
   Fleecefall sky, with grass, pebbles, two planets, a star field and launch
   smoke. Two Wild Flock pilots can stand by the pad as instances of the cast
   (`r_guest`), at the game's scale.
+
+The home island render (`s_island_shot`) borrows the four stations for the
+launch pad scene as collection instances around the pad, clears the grass tufts
+under them, fills the shelf with render-only medals (`s_build_medals`) and adds
+three starters as guests.
 
 ## Rebuilding
 
@@ -41,21 +66,45 @@ r_export("pad", "pad", origin_z=0.0, targets={"Body": 8000})
 g_cleanup()
 ```
 
+For the stations, after the above:
+
+```python
+exec(open(os.path.join(SRC, "..", "island", "stations.py"), encoding="utf-8").read())
+
+for st in ("garage", "shelf", "wardrobe", "bench"):
+    globals()["s_build_" + st]()
+s_build_medals(); s_lineup()
+r_guest("Engineer", (4.6, 0.4), look=(1.0, -17.5)); r_guest("Party", (-3.9, -2.0), look=(1.0, -17.5))
+r_guest("God", (-2.8, 2.4), look=(1.0, -17.5))
+s_island_shot("fleecefall-home-island-v1.png", cam_loc=(1.0, -17.5, 5.8), tgt=(-0.2, 2.6, 1.3), lens=31.0)
+for st in ("garage", "shelf", "wardrobe", "bench"):
+    s_export(st)
+```
+
+The starters share the cast stage with the Wild Flock, so show them
+(`w_show("starters")`) or unhide their parts for the render.
+
 Then, for each GLB:
 
 ```sh
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-rocket-game.glb assets/fleecefall/island/rocket.glb rocket
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-pad-game.glb assets/fleecefall/island/pad.glb pad
+node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-garage-game.glb assets/fleecefall/island/garage.glb garage   # and shelf, wardrobe, bench
 node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fleecefall/models.json
 ```
 
 ## Conventions the game relies on
 
-- Each GLB has a root (`Rocket_Root`, `Pad_Root`) and one child per game node:
-  `Rocket_Body` and `Rocket_Flame`; `Pad_Body` and `Pad_Light_0` to
-  `Pad_Light_11`. `fleecefall/models.json` names those nodes under `rig`, so
-  the game lights the flame and runs the deck lights as it did on the
-  placeholders.
+- Each GLB has a root (`Rocket_Root`, `Pad_Root`, `Garage_Root` ...) and one
+  child per game node: `Rocket_Body` and `Rocket_Flame`; `Pad_Body` and
+  `Pad_Light_0` to `Pad_Light_11`; `Garage_Body` and `Garage_Door`;
+  `Shelf_Body`, `Wardrobe_Body` and `Bench_Body`. `fleecefall/models.json`
+  names the moving ones under `rig`, so the game lights the flame and runs the
+  deck lights as it did on the placeholders.
+- The stations stand on y = 0 with their fronts facing +Z, the way the island
+  turns them towards its centre, inside their colliders' footprints and under
+  their labels. The trophy shelf's board tops sit at 0.15 + 0.66 per shelf,
+  where `fillShelf` puts the medals.
 - The rocket stands on y = 0 with its portholes facing +Z, in Blender metres,
   at scale 1, like the placeholder it replaces. The pad's deck top is at 0.28,
   the height of its collider.

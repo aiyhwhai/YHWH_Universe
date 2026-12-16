@@ -1,10 +1,12 @@
 // Fleecefall's Blender models: the twenty pilots, the twin-rocket pack, the
-// player's rocket and the launch pad. Every file fleecefall/models.json lists
-// exists, is a glTF binary the game's own loader reads, matches its
-// cache-busting version, stays inside its triangle and size budget, loads only
-// when a model needs it, and dresses a rig the game code can still drive: a
-// body to bob and flip, a head and jet flames for a pilot, the launch flame
-// and paint for the rocket, and the running deck lights for the pad.
+// player's rocket, the launch pad and the home island's stations. Every file
+// fleecefall/models.json lists exists, is a glTF binary the game's own loader
+// reads, matches its cache-busting version, stays inside its triangle and size
+// budget, loads only when a model needs it, and dresses a rig the game code can
+// still drive: a body to bob and flip, a head and jet flames for a pilot, the
+// launch flame and paint for the rocket, and the running deck lights for the
+// pad. The stations keep their colliders' footprints, and the trophy shelf
+// keeps the medals the island hangs on it and a board under every medal.
 // Run node tests/fleecefall-models.test.mjs --write after replacing a GLB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -42,12 +44,12 @@ function readGlb(path) {
   return { json, tris, bytes: b.length };
 }
 
-test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket and the pad", async () => {
+test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket, the pad and the stations", async () => {
   const { modelNames, sheepLooks } = await import("../fleecefall/src/models.js");
   const text = readFileSync(mapUrl, "utf8");
   const map = JSON.parse(text);
   let next = text;
-  assert.ok(Object.keys(map).length >= 23, "the twenty pilots, the pack, the rocket and the pad");
+  assert.ok(Object.keys(map).length >= 27, "the twenty pilots, the pack, the rocket, the pad and four stations");
   for (const [name, entry] of Object.entries(map)) {
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");
@@ -167,7 +169,7 @@ test("pilots load only when shown, and dress in place with a working rig", async
   await until(() => !bonbon.userData.placeholder, "Bonbon dressed");
   assert.equal(bonbon.userData.rig.head?.name, "Bonbon_Head");
   assert.ok(fetched.includes("assets/fleecefall/sheep/bonbon.glb"));
-  assert.ok(!fetched.some((f) => /beetjicee|supernova|rocket|pad\.glb/.test(f)), "models nobody shows stay on the server");
+  assert.ok(!fetched.some((f) => /beetjicee|supernova|island\//.test(f)), "models nobody shows stay on the server");
 });
 
 test("the Blender rocket keeps its launch flame and the player's paint, and the pad runs its own lights", async () => {
@@ -219,6 +221,46 @@ test("the Blender rocket keeps its launch flame and the player's paint, and the 
     const b = new T.Box3().setFromObject(l).getCenter(new T.Vector3());
     assert.ok(Math.hypot(b.x, b.z) > 2.3 && Math.hypot(b.x, b.z) < 2.6 && b.y > 0.25, "a light on the rim " + b.toArray() + p.toArray());
   }
+});
+
+test("the Blender stations stand inside their colliders, and the trophy shelf keeps its medals and a board under each", async () => {
+  const { make, T } = await import("../fleecefall/src/models.js");
+  const shelf = make("ff.station.shelf");
+  // The island hangs its medals on the shelf as soon as it is built, before the model arrives.
+  const medals = new T.Group();
+  medals.name = "medals";
+  shelf.add(medals);
+  assert.ok(shelf.userData.placeholder);
+  await until(() => !shelf.userData.placeholder, "shelf dressed");
+  assert.equal(shelf.getObjectByName("medals"), medals, "the medals stay when the model arrives");
+  assert.equal(shelf.children.length, 2, "the placeholder is gone, the model and the medals are in");
+  shelf.updateMatrixWorld(true);
+  const boards = shelf.getObjectByName("Shelf_Body");
+  const ray = new T.Raycaster();
+  for (let row = 0; row < 5; row++)
+    for (const x of [-1.3, 0, 1.3]) {
+      // Where worlds.js fillShelf puts a medal, looking straight down.
+      ray.set(new T.Vector3(x, 0.16 + row * 0.66 + 0.3, 0.1), new T.Vector3(0, -1, 0));
+      const hit = ray.intersectObject(boards, true)[0];
+      assert.ok(hit && Math.abs(hit.point.y - (0.15 + row * 0.66)) < 0.03, `a board under the medal at x ${x}, shelf ${row}: ${hit?.point.y}`);
+    }
+  // Half width, half depth and height in game units, inside each collider and under each label.
+  const sizes = { garage: [2.95, 2.2, 4.6], shelf: [2.35, 0.55, 4.2], wardrobe: [1.4, 0.6, 3.8], bench: [1.2, 0.65, 2.9] };
+  for (const [key, [hx, hz, top]] of Object.entries(sizes)) {
+    const m = key === "shelf" ? shelf : make("ff.station." + key);
+    await until(() => !m.userData.placeholder, key + " dressed");
+    m.updateMatrixWorld(true);
+    const b = new T.Box3().setFromObject(m.getObjectByName(key[0].toUpperCase() + key.slice(1) + "_Root"));
+    assert.ok(Math.abs(b.min.y) < 0.02, key + " stands on the ground: " + b.min.y);
+    assert.ok(b.max.y < top, key + " height " + b.max.y);
+    assert.ok(Math.max(-b.min.x, b.max.x) < hx && Math.max(-b.min.z, b.max.z) < hz, key + " footprint " + b.min.toArray() + " " + b.max.toArray());
+  }
+  // The garage door faces the island (+Z) and is a node of its own, ready to roll up.
+  const garage = make("ff.station.garage");
+  await until(() => !garage.userData.placeholder, "garage dressed");
+  garage.updateMatrixWorld(true);
+  const door = new T.Box3().setFromObject(garage.getObjectByName("Garage_Door"));
+  assert.ok(door.min.z > 1.6 && door.max.x - door.min.x > 2.4, "a wide door on the front: " + door.min.toArray());
 });
 
 test("the Aureus statue is the real GodSheep cast in gold, and freeing a world keeps shared GLB data", async () => {

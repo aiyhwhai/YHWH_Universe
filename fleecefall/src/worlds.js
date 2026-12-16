@@ -1,7 +1,7 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat } from "./models.js?v=2575be16646c";
+import { T, make, label, ball, cyl, box, mat } from "./models.js?v=f27b8ebe723b";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=5bd20edb2315";
 import { t as tr } from "./strings.js?v=2b15eadcd383";
@@ -75,7 +75,7 @@ export function buildHome(save, { tutorial = false } = {}) {
   // Labels float over each station, small and readable.
   for (const key of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus"]) {
     const l = label(stations[key].name, { size: 48, width: 1.2 });
-    const h = { pad: 6.6, garage: 4.3, shelf: 4.6, wardrobe: 4.1, bench: 3.4, aureus: 3.6 }[key];
+    const h = { pad: 6.6, garage: 5.0, shelf: 4.6, wardrobe: 4.1, bench: 3.4, aureus: 3.6 }[key];
     l.position.set(S[key].x, h, S[key].z);
     l.visible = repaired;
     l.userData.stationLabel = true;

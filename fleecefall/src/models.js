@@ -892,6 +892,8 @@ const entries = new Map();
 const overrides = new Map();
 const loading = new Map();
 const pending = new Set();
+// The placeholder inside each made group, which a GLB swap replaces.
+const standIns = new WeakSet();
 // Geometry and materials that belong to a loaded GLB, shared by every copy.
 const kept = new WeakSet();
 let loader;
@@ -997,7 +999,9 @@ function swap(group) {
   const clone = o.scene.clone(true);
   clone.traverse((m) => m.isMesh && ((m.castShadow = true), (m.receiveShadow = true)));
   const rig = group.userData.rig;
-  group.clear();
+  // Only the placeholder goes: what the game has hung on the model since (the
+  // trophy shelf's medals) stays.
+  for (const c of [...group.children]) if (standIns.has(c)) group.remove(c);
   if (o.rig && rig?.body) dressPilot(group, rig, clone, o);
   else {
     clone.scale.multiplyScalar(o.scale);
@@ -1079,6 +1083,7 @@ export function make(name, o = {}) {
   group.userData.placeholder = true;
   if (o.paint) group.userData.paint = o.paint;
   const inner = build(o);
+  standIns.add(inner);
   group.add(inner);
   group.userData.rig = inner.userData.rig || {};
   const k = entryFor(group.name);
