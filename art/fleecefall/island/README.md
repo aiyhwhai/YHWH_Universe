@@ -109,8 +109,12 @@ node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-rocket-game.glb assets
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-pad-game.glb assets/fleecefall/island/pad.glb pad
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-garage-game.glb assets/fleecefall/island/garage.glb garage   # and shelf, wardrobe, bench
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-island-kit-game.glb assets/fleecefall/island/kit.glb kit
+node art/fleecefall/phone.mjs rocket pad garage shelf wardrobe bench   # phone versions, in assets/fleecefall/island/phone/
 node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fleecefall/models.json
 ```
+
+The island kit has no phone version: it is already light, and phone mode grows
+half the meadow's grass instead.
 
 ## Conventions the game relies on
 

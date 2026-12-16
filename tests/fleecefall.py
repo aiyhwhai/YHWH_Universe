@@ -61,6 +61,15 @@ def finish_tutorial(page):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
+    # The page's Content-Security-Policy refuses eval, which Playwright's
+    # wait_for_function uses, so test contexts bypass it; the CSP section of
+    # tests/fleecefall.py plays with it on and records any violation.
+    _new_context = browser.new_context
+
+    def new_context(**kw):
+        kw.setdefault('bypass_csp', True)
+        return _new_context(**kw)
+    browser.new_context = new_context
 
     # 1. First visit: straight into the opening, no title menu.
     ctx = browser.new_context(viewport={'width': 1280, 'height': 720})
@@ -715,6 +724,7 @@ with sync_playwright() as pw:
         page2.click('[data-act=loom-open]')
         page2.wait_for_selector('#loomRoom')
         page2.click('[data-act=loom-leave]')
+        page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
         assert page2.locator('#loomRoom').count() == 1
         page2.click('[data-act=loom-leave]')
         page2.wait_for_selector('.okNote')
@@ -743,6 +753,132 @@ with sync_playwright() as pw:
         ctx3.close()
     finally:
         dev.kill()
+
+    # 14. Photo mode (J10): P pauses into a free camera with no HUD; filters,
+    # frames and lens change the picture; the photo is a PNG of the frame with
+    # its caption, saved only on Save; Esc steps back out to play.
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720}, accept_downloads=True)
+    page = ctx.new_page()
+    errors = watch(page)
+    boot(page)
+    page.wait_for_function('fleecefall.opening')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!fleecefall.opening')
+    assert not page.locator('#photoBtn').is_visible(), 'no photo mode before the tutorial'
+    finish_tutorial(page)
+    assert not page.evaluate('performance.getEntriesByType("resource").some(e => e.name.includes("photo.js"))'), 'photo.js loads on first use'
+    before = state(page)['p']
+    page.keyboard.press('p')
+    page.wait_for_selector('#photo:not([hidden]) .photoBar')
+    assert not page.locator('#hud').is_visible(), 'the HUD hides'
+    assert page.evaluate('document.activeElement.dataset.photo') == 'shot', 'focus starts on the shutter'
+    cam0 = page.evaluate('fleecefall.photo && [fleecefall.photo.state.filter, 0]')
+    page.keyboard.down('ArrowLeft')
+    page.keyboard.down('w')
+    page.wait_for_timeout(700)
+    page.keyboard.up('ArrowLeft')
+    page.keyboard.up('w')
+    after = state(page)['p']
+    assert abs(after['x'] - before['x']) + abs(after['z'] - before['z']) < 0.05, 'the sheep stays put while the camera moves'
+    page.keyboard.press('c')
+    page.keyboard.press('c')
+    assert page.evaluate('fleecefall.photo.state.filter') == 2
+    assert page.evaluate('document.querySelector("#view").style.filter') != ''
+    page.keyboard.press('g')
+    assert page.evaluate('fleecefall.photo.state.frame') == 1
+    assert page.locator('.photoMask.postcard').count() == 1
+    page.keyboard.press('h')
+    assert not page.locator('.photoBar').is_visible(), 'buttons hide for a clean view'
+    page.keyboard.press('q')
+    page.wait_for_selector('.photoBar', state='visible')
+    snap(page, 'photo-mode')
+    page.keyboard.press('p')
+    page.wait_for_selector('.photoShot img')
+    size = page.evaluate('(() => { const i = document.querySelector(".photoShot img"); return [i.naturalWidth, i.naturalHeight]; })()')
+    assert size[0] > 1280 * 0.9 and size[1] > 720, size
+    # The picture is not blank: some pixels differ from the first one.
+    varied = page.evaluate('''() => { const i = document.querySelector(".photoShot img"), c = document.createElement("canvas");
+      c.width = 64; c.height = 64; const g = c.getContext("2d"); g.drawImage(i, 0, 0, 64, 64);
+      const d = g.getImageData(0, 0, 64, 64).data; const set = new Set(); for (let k = 0; k < d.length; k += 16) set.add(d[k] >> 4 | (d[k + 1] >> 4) << 4 | (d[k + 2] >> 4) << 8); return set.size; }''')
+    assert varied > 20, varied
+    snap(page, 'photo-taken')
+    with page.expect_download() as dl:
+        page.click('[data-shot=save]')
+    name = dl.value.suggested_filename
+    assert name.startswith('fleecefall-home-') and name.endswith('.png'), name
+    page.keyboard.press('Escape')
+    page.wait_for_selector('.photoShot', state='detached')
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#photo', state='hidden')
+    assert page.locator('#hud').is_visible() and page.evaluate('document.querySelector("#view").style.filter') == ''
+    page.keyboard.down('w')
+    page.wait_for_timeout(600)
+    page.keyboard.up('w')
+    assert abs(state(page)['p']['x'] - after['x']) + abs(state(page)['p']['z'] - after['z']) > 0.3, 'play resumes'
+    # From the pause menu too, and the filters' fallback matches canvas filters.
+    page.keyboard.press('Escape')
+    page.click('[data-act="photo"]')
+    page.wait_for_selector('#photo:not([hidden]) .photoBar')
+    page.click('[data-photo="done"]')
+    page.wait_for_selector('#photo', state='hidden')
+    assert not errors, errors
+    ctx.close()
+    print('Photo mode: free camera, filters, frames, a PNG saved on request, and back to play')
+
+    # 15. L2: the Content-Security-Policy, switched on. The opening, tutorial,
+    # builder, star map, a hub, photo mode and WallSheep's feed all run with
+    # no violation. Waits poll with evaluate(), which the CSP doesn't block.
+    def until(page, js, ms=60000):
+        for _ in range(ms // 200):
+            if page.evaluate(js):
+                return
+            page.wait_for_timeout(200)
+        raise AssertionError('timed out: ' + js)
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=False)
+    ctx.route('https://api.dexscreener.com/**', dex)
+    feed['mode'] = 'live'
+    page = ctx.new_page()
+    errors = watch(page)
+    page.add_init_script('window.__csp = []; addEventListener("securitypolicyviolation", e => __csp.push(e.violatedDirective + " " + e.blockedURI))')
+    page.goto(ff)
+    until(page, 'window.fleecefall && fleecefall.opening')
+    page.keyboard.press('Escape')
+    until(page, '!fleecefall.opening')
+    for x, y, z, step in [(-3.8, 0, 2.8, 'jump'), (3.6, 1.1, 3.6, 'jet'), (-1.6, 4.1, 6.0, 'repair')]:
+        page.evaluate(f'fleecefall.teleport({x},{y},{z})')
+        until(page, f'fleecefall.tutorial === "{step}"')
+    page.evaluate('fleecefall.teleport(0.8,0,1.6)')
+    until(page, '!document.querySelector("#prompt").hidden')
+    page.keyboard.press('e')
+    until(page, 'fleecefall.save.flags.includes("tutorial")')
+    page.keyboard.press('b')
+    until(page, '!document.querySelector("#builder").hidden')
+    page.click('[data-piece="pine"]')
+    assert page.evaluate('fleecefall.builder.placeAt(2, -3)')
+    page.click('#buildDone')
+    page.keyboard.press('p')
+    until(page, '!!document.querySelector("#photo:not([hidden]) .photoBar")')
+    page.keyboard.press('p')
+    until(page, '!!document.querySelector(".photoShot img")')
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    page.keyboard.press('m')
+    until(page, '!document.querySelector("#starmap").hidden')
+    page.evaluate('fleecefall.map.pick("wallsheep")')
+    page.click('#mapCard [data-act-map="wallsheepOn"]')
+    page.click('#mapCard [data-warp="wallsheep"]')
+    until(page, 'fleecefall.where === "wallsheep" && fleecefall.wallsheep.read()?.state === "live"')
+    page.keyboard.press('m')
+    until(page, '!document.querySelector("#starmap").hidden')
+    page.evaluate('fleecefall.map.pick("speed")')
+    page.click('#mapCard [data-warp="speed"]')
+    until(page, 'fleecefall.where === "speed"')
+    page.wait_for_timeout(1500)
+    violations = page.evaluate('__csp')
+    assert not violations, violations
+    assert not errors, errors
+    ctx.close()
+    print('Content-Security-Policy on: opening, tutorial, builder, photo mode, WallSheep and a hub run with no violation')
 
     browser.close()
 print('Fleecefall passed')

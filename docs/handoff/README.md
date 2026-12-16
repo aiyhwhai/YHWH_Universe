@@ -9,6 +9,10 @@ This folder is the handoff set for Fred: everything is here to check. Statements
 | [functional-spec.md](functional-spec.md) | What a player can do, screen by screen, with the complete controls |
 | [traceability.md](traceability.md), [traceability.csv](traceability.csv) | R01–R40, T01–T40 and all 150 Build list ids, with status and evidence |
 | [remaining.md](remaining.md) | What remains, in priority order |
+| [accessibility.md](accessibility.md) | The accessibility checklist, the screens it runs on, what it found and fixed (J5, T34) |
+| [security-review.md](security-review.md) | L2 security review of the client and the Live Flock server, with findings and fixes |
+| [bug-bash.md](bug-bash.md) | L6 bug bash: what was played, what broke, what was fixed |
+| [../legal/](../legal/) | L3 privacy policy and terms, **drafts for a lawyer's review** |
 | [../fleecefall/README.md](../fleecefall/README.md) | Fleecefall's own README: player view, decisions to check, models, performance |
 
 The original HWYH repository was not changed. Nothing was deployed, merged, signed or paid. All work is in `aiyhwhai/YHWH_Universe`, in open pull requests.

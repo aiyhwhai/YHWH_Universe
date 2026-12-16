@@ -331,3 +331,29 @@ test("Token-2022 public address derivation and failover agree with SDK", async (
   info.tokenAmount.decimals = 0;
   await assert.rejects(balanceGate(owner, {}));
 });
+
+// L2: one address can't fill the shared challenge table and lock others out.
+test("sign-in challenges are limited per address", async () => {
+  const ask = (ip) =>
+    worker.fetch(
+      new Request("https://example.test/v1/account", {
+        method: "POST",
+        headers: {
+          Origin: "https://aiyhwhai.github.io",
+          "Content-Type": "text/plain",
+          "CF-Connecting-IP": ip,
+        },
+        body: JSON.stringify({ op: "challenge", provider: "phantom", key: "ab".repeat(32) }),
+      }),
+      { DB },
+    );
+  let refused = 0;
+  for (let i = 0; i < 70; i++) if ((await ask("198.51.100.7")).status === 429) refused++;
+  assert.equal(refused, 10, "60 a minute from one address, then 429");
+  assert.equal((await ask("198.51.100.8")).status, 200, "another address is unaffected");
+  // A deployment's rate-limiting binding decides when it is there.
+  const { allowed } = await import("./worker/limits.js");
+  const req = new Request("https://example.test/", { headers: { "CF-Connecting-IP": "203.0.113.1" } });
+  assert.equal(await allowed({ RATE_LIMIT: { limit: async () => ({ success: false }) } }, req, "challenge"), false);
+  assert.equal(await allowed({}, new Request("https://example.test/"), "challenge"), true, "no address, no limit");
+});

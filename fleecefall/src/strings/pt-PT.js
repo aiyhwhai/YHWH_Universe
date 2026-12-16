@@ -6,7 +6,11 @@
 // classic game are product names and stay in English. The game speaks to the
 // player as "tu", as Portuguese games usually do, with Portugal's spelling and
 // words: ecrã, telemóvel, comando, rato, transferir.
+import games from "./pt-PT-games.js?v=ac9495c9e878";
+
 export default Object.freeze({
+  // The rebuilt games (section E) keep their lines in pt-PT-games.js.
+  ...games,
   // ---- Builder ----------------------------------------------------------------
   "{district} {rank}": "{district} {rank}",
   "Needs {rank}": "Precisa de {rank}",
@@ -295,7 +299,6 @@ export default Object.freeze({
 
   // ---- Star map --------------------------------------------------------------------------------------------
   "Pick an island. Fly there, or warp straight in.": "Escolhe uma ilha. Voa até lá ou teletransporta-te diretamente.",
-  "Close the star map": "Fechar o mapa estelar",
   "Close": "Fechar",
   "Islands": "Ilhas",
   "Home": "Casa",
@@ -923,4 +926,44 @@ export default Object.freeze({
   "No Wool this time: blocks pay when you were here for 80% of them, up to four a day.": "Desta vez não há Lã: os blocos pagam quando estiveste presente em 80% deles, até quatro por dia.",
   "Room made. Share the code {code} with people you want in it.": "Sala criada. Partilha o código {code} com quem quiseres lá dentro.",
   "Rooms to work side by side are open: invitation codes, text and shared focus blocks that pay a little Wool. Desks and a project shelf are still being built; the Big Computer and the VivaPath showcase are open today.": "As salas para trabalhar lado a lado estão abertas: códigos de convite, texto e blocos de concentração partilhados que pagam um pouco de Lã. As secretárias e a estante de projetos ainda estão em construção; o Big Computer e a montra VivaPath já estão abertos.",
+  "A white flash, then the photo appears": "Um clarão branco, e depois aparece a fotografia",
+  "Camera shutter": "Disparo da câmara",
+  "Photo mode": "Modo fotografia",
+  "Pause, frame a shot and save it · {key}": "Pausa, enquadra uma foto e guarda-a · {key}",
+  "No filter": "Sem filtro",
+  "Golden hour": "Hora dourada",
+  "Candy dream": "Sonho doce",
+  "Black and white": "Preto e branco",
+  "Moonlight": "Luar",
+  "Old postcard": "Postal antigo",
+  "No frame": "Sem moldura",
+  "Postcard": "Postal",
+  "Instant photo": "Foto instantânea",
+  "Cinema bars": "Barras de cinema",
+  "Normal lens": "Lente normal",
+  "Wide lens": "Grande angular",
+  "Close-up lens": "Lente de aproximação",
+  "Drag or use the arrows to circle, W and S to tilt, the wheel or + and − to zoom, R and F to raise or lower the camera.": "Arrasta ou usa as setas para dar a volta, W e S para inclinar, a roda ou + e − para aproximar, R e F para subir ou descer a câmara.",
+  "Take photo": "Tirar foto",
+  "Filter": "Filtro",
+  "Frame": "Moldura",
+  "Lens": "Lente",
+  "Your sheep": "A tua ovelha",
+  "Hide buttons": "Esconder botões",
+  "Photo mode. The game is paused.": "Modo fotografia. O jogo está em pausa.",
+  "Buttons hidden. Press any key or tap to show them.": "Botões escondidos. Carrega numa tecla ou toca no ecrã para os mostrar.",
+  "Your sheep is in the picture.": "A tua ovelha está na foto.",
+  "Your sheep is out of the picture.": "A tua ovelha ficou fora da foto.",
+  "My island": "A minha ilha",
+  "This browser couldn't make the photo.": "Este navegador não conseguiu criar a foto.",
+  "Your photo": "A tua foto",
+  "Photo of {place}": "Foto de {place}",
+  "{w} × {h} pixels · saved only when you choose Save": "{w} × {h} píxeis · só fica guardada quando escolheres Guardar",
+  "Share": "Partilhar",
+  "Take another": "Tirar outra",
+  "Photo saved as {name}.": "Foto guardada como {name}.",
+  "Saved to your downloads as {name}.": "Guardada nas transferências como {name}.",
+  "Photo taken. Save it, share it or take another.": "Foto tirada. Guarda-a, partilha-a ou tira outra.",
+  "Progress": "Progresso",
+  "Focus block": "Bloco de concentração",
 });
