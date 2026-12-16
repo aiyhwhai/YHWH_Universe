@@ -14,17 +14,20 @@
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=80a858ba67a5";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=8d450cd272d3";
-import { N_ } from "./strings.js?v=45eecc1f6358";
-import { sfx } from "./audio.js?v=896b5d8a7167";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=daea922bc082";
-import { finishRun, ff } from "./rules.js?v=045d2ad06858";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=dad5c71a87f5";
+import { N_ } from "./strings.js?v=b9d566980ed2";
+import { sfx } from "./audio.js?v=68cbfe5752b5";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=c11bbf7182a4";
+import { finishRun, ff } from "./rules.js?v=96a5d3739835";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=6283520ab290";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=5e44ebf2712b";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=c77b8fbbf5fd"),
+  "fleece-speed": () => import("./game-speed.js?v=bacf38d8c9bd"),
+  "cloud-court": () => import("./game-court.js?v=66f3d8372108"),
+  "comet-wing": () => import("./game-wing.js?v=bf7e8ca6cb1e"),
+  "lyras-lantern": () => import("./game-lyra.js?v=cd0faee0ce47"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
@@ -418,7 +421,7 @@ export function createPlay(ctx) {
     const tier = rep.tier;
     sfx(tier || (practice && result.tier) ? "medal" : "coin");
     if (rep.wool || rep.bonus) setWool(woolBalance(ctx.save), rep.server ? 0 : rep.wool + rep.bonus);
-    const next = ev.next && eventOf(game, ev.next);
+    const next = ev.next && !locked(game, eventOf(game, ev.next) || {}, ctx.save) ? eventOf(game, ev.next) : null;
     const lines = (result.lines || []).filter(Boolean);
     const shown = practice ? Math.max(0, Math.min(3, result.tier | 0)) : tier;
     const head = shown ? t("{tier} medal", { tier: tierNames[shown] }) : practice ? t("Practice") : t("Finished");
@@ -465,7 +468,7 @@ export function createPlay(ctx) {
       }
       const why = locked(game, ev, ctx.save);
       const m = ctx.save.medals[game + "/" + ev.id];
-      const local = ev.practice ? sideRecord(game, ev, progress) : null;
+      const local = ev.practice || game === "lyras-lantern" ? sideRecord(game, ev, progress) : null;
       html += `<button type="button" data-play-start="${esc(ev.id)}" ${why ? "disabled" : ""} title="${esc(why ? t(why) : "")}"><span>${esc(ev.name)}<small> · ${esc(t(ev.kind))}${why ? " · " + esc(t(why)) : ""}</small></span><span>${local ? local : `${best(m) ? `<small>${esc(best(m))}</small> ` : ""}${medalDots(m?.tier || 0)}`}</span></button>`;
     }
     html += `</div>`;
@@ -492,6 +495,14 @@ export function createPlay(ctx) {
     if (game === "fleece-speed" && ev.trip !== undefined) {
       const r = progress.routes?.[ev.trip * 2] || progress.routes?.[ev.trip * 2 + 1];
       return r ? `<small>P${r.place} · ${(r.ms / 1000).toFixed(1)} s</small>` : "";
+    }
+    if (game === "lyras-lantern") {
+      const c = progress.chapters?.[ev.chapter];
+      return c ? `<small>${t("{n}/3 seals", { n: (c.keys || []).length })}${c.won ? " · " + t("Cleared") : ""}</small> ${medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0)}` : medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0);
+    }
+    if (game === "cloud-court" && ev.drill !== undefined) {
+      const k = ev.drill === true ? "target" : ev.drill;
+      return progress.drills?.[k] ? `<small>${t("Best {n} of 10", { n: progress.drills[k] })}</small>` : "";
     }
     return "";
   }
