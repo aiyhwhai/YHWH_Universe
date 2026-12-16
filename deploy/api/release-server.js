@@ -21,11 +21,13 @@ async () => {
     staging: {
       script: "live-flock-staging",
       database: "41b2d4d2-77ef-437c-834f-b94a0bc5ede4",
+      rateLimit: "1002",
       vars: { ENVIRONMENT: "staging", GAME_URL: "https://fleecefall-staging.rocketsheep.workers.dev/", ALLOW_LOCALHOST: "on" },
     },
     production: {
       script: "live-flock",
       database: "5a51f7f4-1175-4862-a6ea-1fde66cbb479",
+      rateLimit: "1001",
       vars: { ENVIRONMENT: "production", GAME_URL: "https://aiyhwhai.github.io/YHWH_Universe/" },
     },
   };
@@ -54,6 +56,8 @@ async () => {
   const bindings = [
     { type: "d1", name: "DB", id: e.database },
     { type: "plain_text", name: "RELEASE", text: sha },
+    // Sign-in limits across isolates (security review S2, worker/limits.js).
+    { type: "ratelimit", name: "RATE_LIMIT", namespace_id: e.rateLimit, simple: { limit: 60, period: 60 } },
     ...Object.entries(e.vars).map(([name, text]) => ({ type: "plain_text", name, text })),
   ];
   const metadata = {

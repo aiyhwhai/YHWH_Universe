@@ -26,6 +26,14 @@ database_name = "live-flock-staging"
 database_id = "41b2d4d2-77ef-437c-834f-b94a0bc5ede4"
 migrations_dir = "drizzle"
 
+# Sign-in limits shared across isolates (docs/handoff/security-review.md, S2;
+# worker/limits.js uses RATE_LIMIT when it is bound). Each environment counts
+# in its own namespace.
+[[env.staging.ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "1002"
+simple = { limit = 60, period = 60 }
+
 [env.production]
 name = "live-flock"
 workers_dev = true
@@ -36,3 +44,8 @@ binding = "DB"
 database_name = "live-flock-production"
 database_id = "5a51f7f4-1175-4862-a6ea-1fde66cbb479"
 migrations_dir = "drizzle"
+
+[[env.production.ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

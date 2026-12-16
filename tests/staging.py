@@ -222,9 +222,13 @@ with sync_playwright() as pw:
         newer = page3.evaluate("""() => { const s = JSON.parse(localStorage.getItem("fleecefall.save"));
             s.schema = 99; s.fromTheFuture = { kept: true }; const text = JSON.stringify(s);
             localStorage.setItem("fleecefall.save", text); return text; }""")
+        # The notice is a toast that fades after six seconds; note it whenever
+        # it appears, however slow the start.
+        ctx3.add_init_script("""new MutationObserver(() => { if (document.body?.textContent.includes("newer version of the game")) window.__sawNewer = true; })
+            .observe(document, { subtree: true, childList: true, characterData: true });""")
         page3.goto(ff, wait_until='domcontentloaded')
-        page3.wait_for_function('document.body.textContent.includes("newer version of the game")', timeout=60000)
-        page3.wait_for_function('window.fleecefall !== undefined')
+        page3.wait_for_function('window.fleecefall !== undefined', timeout=180000)
+        page3.wait_for_function('window.__sawNewer === true', timeout=30000)
         page3.evaluate('fleecefall.teleport(-3.8,0,2.8)')
         page3.wait_for_timeout(2500)
         page3.evaluate('dispatchEvent(new Event("pagehide"))')
