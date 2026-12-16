@@ -31,6 +31,9 @@ jobs:
           # J5/T34: the accessibility checklist on every Fleecefall screen.
           - fleecefall-a11y
           - fleecefall-a11y-large
+          # Every game rebuilt inside Fleecefall (section E): each event kind
+          # starts on the common frame, and four games play to the results card.
+          - fleecefall-games
     env:
       SUITES: ${{ matrix.suites }}
     steps:
@@ -60,7 +63,7 @@ jobs:
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
             # Fleecefall draws every Blender model in software: allow it longer.
-            limit=900; [ {} = fleecefall ] && limit=1500
+            limit=900; case {} in fleecefall|fleecefall-games) limit=1500;; esac
             if SHOTS=shots/{} timeout $limit python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else

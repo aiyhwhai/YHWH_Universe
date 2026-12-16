@@ -141,13 +141,17 @@ with sync_playwright() as pw:
     for _ in range(160):
         if play_state(page)['ended']:
             break
+        # Wait for the buttons to come back after each turn's animation.
+        page.wait_for_function('fleecefall.play.state.ended || !!document.querySelector("#play .wildUi [data-act=tap]:not([disabled])")', polling=100)
+        if play_state(page)['ended']:
+            break
         if page.locator('[data-act=catch]:not([disabled])').count():
             page.keyboard.press('Digit4')
         elif page.locator('[data-act=power]:not([disabled])').count():
             page.keyboard.press('Digit2')
         else:
             page.keyboard.press('Digit1')
-        page.wait_for_timeout(650)
+        page.wait_for_timeout(150)
     wait_ended(page, 30000)
     flock = page.evaluate('fleecefall.save.pilot.flock')
     medal = page.evaluate('fleecefall.save.medals["wild-flock/meadow-trail"]')
