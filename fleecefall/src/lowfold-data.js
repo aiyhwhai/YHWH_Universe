@@ -2,7 +2,8 @@
 // (docs/fleecefall/lowfold.md). Pure data and rules, no DOM or Three.js, so
 // tests/fleecefall-lowfold.test.mjs can check the layout, traffic, missions
 // and medals in Node. The same city, ids and save in every universe; a
-// universe changes only the art and its flavour (palette, sky, landmark).
+// universe changes only the art and its flavour (palette, sky, landmark, and
+// a kit of roofs, trees, lamps and cars).
 //
 // Coordinates: metres, x east, z south, y up, ground at 0. The city is a grid
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
@@ -145,24 +146,60 @@ export function lotAt(lots, x, z, r = 0) {
   for (const l of lots) if (Math.abs(x - l.x) < l.w / 2 + r && Math.abs(z - l.z) < l.d / 2 + r) return l;
   return null;
 }
-/** Push a circle of radius r at (x, z) out of every lot lower than y. */
-export function pushOut(lots, p, r, y = 0) {
+
+// ---- Roofs -----------------------------------------------------------------------
+// Each universe roofs its houses, shops and warehouses its own way (the
+// flavour's kit.roof). A roof is a height field over the lot and as solid as
+// the walls, so a sheep with a jetpack can land and walk on it. Towers, hangars
+// and the depot keep a flat roof everywhere.
+export const roofKinds = Object.freeze(["flat", "gable", "hip", "vault"]);
+const ROOFED = new Set(["house", "shop", "warehouse"]);
+/** How far a lot's roof rises above its walls at the highest point. */
+export function roofRise(l, roof = "flat") {
+  if (roof === "flat" || !roofKinds.includes(roof) || !ROOFED.has(l.kind)) return 0;
+  const half = Math.min(l.w, l.d) / 2;
+  return Math.round(Math.min(4, half * (roof === "hip" ? 0.5 : 0.42)) * 10) / 10;
+}
+/** Does the roof's ridge run east-west? It follows the longer side. */
+export const ridgeAlongX = (l) => l.w >= l.d;
+/**
+ * The roof's height above the walls at (x, z): a gable is a tent along the
+ * ridge, a vault a rounded loaf along it, a hip slopes up from all four
+ * walls to a shorter ridge. Past the lot's edge the nearest point of the roof
+ * counts, so a gable end is a wall.
+ */
+export function roofAt(l, x, z, roof = "flat") {
+  const rise = roofRise(l, roof);
+  if (!rise) return 0;
+  const ex = Math.max(0, l.w / 2 - Math.abs(x - l.x)), ez = Math.max(0, l.d / 2 - Math.abs(z - l.z));
+  const half = Math.min(l.w, l.d) / 2;
+  if (roof === "hip") return rise * Math.min(1, Math.min(ex, ez) / half);
+  // 0 on the ridge, 1 at the eaves.
+  const u = 1 - Math.min(1, (ridgeAlongX(l) ? ez : ex) / half);
+  return rise * (roof === "vault" ? 1 - u * u : 1 - u);
+}
+/** Push a circle of radius r at (x, z) out of every lot whose walls or roof stand above y. */
+export function pushOut(lots, p, r, y = 0, roof = "flat") {
   let hit = null;
   for (const l of lots) {
-    if (y >= l.h - 0.05) continue;
     const dx = p.x - l.x, dz = p.z - l.z;
     const ox = l.w / 2 + r - Math.abs(dx), oz = l.d / 2 + r - Math.abs(dz);
     if (ox <= 0 || oz <= 0) continue;
+    if (y >= l.h + roofAt(l, p.x, p.z, roof) - 0.05) continue;
     if (ox < oz) p.x += Math.sign(dx || 1) * ox;
     else p.z += Math.sign(dz || 1) * oz;
     hit = l;
   }
   return hit;
 }
-/** The roof height under (x, z), or 0 on the ground. */
-export function floorAt(lots, x, z, y) {
+/** The roof height under (x, z) that a body at height y can stand on, or 0 on the ground. */
+export function floorAt(lots, x, z, y, roof = "flat") {
   let top = 0;
-  for (const l of lots) if (l.h <= y + 0.6 && l.h > top && Math.abs(x - l.x) < l.w / 2 && Math.abs(z - l.z) < l.d / 2) top = l.h;
+  for (const l of lots) {
+    if (Math.abs(x - l.x) >= l.w / 2 || Math.abs(z - l.z) >= l.d / 2) continue;
+    const h = l.h + roofAt(l, x, z, roof);
+    if (h <= y + 0.6 && h > top) top = h;
+  }
   return top;
 }
 /** Keep a point inside the city square. */
@@ -312,14 +349,18 @@ export function crowdStart(n, seed = 5) {
 }
 
 // ---- Golden Bells (free roam collectables) ------------------------------------
-/** Ten bells: some on roofs (the jetpack reaches them), some in corners. */
-export function bells(lots = cityLots()) {
+/**
+ * Ten bells: some on roofs (the jetpack reaches them), some in corners. The
+ * same ten in every universe; a roof bell hangs a metre over that universe's roof.
+ */
+export function bells(lots = cityLots(), roof = "flat") {
   const roofs = lots.filter((l) => l.quarter === "old" && l.h <= 12).sort((a, b) => a.x - b.x || a.z - b.z);
   const tall = lots.filter((l) => l.quarter === "neon" && l.h < 24).sort((a, b) => a.z - b.z || a.x - b.x);
   const pick = (list, i) => list[Math.floor((i * list.length) / 4) % list.length];
+  const over = (l) => [l.x, l.h + roofAt(l, l.x, l.z, roof) + 1, l.z];
   return [
-    ...[0, 1, 2, 3].map((i) => pick(roofs, i)).map((l) => [l.x, l.h + 1, l.z]),
-    ...[0, 2].map((i) => pick(tall, i)).map((l) => [l.x, l.h + 1, l.z]),
+    ...[0, 1, 2, 3].map((i) => pick(roofs, i)).map(over),
+    ...[0, 2].map((i) => pick(tall, i)).map(over),
     [line(0) + 2, 1, line(0) + 2],
     [blockCentre(1) + 10, 4.2, blockCentre(1) + 10],
     [line(6) - 2, 1, line(6) + 9],
@@ -428,8 +469,15 @@ export const addFuss = (f, n) => Math.max(0, Math.min(fuss.max, f + n));
 
 // ---- Universes ----------------------------------------------------------------------
 // The same streets everywhere; each universe brings its palette, its ground-level
-// sky and a signature landmark. Colours are the base the universe's own
-// restyler then shades in its style.
+// sky, a signature landmark and a kit: how it roofs its houses and what its
+// trees, street lamps and cars look like. Colours are the base the universe's
+// own restyler then shades in its style.
+export const kitParts = Object.freeze({
+  roof: roofKinds,
+  tree: Object.freeze(["ball", "puff", "cypress", "oak"]),
+  lamp: Object.freeze(["mast", "globe", "lantern", "iron"]),
+  car: Object.freeze(["glide", "bubble", "wagon", "pickup"]),
+});
 export const flavours = Object.freeze({
   rocketsheep: {
     sky: ["#2a1a6e", "#8a5ad8", "#ffb27a"],
@@ -442,6 +490,8 @@ export const flavours = Object.freeze({
     lines: "#ffe066",
     glow: 0.9,
     landmark: "gantry",
+    kit: { roof: "flat", tree: "ball", lamp: "mast", car: "glide" },
+    roofs: ["#8a86a8", "#9a98b8"],
     quarters: { old: ["#e7a08a", "#d98ab0", "#f2c48a", "#b99ae6"], neon: ["#4b3a8c", "#5b2f7a", "#2f4d8c", "#6a3a9a"], harbour: ["#8a9bb8", "#b8a07a", "#7a8aa0"], launch: ["#c8c8e0", "#a8b0d0"], shop: ["#ff9ad8", "#ffd23f", "#7ef9ff", "#ff6a3d"] },
     signs: ["#ff5fa8", "#7ef9ff", "#ffd23f", "#9b7bff", "#5ef0b4"],
   },
@@ -456,6 +506,8 @@ export const flavours = Object.freeze({
     lines: "#ffffff",
     glow: 0.4,
     landmark: "watertower",
+    kit: { roof: "vault", tree: "puff", lamp: "globe", car: "bubble" },
+    roofs: ["#ff5fa8", "#5b8cff", "#ff9f3d", "#3ddc84", "#b06bff"],
     quarters: { old: ["#ff8f8f", "#ffd36b", "#8fe3a0", "#9fc9ff"], neon: ["#b48cff", "#ff8fd0", "#6bd6ff", "#ffb86b"], harbour: ["#ff9f6b", "#6bc9ff", "#ffe36b"], launch: ["#ffffff", "#d6e4ff"], shop: ["#ff5fa8", "#ffd23f", "#5ef0b4", "#ff6a3d"] },
     signs: ["#ff3d7f", "#2fd0ff", "#ffcf3d", "#8a5cff", "#3ddc84"],
   },
@@ -470,6 +522,8 @@ export const flavours = Object.freeze({
     lines: "#f7efdc",
     glow: 0.2,
     landmark: "belltower",
+    kit: { roof: "hip", tree: "cypress", lamp: "lantern", car: "wagon" },
+    roofs: ["#b8603a", "#a8543a", "#c07048", "#8a5a48"],
     quarters: { old: ["#d8a88a", "#c9b08a", "#b8a890", "#d0b8a0"], neon: ["#9a8ab0", "#8a9ab0", "#a08aa0", "#b0a08a"], harbour: ["#a0a8b0", "#b8a888", "#98a098"], launch: ["#e0d8c8", "#c8c0b0"], shop: ["#d87a6a", "#d8b86a", "#7aa8b8", "#a87ab8"] },
     signs: ["#b8483a", "#3a6a8a", "#c8983a", "#6a4a8a", "#4a8a5a"],
   },
@@ -484,6 +538,8 @@ export const flavours = Object.freeze({
     lines: "#e8e0c8",
     glow: 0.3,
     landmark: "mill",
+    kit: { roof: "gable", tree: "oak", lamp: "iron", car: "pickup" },
+    roofs: ["#4a4e58", "#5a5e66", "#3e424a", "#6a5a52"],
     quarters: { old: ["#8a4a3a", "#9a5a42", "#7a4a3a", "#a87a5a"], neon: ["#5a6470", "#6a7480", "#4a545e", "#7a8088"], harbour: ["#6a5a4a", "#7a6a5a", "#5a5a5a"], launch: ["#b0b0b0", "#909498"], shop: ["#a8483a", "#c8a03a", "#3a6a8a", "#5a7a4a"] },
     signs: ["#c83a2a", "#2a7aa8", "#d8a82a", "#7a4aa8", "#3a9a5a"],
   },

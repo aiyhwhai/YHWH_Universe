@@ -994,7 +994,7 @@ async function start() {
   }
   // Section E: games rebuilt inside Fleecefall, loaded on first use.
   let playing = null;
-  const loadPlay = () => (playing ??= import("./play.js?v=9fadbd95f7e8").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  const loadPlay = () => (playing ??= import("./play.js?v=0960475f7e2f").then((m) => (ctx.play$ = m.createPlay(ctx))));
   ctx.loadPlay = loadPlay;
   // G6: a live heat for a rebuilt game races right here. Each game's own
   // ready count (3 s in the sky games, about 2 s in the others) and its load
@@ -1328,7 +1328,7 @@ async function start() {
       leave: () => ctx.play$?.leave(),
       pause: () => ctx.play$?.pause(),
       fast: (k) => ctx.play$ && (ctx.play$.timeScale = k),
-      teleport: (x, z, yaw) => ctx.play$?.game?.teleport?.(x, z, yaw),
+      teleport: (x, z, yaw, y) => ctx.play$?.game?.teleport?.(x, z, yaw, y),
     },
     teleport: (x, y, z) => player.place(x, y, z, player.yaw),
     // Loomworks calls in the open room, for the browser tests.

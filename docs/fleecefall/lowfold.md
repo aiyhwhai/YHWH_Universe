@@ -101,8 +101,9 @@ stamps for the Golden Bells.
   syncs with the cloud backup like other games' progress.
 - The same city, ids and save in all four universes. A universe changes the
   art (every material goes through the universe's restyler, like the rest of
-  the game) and its own flavour: palette, sky at ground level and a
-  signature landmark.
+  the game) and its own flavour: palette, sky at ground level, a signature
+  landmark and a **kit**: how it roofs its houses and what its trees, street
+  lamps and cars look like.
 
 | Universe | Ground-level flavour |
 |---|---|
@@ -111,10 +112,26 @@ stamps for the Golden Bells.
 | Hand of YHWH | Warm paper daylight, an ink-drawn bell tower in Old Fold |
 | The Real Sheep | Overcast morning, brick and stone, a wool-mill chimney and clock |
 
+| Universe | Roofs | Trees | Street lamps | Cars |
+|---|---|---|---|---|
+| The RocketSheep | Flat, with roof boxes and beacon aerials on the towers | Round crowns | Masts with a light box | Glide cars with an under-glow |
+| CartoonSheep | Rounded loaves (vaults) in candy colours | Three-puff clouds | Pink posts with a globe | Bubble cars with a glass dome |
+| Hand of YHWH | Hipped terracotta tiles | Tall cypresses | Wooden posts with a paper lantern | Open wagons under a wooden canopy |
+| The Real Sheep | Slate gables with brick chimneys | Broad oaks | Iron posts with a lantern | Pickups carrying a bale of wool |
+
+The kit changes what the city looks like, never what it is. Streets, lots,
+doors, markers, tree and lamp positions, car sizes and handling are the
+same everywhere, so a medal means the same in every universe. Roofs are the
+one part with a shape of its own: a roof is solid (`roofAt` in
+`lowfold-data.js` is the height the physics and the mesh share), a sheep
+with a jetpack can land on it and walk up to the ridge, and a roof bell
+hangs a metre over whatever roof its house has in that universe. Towers,
+hangars and the depot are flat everywhere.
+
 ## Code
 
 - `fleecefall/src/lowfold-data.js`: pure layout, lanes, markers, events'
-  rules and grading, universe flavours (tested in Node).
+  rules and grading, roof shapes, universe flavours and kits (tested in Node).
 - `fleecefall/src/game-lowfold.js`: the game module on the common frame:
   city meshes, the sheep on foot, cars, traffic, pedestrians, patrol,
   missions, minimap and camera.
