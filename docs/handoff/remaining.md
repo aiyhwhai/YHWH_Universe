@@ -15,7 +15,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 7. **E1–E5, E9–E13, E21–E26: rebuild the games** in Fleecefall, flagships first (Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern), each reporting results as `finish` claims through the common frame (E20).
 8. **F4, F9, F10: catalogue ids and Wool prices** for rocket parts, outfits and gear, then move the classic garage off credits; **F7** economy playtest.
 9. **D7: missions, passport, eggs, crystals and XP** in Fleecefall (T30); **D5** search by activity and guided flight (T32 audit).
-10. **K3: low-detail models** for phones, then **K4/T01: physical devices** (iPhone, Android, Windows, Mac) against the K1 budget, using the opt-in diagnostics report as the record.
+10. **K4/T01: physical devices** (iPhone, Android, Windows, Mac) against the K1 budget, using the opt-in diagnostics report as the record. K3 is done: phone mode loads a lighter phone version of every Blender model and grows half the meadow grass ("Phone versions" in `docs/fleecefall/README.md`).
 
 ## Then: polish, safety and launch
 
