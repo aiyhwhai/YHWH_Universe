@@ -25,6 +25,8 @@ import {
   goalOfWeek,
   dailyGoals,
   weeklyGoals,
+  lightGoals,
+  LIGHT_GOAL,
   weekStart,
   seasonOf,
   cupOf,
@@ -319,9 +321,10 @@ async function claim(s, pilot, body, now, reply) {
         day,
       ),
       s.q(
-        "SELECT op FROM wool_ledger WHERE pilot=? AND (op='tutorial' OR op LIKE 'bonus/%' OR op=? OR op LIKE ?)",
+        "SELECT op FROM wool_ledger WHERE pilot=? AND (op='tutorial' OR op LIKE 'bonus/%' OR op=? OR op=? OR op LIKE ?)",
         pilot,
         "weekly/" + week,
+        "light/" + week,
         `daily/${day}/%`,
       ),
       s.q(
@@ -413,7 +416,8 @@ async function claim(s, pilot, body, now, reply) {
       };
       // Goals are decided after everything else in the request, so finishes
       // sent with a goal's claim count towards it whatever their order.
-      const goal = (c) => c?.kind === "daily" || c?.kind === "weekly";
+      const goal = (c) =>
+        c?.kind === "daily" || c?.kind === "weekly" || c?.kind === "light";
       const results = new Array(list.length);
       list.forEach((c, i) => {
         if (!goal(c)) results[i] = decide(c);
@@ -461,6 +465,15 @@ async function claim(s, pilot, body, now, reply) {
           )
             return { id: c.id, status: "not-done" };
           return single(c, kind, "weekly/" + week, payouts.weekly, ref);
+        }
+        if (kind === "light") {
+          if (ref !== LIGHT_GOAL) return { id: c.id, status: "invalid" };
+          if (
+            !once.has("light/" + week) &&
+            !complete(lightGoals, ref, weekStart(week))
+          )
+            return { id: c.id, status: "not-done" };
+          return single(c, kind, "light/" + week, payouts.light, ref);
         }
         if (kind === "focus") {
           if (typeof ref !== "string" || !/^[a-f0-9]{24}$/.test(ref))

@@ -24,7 +24,11 @@ test("every item the shop sells has an ID the ledger prices, inside the draft ba
   assert.equal(new Set(all.map((e) => e.id)).size, all.length, "IDs are unique");
   for (const e of all) {
     assert.ok(Number.isSafeInteger(e.price) && e.price > 0, e.id);
-    assert.ok(e.price <= 200000, `${e.id} stays under the landmark band`);
+    assert.ok(e.price <= 500000, `${e.id} stays inside the landmark band`);
+  }
+  // F7, agreed by Fred: showpieces cost double the first draft.
+  for (const [id, wool] of [["rocket/hull/golden", 240000], ["rocket/wings/halo-ring", 180000], ["rocket/engine/nova", 120000], ["outfit/helmet/crown", 150000], ["piece/observatory/1", 500000]]) {
+    assert.equal(item(id)?.price, wool, id);
   }
   // Free starter parts and the three old trails are fitted, never sold.
   for (const slot of ["hull", "wings", "engine"]) assert.equal(item(`rocket/${slot}/starter`), null);

@@ -33,13 +33,13 @@ test("E20: a finish records the medal and pays a guest the finish payout and the
   assert.equal(save.medals["fleece-speed/first-light"].runs, 2);
 });
 
-test("E20: guests get the server's repeat ceilings: half after five finishes, nothing after thirty, a daily cap", () => {
+test("E20: guests get the server's repeat ceilings: half after five finishes, nothing after fifteen, a daily cap", () => {
   const save = fresh();
   const paid = [];
-  for (let i = 0; i < 32; i++) paid.push(finishRun(save, "rocket-circuit", "aurora-rush", { tier: 0, time: 30000 }, { now, run: "r" + i }).wool);
+  for (let i = 0; i < 17; i++) paid.push(finishRun(save, "rocket-circuit", "aurora-rush", { tier: 0, time: 30000 }, { now, run: "r" + i }).wool);
   assert.deepEqual(paid.slice(0, 5), Array(5).fill(payouts.short[0]));
-  assert.deepEqual(paid.slice(5, 30), Array(25).fill(payouts.short[0] / 2));
-  assert.deepEqual(paid.slice(30), [0, 0]);
+  assert.deepEqual(paid.slice(5, 15), Array(10).fill(payouts.short[0] / 2));
+  assert.deepEqual(paid.slice(15), [0, 0]);
   // A new day starts the count again.
   assert.equal(finishRun(save, "rocket-circuit", "aurora-rush", { tier: 0, time: 30000 }, { now: now + 864e5, run: "n" }).wool, payouts.short[0]);
   // The daily ceiling across events.

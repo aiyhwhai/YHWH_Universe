@@ -6,7 +6,7 @@
 //
 // Signing in happens in the classic game's account panel (Phantom or Google),
 // which keeps its session for this tab; Fleecefall picks it up from there.
-import { createCloud, httpSend } from "../../src/save/cloud.js?v=a73a65e57543";
+import { createCloud, httpSend } from "../../src/save/cloud.js?v=a539168cfcfd";
 import { endpoint as liveFlock } from "../../src/session.js?v=76171fd0082f";
 
 const SESSION_KEY = "rsPilotSession";

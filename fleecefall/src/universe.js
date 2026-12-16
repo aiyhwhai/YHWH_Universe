@@ -10,7 +10,7 @@
 // The choice is a device setting, kept under its own storage key (like the
 // graphics setting, it is never uploaded): `?universe=<id>` picks one for a
 // visit and remembers it.
-import { N_ } from "./strings.js?v=9ce6dbd189b2";
+import { N_ } from "./strings.js?v=90f205f65aae";
 
 export const UNIVERSE_KEY = "fleecefall.universe";
 

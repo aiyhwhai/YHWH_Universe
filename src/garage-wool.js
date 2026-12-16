@@ -7,10 +7,10 @@
 // the Live Flock server, so the garage sends them to their island's garage,
 // which buys through the server ledger; nothing here sends a price anywhere.
 // What either garage owns comes across both ways, so nothing bought is lost.
-import { openSave } from "./save/store.js?v=b6a7d003c67f";
-import { woolBalance } from "./save/schema.js?v=5b166a92115c";
-import { buy } from "./save/shop.js?v=335383b157fb";
-import { item } from "./save/economy.js?v=a5be6c676814";
+import { openSave } from "./save/store.js?v=be876a362746";
+import { woolBalance } from "./save/schema.js?v=3857dc85c369";
+import { buy } from "./save/shop.js?v=8a9e4743f446";
+import { item } from "./save/economy.js?v=1375e49c301b";
 import { fleet, buildSpec } from "./paddock.js?v=5be989b87c42";
 
 const local = () => {
