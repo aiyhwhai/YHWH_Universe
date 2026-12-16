@@ -1,5 +1,5 @@
 import { events } from "./festival.js?v=853baad2ba69";
-import { award } from "./progression.js?v=c4513488f133";
+import { award } from "./progression.js?v=01b1d3903469";
 import { lands, places, venues } from "./rules.js?v=b2eb0fcd8fb8";
 import { worlds } from "./space.js?v=44c72b99e580";
 import { hoops } from "./aerobatics.js?v=82997ea70a2f";

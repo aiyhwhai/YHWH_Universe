@@ -237,8 +237,9 @@ const decalLimits = [
   [0, 2, 0],
 ];
 // Wool replaces candy credits at 1 credit to 1,000 Wool (design document, F1).
-// The pilot save still counts credits until the shared wallet moves to Wool,
-// so the Speed district converts at the edge and every price is exact.
+// Garage prices stay written in credits here and convert at the edge, so
+// every Wool price is exact; the ledger's table (src/save/economy.js) is
+// checked against them by live-flock/ledger.test.mjs.
 export const WOOL = 1000;
 export const wool = (credits) => Math.round(credits * WOOL);
 export const woolText = (credits) =>
@@ -305,12 +306,18 @@ export function garage(d = {}) {
     }),
   };
 }
-export function buy(bag, id) {
+// How the garage pays. `pay(credits, part)` returns true once paid: the
+// classic garage passes a Wool payer (src/garage-wool.js), so credits are
+// only the fallback for callers that have no Wool wallet.
+const credits = (bag) => (cost) => {
+  if (bag.credits < cost) return false;
+  bag.credits -= cost;
+  return true;
+};
+export function buy(bag, id, pay = credits(bag)) {
   const v = fleet[id],
     g = bag.garage;
-  if (!Number.isInteger(id) || !v || g.cars[v.key] || bag.credits < v.cost)
-    return false;
-  bag.credits -= v.cost;
+  if (!Number.isInteger(id) || !v || g.cars[v.key] || !pay(v.cost)) return false;
   g.cars[v.key] = buildSpec(id);
   return equip(bag, id);
 }
@@ -329,12 +336,11 @@ export function partCost(spec, k) {
   const lvl = spec.rank[k];
   return lvl < 3 ? parts[k][3] * [1, 2, 4][lvl] : 0;
 }
-export function upgradePart(bag, id, k) {
+export function upgradePart(bag, id, k, pay = credits(bag)) {
   const spec = bag.garage.cars[fleet[id]?.key];
   if (!spec || !Number.isInteger(k) || !parts[k]) return false;
   const price = partCost(spec, k);
-  if (!price || bag.credits < price) return false;
-  bag.credits -= price;
+  if (!price || !pay(price)) return false;
   spec.rank[k]++;
   return true;
 }

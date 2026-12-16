@@ -6,7 +6,7 @@ import {
   districts,
   activeSpec,
   unlocked,
-} from "./paddock.js?v=f75a472bfc08";
+} from "./paddock.js?v=5be989b87c42";
 const wrap = (v, n) => ((v % n) + n) % n;
 const routes = new Map();
 // The free-drive district is one connected loop. Point-to-point races run on

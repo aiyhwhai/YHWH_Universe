@@ -30,7 +30,7 @@ import {
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=f874c9a2a203";
+} from "./arcade.js?v=8a18ab4e36a8";
 import { accounts } from "./accounts.js?v=0b07ff50593f";
 import {
   starChart,
@@ -43,7 +43,7 @@ import {
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=e1b53b9ade16";
+} from "./quests.js?v=ad39d3f9ac9d";
 import { createProjects } from "./projects.js?v=74450cd72140";
 import {
   forge,
@@ -58,7 +58,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=cf49fe0b6a5f";
+} from "./panels.js?v=98d4f2521ddc";
 import {
   wildLink,
   guide,
@@ -104,7 +104,7 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=c4513488f133";
+} from "./progression.js?v=01b1d3903469";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 let bag = inventory();
 import { renderMarket } from "./market.js?v=e037de35c56e";
@@ -1685,7 +1685,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=fc776171550c");
+    const { start } = await import("./game.js?v=1c484d33c8c7");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

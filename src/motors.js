@@ -18,10 +18,12 @@ import {
   clock,
   bound,
   woolText,
+  wool as toWool,
   decals,
   decalSides,
-} from "./paddock.js?v=f75a472bfc08";
-import { roadScene, showroom } from "./motor-view.js?v=06d586da9b91";
+} from "./paddock.js?v=5be989b87c42";
+import { woolWallet, vehicleItem, partItem } from "./garage-wool.js?v=647ce4a87815";
+import { roadScene, showroom } from "./motor-view.js?v=1c96b3c47341";
 import {
   newRun,
   stepRun,
@@ -30,14 +32,14 @@ import {
   roadTrips,
   tripEvent,
   freeEvent,
-} from "./velocity.js?v=058a660ae5d5";
+} from "./velocity.js?v=a6789f72ad38";
 import {
   lessons,
   lessonRun,
   settleLesson,
   lessonText,
   schoolStars,
-} from "./speed-school.js?v=75e9699c45d8";
+} from "./speed-school.js?v=461ee147b252";
 import {
   ghostFor,
   keepGhost,
@@ -55,7 +57,7 @@ import {
   compareHtml,
   sparkline,
   MAX_BUILDS,
-} from "./speed-garage.js?v=eb2f160238b7";
+} from "./speed-garage.js?v=2a8bc8a4e9a9";
 import { alias } from "./room.js?v=a663037fcb32";
 import { sameHeat, compareHeats, line } from "./heats.js?v=6219b7901173";
 const button = (key, title, on = false, disabled = false, extra = "") =>
@@ -111,6 +113,27 @@ export function motors({
 }) {
   const g = bag.garage,
     ui = document.createElement("section");
+  // F4: the garage spends the island's Wool, not candy credits. Vehicles and
+  // parts bought on the island come into this garage first.
+  const wallet = woolWallet();
+  if (wallet.pull(bag)) save();
+  const have = () => wallet.balance();
+  const credit = (n) => n + (n === 1 ? " credit" : " credits");
+  // A payer for paddock's buy() and upgradePart(): Wool from the island save.
+  const payWool = (itemId) => () => {
+    const r = wallet.pay(itemId);
+    if (!r.ok)
+      notify(
+        r.why === "ledger"
+          ? "Signed in · buy it in your island's garage, with your account Wool"
+          : r.why === "wool"
+            ? "Need " + r.need.toLocaleString("en-GB") + " more Wool"
+            : r.why === "save"
+              ? "Your island save is open in a newer tab · reload to buy"
+              : "Already yours",
+      );
+    return r.ok;
+  };
   ui.id = "sfs";
   document.body.append(ui);
   const $ = (q) => ui.querySelector(q);
@@ -169,6 +192,11 @@ export function motors({
       stale = false;
     }
   }
+  function notify(msg) {
+    tone(440);
+    notif = msg;
+    notified = performance.now() + 2600;
+  }
   function change(msg) {
     save();
     if (msg) {
@@ -193,7 +221,7 @@ export function motors({
       )}</div>
  <div class="sfsGroup">${button("testdrive", "Test drive · telemetry")}</div>
  <h3>Compare</h3>${compareBox()}
- <p>Finish events to earn Wool. A test drive is free, for any car, owned or not. Your purchases and tuning stay with your pilot save.</p>`;
+ <p>Vehicles and parts are bought with your island's Wool. New medals here pay Wool on your island; race prizes are candy credits for the pilot store. A test drive is free, for any car, owned or not. Your purchases and tuning stay with your pilot save.</p>`;
   }
   // Side by side with another vehicle in this class or a saved build.
   function compareBox() {
@@ -265,7 +293,7 @@ export function motors({
           "stage-" + k,
           `<span>${p[+ship]} · ${lvl}/3<small>${p[2]} &nbsp; ${val(h)}${cost ? " → " + val(handling(next)) : ""}</small></span><b>${cost ? "Fit · " + woolText(cost) : "Max"}</b>`,
           false,
-          !cost || cost > bag.credits,
+          !cost || toWool(cost) > have(),
         );
       })
       .join("")}</div>
@@ -292,7 +320,7 @@ export function motors({
         ),
       )
       .join("")}</div>
- <div class="sfsEvent">${minimap(road).html}<span>${e.laps} lap${e.laps > 1 ? "s" : ""} · ${((road.length * e.laps) / 1000).toFixed(2)} km <small>${e.goal ? (e.type === "Drift" ? "Gold · " + e.goal + " drift pts" : "Gold · " + e.goal + " seconds") : "Gold · Finish first"}<br>${r.ms ? "Best · " + (e.type === "Drift" ? r.points + " pts" : clock(r.ms / 1000)) : "Win · " + woolText(e.prize)}${ghostFor(e) ? " · Ghost saved" : ""}</small></span></div>
+ <div class="sfsEvent">${minimap(road).html}<span>${e.laps} lap${e.laps > 1 ? "s" : ""} · ${((road.length * e.laps) / 1000).toFixed(2)} km <small>${e.goal ? (e.type === "Drift" ? "Gold · " + e.goal + " drift pts" : "Gold · " + e.goal + " seconds") : "Gold · Finish first"}<br>${r.ms ? "Best · " + (e.type === "Drift" ? r.points + " pts" : clock(r.ms / 1000)) : "Win · " + credit(e.prize)}${ghostFor(e) ? " · Ghost saved" : ""}</small></span></div>
  <div class="sfsGroup">${button("ghost", useGhost ? "Ghost · on" : "Ghost · off", useGhost)}</div>
  ${button("host", "Live Flock · Host race", false, !unlocked(g, e) || social.network.status !== "online")}
  <p>${ship ? "Steer to stay on the magnetic track." : "Steer through bends and drift with Space."} Hit Boost in the last half-second of the countdown. Flux pads restore charge and repair the hull.</p>
@@ -303,7 +331,7 @@ export function motors({
      const rec = g.routes[t.id * 2 + Number(ship)];
      return button(
        "trip-" + t.id,
-       `<span>${t.name}<small>Point to point · ${(circuit(tripEvent(t.id, ship)).length / 1000).toFixed(2)} km${rec.ms ? " · Best " + clock(rec.ms / 1000) : ""}</small></span><b>${rec.medal ? medal(rec.medal) : woolText(t.prize)}</b>`,
+       `<span>${t.name}<small>Point to point · ${(circuit(tripEvent(t.id, ship)).length / 1000).toFixed(2)} km${rec.ms ? " · Best " + clock(rec.ms / 1000) : ""}</small></span><b>${rec.medal ? medal(rec.medal) : credit(t.prize)}</b>`,
      );
    })
    .join("")}</div>
@@ -348,10 +376,10 @@ export function motors({
     let foot = !owned
       ? hot(
           "buy",
-          bag.credits < price
-            ? "Need " + woolText(price - bag.credits) + " more"
+          toWool(price) > have()
+            ? "Need " + (toWool(price) - have()).toLocaleString("en-GB") + " more Wool"
             : "Buy & equip · " + woolText(price),
-          bag.credits < price,
+          toWool(price) > have() && !wallet.signedIn(),
         )
       : !active
         ? hot("equip", "Equip " + car.name)
@@ -370,7 +398,7 @@ export function motors({
     if (ship && active && tab !== 3)
       foot += button("flight", g.flight ? "Use jetpack" : "Equip for flight");
     ui.innerHTML = `<div class="sfsShop">
- <div class="sfsTop">${button("exit", "‹ Island")}<b>SHEEP <em>FOR</em> SPEED</b><strong>${woolText(bag.credits)}</strong></div>
+ <div class="sfsTop">${button("exit", "‹ Island")}<b>SHEEP <em>FOR</em> SPEED</b><strong>${have().toLocaleString("en-GB")} Wool</strong></div>
  <div class="sfsStage">
  <div class="sfsHero"><small>${ship ? "ORBIT" : "STREET"} &nbsp; / &nbsp; ${car.series} &nbsp; • &nbsp; #${String(draft.number).padStart(2, "0")}</small><h1>${car.name}</h1></div>
  <div id="sfsView" aria-label="Drag to rotate and tilt the vehicle"></div>
@@ -546,7 +574,7 @@ export function motors({
  <h2>${title}</h2>
  <b>${headline}</b>${goals}
  <p>${e.laps > 1 ? run.splits.map((v, i) => "Lap " + (i + 1) + "　" + clock(v - (run.splits[i - 1] || 0))).join("<br>") + "<br>" : ""}<small>${facts.join(" · ")}</small>${kept ? "<br><small>Ghost saved · race it next time</small>" : ""}</p>
- <strong>+${woolText(finish.credits)}　 +${finish.xp} XP</strong>
+ <strong>+${credit(finish.credits)}　 +${finish.xp} XP</strong>
  <div id="sfsResults"></div>
  ${n && unlocked(g, n) && !live ? hot("next", "Next · " + n.name) : ""}${run.trace.length > 3 ? button("replay", "Watch replay") : ""}${button("retry", live ? "Race solo" : lessonRun ? "Try again" : "Race again")}${button("back", "Workshop")}</section>`;
     social.wake();
@@ -813,7 +841,7 @@ export function motors({
       g.flight = !g.flight;
       change(g.flight ? "SpaceSheep ready · F to fly" : "Jetpack ready");
     }
-    if (k === "buy" && buy(bag, id)) {
+    if (k === "buy" && buy(bag, id, payWool(vehicleItem(id)))) {
       choose(id);
       change("Purchased · " + car.name);
     }
@@ -849,7 +877,7 @@ export function motors({
         stale = true;
         change("Factory appearance");
       }
-      if (k === "stage" && upgradePart(bag, id, i))
+      if (k === "stage" && owned && upgradePart(bag, id, i, payWool(partItem(id, owned, i))))
         change("Installed · " + parts[i][+ship]);
       if (k === "preset") {
         owned.tune = [

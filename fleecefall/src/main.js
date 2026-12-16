@@ -1107,7 +1107,7 @@ async function start() {
     },
   };
 
-  // Share links: ?district=speed, ?map, ?build, ?wardrobe, ?shelf, ?opening
+  // Share links: ?district=speed, ?map, ?build, ?wardrobe, ?shop=garage, ?shelf, ?opening
   const firstRun = !has(save, "opening");
   if (firstRun || params.has("opening")) await runOpening(!firstRun);
   else if (!has(save, "tutorial")) tutorial = createTutorial(ctx);
@@ -1117,6 +1117,7 @@ async function start() {
     else if (params.has("map")) openMap();
     else if (params.has("build")) openBuilder();
     else if (params.has("wardrobe")) wardrobePanel();
+    else if (params.has("shop")) actions.shop({ dataset: { tab: ["rocket", "outfits", "gear", "forge", "garage"].includes(params.get("shop")) ? params.get("shop") : "rocket" } });
     else if (params.has("shelf")) shelfPanel();
     else if (params.has("settings")) settingsPanel();
     else if (params.has("wallsheep")) wallsheepOpen(save) ? ctx.arrive("wallsheep", true) : openMap("wallsheep");

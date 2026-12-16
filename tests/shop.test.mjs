@@ -145,3 +145,43 @@ test("the shop loads on first use, and every action main.js forwards exists", ()
   for (const a of listed) assert.match(src, new RegExp(`"${a}"|\\b${a}:`), a);
   assert.doesNotMatch(main, /from "\.\/shop\.js/, "shop.js is not a static import");
 });
+
+test("the classic garage spends the island's Wool, never credits, and both garages share what they own", async () => {
+  const { woolWallet, pullGarage, vehicleItem, partItem, priceOf } = await import("../src/garage-wool.js");
+  const { fleet, buy: buyCar, upgradePart, partCost, wool, buildSpec } = await import("../src/paddock.js");
+  const { inventory } = await import("../src/progression.js");
+  // Every classic price is the ledger's price.
+  fleet.forEach((v, id) => {
+    if (v.cost) assert.equal(priceOf(vehicleItem(id)), wool(v.cost), v.key);
+    const spec = buildSpec(id);
+    for (let k = 0; k < 6; k++) assert.equal(priceOf(partItem(id, spec, k)), wool(partCost(spec, k)), `${v.key} part ${k}`);
+  });
+  const store = new Map([["odyssey", JSON.stringify({ bag: { credits: 180 } })]]);
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const wallet = woolWallet(storage, () => now);
+  assert.equal(wallet.balance(), 180000, "the old credits, converted once");
+  const bag = inventory({ credits: 180 });
+  const id = fleet.findIndex((v) => v.key === "manta");
+  assert.equal(buyCar(bag, id, () => wallet.pay(vehicleItem(id)).ok), true);
+  assert.equal(upgradePart(bag, id, 0, () => wallet.pay(partItem(id, bag.garage.cars.manta, 0)).ok), true);
+  assert.equal(bag.credits, 180, "credits untouched");
+  assert.equal(wallet.balance(), 180000 - 65000 - 9000);
+  const v2 = JSON.parse(store.get("fleecefall.save"));
+  assert.ok(v2.garage.vehicles.manta && v2.garage.vehicles.manta.rank[0] === 1);
+  // Not enough Wool: nothing is bought and nothing is spent.
+  const big = fleet.findIndex((v) => v.key === "halo");
+  const before = wallet.balance();
+  assert.equal(buyCar(bag, big, () => wallet.pay(vehicleItem(big)).ok), false);
+  assert.equal(wallet.balance(), before);
+  // Signed in: the ledger sells it, so the classic garage spends nothing.
+  v2.wool.server = { balance: 1e6, revision: 2, at: now };
+  store.set("fleecefall.save", JSON.stringify(v2));
+  assert.equal(wallet.pay(vehicleItem(big)).why, "ledger");
+  // A car bought on the island comes into the classic garage.
+  v2.garage.vehicles.puff = { ...v2.garage.vehicles.merino, rank: [0, 0, 2, 0, 0, 0] };
+  const fresh2 = inventory({ credits: 0 });
+  assert.equal(pullGarage(fresh2, v2), true);
+  assert.equal(fresh2.garage.cars.puff.rank[2], 2);
+  assert.equal(fresh2.garage.cars.manta.rank[0], 1);
+  assert.equal(pullGarage(fresh2, v2), false, "a second pull changes nothing");
+});
