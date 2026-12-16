@@ -7,12 +7,12 @@
 // Trust rules: goals and cups come from the server's own records. The game
 // shows the same goals offline from src/save/goals.js, but only the server
 // says a goal is done, and only a claim the server accepts pays Wool.
-import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=9dbd73bd58c6";
-import { N_, language } from "./strings.js?v=b33d7b76b1e8";
-import { games, districts } from "./data.js?v=37a427b5c9ce";
-import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=3f69561f0aae";
+import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=6bd8fe5e6a29";
+import { N_, language } from "./strings.js?v=7017b3cfd037";
+import { games, districts } from "./data.js?v=beb43176cefd";
+import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=e004f911c950";
 import { createCalls } from "./loom-calls.js?v=7ff485ced471";
-import { DAY, payouts } from "../../src/save/economy.js?v=1375e49c301b";
+import { DAY, payouts } from "../../src/save/economy.js?v=ddd1df4458db";
 
 // ---- Words --------------------------------------------------------------------
 const goalText = {

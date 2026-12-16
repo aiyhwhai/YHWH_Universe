@@ -1,4 +1,4 @@
-import { motors } from "./motors.js?v=39751817a394";
+import { motors } from "./motors.js?v=e17c42bfc23e";
 import {
   calendar,
   unlocked as eventOpen,
@@ -9,7 +9,7 @@ import {
   vehicle,
   dispose as releaseVehicle,
 } from "./motor-model.js?v=8e275e302cb5";
-import { classicEvent } from "./live-heats.js?v=8d4c38727be2";
+import { classicEvent } from "./live-heats.js?v=e4c99fc96637";
 import {
   reportStart,
   reportProgress,

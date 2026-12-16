@@ -7,10 +7,13 @@
 // player as "tu", as Portuguese games usually do, with Portugal's spelling and
 // words: ecrã, telemóvel, comando, rato, transferir.
 import games from "./pt-PT-games.js?v=c47d72e80cc1";
+import lowfold from "./pt-PT-lowfold.js?v=7c89ce4be1b4";
 
 export default Object.freeze({
   // The rebuilt games (section E) keep their lines in pt-PT-games.js.
   ...games,
+  // Lowfold, the city at ground level, keeps its lines in pt-PT-lowfold.js.
+  ...lowfold,
   // ---- Builder ----------------------------------------------------------------
   "{district} {rank}": "{district} {rank}",
   "Needs {rank}": "Precisa de {rank}",

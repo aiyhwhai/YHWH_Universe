@@ -72,8 +72,10 @@ test("five districts of three games each", () => {
     "story",
     "moonpool",
   ]);
-  assert.equal(games.length, 15);
-  assert.equal(new Set(games).size, 15);
+  // Fifteen district games, and Lowfold at ground level, which has no district.
+  assert.equal(Object.values(districts).flat().length, 15);
+  assert.deepEqual(games.slice(15), ["lowfold"]);
+  assert.equal(new Set(games).size, 16);
 });
 
 test("normalising a valid save changes nothing", () => {

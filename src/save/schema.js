@@ -18,8 +18,8 @@ import {
   languages,
   gear as gearTable,
   wildFlock,
-} from "./catalog.js?v=45280284bb4f";
-import { canFly } from "./pilots.js?v=019912ef328d";
+} from "./catalog.js?v=60b0d54eee84";
+import { canFly } from "./pilots.js?v=2c68bf7112c2";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for
@@ -358,6 +358,10 @@ const progressShapes = {
   },
   "wild-flock"(d) {
     return { balls: int(d.balls, 0, 5, 5) };
+  },
+  // Lowfold free roam: which of the ten Golden Bells were found.
+  lowfold(d) {
+    return { bells: [...new Set(list(d.bells).filter((n) => Number.isInteger(n) && n >= 0 && n < 10))].sort((a, b) => a - b) };
   },
 };
 function progress(d) {

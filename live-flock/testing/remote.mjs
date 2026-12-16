@@ -175,6 +175,19 @@ await check("Loomworks rooms", async () => {
   const room = (await pilot.as("loom-create", { name: "Remote room" })).body;
   assert.equal((await friend.as("loom-join", { code: room.code })).body.room, room.room);
   assert.equal((await friend.as("loom-state", { room: room.room })).body.members.length, 2);
+  // Voice relay for members (worker/turn.js). With EXPECT_TURN set, the
+  // server must hand out Cloudflare TURN credentials, which proves its
+  // TURN_KEY_ID and TURN_KEY_API_TOKEN secrets work; without, STUN will do.
+  const ice = await friend.as("loom-ice", { room: room.room });
+  assert.equal(ice.status, 200, JSON.stringify(ice.body));
+  assert(ice.body.iceServers.length > 0);
+  const urls = ice.body.iceServers.flatMap((s) => [].concat(s.urls));
+  if (process.env.EXPECT_TURN) {
+    assert.equal(ice.body.provider, "cloudflare");
+    assert(urls.some((u) => u.startsWith("turn:") || u.startsWith("turns:")), urls.join(" "));
+    assert(ice.body.ttl >= 3600, String(ice.body.ttl));
+  }
+  return `voice relay: ${ice.body.provider}, ${urls.length} addresses, ttl ${ice.body.ttl} s`;
 });
 
 await check("live heats", async () => {

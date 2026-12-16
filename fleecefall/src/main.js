@@ -4,33 +4,34 @@
 import { T } from "./models.js?v=17f3460b0a0e";
 import { loadOverrides, dispose, setDetail } from "./models.js?v=17f3460b0a0e";
 import { createEngine, particles } from "./engine.js?v=4190646763f2";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=89913b35087a";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=76ae671f06f1";
 import { createPlayer } from "./player.js?v=451716c0bb64";
-import { buildHome, buildHub } from "./worlds.js?v=8cefab35d67f";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=4158b9a07b79";
-import { createBuilder } from "./builder.js?v=b9416dae7a04";
-import { createStarMap } from "./starmap.js?v=8b726ce13c84";
-import { createOnline } from "./online.js?v=f8a623795463";
-import { createSocial } from "./social.js?v=f230630a0d39";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=b33d7b76b1e8";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=9dbd73bd58c6";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=2d2b07457b76";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=76ace51417b9";
+import { buildHome, buildHub } from "./worlds.js?v=e48d21079e82";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=4528ada4caf9";
+import { createBuilder } from "./builder.js?v=20c38f06c828";
+import { createStarMap } from "./starmap.js?v=8ee050bf3df2";
+import { createOnline } from "./online.js?v=7c22855edf45";
+import { createSocial } from "./social.js?v=ba34a5f5a460";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=7017b3cfd037";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=6bd8fe5e6a29";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=dccfb6d2885e";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=e4fad724d81a";
+import { buildSkyport } from "./lowfold-port.js?v=a3070552ce93";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
-import { syncPassport } from "./passport.js?v=6927faa2b63d";
+import { syncPassport } from "./passport.js?v=86d53cef3e80";
 import { wearOutfit } from "./looks.js?v=2b4ecd2416df";
-import { item as shopItem } from "../../src/save/economy.js?v=1375e49c301b";
-import { heatEventsOf } from "../../src/live-heats.js?v=8d4c38727be2";
+import { item as shopItem } from "../../src/save/economy.js?v=ddd1df4458db";
+import { heatEventsOf } from "../../src/live-heats.js?v=e4c99fc96637";
 import { registerStarter } from "../../src/activity-feed.js?v=0f44afd7fdc8";
-import { openSave } from "../../src/save/store.js?v=be876a362746";
-import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=3857dc85c369";
-import { sheep as sheepIds, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=45280284bb4f";
-import { canFly, flyable } from "../../src/save/pilots.js?v=019912ef328d";
+import { openSave } from "../../src/save/store.js?v=bb4845a128e4";
+import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=edef6906062c";
+import { sheep as sheepIds, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=60b0d54eee84";
+import { canFly, flyable } from "../../src/save/pilots.js?v=2c68bf7112c2";
 import { sheepLooks, make } from "./models.js?v=17f3460b0a0e";
-import { pilotGroups, earnText } from "./pilots.js?v=dbebe2ce4c2d";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=37a427b5c9ce";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=8bc61f994727";
-import { universes, universeById, chosenUniverse, chooseUniverse, loadLook } from "./universe.js?v=fa04eceb4964";
+import { pilotGroups, earnText } from "./pilots.js?v=34cef4e3578c";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=beb43176cefd";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=08d9e93a5b24";
+import { universes, universeById, chosenUniverse, chooseUniverse, loadLook } from "./universe.js?v=348013d31b18";
 import { ARSEUS, decrees, currentDecree, validDecree, saying } from "./arseus.js?v=a5805259511a";
 
 const params = new URLSearchParams(location.search);
@@ -223,7 +224,7 @@ async function start() {
     if (ctx.where === "wallsheep" && where !== "wallsheep") wallsheep.stop();
     if (where !== "visit") ctx.visiting = null;
     ctx.where = where;
-    const w = where === "home" ? buildHome(save) : where === "visit" ? visitWorld() : where === "wallsheep" ? buildWallSheep(save, wallsheep) : buildHub(where, save);
+    const w = where === "home" ? buildHome(save) : where === "visit" ? visitWorld() : where === "wallsheep" ? buildWallSheep(save, wallsheep) : where === "lowfold" ? buildSkyport(save, { drop: () => loadPlay().then((P) => P.start("lowfold", "roam")) }) : buildHub(where, save);
     ctx.world = w;
     player.world = w;
     engine.scene.add(w.group);
@@ -479,6 +480,7 @@ async function start() {
     sfx("launch");
     const d = districts[id];
     if (id === "wallsheep") toast(t("WallSheep<small>The market district. Prices to read, venues to visit; no wallet and no trading here.</small>"), { big: true });
+    else if (id === "lowfold") toast(t("Skyport<small>Step into the Groundlift to drop down to Lowfold, the city at ground level.</small>"), { big: true });
     else toast(d ? t("{name} district<small>{title}. Step onto a glowing pad to play.</small>", { name: esc(d.name), title: esc(d.title) }) : t("Home sweet home"), { big: !!d });
     flag(save, "visited-" + id);
     commit();
@@ -555,9 +557,9 @@ async function start() {
     "universe-go": (b) => enterUniverse(b.dataset.id),
     story: () => storyPanel(),
     game: (b) => gamePanel(b.dataset.game),
-    activity: () => import("./activity.js?v=337acda0d0c0").then((m) => m.activityPanel(ctx)),
+    activity: () => import("./activity.js?v=8152772f4fe5").then((m) => m.activityPanel(ctx)),
     // D7: the passport panel loads on first use.
-    passport: () => import("./passport-panel.js?v=5dcc02fd79fd").then((m) => m.passportPanel(save, { names: Object.fromEntries(sheepIds.map((k) => [k, sheepLooks[k]?.name || k])) })),
+    passport: () => import("./passport-panel.js?v=b50f75747e80").then((m) => m.passportPanel(save, { names: Object.fromEntries(sheepIds.map((k) => [k, sheepLooks[k]?.name || k])) })),
     shelf: () => shelfPanel(),
     garage: () => garagePanel(),
     settings: () => settingsPanel(),
@@ -992,7 +994,7 @@ async function start() {
   }
   // Section E: games rebuilt inside Fleecefall, loaded on first use.
   let playing = null;
-  const loadPlay = () => (playing ??= import("./play.js?v=65a5ddf8fa03").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  const loadPlay = () => (playing ??= import("./play.js?v=eb9aa6c4d4bd").then((m) => (ctx.play$ = m.createPlay(ctx))));
   ctx.loadPlay = loadPlay;
   // G6: a live heat for a rebuilt game races right here. Each game's own
   // ready count (3 s in the sky games, about 2 s in the others) and its load
@@ -1023,7 +1025,7 @@ async function start() {
   }
   // The island story (E13): chapters told so far, and how to reach the next.
   function storyPanel() {
-    import("./story.js?v=1c056d0f02ed").then(({ chapters, storyState }) => {
+    import("./story.js?v=5db19b4c13b7").then(({ chapters, storyState }) => {
       const st = storyState(save);
       openPanel(
         t("Island story"),
@@ -1220,7 +1222,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=3e1981c4ace8").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=170f9d47f5f6").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1228,19 +1230,19 @@ async function start() {
     };
   // G6: live heats load on first use too.
   actions.heats = (b) =>
-    import("./live-heat.js?v=21962e3bc2ff").then((m) => m.heatPanel(ctx, b.dataset.game, { openPanel, closePanel }));
+    import("./live-heat.js?v=b0e14c09d612").then((m) => m.heatPanel(ctx, b.dataset.game, { openPanel, closePanel }));
   // J10: photo mode, loaded on first use.
   function openPhoto() {
     if (opening || builder.active || !has(save, "tutorial")) return;
     closePanel(true);
     if (map.open) ctx.closeMap();
-    photoLoad ??= import("./photo.js?v=9e39062a09f5").then((m) => (photo = m.createPhoto(ctx)));
+    photoLoad ??= import("./photo.js?v=931097e89830").then((m) => (photo = m.createPhoto(ctx)));
     return photoLoad.then((p) => p.open());
   }
   ctx.afterPhoto = () => (snapCamera(), (promptKey = null));
   ctx.askAge = (then) => loadTogether().then((T) => T.agePanel(then));
   let shop = null;
-  const loadShop = () => (shop ??= import("./shop.js?v=d6d833183882").then((m) => m.createShop(ctx)));
+  const loadShop = () => (shop ??= import("./shop.js?v=d1f1c7b22b70").then((m) => m.createShop(ctx)));
   for (const a of shopActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1326,6 +1328,7 @@ async function start() {
       leave: () => ctx.play$?.leave(),
       pause: () => ctx.play$?.pause(),
       fast: (k) => ctx.play$ && (ctx.play$.timeScale = k),
+      teleport: (x, z, yaw) => ctx.play$?.game?.teleport?.(x, z, yaw),
     },
     teleport: (x, y, z) => player.place(x, y, z, player.yaw),
     // Loomworks calls in the open room, for the browser tests.
@@ -1351,7 +1354,7 @@ async function start() {
   else if (!has(save, "tutorial")) tutorial = createTutorial(ctx);
   if (has(save, "tutorial")) {
     const d = params.get("district");
-    if (d && districts[d]) ctx.arrive(d, true);
+    if (d && (districts[d] || destinations[d]?.ground)) ctx.arrive(d, true);
     else if (params.has("map")) openMap();
     else if (params.has("build")) openBuilder();
     else if (params.has("wardrobe")) wardrobePanel();

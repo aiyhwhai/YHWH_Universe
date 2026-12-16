@@ -8,10 +8,10 @@ import {
   woolBalance,
   limits,
   recordRun,
-} from "../../src/save/schema.js?v=3857dc85c369";
-import { finishPay, ceilings } from "../../src/save/economy.js?v=1375e49c301b";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=9fe4cba4c8ff";
-import { wildFlock } from "../../src/save/catalog.js?v=45280284bb4f";
+} from "../../src/save/schema.js?v=edef6906062c";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=ddd1df4458db";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=ec534bba4445";
+import { wildFlock } from "../../src/save/catalog.js?v=60b0d54eee84";
 import {
   economy,
   games,
@@ -23,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=37a427b5c9ce";
+} from "./data.js?v=beb43176cefd";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
