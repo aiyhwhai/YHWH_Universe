@@ -7,10 +7,10 @@
 // when the player arrives, never at start-up. Nothing here asks for a wallet,
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=d46dbc5a196b";
-import { esc, fmt, t as tr, openPanel } from "./ui.js?v=e3cc0f91211b";
-import { N_, language } from "./strings.js?v=2da451057b8c";
-import { has, flag } from "./rules.js?v=22db42bd3556";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=17f3460b0a0e";
+import { esc, fmt, t as tr, openPanel } from "./ui.js?v=6bd8fe5e6a29";
+import { N_, language } from "./strings.js?v=7017b3cfd037";
+import { has, flag } from "./rules.js?v=08d9e93a5b24";
 
 export const OPT_IN = "wallsheep";
 export const wallsheepOpen = (save) => has(save, OPT_IN);

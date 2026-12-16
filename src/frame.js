@@ -5,8 +5,8 @@
 // (fleecefall/src/rules.js), so a player sees in every game what a run is
 // worth on their island before they get there. The games' own summaries and
 // buttons stay inside the frame, unchanged.
-import { syncClassic } from "../fleecefall/src/rules.js?v=22db42bd3556";
-import { games, tierNames } from "../fleecefall/src/data.js?v=ef53dc03ef4a";
+import { syncClassic } from "../fleecefall/src/rules.js?v=08d9e93a5b24";
+import { games, tierNames } from "../fleecefall/src/data.js?v=beb43176cefd";
 import { KEY } from "./save/store.js?v=bb4845a128e4";
 import { normalise } from "./save/schema.js?v=edef6906062c";
 
@@ -59,3 +59,14 @@ export function resultsFrame(body, run, payout, { fromIsland = false } = {}) {
   const home = fromIsland || payout ? `<div class="frameBar"><a class="frameHome" href="fleecefall/">${best ? "Collect on my island" : "My island"}</a></div>` : "";
   return `<div class="gameFrame" data-frame="results">${strip}${body}${home}</div>`;
 }
+
+// The activity feed (games report progress and finishes through the frame;
+// live heats and anything else listen to it).
+export {
+  reportStart,
+  reportProgress,
+  reportFinish,
+  reportLeave,
+  onActivity,
+  registerStarter,
+} from "./activity-feed.js?v=0f44afd7fdc8";

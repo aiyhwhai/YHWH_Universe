@@ -1,12 +1,12 @@
 // The free island builder (C5): buy set pieces with Wool, then place, move,
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
-import { T, make, mat } from "./models.js?v=d46dbc5a196b";
-import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=e3cc0f91211b";
-import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=ef53dc03ef4a";
-import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=22db42bd3556";
+import { T, make, mat } from "./models.js?v=17f3460b0a0e";
+import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=6bd8fe5e6a29";
+import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=beb43176cefd";
+import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=08d9e93a5b24";
 import { woolBalance } from "../../src/save/schema.js?v=edef6906062c";
-import { islandRadius } from "./data.js?v=ef53dc03ef4a";
+import { islandRadius } from "./data.js?v=beb43176cefd";
 
 export function createBuilder(ctx) {
   const { engine, save } = ctx;

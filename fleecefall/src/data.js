@@ -3,7 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=60b0d54eee84";
 import { payouts } from "../../src/save/economy.js?v=ddd1df4458db";
-import { localise } from "./strings.js?v=2da451057b8c";
+import { localise } from "./strings.js?v=7017b3cfd037";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.

@@ -33,8 +33,8 @@ const original = [
   [-45, 32, 134],
   [-11, 25, 136],
 ];
-export const width = 8.5,
-  laps = 2;
+export const width = 8.5;
+export const laps = 2;
 const maps = new Map();
 export function raceCourse(id = 0) {
   if (maps.has(id)) return maps.get(id);

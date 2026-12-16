@@ -734,8 +734,16 @@ with sync_playwright() as pw:
         page2.click('[data-act=loom-leave]')
         page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
         assert page2.locator('#loomRoom').count() == 1
-        page2.click('[data-act=loom-leave]')
-        page2.wait_for_selector('.okNote')
+        # The confirmation lasts ten seconds; on a slow runner the second
+        # press can land after it and only asks again, so press until left.
+        for attempt in range(3):
+            page2.click('[data-act=loom-leave]')
+            try:
+                page2.wait_for_selector('.okNote', timeout=30000)
+                break
+            except Exception:
+                if attempt == 2 or 'again' not in (page2.text_content('[data-act=loom-leave]') or ''):
+                    raise
         assert not errors, errors
         assert not errors2, errors2
         ctx.close()

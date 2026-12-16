@@ -11,33 +11,38 @@
 //
 // A game module exports `create(api, start)` and returns:
 //   { update(dt, now), dispose(), help: [[keys, what]...], pad: [buttons],
-//     restart?(), title?, events?, scene?, camera? }
+//     restart?(), title?, events?, scene?, camera?, course?() }
+// `course()`, from 0 to 1, is how much of a course is behind the player. The
+// frame passes it to the activity feed (src/activity-feed.js) with the run's
+// start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
-import { T, make } from "./models.js?v=d46dbc5a196b";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=e3cc0f91211b";
-import { N_ } from "./strings.js?v=2da451057b8c";
-import { sfx } from "./audio.js?v=c396e02a71ad";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=ef53dc03ef4a";
-import { finishRun, ff } from "./rules.js?v=22db42bd3556";
+import { T, make } from "./models.js?v=17f3460b0a0e";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=6bd8fe5e6a29";
+import { N_ } from "./strings.js?v=7017b3cfd037";
+import { sfx } from "./audio.js?v=dccfb6d2885e";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=beb43176cefd";
+import { finishRun, ff } from "./rules.js?v=08d9e93a5b24";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { storyState, newChapters } from "./story.js?v=4a3a9685d1ab";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=044d88a61319";
+import { reportStart, reportProgress, reportFinish, reportLeave } from "../../src/activity-feed.js?v=0f44afd7fdc8";
+import { heatEventsOf } from "../../src/live-heats.js?v=e4c99fc96637";
+import { storyState, newChapters } from "./story.js?v=5db19b4c13b7";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=0cb91085806a";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=c1233eba8ba0"),
-  "cloud-court": () => import("./game-court.js?v=c3b2ca5c682d"),
-  "comet-wing": () => import("./game-wing.js?v=bf9486010c5f"),
-  "lyras-lantern": () => import("./game-lyra.js?v=a0ac8bdb3dfd"),
-  "sunbreak-surf": () => import("./game-festival.js?v=272ce545a646"),
-  "snowboard-downhill": () => import("./game-festival.js?v=272ce545a646"),
-  "wild-flock": () => import("./game-wild.js?v=1e0d7a71c21d"),
-  "comet-capers": () => import("./game-capers.js?v=5521c119412f"),
-  "rocket-circuit": () => import("./game-circuit.js?v=5c5467c60dad"),
-  "ring-rally": () => import("./game-sky.js?v=5c9fe422d86b"),
-  "sky-mail": () => import("./game-sky.js?v=5c9fe422d86b"),
-  "comet-chase": () => import("./game-sky.js?v=5c9fe422d86b"),
-  lowfold: () => import("./game-lowfold.js?v=3476526023bb"),
+  "fleece-speed": () => import("./game-speed.js?v=bdf34b102cf6"),
+  "cloud-court": () => import("./game-court.js?v=eba0d946e1ea"),
+  "comet-wing": () => import("./game-wing.js?v=4a4b8f4973c9"),
+  "lyras-lantern": () => import("./game-lyra.js?v=90c764a4fadc"),
+  "sunbreak-surf": () => import("./game-festival.js?v=1fa2f97c4588"),
+  "snowboard-downhill": () => import("./game-festival.js?v=1fa2f97c4588"),
+  "wild-flock": () => import("./game-wild.js?v=66c2907a7402"),
+  "comet-capers": () => import("./game-capers.js?v=a11718dad3a2"),
+  "rocket-circuit": () => import("./game-circuit.js?v=5e62a37edf83"),
+  "ring-rally": () => import("./game-sky.js?v=30cf4b05bcb5"),
+  "sky-mail": () => import("./game-sky.js?v=30cf4b05bcb5"),
+  "comet-chase": () => import("./game-sky.js?v=30cf4b05bcb5"),
+  lowfold: () => import("./game-lowfold.js?v=8ab4ef1afea1"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
@@ -300,7 +305,11 @@ export function createPlay(ctx) {
   async function start(game, eventId, opts = {}) {
     const ev = eventOf(game, eventId);
     if (!modules[game] || !ev) return false;
-    if (session) end();
+    // A restart of the same event is not leaving it (a heat keeps going).
+    if (session) {
+      if (session.game === game && session.event === ev.id) ended = true;
+      end();
+    }
     // While the next game loads, the island underneath must not act on a
     // key pressed in the last one (an open-world marker's Use, say).
     ctx.playing = { loading: true };
@@ -339,6 +348,7 @@ export function createPlay(ctx) {
       return false;
     }
     if (!session) return false;
+    reportStart(game + "/" + ev.id);
     padButtons(session.game$.pad);
     input.clear();
     keys.clear();
@@ -349,7 +359,10 @@ export function createPlay(ctx) {
   function update(dt, now) {
     frame.pad = gamepad();
     const g = session?.game$;
-    if (g && !paused && !ended) g.update(dt * scale, now);
+    if (g && !paused && !ended) {
+      g.update(dt * scale, now);
+      if (g.course) reportProgress(session.game + "/" + session.event, g.course());
+    }
     once.clear();
     touchOnce.clear();
   }
@@ -397,6 +410,7 @@ export function createPlay(ctx) {
   }
   function end() {
     if (!session) return;
+    if (!ended) reportLeave(session.game + "/" + session.event);
     try {
       session.game$?.dispose?.();
     } catch (err) {
@@ -431,6 +445,9 @@ export function createPlay(ctx) {
   function results(result) {
     if (!session || ended) return;
     ended = true;
+    // A heat counts a finish that earned a medal; practice never races.
+    const practiceRun = !!eventOf(session.game, session.event)?.practice;
+    reportFinish(session.game + "/" + session.event, { won: !practiceRun && (result?.tier | 0) > 0 });
     const { game, event } = session;
     const ev = eventOf(game, event);
     session.resume = result.resume && eventOf(game, result.resume.event) ? result.resume : null;
@@ -508,7 +525,7 @@ export function createPlay(ctx) {
         )
         .join("")}</div>`;
     }
-    html += `<div class="row"><button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button>${g.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(t("Classic: {name}", { name: l.label }))}</button>`).join("")}</div></div>`;
+    html += `<div class="row"><button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button>${heatEventsOf(game).length ? `<button type="button" data-act="heats" data-game="${game}">${t("Race friends live")}</button>` : ""}${g.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(t("Classic: {name}", { name: l.label }))}</button>`).join("")}</div></div>`;
     html += `<p class="note">${t("Every finish pays Wool and your first medal of each colour pays a bonus. The classic version still opens from here and its medals come home too.")}</p>`;
     if (note) html = `<p class="note"><b>${esc(note)}</b></p>` + html;
     openPanel(g.name, html, { wide: true, focus: "[data-play-start]:not([disabled])" });
