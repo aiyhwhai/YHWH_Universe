@@ -151,9 +151,16 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   (BeetjiceeSheep took the slot), so the new Candy Sheep builds on it.
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
-- The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`). Batch 1, pilots 021
-  to 030 (RocketSheep to Mochi), has landed: each is a Blender model with its phone version and a wardrobe
-  portrait. Until a later pilot's batch lands it flies as the simple placeholder sheep in its own colours.
-- In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`).
+- The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
+  batch: `gallery_b2.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), and batch 2, pilots 031 to 040
+  (Blaze to Pip), have landed: each is a Blender model with its phone version and a wardrobe portrait. Until
+  a later pilot's batch lands it flies as the simple placeholder sheep in its own colours.
+- In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
+  Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
+- Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
+  standing still: Blaze's speed hull, Crown of Lyra's sea spray, Rimewing's aurora and Kumo's paper cranes.
+- Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
+
+![Gallery batch 2, pilots 031 to 040: the game models in three.js and their Blender portraits](style/pilots-batch-2.jpg)

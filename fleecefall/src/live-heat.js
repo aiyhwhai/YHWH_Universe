@@ -133,7 +133,7 @@ const style = `
  * { status, body }. `start(event)` begins the run (by default, the starter
  * the page registered for the event's game). `names(pilot)` names a racer.
  */
-// How long a heartbeat may wait for its reply before it counts as offline.
+// How long a call may wait for its reply before it counts as offline.
 const CALL_WAIT = 8000;
 
 export function runHeat({ heat, call, start, home = null, now = () => Date.now(), root = document.body }) {
@@ -164,7 +164,9 @@ export function runHeat({ heat, call, start, home = null, now = () => Date.now()
 
   async function timed(op, extra = {}) {
     const sent = now();
-    const r = await call(op, { heat, ...extra });
+    // A reply that never comes counts as offline, so nothing waits forever:
+    // heartbeats go on and a checkpoint is sent again (the server counts it once).
+    const r = await Promise.race([call(op, { heat, ...extra }), new Promise((done) => setTimeout(() => done({ status: 0, body: { error: "offline" } }), CALL_WAIT))]);
     clock = clockSample(r.body, sent, now(), clock);
     return r;
   }
@@ -189,7 +191,7 @@ export function runHeat({ heat, call, start, home = null, now = () => Date.now()
     polling = true;
     let r = { status: 0, body: {} };
     try {
-      r = await Promise.race([timed("heat-state"), new Promise((done) => setTimeout(() => done({ status: 0, body: { error: "offline" } }), CALL_WAIT))]);
+      r = await timed("heat-state");
       if (!closed && r.status === 200) accept(r.body);
     } catch {
     } finally {

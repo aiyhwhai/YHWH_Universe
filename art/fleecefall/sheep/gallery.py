@@ -304,14 +304,33 @@ def ga_shell(ctx, name, mats, hem_z, top_z, pad=0.11, flare=0.05, se=2.4, should
     return o, radii, spt
 
 
-def ga_sleeves(ctx, name, mats, r=0.13, taper=0.12, cut=1, ring=24, ridge=None, mat_of=None, cuff=None):
-    """Sleeves over both arm paths (up to `cut` points before the hand); cuff=(radius, mat index) adds a roll."""
+def ga_resample(pts, step):
+    """Points along a polyline at even arc-length spacing (about `step`), both ends kept."""
+    L = [0.0]
+    for i in range(1, len(pts)):
+        L.append(L[-1] + (pts[i] - pts[i - 1]).length)
+    n = max(1, int(round(L[-1]/step)))
+    out = []; k = 0
+    for j in range(n + 1):
+        s = L[-1]*j/n
+        while k < len(pts) - 2 and L[k + 1] < s:
+            k += 1
+        seg = max(1e-9, L[k + 1] - L[k])
+        out.append(pts[k].lerp(pts[k + 1], min(1.0, max(0.0, (s - L[k])/seg))))
+    return out
+
+
+def ga_sleeves(ctx, name, mats, r=0.13, taper=0.12, cut=1, ring=24, ridge=None, mat_of=None, cuff=None, step=None):
+    """Sleeves over both arm paths (up to `cut` points before the hand); cuff=(radius, mat index) adds a roll.
+    step resamples each path evenly, so mat_of(i) can lay even stripes down the arm."""
     root, coll, pfx = ctx['root'], ctx['coll'], ctx['pfx']
     bm = bmesh.new(); ends = {}
     for side in ('L', 'R'):
         path = ctx['body'].get('arm_paths', {}).get(side)
         if not path: continue
         p2 = path[:-cut] if cut else path
+        if step:
+            p2 = ga_resample(p2, step)
         n = len(p2)
         rr = [r*(1.0 - taper*k/max(1, n - 1))*(1.0 + (ridge(k/max(1, n - 1)) if ridge else 0.0)) for k in range(n)]
         ga_tube(bm, p2, rr, ring=ring, closed=False, caps=True, mat_of=mat_of)
@@ -467,9 +486,12 @@ def acc_bubble_helmet(ctx, R=0.74, center=(0.03, 0.0, 0.06), zb=-0.50, tint='#EE
 
 
 def acc_ram_horns(ctx, base_dir=(-0.05, 0.62, 0.78), out=(0.0, 0.24, 0.06), r0=0.27, decay=0.085, turns=1.30, drift=0.040,
-                  R0=0.13, R1=0.032, ridges=19, color='#D9A441', dark='#7A4A22', metal=0.6, rough=0.28, axis=(0.80, 0.55, 0.0)):
+                  R0=0.13, R1=0.032, ridges=19, color='#D9A441', dark='#7A4A22', metal=0.6, rough=0.28, axis=(0.80, 0.55, 0.0),
+                  glow=None, glow_es=0.0, name='Horns'):
     """Big curled ram horns: each grows up and out of the crown, sweeps back, curls down
-    behind the ear and forward round the cheek. Ridged, in two tones."""
+    behind the ear and forward round the cheek. Ridged, in two tones; with `glow` the
+    grooves shine (Cinder Regent's lava rock). Each horn's path is kept in
+    ctx['horn_paths'] for things that hang from it."""
     H, coll, pfx = ctx['H'], ctx['coll'], ctx['pfx']
     bm = bmesh.new()
     X = Vector((1, 0, 0))
@@ -502,10 +524,11 @@ def acc_ram_horns(ctx, base_dir=(-0.05, 0.62, 0.78), out=(0.0, 0.24, 0.06), r0=0
             rad.append(max(0.004, base*rid*tip))
         ga_tube(bm, path, rad, ring=20, closed=False, caps=True,
                 mat_of=lambda i: 1 if math.cos(TAU*ridges*seg_t[min(i, m - 1)]) < -0.35 else 0)
+        ctx.setdefault('horn_paths', {})[s] = (path, rad)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     mh = c_glossy(pfx + ' Horn', color, rough=rough, metal=metal, coat=0.5)
-    md = c_glossy(pfx + ' Horn ridge', dark, rough=rough + 0.1, metal=metal*0.5, coat=0.4)
-    f2_obj(pfx + ' Horns', bm, [mh, md], H, coll)
+    md = c_glossy(pfx + ' Horn ridge', dark, rough=rough + 0.1, metal=metal*0.5, coat=0.4, emit=glow, es=glow_es)
+    f2_obj(pfx + ' ' + name, bm, [mh, md], H, coll)
 
 
 def acc_beard(ctx, color='#FFFBF2', shade='#EADFCC', L=0.95, W=0.36, x0=0.40, z0=-0.20, mustache=True, seed=7, n=150):
@@ -2025,6 +2048,37 @@ CAST['Mochi'] = ga_cast('Mochi', 210, arm_l=ARM_OUT, arm_r=w_mirror(ARM_UP), cro
 
 GAME_DROP.update({'Goldgod': (' Aura ',), 'Frost': (' Snowboard', ' Board bindings'), 'Bubble': (' Bubble big', ' Bubbles small')})
 GLB_KEEP = tuple(sorted(set(GLB_KEEP + (' Checker', ' Pixel shades', ' Pixel glare', ' Flag cloth'))))
+
+# Parts cut apart where two materials meet before the game export slims the model
+# (pilot -> name fragments). The decimator keeps an open border's line, so stripes and
+# rings made of faces in two materials stay crisp instead of melting into blotches; it
+# still thins the border itself, so the budget holds (same triangle count).
+GLB_SPLIT = {}
+
+
+def ga_split_borders(me):
+    """Cut a mesh apart along every edge where two materials meet; returns the edge count."""
+    bm = bmesh.new(); bm.from_mesh(me)
+    es = [e for e in bm.edges if len(e.link_faces) == 2 and e.link_faces[0].material_index != e.link_faces[1].material_index]
+    if es:
+        bmesh.ops.split_edges(bm, edges=es)
+        bm.to_mesh(me)
+    bm.free()
+    return len(es)
+
+
+_g_dup_game_base = globals().get('_g_dup_game_base') or g_dup_game
+
+
+def g_dup_game(N, dg, tmp_coll, drop=(), yaw=-math.pi/2):
+    """The export's copy of a pilot (base g_dup_game), with the GLB_SPLIT parts cut at their material borders."""
+    parts, pivot = _g_dup_game_base(N, dg, tmp_coll, drop, yaw)
+    frags = GLB_SPLIT.get(N, ())
+    for lst in parts.values():
+        for o in lst:
+            if frags and any(f in o.name + ' ' for f in frags):
+                ga_split_borders(o.data)
+    return parts, pivot
 
 
 # ---- staging, shots and export

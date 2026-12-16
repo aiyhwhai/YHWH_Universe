@@ -17,7 +17,8 @@ builder.
 | `cast.py` | Bodies, wool, hooves, ears, every accessory, the lineup stage (pedestals, sky, clouds, planets, rocket), portraits, and the GLB exporters for the hero and game versions |
 | `cast_pilots.py` | One entry per pilot in `CAST`: colours, proportions, face settings and accessories for Party, Crazy, Cool, Astronaut, Engineer, Sunny, Candy, GodSheep and BeetjiceeSheep, the prop exporter for the Engineer's pack, and BeetjiceeSheep's own pieces (part 20): GodSheep's head without the horns, a logo-free hoodie with mint drawstrings, sleeve stripes and a kangaroo pocket, a gold chain with a star coin, and a big star coin held high |
 | `wild_flock.py` | The twelve Wild Flock sheep (part 21), built with the same builder: coloured wool, dark faces and big glossy eyes, with colours taken from the game's own data (`fleecefall/src/models.js` and `src/wild.js`). Each has its element look: Bonbon's polka-dot bow, Sleet's ice crown, Berrybud's sprout and berries, Quartz's amethyst clusters, Kip's fins, Emberhorn's flame horns, Bumble's stripes, wings and antennae, Velvet's bat ears, fangs and wings, Lunelle's glowing crescent, Jolt's lightning horns, Coraline's coral antlers and shell clip, and Supernova's orbit ring with two planets. Also their two-row lineup, portraits and camera |
-| `gallery.py` | The gallery pilots, numbers 21 to 100 of the hundred-character roster (part 26), built ten at a time on the same builder in the gallery's own look: light faces, big glossy eyes with two catchlights, long pink-lined ears, open smiles and one outfit each. Batch 1 (21 to 30): RocketSheep's glass bubble helmet, harness and toy rocket; Aureus' ram horns, wizard beard, crown of light, royal cape and little sun; Candy Sheep's heart shades, striped top hat, waistcoat, bow tie and two sweets; Golden GodSheep's pixel shades, gold horns, curls like flames and a blaze behind; Frost's beanie, goggles, puffer, snow pants and board; Bubble's scarf, leg warmers and soap bubble; Pepper's white quiff, race jacket, pants and helmet under the arm; Cotton's bob, headset, flight suit and glider wings; Nova's (Streak in Blender) swept hair, rainbow visor and chrome suit; Mochi's racing helmet, bunches, bubblegum, overalls and chequered flag. Also the gallery stage spot, test shots, portraits and exports |
+| `gallery.py` | The gallery pilots, numbers 21 to 100 of the hundred-character roster (part 26), built ten at a time on the same builder in the gallery's own look: light faces, big glossy eyes with two catchlights, long pink-lined ears, open smiles and one outfit each. Batch 1 (21 to 30): RocketSheep's glass bubble helmet, harness and toy rocket; Aureus' ram horns, wizard beard, crown of light, royal cape and little sun; Candy Sheep's heart shades, striped top hat, waistcoat, bow tie and two sweets; Golden GodSheep's pixel shades, gold horns, curls like flames and a blaze behind; Frost's beanie, goggles, puffer, snow pants and board; Bubble's scarf, leg warmers and soap bubble; Pepper's white quiff, race jacket, pants and helmet under the arm; Cotton's bob, headset, flight suit and glider wings; Nova's (Streak in Blender) swept hair, rainbow visor and chrome suit; Mochi's racing helmet, bunches, bubblegum, overalls and chequered flag. Also the gallery stage spot, test shots, portraits and exports, and `GLB_SPLIT`, the export step that keeps stripes and ridges crisp in the game models (see below) |
+| `gallery_b2.py` | Gallery batch 2 (31 to 40), loaded after `gallery.py`: Blaze's swept horns, striped racing jacket and speed hull; Rally's headband, polo, pleated skirt, striped socks, racket and ball; WallSheep's powdered curls, monocle on a chain, pinstripe suit, cravat, gold coin and chart tablet (a plain star on the coin, no logos); Crown of Lyra's coral crown, patterned cape with tassels, satchel of scrolls, golden lyre, seashell and sea spray; Cinder Regent's flame curls, lava-rock horns with glowing grooves, gi, wrapped hooves and fireball; Rimewing's silver horns, ice-crystal wings, crystal collar and aurora; The Night Weaver's hood, horns hung with chains of stars, moon on the brow, cloak of moons and a woven constellation; Kumo's mask, gi, rope belt, scroll, long scarf, hoof wraps and paper cranes; Flint's ridged ram horns, white brows and beard, shaggy fleece and mail satchel; Pip's red scarf and bell |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -28,7 +29,7 @@ In Blender's Python console, with an output folder of your choice:
 import os
 OUT = r"C:\path\to\output"            # renders go here, GLBs to OUT\glb
 SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
-for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py"):
+for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
 c_lineup_build()                       # all pilots, on the cast scene
@@ -51,6 +52,10 @@ ga_shots(GAL_BATCH[1], tag="t1")       # a front and a three-quarter test shot e
 GA_PZ.update({"Aureus": 1.70, "Goldgod": 1.70})
 ga_portraits(GAL_BATCH[1])             # fleecefall-portrait-<id>-v1.png
 ga_export(GAL_BATCH[1])                # OUT/glb/fleecefall-<id>-game.glb
+ga_build(batch=2)                      # batch 2 the same way; gallery_b2.py already
+ga_shots(GAL_BATCH[2], tag="t2")       # aims Pip's cameras lower (GA_PZ, GA_ZC)
+ga_portraits(GAL_BATCH[2])
+ga_export(GAL_BATCH[2])
 g_cleanup()
 ```
 
@@ -92,15 +97,31 @@ header says what to install and why each rule is there.
   starters use 16,000 triangles; the Wild Flock uses 14,000, about 480 KB each.
 - Tail pieces that sit where the pack goes stay out of the game versions:
   Emberhorn's tail flame and Jolt's bolt tail (`GAME_DROP`). So do pieces that
-  only work in a still: Golden GodSheep's blaze, Frost's snowboard and Bubble's
-  soap bubbles. The renders keep them.
+  only work in a still: Golden GodSheep's blaze, Frost's snowboard, Bubble's
+  soap bubbles, Blaze's speed hull, Crown of Lyra's sea spray, Rimewing's aurora
+  and Kumo's paper cranes. The renders keep them.
+- Slimming a pilot to 16,000 triangles melts colour patterns into blotches:
+  the decimator moves vertices without looking at the baked colours. Patterns
+  that matter are therefore made of faces in two materials (Blaze's jacket
+  stripes are rows of faces, not a texture), and `GLB_SPLIT` names the parts
+  whose material borders the export cuts apart before slimming: Blaze's jacket,
+  sleeves and horn tips, Rally's skirt band, and the ridged horns of Cinder
+  Regent, Rimewing and Flint. The decimator keeps an open border's line, so the
+  stripes stay straight, and still thins the border, so the triangle count is
+  the same. Use it for garments over the body and ridged horns, checked in
+  three.js, and never for faces or ears, where a hairline gap between the
+  two sides would show. The Night Weaver's dark horns stay whole, which keeps
+  his phone copy inside its 14,000 triangles.
+- Pip is built at 0.88 of the others' size, but the export measures each
+  pilot from its own root, so his GLB has the common rig (head pivot, pack
+  seat) and `fleecefall/models.json` gives him `scale` 0.51 (0.58 times 0.88).
 - The gallery pilots are built away from the lineups (`GAL_SPOT`) and hidden
   there, so the starters' and the flock's renders stay as they were; for their
   own pictures they step to the middle of the stage, where the lights aim.
 
 ## Still to come
 
-Gallery batches 2 to 8 (pilots 31 to 100); until each lands, those pilots fly
+Gallery batches 3 to 8 (pilots 41 to 100); until each lands, those pilots fly
 as placeholders in their own colours. The first cast's album-art Candy Sheep,
 whose game export never shipped, gave way to the gallery's Candy Sheep (pilot
 23): `gallery.py` redefines `CAST["Candy"]`, so once it is loaded the starters'

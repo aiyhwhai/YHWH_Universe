@@ -79,10 +79,19 @@ with sync_playwright() as pw:
 
     # Ring Rally twice without steering: the finish card coaches and opens help after two misses.
     for k in range(2):
-        games(); panel('play-race')
+        games()
+        # The first race's last score stays in #score until the next countdown starts, so each
+        # pass waits for its own "Ready · N" countdown (1.8 s, and frames are capped at 0.118 s,
+        # so it always shows) before it takes the first "◯" reading.
+        p.evaluate('window.ringReady = false')
+        panel('play-race')
         if k == 0: panel('go-race')
         p.wait_for_selector('#game[data-mode=race]', state='attached')
-        p.wait_for_function('document.querySelector("#score").innerText.startsWith("◯")')
+        p.wait_for_function('''() => {
+            const t = document.querySelector("#score").innerText;
+            if (t.startsWith("Ready")) window.ringReady = true;
+            return window.ringReady === true && t.startsWith("◯");
+        }''')
         s = score(); print('race', s)
         assert 'Party' in s and any(a in s for a in ARROWS), s
         if k == 0: shot('RingCue')

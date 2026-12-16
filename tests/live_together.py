@@ -144,8 +144,8 @@ def heats(browser):
         ev = 'ring-rally/ring-course'
         pa.evaluate(REPORT, [url, ev, 'progress', 0.55])
         pb.evaluate(REPORT, [url, ev, 'progress', 0.25])
-        pa.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("5 of 10")', timeout=20000)
-        pb.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("2 of 10")', timeout=20000)
+        pa.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("5 of 10")', timeout=40000)
+        pb.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("2 of 10")', timeout=40000)
         pa.wait_for_timeout(3500)  # no finish under three seconds
         pa.evaluate(REPORT, [url, ev, 'finish', 1])
         pa.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Waiting for the others")', timeout=40000)
