@@ -24,26 +24,26 @@ import {
   guides,
   gift,
   entry,
-} from "./festival.js?v=0f6563cf9174";
+} from "./festival.js?v=fddb3603bd23";
 import {
   arcade,
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=fab87ad2391a";
+} from "./arcade.js?v=f88c417f3660";
 import { accounts } from "./accounts.js?v=0b07ff50593f";
 import {
   starChart,
   worldMap,
   chartControls,
-} from "./navigation.js?v=d4b76f89f2e1";
+} from "./navigation.js?v=fc874c011066";
 import {
   missionLog,
   missionFilters,
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=55f184db7b9d";
+} from "./quests.js?v=00e848f75129";
 import { createProjects } from "./projects.js?v=74450cd72140";
 import {
   forge,
@@ -58,7 +58,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=34d85007d063";
+} from "./panels.js?v=bf87aba07d61";
 import {
   wildLink,
   guide,
@@ -73,17 +73,18 @@ import {
   shrine,
   ballMax,
 } from "./wild.js?v=065088391fbe";
-import { choice, eventMenu } from "./leagues.js?v=5805d73c11cc";
+import { choice, eventMenu } from "./leagues.js?v=03bef4fd701c";
 import {
   tracks,
   courts,
   raceKey,
   restartRace,
-} from "./galaxy.js?v=3841afde0877";
+} from "./galaxy.js?v=3e4d00fb7369";
 import { chapters } from "./capers.js?v=8d75cc385257";
-import { train, available, recordTennis } from "./academy.js?v=a25eea2b87de";
+import { train, available, recordTennis } from "./academy.js?v=b73efe40052e";
+import { recordMatch, recordDrill, h2hText, recordMoves } from "./sports-log.js?v=d57c9c76a112";
 import { worlds } from "./space.js?v=44c72b99e580";
-import { tour } from "./tennis.js?v=135b1b5bb363";
+import { tour } from "./tennis.js?v=08b4d0f050f0";
 import { graphics } from "./graphics.js?v=2deafac3ec0b";
 import {
   inventory,
@@ -93,7 +94,7 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=fbaf55053c42";
+} from "./progression.js?v=9eca4fb4a2b7";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 let bag = inventory();
 import { renderMarket } from "./market.js?v=e037de35c56e";
@@ -545,6 +546,15 @@ const stamped = () =>
 function report(run) {
   const { mode, seconds, score } = run;
   const festival = gameAt(mode);
+  // Surf and snowboard runs add the moves they landed to the trick book.
+  if (run.learned?.length) run.fresh = recordMoves(mode, run.learned);
+  // A practice run keeps no records and pays nothing.
+  if (run.practice) {
+    result = { ...run, won: false, payout: [0, 0, 0, 0], bonus: 0 };
+    tone(760);
+    panel("finish");
+    return;
+  }
   const won =
     festival || mode === "wing"
       ? run.cleared
@@ -565,6 +575,13 @@ function report(run) {
                     : score === 7;
   if (mode === "tennis") {
     recordTennis(bag.pilots[chosen].academy, run, won);
+    if (run.drill && run.drill !== true)
+      run.drillBest = recordDrill(run.drill, score);
+    else if (!run.drill)
+      run.h2h = recordMatch(
+        (courts[run.venue] || tour[run.stage || 0]).name,
+        won,
+      );
     if (run.venue && won) done.add("tour" + run.venue);
   }
   if (mode === "wing") {
@@ -999,12 +1016,18 @@ function panel(key) {
       $("#game").dataset.mode,
       Number($("#game").dataset.stage),
       b,
-      $("#game").dataset.freestyle === "yes",
+      $("#game").dataset.freestyle === "practice"
+        ? "practice"
+        : $("#game").dataset.freestyle === "yes",
     );
   else if (/^freestyle-(snow|surf)$/.test(key)) {
     const e = gameAt(key.slice(10));
     title = e.name;
     body = eventPage(e, done, best, bag.pilots[chosen], bag, true);
+  } else if (/^practice-(snow|surf)$/.test(key)) {
+    const e = gameAt(key.slice(9));
+    title = e.name + " · Practice";
+    body = eventPage(e, done, best, bag.pilots[chosen], bag, "practice");
   } else if (key.startsWith("event-") && gameAt(key.slice(6))?.levels) {
     const e = gameAt(key.slice(6));
     title = e.name;
@@ -1067,6 +1090,8 @@ function panel(key) {
       b("Star Tour · Four new courts", "academy") +
       b("Shot guide · Combos & specials", "shots") +
       b("Target drill · 10 balls", "training") +
+      b("Serve drill · 10 serves", "training-serve") +
+      b("Volley drill · 10 feeds", "training-volley") +
       b("Training room · " + available(student) + " points", "coach") +
       '<div class="cupIntro">★ SKY CUP ★</div><p>Win a game on grass, clay and the midnight court. Each round uses 15, 30, 40 and deuce. Win by two points.</p>' +
       tour
@@ -1101,7 +1126,11 @@ function panel(key) {
       title = result.won ? "Course cleared!" : "Try another flight";
       body = wingFinish(result, b, best);
     } else if (gameAt(result.mode)) {
-      title = result.won ? "Stage cleared!" : "Try another run";
+      title = result.practice
+        ? "Practice run"
+        : result.won
+          ? "Stage cleared!"
+          : "Try another run";
       body = eventSummary(result, b, best);
     } else if (result.mode === "comet") {
       const j = result.stage;
@@ -1122,6 +1151,32 @@ function panel(key) {
         b("Try again", "level-" + j) +
         b("All stages", "capers") +
         b("Games", "trials");
+    } else if (result.drill && result.drill !== true) {
+      const serve = result.drill === "serve";
+      title =
+        result.score >= 8
+          ? serve
+            ? "Ace server!"
+            : "Net master!"
+          : result.score >= 5
+            ? "Good drill"
+            : "Keep practising";
+      body =
+        "<strong>" +
+        result.score +
+        "/10 " +
+        (serve ? "serves on target" : "volleys on target") +
+        " · Best " +
+        result.drillBest +
+        "/10</strong><p>" +
+        (serve
+          ? "Steer before the toss to aim: toward the middle for the T, away for the wide corner. Tap again at the top for pace."
+          : "Stay close to the net and hit every feed before it bounces. Steer to aim at the gold target.") +
+        (result.fastest ? " Fastest serve " + result.fastest + " km/h." : "") +
+        "</p>" +
+        b("Try again", "training-" + result.drill) +
+        b(serve ? "Volley drill" : "Serve drill", serve ? "training-volley" : "training-serve") +
+        b("Star Tour", "academy");
     } else if (result.drill) {
       title =
         result.score >= 9
@@ -1211,6 +1266,12 @@ function panel(key) {
         result.drives +
         " · Saves " +
         result.saves +
+        "</p><p>Clean contacts " +
+        (result.clean || 0) +
+        " · Mishits " +
+        (result.mishits || 0) +
+        (result.fastest ? " · Fastest serve " + result.fastest + " km/h" : "") +
+        (result.h2h ? " · " + h2hText(result.h2h) + " vs " + opponent : "") +
         "</p>" +
         (result.won && stage > 0 && stage < 3
           ? b("Next · " + tour[stage + 1].court, "play-cup" + (stage + 1))
@@ -1543,7 +1604,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=edd05fdd2003");
+    const { start } = await import("./game.js?v=04f3e2916943");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

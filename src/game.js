@@ -39,8 +39,8 @@ import {
   startEvent,
   guideAt,
   guides,
-} from "./festival.js?v=0f6563cf9174";
-import { eventView } from "./festival-view.js?v=3f21c68d663b";
+} from "./festival.js?v=fddb3603bd23";
+import { eventView } from "./festival-view.js?v=d0cba8bdad01";
 import { objective } from "./objectives.js?v=a594a26a4d4e";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
@@ -48,10 +48,10 @@ import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=065088391fbe";
 import { habitats } from "./habitats.js?v=a525cc81514f";
-import { wildBattle } from "./wild-battle.js?v=844c3b142b55";
-import { lyra } from "./lyra.js?v=2c0b95c16ed0";
-import { flock } from "./flock.js?v=3fb1737c8a9e";
-import { friendlyStep } from "./friendly.js?v=d7c5caeac5b0";
+import { wildBattle } from "./wild-battle.js?v=3c0cbca59d24";
+import { lyra } from "./lyra.js?v=7303bfe4004a";
+import { flock } from "./flock.js?v=ebd585bcff41";
+import { friendlyStep } from "./friendly.js?v=f487abf0dc55";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import { adventure, capersStep, chapters } from "./capers.js?v=8d75cc385257";
 import { capersView } from "./capers-view.js?v=975e1dc44d69";
@@ -59,9 +59,9 @@ import {
   tracks as circuits,
   courts,
   portGames,
-} from "./galaxy.js?v=3841afde0877";
+} from "./galaxy.js?v=3e4d00fb7369";
 import { useCandy } from "./candy-race.js?v=88c243475c55";
-import { cosmos } from "./cosmos.js?v=546252595bf5";
+import { cosmos } from "./cosmos.js?v=1c8d1d9542fa";
 import {
   worlds,
   approachVelocity,
@@ -72,7 +72,7 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=44c72b99e580";
-import { scoreboard } from "./court.js?v=4675e737d3af";
+import { scoreboard } from "./court.js?v=9b21ed6b005d";
 import {
   bearing,
   roll,
@@ -95,11 +95,11 @@ import {
   ease,
   clamp,
 } from "./motion.js?v=d390ac36feec";
-import { districts } from "./districts.js?v=1ea0561c03ea";
-import { raceStep, startRace } from "./aurora.js?v=8e8db3f395d7";
-import { raceView } from "./race-view.js?v=ebfb94e5ce39";
+import { districts } from "./districts.js?v=6803d94fac03";
+import { raceStep, startRace } from "./aurora.js?v=022123de0de9";
+import { raceView } from "./race-view.js?v=4ed27e72a726";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
-import { armDrive, match, tennisStep } from "./tennis.js?v=135b1b5bb363";
+import { armDrive, match, tennisStep } from "./tennis.js?v=08b4d0f050f0";
 import { routes, beacon, direction } from "./routes.js?v=de98af8f70bf";
 import { sparks, traffic, tracks } from "./skyways.js?v=326dc046b424";
 import { region, lands, items } from "./rules.js?v=b2eb0fcd8fb8";
@@ -1016,7 +1016,11 @@ export function start({
     $("#jump").classList.remove("pack");
     $("#game").dataset.mode = mode;
     $("#game").dataset.stage = run?.stage || 0;
-    $("#game").dataset.freestyle = run?.freestyle ? "yes" : "no";
+    $("#game").dataset.freestyle = run?.practice
+      ? "practice"
+      : run?.freestyle
+        ? "yes"
+        : "no";
     $("#launch").hidden = room !== 0 || inTrial();
     $("#launch").textContent = mode === "fly" ? "Land · F" : "Fly · F";
     $("#lower").hidden = mode !== "fly" && !routes[mode];
@@ -1306,7 +1310,7 @@ export function start({
       fx.tick(1);
     } else if (gameAt(name)) {
       festival ??= eventView(scene, camera, walker, $("#eventHUD"), tone);
-      run = startEvent(name, stage, seed, ability, venue === 1);
+      run = startEvent(name, stage, seed, ability, venue === 1, venue === 2);
       current.g.visible = currentSky.visible = false;
       pos.set(0, 0, 0);
     } else if (name === "circuit") {
@@ -1383,6 +1387,13 @@ export function start({
       volleys: run.volleys,
       aces: run.aces,
       smashes: run.smashes,
+      clean: run.clean,
+      mishits: run.mishits,
+      fastest: run.fastest,
+      practice: run.practice,
+      learned: run.learned ? [...run.learned] : undefined,
+      pops: run.pops,
+      cleanExits: run.cleanExits,
       seconds: run.time + (run.penalty || 0),
     };
     const publish = heat.finish(

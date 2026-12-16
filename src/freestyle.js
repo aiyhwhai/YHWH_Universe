@@ -25,6 +25,13 @@ export function features(lines) {
     if (!l.hazard && !next.hazard)
       rails.push({ d: l.d + 3, x: l.lane, to: next.lane, end: next.d - 3 });
   }
+  // Alternate lines: beside every barrier a short rail offers a second way
+  // through, away from the lane, for riders who would rather grind than jump.
+  for (const l of lines) {
+    if (!l.hazard) continue;
+    const x = clamp(l.lane + (l.lane > 0 ? -3.6 : 3.6), -5.2, 5.2);
+    rails.push({ d: l.d - 11, x, to: x, end: l.d + 5, alt: true });
+  }
   // On expert courses every third gate is a barrier. Offer a second line beside it.
   for (let i = 2; i < lines.length - 1; i += 4) {
     const l = lines[i];
@@ -33,13 +40,38 @@ export function features(lines) {
   }
   return { ramps, rails };
 }
+/**
+ * How close the rider is to the best moment to pop, for the timing coach:
+ * `value` 0 to 1 climbs as the lip or the next kicker nears, `ready` is the
+ * perfect window. Null when there is nothing to pop off.
+ */
+export function popWindow(s) {
+  if (s.y || s.rail) return null;
+  if (s.mode === "surf") {
+    const off = s.x - lineAt("surf", s.d, s.stage);
+    return { value: clamp((-off - 0.4) / 1.4, 0, 1), ready: off <= -1.8, kind: "lip" };
+  }
+  const r = s.ramps.find((r) => r.d >= s.d && r.d - s.d < 14 && Math.abs(s.x - r.x) < 1.9);
+  if (!r) return null;
+  return { value: clamp(1 - (r.d - s.d) / 14, 0, 1), ready: r.d - s.d < 0.6, kind: "kicker" };
+}
 export function railX(r, d) {
   return r.x + (r.to - r.x) * clamp((d - r.d) / (r.end - r.d), 0, 1);
 }
-export function setupRide(s, freestyle) {
+export function setupRide(s, freestyle, practice = false) {
   Object.assign(s, {
-    freestyle,
-    venue: freestyle ? 1 : 0,
+    freestyle: freestyle || practice,
+    practice,
+    venue: practice ? 2 : freestyle ? 1 : 0,
+    tilt: 0,
+    railLean: 0,
+    pops: 0,
+    cleanExits: 0,
+    timing: "",
+    timingShow: 0,
+    landing: "",
+    landingShow: 0,
+    learned: new Set(),
     styleGoal: styleTarget(s.mode, s.stage),
     peak: 0,
     bestMove: "",
@@ -97,6 +129,8 @@ function cash(s, name, base) {
   const score = Math.round(base * (repeat ? 1 : s.mult) * freshness);
   s.moves++;
   s.style += score;
+  for (const part of name.split(/ (?:\+|·) /))
+    if (part && !/^(Clean|Flow|Heavy)/.test(part)) s.learned?.add(part);
   if (score > s.peak) {
     s.peak = score;
     s.bestMove = name;
@@ -134,9 +168,14 @@ function launch(s, v, name) {
   s.flip = false;
   s.hand = false;
 }
+function land(s, word) {
+  s.landing = word;
+  s.landingShow = 1.5;
+}
 function touchdown(s) {
   let cue = "land";
   if (s.spinning) {
+    land(s, "Late rotation · start the spin sooner");
     lose(s, "Late rotation");
     s.recover = 0.73;
     cue = "hurt";
@@ -209,7 +248,9 @@ function touchdown(s) {
     if (!clean) {
       s.recover = 0.29;
       s.highlight = "Heavy landing · " + s.highlight;
-    }
+      land(s, "Heavy · let go of Grab before you land");
+    } else if (s.rot || s.grab > 0.09)
+      land(s, linked ? "Stomped · linked" : "Stomped");
     s.drop = 0.26;
   }
   s.spin = s.air = s.rot = s.grab = 0;
@@ -330,11 +371,41 @@ function park(s, h, grab, previousD, u, v, spin) {
   if (s.rail) {
     const r = s.rail;
     if (!grab || s.d >= r.end) {
-      if (s.railTime > 0.18) cash(s, s.railMove || "Boardslide", railPoints(s));
+      // Riding off the end of the rail still balanced is a clean exit.
+      const clean = s.d >= r.end && Math.abs(s.tilt) < 0.4;
+      if (s.railTime > 0.18) {
+        cash(
+          s,
+          (s.railMove || "Boardslide") + (clean ? " · Clean exit" : ""),
+          railPoints(s) * (clean ? 1.25 : 1),
+        );
+        if (clean) s.cleanExits++;
+      }
       s.rail = null;
       s.railTime = 0;
+      s.tilt = 0;
       s.cooldown = 0.29;
     } else {
+      // Rail balance: the board drifts off its line and the lean grows
+      // unless the rider steers against it. Steering is read for the slide
+      // only in the first moments, then it balances.
+      const wobble =
+        Math.sin(s.railTime * 2.7 + r.d * 0.37) * (0.55 + 0.25 * s.stage);
+      s.tilt += h * ((1 - 0.07 * (s.skills.Carve || 0)) * s.tilt + wobble);
+      if (s.railTime > 0.4) {
+        if (u * s.tilt < 0)
+          s.tilt -=
+            Math.sign(s.tilt) * Math.min(Math.abs(s.tilt), h * 3.2 * Math.abs(u));
+        else s.tilt += h * 0.9 * u;
+      } else s.railLean = u;
+      if (Math.abs(s.tilt) >= 1) {
+        land(s, "Lost balance · steer against the lean");
+        lose(s, "Lost balance");
+        s.tilt = 0;
+        s.railTime = 0;
+        s.cooldown = 0.4;
+        return;
+      }
       if (
         spin &&
         s.railTime > 0.085 &&
@@ -346,10 +417,11 @@ function park(s, h, grab, previousD, u, v, spin) {
         s.switchCount++;
       }
       const press = v < -0.48 ? -1 : v > 0.48 ? 1 : 0;
+      const lean = s.railLean;
       if (press && !s.shiftTime) s.pressTime += h;
       if (press && s.pressTime > 0.15)
         s.railMove =
-          Math.abs(u) > 0.61
+          Math.abs(lean) > 0.61
             ? press < 0
               ? "Noseblunt"
               : "Bluntslide"
@@ -363,7 +435,8 @@ function park(s, h, grab, previousD, u, v, spin) {
             : s.switchCount === 2
               ? "Rail 360"
               : "Rail 540";
-      else if (Math.abs(u) > 0.61) s.railMove = u > 0 ? "Lipslide" : "50-50";
+      else if (Math.abs(lean) > 0.61)
+        s.railMove = lean > 0 ? "Lipslide" : "50-50";
       s.railTime += h;
       s.grindTime += h;
       s.x = railX(r, s.d);
@@ -379,6 +452,8 @@ function park(s, h, grab, previousD, u, v, spin) {
         Math.abs(s.x - railX(r, s.d)) < 1.32 + 0.1 * (s.skills.Carve || 0)
       ) {
         s.rail = r;
+        s.tilt = 0;
+        s.railLean = 0;
         s.stance = 1;
         s.pressTime = s.shiftTime = s.switchCount = 0;
         s.railMove = "Boardslide";
@@ -417,6 +492,8 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
     "flow",
     "surge",
     "link",
+    "timingShow",
+    "landingShow",
   ])
     s[k] = Math.max(0, s[k] - h);
   if (!s.link) s.mult = 1;
@@ -458,15 +535,32 @@ export function rideStep(s, h, u, v, fast, jump, grab, spin, gain, hurt) {
       s.ramps.some(
         (r) => r.d >= s.d && r.d - s.d < 2.6 && Math.abs(s.x - r.x) < 1.9,
       );
+    // Timing coach: pop at the top of the lip, or right on the kicker's edge.
+    const ramp = !surf
+      ? s.ramps.find((r) => r.d >= s.d && r.d - s.d < 2.6 && Math.abs(s.x - r.x) < 1.9)
+      : null;
+    const perfect = (lip && off <= -1.8) || (kicker && ramp && ramp.d - s.d < 0.6);
+    if (lip || kicker) {
+      s.timing = perfect ? "Perfect pop" : lip ? "Early · wait for the lip" : "Early · pop on the edge";
+      if (perfect) {
+        s.pops++;
+        s.drive = Math.min(1, s.drive + 0.05);
+      }
+    } else if (!s.rail)
+      s.timing = surf ? "Flat · ride up to the lip first" : "Flat · pop off a kicker";
+    if (s.rail) s.timing = Math.abs(s.tilt) < 0.4 ? "Clean pop" : "Wobbly pop";
+    s.timingShow = 1.1;
     if (s.rail && s.railTime > 0.18)
       cash(
         s,
-        "Rail pop" + (s.railMove !== "Boardslide" ? " · " + s.railMove : ""),
+        "Rail pop" +
+          (s.railMove !== "Boardslide" ? " · " + s.railMove : "") +
+          (Math.abs(s.tilt) < 0.4 ? " · Clean" : ""),
         140 + railPoints(s),
       );
     launch(
       s,
-      kicker ? 13.2 : lip || s.rail ? 11.8 : 8.6,
+      kicker ? (perfect ? 14.1 : 13.2) : lip ? (perfect ? 12.6 : 11.8) : s.rail ? 11.8 : 8.6,
       kicker ? "Kicker air" : lip ? "Lip air" : s.rail ? "Rail air" : "",
     );
     cue = "jump";

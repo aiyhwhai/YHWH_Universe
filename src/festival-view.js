@@ -10,16 +10,16 @@ import {
   box,
   batch,
 } from "./models.js?v=d9f1f303d1fb";
-import { plant } from "./festival-islands.js?v=69cdc29de11e";
-import { barrel, lineAt } from "./freestyle.js?v=efcf0d2fbee4";
-import { boardwalk } from "./boardwalk.js?v=978150d65c0a";
+import { plant } from "./festival-islands.js?v=6274c0a378ee";
+import { barrel, lineAt, popWindow } from "./freestyle.js?v=eef320b34891";
+import { boardwalk } from "./boardwalk.js?v=6fb4ffdc0d41";
 import {
   gameAt,
   notes,
   pitch,
   riding,
   stepEvent,
-} from "./festival.js?v=0f6563cf9174";
+} from "./festival.js?v=fddb3603bd23";
 import { charm } from "./charms.js?v=77fbe68f92ee";
 const TAU = Math.PI * 2;
 function arena(root, bloom) {
@@ -180,7 +180,13 @@ export function eventView(scene, camera, walker, hud, tone) {
     meter,
     hot,
     ribbon,
-    power;
+    power,
+    coach,
+    popBar,
+    popFill,
+    balanceBar,
+    needle,
+    coachLine;
   const say = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
@@ -212,8 +218,15 @@ export function eventView(scene, camera, walker, hud, tone) {
     if (riding(e.id)) {
       hud.insertAdjacentHTML(
         "beforeend",
-        `<div class="rideScore"><small>${s.freestyle ? "Freestyle" : "Style"}</small><b></b><span></span><div><em></em></div><small class="driveLabel"></small></div><div class="moveCall" role="status"></div>`,
+        `<div class="rideScore"><small>${s.practice ? "Practice" : s.freestyle ? "Freestyle" : "Style"}</small><b></b><span></span><div><em></em></div><small class="driveLabel"></small></div><div class="moveCall" role="status"></div>
+<div class="rideCoach"><div class="popBar" title="Pop timing"><small>${e.id === "surf" ? "Lip" : "Kicker"}</small><i><u></u></i></div><div class="railBalance" hidden title="Rail balance"><small>Balance</small><i><u></u></i></div><p class="coachLine" role="status"></p></div>`,
       );
+      coach = hud.querySelector(".rideCoach");
+      popBar = hud.querySelector(".popBar");
+      popFill = hud.querySelector(".popBar u");
+      balanceBar = hud.querySelector(".railBalance");
+      needle = hud.querySelector(".railBalance u");
+      coachLine = hud.querySelector(".coachLine");
       points = hud.querySelector(".rideScore b");
       meter = hud.querySelector(".rideScore em");
       hot = hud.querySelector(".rideScore span");
@@ -285,6 +298,35 @@ export function eventView(scene, camera, walker, hud, tone) {
       );
       say(ribbon, s.show ? s.highlight : "");
       ribbon.classList.toggle("lost", !!s.slide || !!s.recover);
+      // Timing coach: the bar fills as the lip or kicker nears and turns gold
+      // in the perfect window. On a rail it gives way to the balance needle.
+      const pop = popWindow(s);
+      popBar.hidden = !pop || !!s.rail;
+      if (pop) {
+        popFill.style.transform = "scaleX(" + pop.value.toFixed(3) + ")";
+        popBar.classList.toggle("ready", pop.ready);
+      }
+      balanceBar.hidden = !s.rail;
+      if (s.rail) {
+        needle.style.left = (50 + 46 * Math.max(-1, Math.min(1, s.tilt))).toFixed(1) + "%";
+        balanceBar.classList.toggle("tipping", Math.abs(s.tilt) > 0.6);
+      }
+      const line = s.landingShow
+        ? s.landing
+        : s.timingShow
+          ? s.timing
+          : s.practice && s.rail
+            ? "Steer against the lean"
+            : "";
+      say(coachLine, line);
+      coachLine.className =
+        "coachLine " +
+        (/^(Perfect|Stomped|Clean)/.test(line)
+          ? "good"
+          : /^(Late|Heavy|Lost|Early|Flat|Wobbly)/.test(line)
+            ? "fix"
+            : "");
+      coach.dataset.practice = s.practice ? "yes" : "no";
     }
     say(life, "♥ " + s.life);
     say(

@@ -1,5 +1,5 @@
 import { byCloud } from "./cloud-travel.js?v=29609b389777";
-import { events as festivalEvents } from "./festival.js?v=0f6563cf9174";
+import { events as festivalEvents } from "./festival.js?v=fddb3603bd23";
 import { charm, badge } from "./charms.js?v=77fbe68f92ee";
 import {
   places,
@@ -9,7 +9,7 @@ import {
   region,
 } from "./rules.js?v=b2eb0fcd8fb8";
 import { worlds } from "./space.js?v=44c72b99e580";
-import { portGames, courts, tracks } from "./galaxy.js?v=3841afde0877";
+import { portGames, courts, tracks } from "./galaxy.js?v=3e4d00fb7369";
 
 // Grid order matches the walkable bridges. IDs are the existing travel/save IDs.
 const grid = [2, 3, 4, 0, -1, 1, 5, 6, 7];

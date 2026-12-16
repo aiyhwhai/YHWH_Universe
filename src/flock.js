@@ -10,7 +10,7 @@ const describe = [
 import { cast, places, region } from "./rules.js?v=b2eb0fcd8fb8";
 import { createRoom, alias, hex } from "./room.js?v=a663037fcb32";
 import { greetings, visitors } from "./visitors.js?v=d913850cf946";
-import { friendly, packet } from "./friendly.js?v=d7c5caeac5b0";
+import { friendly, packet } from "./friendly.js?v=f487abf0dc55";
 
 const nearest = (p) =>
   p.zone === 4

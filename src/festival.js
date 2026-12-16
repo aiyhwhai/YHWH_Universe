@@ -1,4 +1,4 @@
-import { lineAt, rideStep, setupRide } from "./freestyle.js?v=efcf0d2fbee4";
+import { lineAt, rideStep, setupRide } from "./freestyle.js?v=eef320b34891";
 export { lineAt };
 export const guides = [
   [
@@ -161,6 +161,7 @@ export function startEvent(
   seed = 1,
   skills = {},
   freestyle = false,
+  practice = false,
 ) {
   const s = {
     mode: id,
@@ -219,7 +220,7 @@ export function startEvent(
     s.air = 0;
     s.spin = 0;
     s.tuck = false;
-    setupRide(s, freestyle);
+    setupRide(s, freestyle, practice);
   }
   return s;
 }
@@ -232,7 +233,8 @@ function gain(s) {
 }
 function hurt(s) {
   if (s.inv > 0) return;
-  s.life--;
+  // Practice runs keep every heart: a knock only breaks the chain.
+  if (!s.practice) s.life--;
   s.combo = 0;
   s.inv = 1.3;
   return "hurt";
@@ -387,7 +389,7 @@ export function stepEvent(
   return e;
 }
 export function medals(s) {
-  if (!s.cleared) return 0;
+  if (!s.cleared || s.practice) return 0;
   if (s.freestyle)
     return (
       1 +

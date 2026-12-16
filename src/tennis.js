@@ -1,11 +1,13 @@
-import { courts } from "./galaxy.js?v=3841afde0877";
-import { targetFor } from "./academy.js?v=a25eea2b87de";
+import { courts } from "./galaxy.js?v=3e4d00fb7369";
+import { targetFor } from "./academy.js?v=b73efe40052e";
 import { clamp, ease } from "./motion.js?v=d390ac36feec";
 export const tour = [
   {
     name: "Sunny",
     pilot: "sunny",
     court: "Sky Tennis",
+    surface: "HARD",
+    grip: 0.86,
     speed: 3.34,
     reaction: 0.36,
     bounce: 1,
@@ -16,6 +18,8 @@ export const tour = [
     name: "Party",
     pilot: "party",
     court: "Mint Meadows",
+    surface: "GRASS",
+    grip: 0.95,
     speed: 3.52,
     reaction: 0.32,
     bounce: 0.89,
@@ -26,6 +30,8 @@ export const tour = [
     name: "Astro",
     pilot: "astro",
     court: "Peach Crater",
+    surface: "CLAY",
+    grip: 0.78,
     speed: 4.12,
     reaction: 0.24,
     bounce: 1.07,
@@ -36,6 +42,8 @@ export const tour = [
     name: "GodSheep",
     pilot: "god",
     court: "Midnight Finals",
+    surface: "HARD",
+    grip: 0.86,
     speed: 4.7,
     reaction: 0.17,
     bounce: 1,
@@ -45,6 +53,28 @@ export const tour = [
 ];
 const baseline = 5.8,
   ground = 0.18;
+// How each surface changes the height of a spinning ball off the bounce.
+// Only the vertical speed changes, so intercept() predictions stay exact.
+export const surfaceKick = {
+  CLAY: { Topspin: 1.16, Lob: 1.06, Slice: 1.04 },
+  GRASS: { Slice: 0.8, Drop: 0.84, Topspin: 0.93, Volley: 0.9 },
+  GLASS: { Slice: 0.88, Flat: 0.94 },
+  LUNAR: { Lob: 1.08, Topspin: 1.05 },
+};
+export const kickFor = (surface, shot) => surfaceKick[surface]?.[shot] ?? 1;
+/**
+ * Where the racket met the ball. `gap` is how far in front of the player the
+ * ball was (positive is in front), `dx` how far to the side and `y` its height.
+ * Early and late contacts lose control, a ball into the body is jammed, and a
+ * ball taken high off a bounce goes longer.
+ */
+export function contactOf(gap, dx, y, volley = false, smash = false) {
+  if (gap < -0.2) return "Late";
+  if (gap > 0.82) return "Early";
+  if (dx < 0.2 && y < 1.3 && !volley) return "Jammed";
+  if (y > 1.85 && !smash) return "High";
+  return "Clean";
+}
 export const opponentFor = (s) =>
   s.duel?.plan || courts[s.venue] || tour[s.stage || 0];
 export function armDrive(s) {
@@ -60,8 +90,12 @@ export function match(
   drill = false,
   duel = null,
 ) {
+  // drill is true (targets), "serve" (serve into a box) or "volley" (meet
+  // feeds at the net before they bounce).
   const cpuServe =
-      drill || (Math.floor((score + opponent) / 2) % 2 === 1) !== !!duel?.guest,
+      (drill && drill !== "serve") ||
+      (!drill &&
+        (Math.floor((score + opponent) / 2) % 2 === 1) !== !!duel?.guest),
     side = (score + opponent) % 2 ? -1 : 1;
   return {
     stage,
@@ -76,7 +110,11 @@ export function match(
     combo: "",
     tapTime: 0,
     difficulty: venue ? Math.min(3, venue - 1) : stage,
-    target: drill ? targetFor(score + opponent) : null,
+    target: drill
+      ? drill === "serve"
+        ? serveTarget(score + opponent)
+        : targetFor(score + opponent)
+      : null,
     side,
     cpuServe,
     power: 0,
@@ -88,7 +126,7 @@ export function match(
     opponent,
     x: drill ? 0 : cpuServe ? side * 1.6 : side * 0.8,
     v: 0,
-    z: baseline,
+    z: drill === "volley" ? 2.7 : baseline,
     vz: 0,
     cpu: drill ? 0 : cpuServe ? -side * 0.8 : -side * 1.42,
     cpuZ: -baseline,
@@ -119,6 +157,17 @@ export function match(
     bounceTime: 0,
   };
 }
+/** Serve drill targets: alternate boxes, the T and the wide corner. */
+export function serveTarget(n) {
+  const side = (n % 2 ? -1 : 1) * -1,
+    wide = Math.floor(n / 2) % 2 === 1;
+  return { x: side * (wide ? 2.75 : 0.85), z: -3.05, r: 0.8, short: false, serve: true };
+}
+export const drillNames = {
+  true: "Target drill",
+  serve: "Serve drill",
+  volley: "Volley drill",
+};
 export function gameOver(s) {
   if (s.duel) return Math.max(s.score, s.opponent) >= 3;
   if (s.drill) return s.score + s.opponent >= 10;
@@ -148,6 +197,7 @@ export function point(s, won, why) {
     return;
   }
   if (why === "remote") why = undefined;
+  s.lastWinner = won ? 1 : -1;
   if (won) {
     s.score++;
     s.winners++;
@@ -234,15 +284,34 @@ export function strike(s, aim, depth, shot, seconds, player, quality = 0) {
     s.otherSide = b.x < s.cpu ? -1 : 1;
     s.other = 0.34;
   }
+  // Serve speed shown in km/h on a scale where a timed first serve is about
+  // 180, and where it landed in the box.
+  let detail = "";
+  if (shot === "Serve") {
+    const kmh = Math.round(Math.hypot(b.vx, b.vy, b.vz) * 15.5);
+    const wide = Math.abs(aim);
+    s.servePlace = wide < 1.25 ? "T" : wide > 2.35 ? "Wide" : "Body";
+    s.serveSpeed = kmh;
+    if (player) s.fastest = Math.max(s.fastest || 0, kmh);
+    detail = " · " + kmh + " km/h · " + s.servePlace;
+  }
+  const mishit =
+    player && shot !== "Serve" && s.contactQuality && s.contactQuality !== "Clean"
+      ? s.contactQuality + " · "
+      : "";
+  if (player) s.contactQuality = "";
   call(
     s,
-    (player && s.lunge
-      ? "Stretch · "
-      : player && s.chain
-        ? "Perfect link · +12 Drive · "
-        : quality
-          ? "Perfect · "
-          : "") + shot,
+    mishit +
+      (player && s.lunge
+        ? "Stretch · "
+        : player && s.chain
+          ? "Perfect link · +12 Drive · "
+          : quality
+            ? "Perfect · "
+            : "") +
+      shot +
+      detail,
   );
   return "hit";
 }
@@ -279,16 +348,12 @@ function serve(s, dt, swing, axis) {
       z: k * baseline,
       y: 1.05,
     });
-    if (s.drill) {
+    if (s.drill && s.drill !== "serve") {
       if (s.timer < 1.02) return;
-      return strike(
-        s,
-        Math.sin((s.score + s.opponent) * 1.7) * 0.56,
-        3.8,
-        "Feed",
-        1.24,
-        false,
-      );
+      const n = s.score + s.opponent;
+      return s.drill === "volley"
+        ? strike(s, Math.sin(n * 2.3) * 1.6, 5.6, "Feed", 1.05, false)
+        : strike(s, Math.sin(n * 1.7) * 0.56, 3.8, "Feed", 1.24, false);
     }
     if (cpu && s.duel) return;
     if (cpu ? s.timer < 1.12 : !swing) return;
@@ -408,7 +473,7 @@ function playerHit(s, axis, spin, slice, ability) {
   if (
     !s.incoming ||
     b.z < 0.35 ||
-    (volley && s.rally === 1) ||
+    (volley && s.rally === 1 && s.drill !== "volley") ||
     gap > 1.08 ||
     gap < -0.71 ||
     dx > reach ||
@@ -424,11 +489,17 @@ function playerHit(s, axis, spin, slice, ability) {
     Math.abs(gap) < 0.86 &&
     dx < reach * 0.88;
   const drive = s.armed && s.drive >= 100 && !s.saving;
-  const smash =
+  const smashing =
     !s.drill &&
     !drive &&
     !s.saving &&
     (s.power === 3 || (volley && b.y > 1.98));
+  const smash = smashing;
+  const contact =
+    drive || s.saving ? "Clean" : contactOf(gap, dx, b.y, volley, smash);
+  s.contactQuality = contact;
+  if (contact === "Clean") s.clean = (s.clean || 0) + (sweet ? 1 : 0);
+  else s.mishits = (s.mishits || 0) + 1;
   if (drive) {
     s.drive = 0;
     s.drives++;
@@ -455,7 +526,7 @@ function playerHit(s, axis, spin, slice, ability) {
                     : s.charge > 0.45
                       ? "Charged"
                       : "Slice";
-  const aim = s.saving
+  let aim = s.saving
     ? s.cpu > 0
       ? -2
       : 2
@@ -464,7 +535,7 @@ function playerHit(s, axis, spin, slice, ability) {
       : Math.abs(axis) > 0.24
         ? axis * (sweet ? 3.74 : 3.28)
         : (s.cpu > 0 ? -1 : 1) * (smash ? 3.68 : 2.54);
-  const depth =
+  let depth =
     {
       Flat: 5.34,
       "Orbit Save": 5.83,
@@ -488,13 +559,26 @@ function playerHit(s, axis, spin, slice, ability) {
       "Comet Drive": 0.61,
       "Star Smash": 0.76,
     }[shot] || 1.17;
+  // A mistimed contact costs control: late pushes the ball wide to the
+  // racket side, early falls short, a jammed ball loses depth and pace.
+  let mistime = 0;
+  if (contact === "Late") {
+    aim = clamp(aim + (s.x > b.x ? -1 : 1) * 0.62, -4.3, 4.3);
+    depth += 0.26;
+    mistime = 0.04;
+  } else if (contact === "Early") depth -= 0.28;
+  else if (contact === "Jammed") {
+    depth -= 0.45;
+    mistime = 0.07;
+  } else if (contact === "High") depth += 0.2;
   s.lunge =
     stretched && dx > reach - 0.33 && !drive && !smash && !s.saving && !s.drill
       ? 0.29
       : 0;
   const duration =
-    base -
-    (sweet ? 0.06 : 0) -
+    base +
+    mistime -
+    (sweet && contact === "Clean" ? 0.06 : 0) -
     Math.min(0.11, s.charge * 0.12) +
     (s.lunge ? 0.082 : 0);
   if (s.saving) {
@@ -512,10 +596,13 @@ function playerHit(s, axis, spin, slice, ability) {
     shot,
     duration - 0.03 * (ability.training?.[2] || 0),
     true,
-    sweet,
+    sweet && contact === "Clean",
   );
 }
 const carry = [
+  "clean",
+  "mishits",
+  "fastest",
   "saves",
   "drive",
   "armed",
@@ -669,6 +756,8 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
     return point(s, s.incoming, "Net");
   let event;
   if (b.y <= ground && b.vy < 0) {
+    if (s.drill === "volley" && s.incoming)
+      return point(s, false, "Let it bounce");
     if (s.bounces) return point(s, !s.incoming);
     if (Math.abs(b.x) > 4.47 || Math.abs(b.z) > 6.87)
       return point(s, s.incoming, "Out");
@@ -684,7 +773,9 @@ export function tennisStep(s, dt, axis, swing, control = {}) {
           ? 0.51
           : s.shot === "Topspin"
             ? 0.75
-            : 0.65) * opponentFor(s).bounce;
+            : 0.65) *
+      opponentFor(s).bounce *
+      kickFor(opponentFor(s).surface, s.shot);
     b.vx *= opponentFor(s).grip || 0.86;
     b.vz *= s.shot === "Drop" ? 0.43 : s.shot === "Topspin" ? 0.97 : 0.82;
     s.curve = 0;

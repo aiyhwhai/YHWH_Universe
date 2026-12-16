@@ -23,7 +23,7 @@ import {
   gold,
 } from "./models.js?v=d9f1f303d1fb";
 import { landmark } from "./habitats.js?v=a525cc81514f";
-import { stage } from "./wild-battle.js?v=844c3b142b55";
+import { stage } from "./wild-battle.js?v=3c0cbca59d24";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 
 import {

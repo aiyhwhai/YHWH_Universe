@@ -718,3 +718,121 @@ dialog:is([data-page="swap-desk"], [data-page="token"]) {
     font-size: 13px;
   }
 }
+/* Surf and snowboard coach: pop timing, rail balance and landing notes. */
+.rideCoach {
+  position: absolute;
+  left: var(--pad);
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
+  display: grid;
+  gap: 6px;
+  width: 180px;
+  pointer-events: none;
+}
+.rideCoach > div {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 12px;
+  background: #160f40cc;
+  border: 1px solid #fff5;
+}
+.rideCoach > div[hidden] {
+  display: none;
+}
+.rideCoach small {
+  font: 700 12px Round;
+  color: #fff4c9;
+}
+.rideCoach i {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: #0b082a;
+  overflow: hidden;
+}
+.popBar u {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  background: linear-gradient(90deg, #ff8d6b, #ffb48c);
+}
+.popBar.ready u {
+  background: linear-gradient(90deg, #ffd455, #fff3a6);
+  box-shadow: 0 0 10px #ffd455;
+}
+.railBalance i {
+  background: linear-gradient(90deg, #ff5d7a, #ffe38a 30%, #7bffb5 42% 58%, #ffe38a 70%, #ff5d7a);
+  overflow: visible;
+}
+.railBalance u {
+  position: absolute;
+  top: -4px;
+  width: 4px;
+  height: 16px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 6px #000a;
+}
+.railBalance.tipping {
+  border-color: #ff5d7a;
+}
+.coachLine {
+  margin: 0;
+  font: 700 14px/1.2 Round;
+  color: #fff;
+  text-shadow: 0 2px 4px #0009;
+}
+.coachLine.good {
+  color: #9dffc9;
+}
+.coachLine.fix {
+  color: #ffc1a8;
+}
+dialog .trickBook {
+  color: #fff3b3;
+  padding: 11px 15px;
+}
+dialog .trickBook summary {
+  cursor: pointer;
+}
+dialog .trickBook ul {
+  margin: 4px 0 10px;
+  padding-left: 18px;
+}
+dialog .trickBook li {
+  margin: 3px 0;
+}
+dialog .trickBook li small {
+  opacity: 0.8;
+}
+dialog .trickBook li.landed b {
+  color: #9dffc9;
+}
+@media (max-width: 710px) {
+  .rideCoach {
+    top: 160px;
+    left: 8px;
+    width: 150px;
+  }
+  .rideCoach > div {
+    grid-template-columns: 46px 1fr;
+    padding: 4px 7px;
+  }
+}
+@media (max-height: 500px) {
+  .rideCoach {
+    top: 76px;
+    width: 150px;
+  }
+  .coachLine {
+    font-size: 12px;
+  }
+}
+@media (max-height: 500px) and (max-width: 710px) {
+  .rideCoach {
+    top: 128px;
+  }
+}

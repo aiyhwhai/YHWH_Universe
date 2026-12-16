@@ -4,7 +4,7 @@ import {
   point,
   strike,
   tour,
-} from "./tennis.js?v=135b1b5bb363";
+} from "./tennis.js?v=08b4d0f050f0";
 import { alias } from "./room.js?v=a663037fcb32";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 // Each player faces up court. The receiver simulates the incoming arc in full

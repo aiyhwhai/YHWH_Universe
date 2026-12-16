@@ -1,8 +1,8 @@
 import { piece } from "./atelier.js?v=04dc00b1f09e";
-import { candyView } from "./candy-view.js?v=7e9c1238218c";
+import { candyView } from "./candy-view.js?v=f7b561dba053";
 import { T, group, mesh, ball, sheep } from "./models.js?v=d9f1f303d1fb";
-import { lapNumber } from "./aurora.js?v=8e8db3f395d7";
-import { speedway } from "./speedway.js?v=c9845515e486";
+import { lapNumber } from "./aurora.js?v=022123de0de9";
+import { speedway } from "./speedway.js?v=fb6ea2ad27fb";
 import { clamp, ease } from "./motion.js?v=d390ac36feec";
 const shape = new T.Matrix4(),
   vertical = new T.Vector3(0, 1, 0);

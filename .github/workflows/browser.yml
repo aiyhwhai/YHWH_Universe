@@ -21,7 +21,7 @@ jobs:
       matrix:
         suites:
           - starwing festival explore panels studio leap
-          - jetpack orbits league lyra gear habitats startup
+          - jetpack orbits league lyra gear habitats startup sports
           - stargames browser ride plaza atelier listening early-play
           - speed flight guardians training wild snooker
     env:
