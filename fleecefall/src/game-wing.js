@@ -8,8 +8,8 @@
 import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68db5bf9b1f2";
 import { wingView } from "../../src/starwing-view.js?v=6df317bd0943";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
-import { t } from "./strings.js?v=4048d0c93eb7";
+import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { t } from "./strings.js?v=565ae616c421";
 
 export async function create(api, start) {
   const { T, control } = api;

@@ -10,9 +10,9 @@ import { match, tennisStep, points, armDrive, opponentFor, tour } from "../../sr
 import { courts } from "../../src/galaxy.js?v=d8a9d0622d9e";
 import { court, courtCue } from "../../src/court.js?v=e92bc8c8da2d";
 import { sheep } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
-import { courtTier } from "./play-events.js?v=65ee925e8806";
-import { t } from "./strings.js?v=4048d0c93eb7";
+import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { courtTier } from "./play-events.js?v=52aa6e19a377";
+import { t } from "./strings.js?v=565ae616c421";
 
 const pilots = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 

@@ -78,7 +78,10 @@ def wait_ended(page, limit_ms):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
-    page = browser.new_page(viewport={'width': 1280, 'height': 720})
+    # The page's Content-Security-Policy refuses eval, which Playwright's
+    # wait_for_function uses, so these contexts bypass it (as in
+    # tests/fleecefall.py); section 10 starts every game with it on.
+    page = browser.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True).new_page()
     errors = watch(page)
     boot(page)
 
@@ -224,7 +227,7 @@ with sync_playwright() as pw:
     print('activity ok')
 
     # 9. Phone layout: touch buttons for a riding game and the frame fits.
-    phone = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+    phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, bypass_csp=True).new_page()
     errors = watch(phone)
     boot(phone)
     start(phone, 'snowboard-downhill', 'bunny-slope')
@@ -239,5 +242,31 @@ with sync_playwright() as pw:
     snap(phone, 'phone-duel')
     assert not errors, errors
     print('phone ok')
+
+    # 10. With the Content-Security-Policy on, every rebuilt game's module
+    # loads and runs: no violations and no errors (polling with evaluate,
+    # which the policy allows, instead of wait_for_function).
+    strict = browser.new_context(viewport={'width': 1280, 'height': 720}).new_page()
+    errors = watch(strict)
+    strict.add_init_script('window.__csp = []; document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(e.violatedDirective + " " + e.blockedURI))')
+    strict.goto(ff)
+
+    def until(js, ms=60000):
+        for _ in range(ms // 200):
+            if strict.evaluate(js):
+                return
+            strict.wait_for_timeout(200)
+        raise AssertionError('timed out: ' + js)
+    until('window.fleecefall && fleecefall.opening')
+    strict.keyboard.press('Escape')
+    until('!fleecefall.opening')
+    for game, events in starts.items():
+        strict.evaluate(f'fleecefall.play.start("{game}", "{events[0]}")')
+        until(f'!!(fleecefall.play.state && fleecefall.play.state.game === "{game}" && fleecefall.play.state.info)')
+        strict.wait_for_timeout(800)
+        strict.evaluate('fleecefall.play.leave()')
+    assert strict.evaluate('window.__csp') == [], strict.evaluate('window.__csp')
+    assert not errors, errors
+    print('csp ok')
     browser.close()
 print('fleecefall games: all checks passed')

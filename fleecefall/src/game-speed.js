@@ -9,12 +9,12 @@
 // a choice of rival pace (E3), a minimap, ghosts and the player's pilot.
 import { newRun, stepRun, settleRace, tripEvent, freeEvent } from "../../src/velocity.js?v=058a660ae5d5";
 import { clock, fleet } from "../../src/paddock.js?v=f75a472bfc08";
-import { paces, speedGarage, raceOpen, assisted } from "./speed-assist.js?v=f6cbf9949f2f";
+import { paces, speedGarage, raceOpen, assisted } from "./speed-assist.js?v=cbb458bc57ef";
 import { lessons, lessonRun, settleLesson, lessonText } from "../../src/speed-school.js?v=75e9699c45d8";
 import { ghostFor, keepGhost, sampleAt, ghostGap } from "../../src/speed-ghosts.js?v=64963e340a8d";
 import { roadScene } from "../../src/motor-view.js?v=06d586da9b91";
-import { catalogue } from "./play-events.js?v=65ee925e8806";
-import { t } from "./strings.js?v=4048d0c93eb7";
+import { catalogue } from "./play-events.js?v=52aa6e19a377";
+import { t } from "./strings.js?v=565ae616c421";
 
 export async function create(api, start) {
   const { control } = api;

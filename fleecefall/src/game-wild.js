@@ -14,11 +14,11 @@ import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, 
 import { friendlyTeam, resolve } from "../../src/arena.js?v=67fc712f171d";
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
+import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
 import { stepBonuses } from "./steps.js?v=360c6fc33264";
 import { sheepLooks } from "./models.js?v=8f71a2c82bae";
-import { wildTier, duelTier } from "./play-events.js?v=65ee925e8806";
-import { t, N_ } from "./strings.js?v=4048d0c93eb7";
+import { wildTier, duelTier } from "./play-events.js?v=52aa6e19a377";
+import { t, N_ } from "./strings.js?v=565ae616c421";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}
