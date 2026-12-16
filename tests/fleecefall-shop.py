@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     page.wait_for_function('!fleecefall.opening')
     page.keyboard.press('Escape')
     page.click('[data-act="skipTutorial"]')
-    page.wait_for_function('fleecefall.save.flags.includes("tutorial")')
+    page.wait_for_function('fleecefall.save.flags.includes("tutorial")', timeout=90000)
     page.evaluate('fleecefall.save.wool.local = 400000')
 
     # The pause menu opens the shop on its rocket tab.
@@ -152,13 +152,15 @@ with sync_playwright() as pw:
     assert not errors, errors
     pt = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
     pt.on('pageerror', lambda e: errors.append(str(e)))
+    # Skipping the tutorial repairs the rocket on screen; a CI runner draws it in software.
+    pt.set_default_timeout(60000)
     pt.goto(ff)
     pt.wait_for_function('window.fleecefall && fleecefall.opening')
     pt.keyboard.press('Escape')
     pt.wait_for_function('!fleecefall.opening')
     pt.keyboard.press('Escape')
     pt.click('[data-act="skipTutorial"]')
-    pt.wait_for_function('fleecefall.save.flags.includes("tutorial")')
+    pt.wait_for_function('fleecefall.save.flags.includes("tutorial")', timeout=90000)
     pt.keyboard.press('Escape')
     pt.click('[data-act="shop"]')
     pt.wait_for_selector('[data-act="shop-tab"]')
@@ -180,7 +182,7 @@ with sync_playwright() as pw:
     pp.wait_for_function('!fleecefall.opening')
     pp.keyboard.press('Escape')
     pp.click('[data-act="skipTutorial"]')
-    pp.wait_for_function('fleecefall.save.flags.includes("tutorial")')
+    pp.wait_for_function('fleecefall.save.flags.includes("tutorial")', timeout=90000)
     base_wool = pp.evaluate('fleecefall.save.wool.local')
     assert pp.evaluate('fleecefall.save.passport.stamps') == ['tennis'], 'the migrated stamp is the baseline'
     # Later, in the classic game: a new stamp and a secret egg.

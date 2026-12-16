@@ -138,7 +138,13 @@ def heats(browser):
         pb.evaluate(REPORT, [url, ev, 'progress', 0.95])
         pb.evaluate(REPORT, [url, ev, 'finish', 1])
         for p in (pa, pb):
-            p.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Heat over")', timeout=20000)
+            try:
+                p.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Heat over")', timeout=20000)
+            except Exception:
+                for q in (pa, pb):
+                    print('Heat not over:', q.evaluate('JSON.stringify({ phase: window.fleecefall && 0, view: document.querySelector(".liveHeat") && document.querySelector(".liveHeat").innerText })'))
+                print(ea[-10:], eb[-10:])
+                raise
         assert 'You finished 1 of 2' in pa.inner_text('.liveHeat'), pa.inner_text('.liveHeat')
         assert 'You finished 2 of 2' in pb.inner_text('.liveHeat'), pb.inner_text('.liveHeat')
         snap(pb, 'heat-result')
@@ -151,7 +157,12 @@ def heats(browser):
         heat = pa.evaluate('fleecefall.online.call("heat-create", { event: "sunbreak-surf/coral-point", checkpoints: 10 }).then(r => r.body.heat)')
         assert heat, 'heat created'
         pa.goto(base + '?nosw&heat=' + heat + '&from=fleecefall')
-        pa.wait_for_selector('.liveHeat #lhCode')
+        try:
+            pa.wait_for_selector('.liveHeat #lhCode', timeout=90000)
+        except Exception:
+            # Say what the classic page shows instead, for the CI log.
+            print('Classic start line not shown:', pa.url, pa.evaluate('JSON.stringify({ heat: !!window.liveHeat, phase: window.liveHeat && window.liveHeat.phase && window.liveHeat.phase(), overlay: document.querySelector(".liveHeat") && document.querySelector(".liveHeat").innerText, text: document.body.innerText.slice(0, 400) })'), ea[-10:])
+            raise
         pa.wait_for_function('document.querySelector("#game") && !document.querySelector("#game").hidden', timeout=90000)
         pa.click('[data-lh=start]')
         pa.wait_for_function('window.liveHeat.phase() === "racing"', timeout=15000)
