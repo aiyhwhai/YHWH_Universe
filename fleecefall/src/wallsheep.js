@@ -8,9 +8,9 @@
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
 import { T, make, label, box, cyl, clearIsland } from "./models.js?v=8f71a2c82bae";
-import { esc, fmt, t as tr, openPanel } from "./ui.js?v=464da54ea721";
-import { N_, language } from "./strings.js?v=62ea0277ee7c";
-import { has, flag } from "./rules.js?v=8fe210624e34";
+import { esc, fmt, t as tr, openPanel } from "./ui.js?v=d065c731975e";
+import { N_, language } from "./strings.js?v=ca11e94a3dcc";
+import { has, flag } from "./rules.js?v=ca11167a5ea8";
 
 export const OPT_IN = "wallsheep";
 export const wallsheepOpen = (save) => has(save, OPT_IN);
