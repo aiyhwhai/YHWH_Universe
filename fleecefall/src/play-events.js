@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=e831750a5dd0";
-import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=3a41806cccfd";
+import { N_ } from "./strings.js?v=4578817b4b73";
+import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=e0963ec6582a";
 
 const list = (rows) => {
   rows.forEach((r, i) => {

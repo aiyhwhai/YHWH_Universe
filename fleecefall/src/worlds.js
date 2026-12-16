@@ -3,10 +3,10 @@
 // a per-frame update. Placeholder models come from models.js by stable name.
 import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=f2ed5f588d62";
 import { decorateRocket } from "./looks.js?v=68d0bddfaa33";
-import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=619a996c8f72";
-import { t as tr } from "./strings.js?v=e831750a5dd0";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=fb1adbb0ff1f";
+import { gameTier } from "../../src/save/schema.js?v=8c71d5ae8bc7";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=85acbfb53b1b";
+import { t as tr } from "./strings.js?v=4578817b4b73";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=a0d8aa19fe7d";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));

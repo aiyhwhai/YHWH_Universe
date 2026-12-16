@@ -49,6 +49,7 @@ The game queues each reward in `wool.pending` with a unique id; signed-in, nothi
 | `tutorial` | 10,000 | Once per player |
 | `daily`, ref goal ID | 5,000 | One of today's three goals, once each, when the server's finishes show it done (F5, `docs/server/world.md`) |
 | `weekly`, ref goal ID | 50,000 | This week's goal, once, when the server's finishes show it done |
+| `light`, ref `finish-10` | 15,000 | The smaller weekly goal (10 finishes, the same every week), once a week, when the server's finishes show it done |
 | `focus`, ref Loomworks block | 2,500 per 25 minutes | A finished block the pilot was seen in for 80% of it; four 25-minute units a day |
 
 The day is the server's UTC day and the week starts on Monday, so changing the device clock gains nothing. Flagships are Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern, Wild Flock and Moonpool Snooker.
@@ -97,7 +98,7 @@ Fred was away; these follow the trust rules' recommended defaults and the econom
 |---|---|---|
 | Lifetime carry-over ceiling (trust rules choice 1) | 3,000,000 Wool per account, Wool and items together | `ceilings.carried` |
 | Spending order (choice 3) | Earned and carried first, bought last | `chain()` in `ledger.js` |
-| Repeat payouts | Full for 5 finishes of an event a day, half to 30, then nothing | `ceilings.fullFinishes`, `paidFinishes` |
+| Repeat payouts | Full for 5 finishes of an event a day, half to 15, then nothing (30 until the F7 playtest) | `ceilings.fullFinishes`, `paidFinishes` |
 | Daily finish ceiling | 300,000 Wool, about five hours of play | `ceilings.finishWoolPerDay` |
 | First-medal bonus at gold straight away | Pays bronze, silver and gold bonuses together | `finish()` in `ledger.js` |
 | Spends refused on any newer revision | Yes, as the trust rules say; the game shows the new balance and asks again | `spend()` |

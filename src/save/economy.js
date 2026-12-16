@@ -16,8 +16,8 @@ import {
   outfits,
   gear,
   gearUpgrade,
-} from "./catalog.js?v=d94712c9af2c";
-import { WOOL_PER_CREDIT } from "./migrate.js?v=3a41806cccfd";
+} from "./catalog.js?v=29097f4cf1ba";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=e0963ec6582a";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.
@@ -47,6 +47,8 @@ export const payouts = Object.freeze({
   tutorial: 10000,
   daily: 5000,
   weekly: 50000,
+  // The second, smaller weekly goal (10 finishes), within a casual player's reach.
+  light: 15000,
   focus: 2500,
 });
 
@@ -55,7 +57,7 @@ export const ceilings = Object.freeze({
   fullFinishes: 5,
   // Finishes of one event that pay at all in a day. Later ones are recorded
   // (medals still count) but pay nothing.
-  paidFinishes: 30,
+  paidFinishes: 15,
   // Wool from finishes in a day, across all events (about five hours of play).
   finishWoolPerDay: 300000,
   dailyGoals: 3,

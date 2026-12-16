@@ -637,6 +637,9 @@ with sync_playwright() as pw:
         page.wait_for_selector('.goals .goal')
         assert page.locator('.goals').first.locator('.goal').count() == 3
         assert page.locator('[data-act=goal-claim]').count() == 0
+        # Two goals a week: the ten-finish one (F7) and one from the pool.
+        week = page.locator('.goals').nth(1)
+        assert week.locator('.goal').count() == 2 and 'Finish 10 games' in week.inner_text(), week.inner_text()
         # Five gold finishes, one per district, sent the way a game sends them.
         page.evaluate('''() => { for (const ref of ["fleece-speed/sprint", "cloud-court/rally", "comet-wing/loop", "lyras-lantern/glow", "snooker/frame"])
             fleecefall.online.cloud.finish(ref, { tier: 3, time: 60000 }); return fleecefall.online.cloud.flush(); }''')

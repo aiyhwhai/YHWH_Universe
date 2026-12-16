@@ -18,7 +18,7 @@ import {
   aureusLook,
   languages,
   gear as gearTable,
-} from "./catalog.js?v=d94712c9af2c";
+} from "./catalog.js?v=29097f4cf1ba";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for

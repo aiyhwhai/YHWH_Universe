@@ -9,8 +9,8 @@
 import { lyra } from "../../src/lyra.js?v=6a1e707bd009";
 import { realms } from "../../src/campaign.js?v=f7ef59c5cd2b";
 import { viewport } from "../../src/music.js?v=a063d3f50b45";
-import { lyraTier } from "./play-events.js?v=d1cc8e0ab7a4";
-import { t } from "./strings.js?v=e831750a5dd0";
+import { lyraTier } from "./play-events.js?v=b0b408260ae5";
+import { t } from "./strings.js?v=4578817b4b73";
 
 const CSS = `
 #play .lyraUi{position:absolute;inset:0;pointer-events:none}
