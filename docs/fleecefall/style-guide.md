@@ -273,8 +273,9 @@ instanced from the island kit and share its six materials.
   chip, and always with a label: `aria-label` and `data-t-label` on the button.
 - The set: `.ico.wool` Wool, `.ico.medal` medals, `.ico.sound` sound on and
   off, `.ico.map` star map, `.ico.build` build, `.ico.menu` pause menu,
-  `.ico.home` home, `.ico.rotate` rotate, `.ico.sync` account and backup. A new
-  icon follows the same rules and joins this list; the style test checks both.
+  `.ico.home` home, `.ico.rotate` rotate, `.ico.sync` account and backup,
+  `.ico.camera` photo mode. A new icon follows the same rules and joins this
+  list; the style test checks both.
 
 ## The island HUD, built from the guide
 
