@@ -120,16 +120,16 @@ export const sheepLooks = Object.freeze({
   // own colours. `ornament` and `eyes` (dark unless the gallery names a
   // colour) dress the classic model in the classic-view games
   // (classic-sheep.js).
-  rocket: { name: "RocketSheep", wool: "#fff4de", face: "#f7d9bc", horn: "#e8333c", extra: "helmet" },
-  aureus: { name: "Aureus", wool: "#f2c640", face: "#f3d6b0", horn: "#b8732e" },
-  candy: { name: "Candy Sheep", wool: "#fff1dd", face: "#f7d9bc", horn: "#ff5c9a", extra: "sunglasses", ornament: "bow" },
-  goldgod: { name: "Golden GodSheep", wool: "#ffcb2e", face: "#f6d2a8", horn: "#ffb020", extra: "shades", ornament: "thunder" },
-  frost: { name: "Frost", wool: "#fff4de", face: "#f7d9bc", horn: "#2f6bff", extra: "flightcap", ornament: "ice" },
-  bubble: { name: "Bubble", wool: "#fff1dd", face: "#f7d9bc", horn: "#9ee6b8", extra: "helmet" },
-  pepper: { name: "Pepper", wool: "#2b2230", face: "#3a2a33", horn: "#e5202e", extra: "coat", ornament: "flame", eyes: "#e09a22" },
-  cotton: { name: "Cotton", wool: "#bff2d8", face: "#f7d9bc", horn: "#b6f03c", extra: "headphones" },
-  streak: { name: "Nova", wool: "#26246a", face: "#f3d2c4", horn: "#ff4fb8", extra: "sunglasses" },
-  mochi: { name: "Mochi", wool: "#ffb8cf", face: "#f7d9bc", horn: "#e0408c", extra: "helmet", ornament: "bow" },
+  rocket: { name: "RocketSheep", wool: "#fff4de", face: "#f7d9bc", horn: "#e8333c", extra: "helmet", art: "rocket" },
+  aureus: { name: "Aureus", wool: "#f2c640", face: "#f3d6b0", horn: "#b8732e", art: "aureus" },
+  candy: { name: "Candy Sheep", wool: "#fff1dd", face: "#f7d9bc", horn: "#ff5c9a", extra: "sunglasses", ornament: "bow", art: "candy" },
+  goldgod: { name: "Golden GodSheep", wool: "#ffcb2e", face: "#f6d2a8", horn: "#ffb020", extra: "shades", ornament: "thunder", art: "goldgod" },
+  frost: { name: "Frost", wool: "#fff4de", face: "#f7d9bc", horn: "#2f6bff", extra: "flightcap", ornament: "ice", art: "frost" },
+  bubble: { name: "Bubble", wool: "#fff1dd", face: "#f7d9bc", horn: "#9ee6b8", extra: "helmet", art: "bubble" },
+  pepper: { name: "Pepper", wool: "#2b2230", face: "#3a2a33", horn: "#e5202e", extra: "coat", ornament: "flame", eyes: "#e09a22", art: "pepper" },
+  cotton: { name: "Cotton", wool: "#bff2d8", face: "#f7d9bc", horn: "#b6f03c", extra: "headphones", art: "cotton" },
+  streak: { name: "Nova", wool: "#26246a", face: "#f3d2c4", horn: "#ff4fb8", extra: "sunglasses", art: "streak" },
+  mochi: { name: "Mochi", wool: "#ffb8cf", face: "#f7d9bc", horn: "#e0408c", extra: "helmet", ornament: "bow", art: "mochi" },
   blaze: { name: "Blaze", wool: "#e8742a", face: "#f3cfa8", horn: "#6b3a1e", extra: "coat", ornament: "flame" },
   rally: { name: "Rally", wool: "#fff1dd", face: "#3a2a2e", horn: "#e0283c", extra: "cap" },
   wallsheep: { name: "WallSheep", wool: "#d9d6e6", face: "#3a2a33", horn: "#d9b44a", extra: "coat" },
@@ -307,7 +307,13 @@ function dressStatue(g) {
   const c = e.scene.clone(true);
   c.scale.setScalar(e.scale);
   c.position.y = e.y;
-  c.traverse((m) => m.isMesh && ((m.material = st.material), (m.castShadow = m.receiveShadow = true)));
+  // A statue is one solid colour, so a see-through part (RocketSheep's glass
+  // helmet) would become a grey ball over the face: it stays out instead.
+  c.traverse((m) => {
+    if (!m.isMesh) return;
+    if (m.material?.transparent) m.visible = false;
+    else (m.material = st.material), (m.castShadow = m.receiveShadow = true);
+  });
   g.clear();
   g.add(c);
   statues.delete(g);
@@ -1457,7 +1463,8 @@ function swap(group) {
   const o = overrides.get(entryFor(group.userData.model));
   if (!o) return;
   const clone = o.scene.clone(true);
-  clone.traverse((m) => m.isMesh && ((m.castShadow = true), (m.receiveShadow = true)));
+  // Glass (alpha-blended) lets the light through, so it casts no shadow.
+  clone.traverse((m) => m.isMesh && ((m.castShadow = !m.material?.transparent), (m.receiveShadow = true)));
   const rig = group.userData.rig;
   // Only the placeholder goes: what the game has hung on the model since (the
   // trophy shelf's medals) stays.

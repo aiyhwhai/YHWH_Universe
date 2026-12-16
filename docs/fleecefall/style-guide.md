@@ -15,7 +15,7 @@ board here and the tests follow.
 
 `tests/fleecefall-style.test.mjs` keeps the game to this guide. It fails when
 the HUD uses a colour that is not a token, when HUD or panel text drops below
-its contrast ratio, when a model uses a material outside the six classes, when
+its contrast ratio, when a model uses a material outside the seven classes, when
 a token here and in `fleecefall/fleecefall.css` disagree, or when the palette
 and icon sheets below are stale.
 
@@ -56,9 +56,9 @@ and icon sheets below are stale.
 
 ## Materials
 
-![The six material classes on one shape, lit like the game](style/materials.jpg)
+![The six opaque material classes on one shape, lit like the game](style/materials.jpg)
 
-Every model uses only six materials, one per class, shared across the whole
+Every model uses only seven materials, one per class, shared across the whole
 file. Colour lives in the vertex colours (`COLOR_0`, the `Col` layer in
 Blender), so models have no textures and no UVs to keep. Cycles bakes the
 look-dev materials into those
@@ -73,6 +73,7 @@ in `art/fleecefall/sheep/cast.py` sorts each look-dev material into its class.
 | Gloss | 0.18 | 0 | Hulls, helmets, visors, candy, eyes | `FFH GLB gloss` |
 | Metal | 0.25 | 1 | Chains, bolts, coins, hinges, trims | `FFH GLB metal` |
 | Emit | 0.20 | 0 | Lights, flames, screens, eye catch-lights | `FFH GLB emit <part>` |
+| Glass | 0.06 | 0 | Only the clear domes pilots wear over their heads | `FFH GLB glass` |
 
 - A look-dev material counts as **emit** when its emission strength is 0.3 or
   more, **metal** when metallic is 0.5 or more, **gloss** under roughness 0.25,
@@ -83,8 +84,15 @@ in `art/fleecefall/sheep/cast.py` sorts each look-dev material into its class.
 - **Metal** is the only class with reflections: the game gives metals its
   pastel metal sky (`metalSky` in `fleecefall/src/models.js`), from `#e4dcff`
   at the top through `#ffd2ea` to `#5b4590` below.
-- Every material is opaque, glass included: a window is a dark gloss or a
-  faint emit, like the rocket's portholes, so draw order never flickers.
+- Every material is opaque except **glass**, and glass is only for the clear
+  domes some pilots wear over their heads (RocketSheep's bubble helmet), where
+  an opaque dome would hide the face. It is alpha-blended at about an eighth
+  of full opacity (the style test allows a fifth at most) and one-sided, so
+  from outside a dome shows its near and far wall and nothing more. It casts
+  no shadow and stays off grey statues. A look-dev material marked
+  `ffh_glass` (`ga_glass` in `art/fleecefall/sheep/gallery.py`) becomes glass
+  at export. Windows, visors and lenses stay opaque: a dark gloss or a faint
+  emit, like the rocket's portholes, so draw order never flickers.
 
 ## Palette
 
@@ -334,7 +342,7 @@ spend from code into the stylesheet.
 2. Use look-dev materials that map to one class each, and check it on the
    style boards' lights (`sb_build` in `art/fleecefall/style/board.py`).
 3. Export through the cast or station exporters, which bake vertex colours and
-   write the six classes, then run `art/fleecefall/phone.mjs` for its phone
+   write the seven classes, then run `art/fleecefall/phone.mjs` for its phone
    version.
 4. Check it in the game from the front, the side and far away (I17), and as a
    silhouette at phone size if it is a pilot or an outfit.
