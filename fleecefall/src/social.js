@@ -4,7 +4,7 @@
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
 import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon } from "./ui.js?v=f5776d3118ca";
 import { games, tierNames } from "./data.js?v=f8cb13a309c3";
-import { sheepLooks } from "./models.js?v=887e30f2821a";
+import { sheepLooks } from "./models.js?v=9afa5df40308";
 
 const reasons = [
   ["harassment", "Bullying or harassment"],

@@ -1,1 +1,10 @@
-{}
+{
+  "ff.pack": {"url": "../assets/fleecefall/sheep/pack.glb?v=630f463d0ec8", "lazy": true, "nozzles": [[-0.27, -0.41, -0.15], [0.27, -0.41, -0.15]]},
+  "ff.sheep.god": {"url": "../assets/fleecefall/sheep/god.glb?v=7560fa1e2e22", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "God_Head", "pack": [0, 1.18, -0.5]}},
+  "ff.sheep.party": {"url": "../assets/fleecefall/sheep/party.glb?v=d045a4f7fecf", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Party_Head", "pack": [0, 1.18, -0.49]}},
+  "ff.sheep.crazy": {"url": "../assets/fleecefall/sheep/crazy.glb?v=e20268f8a26e", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Crazy_Head", "pack": [0, 1.18, -0.64]}},
+  "ff.sheep.coat": {"url": "../assets/fleecefall/sheep/cool.glb?v=4a956ebbf28a", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Cool_Head", "pack": [0, 1.18, -0.36]}},
+  "ff.sheep.astro": {"url": "../assets/fleecefall/sheep/astro.glb?v=23456f135912", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Astro_Head", "pack": [0, 1.18, -0.66]}},
+  "ff.sheep.lab": {"url": "../assets/fleecefall/sheep/engineer.glb?v=27dce354a197", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Engineer_Head", "nozzles": [[-0.27, 0.79, -0.7], [0.27, 0.79, -0.7]]}},
+  "ff.sheep.sunny": {"url": "../assets/fleecefall/sheep/sunny.glb?v=5001a6ca45ae", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Sunny_Head", "pack": [0, 1.18, -0.48]}}
+}

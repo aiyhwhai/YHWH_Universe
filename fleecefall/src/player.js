@@ -1,6 +1,6 @@
 // The sheep on foot: generous, floaty movement, a jump, a twin-rocket jetpack
 // and the edge recovery (a fall, a backflip and a rocket boost back to land).
-import { T, make } from "./models.js?v=887e30f2821a";
+import { T, make } from "./models.js?v=9afa5df40308";
 
 const GRAVITY = 24;
 const JUMP = 8.2;
@@ -67,7 +67,8 @@ export function createPlayer(scene, look) {
     return g;
   }
 
-  let walkT = 0;
+  let walkT = 0,
+    idleT = 0;
   p.update = function (dt, input, camYaw, { reducedMotion, sfx, fx }) {
     const w = p.world;
     const rig = model.userData.rig;
@@ -154,7 +155,12 @@ export function createPlayer(scene, look) {
     if (rig.body) {
       rig.body.position.y = p.grounded ? Math.abs(Math.sin(walkT)) * Math.min(0.08, moving * 0.012) : 0;
       rig.body.rotation.x = p.grounded ? 0 : Math.max(-0.3, Math.min(0.3, -p.vel.y * 0.03));
+      // Pilots without leg joints (the Blender cast) waddle from foot to foot.
+      rig.body.rotation.z = !rig.legs?.length && p.grounded ? Math.sin(walkT) * Math.min(0.09, moving * 0.014) : 0;
     }
+    // A slow breath of a nod, so a pilot standing still is not a statue.
+    idleT += dt;
+    if (rig.head) rig.head.rotation.x = reducedMotion ? 0 : Math.sin(idleT * 1.6) * 0.035 - (p.grounded ? 0 : 0.12);
     rig.flames?.forEach((f) => {
       f.visible = p.thrusting;
       f.scale.y = 0.7 + Math.random() * 0.6;

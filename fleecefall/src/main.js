@@ -1,23 +1,23 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=887e30f2821a";
-import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
-import { createEngine, particles } from "./engine.js?v=07107a1622a5";
+import { T } from "./models.js?v=9afa5df40308";
+import { loadOverrides, dispose } from "./models.js?v=9afa5df40308";
+import { createEngine, particles } from "./engine.js?v=a191a310c055";
 import { createInput } from "./input.js?v=b114d31cac7b";
-import { createPlayer } from "./player.js?v=90309b3d8149";
-import { buildHome, buildHub } from "./worlds.js?v=3d944cfc4483";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=9305829d1de8";
-import { createBuilder } from "./builder.js?v=3069f4a232d8";
-import { createStarMap } from "./starmap.js?v=ad41fe70ab4c";
+import { createPlayer } from "./player.js?v=3ba3302780af";
+import { buildHome, buildHub } from "./worlds.js?v=54464ebbf699";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=3ede24355577";
+import { createBuilder } from "./builder.js?v=7a04ff833b0f";
+import { createStarMap } from "./starmap.js?v=8478eb7add2c";
 import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=1f410c07917f";
+import { createSocial } from "./social.js?v=85695a88bfd1";
 import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=f5776d3118ca";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
 import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { sheepLooks } from "./models.js?v=887e30f2821a";
+import { sheepLooks } from "./models.js?v=9afa5df40308";
 import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=f8cb13a309c3";
 import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=e9a90e15ba6d";
 
@@ -502,8 +502,11 @@ async function start() {
     const can = (id) => sheepIds.indexOf(id) < starters || save.pilot.flock.includes(id);
     const tile = (id) => {
       const l = sheepLooks[id];
+      const face = l.art
+        ? `<img class="portrait" src="../assets/fleecefall/sheep/${l.art}.webp" alt="" width="64" height="64" decoding="async">`
+        : `<span class="swatch" style="background:${l.wool};--face:${l.face}"></span>`;
       return `<button type="button" data-act="pilot" data-id="${id}" aria-pressed="${save.pilot.sheep === id}" ${can(id) ? "" : "disabled"}>
-        <span class="swatch" style="background:${l.wool};--face:${l.face}"></span>${esc(l.name)}${can(id) ? "" : "<small>Catch in Wild Flock</small>"}</button>`;
+        ${face}${esc(l.name)}${can(id) ? "" : "<small>Catch in Wild Flock</small>"}</button>`;
     };
     openPanel(
       "Wardrobe",
@@ -511,7 +514,7 @@ async function start() {
        <h3>Starters</h3><div class="pilots">${sheepIds.slice(0, starters).map(tile).join("")}</div>
        <h3>Wild Flock · ${save.pilot.flock.length} of ${sheepIds.length - starters}</h3><div class="pilots">${sheepIds.slice(starters).map(tile).join("")}</div>
        <div class="row" style="margin-top:14px"><button type="button" data-classic="flock">Companions and pilot skills</button><button type="button" data-classic="guide">Wild Flock field guide</button></div>
-       <p class="note" style="margin-top:8px">Outfits, helmets and the new sheep models arrive with the art update. Your choice is saved now and carries over.</p>`,
+       <p class="note" style="margin-top:8px">Seven starters now fly as their new 3D selves, twin-rocket pack included. BeetjiceeSheep, the Wild Flock and outfits arrive with the next art drop. Your choice is saved and carries over.</p>`,
       { wide: true, focus: '[aria-pressed="true"]' },
     );
   }

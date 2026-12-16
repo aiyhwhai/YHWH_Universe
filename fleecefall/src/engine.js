@@ -1,6 +1,6 @@
 // Renderer, sky, lights and the frame loop. One WebGL 2 context for the whole
 // game; the island, district hubs and the star map are scenes drawn into it.
-import { T, make, ball } from "./models.js?v=887e30f2821a";
+import { T, make, ball } from "./models.js?v=9afa5df40308";
 
 export function createEngine(canvas, { phone, reducedMotion }) {
   let renderer;

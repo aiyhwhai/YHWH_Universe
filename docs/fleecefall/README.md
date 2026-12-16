@@ -47,19 +47,40 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 - **Moonpool Snooker** shows as *Being built* and links to the house 8-ball table and the lounge until the snooker thread lands.
 - **Loomworks** appears on the star map with what exists today (the Big Computer and the VivaPath showcase), labelled as still being built, rather than as a dead end.
 
-## Placeholder models
+## Models
 
-Every model is made through `make(name, options)` in `fleecefall/src/models.js`, under a stable name. Until the Blender packs land each name builds a chunky primitive placeholder. When `fleecefall/models.json` maps a name to a GLB, that file replaces the placeholder in place, in the running scene, with no code change:
+Every model is made through `make(name, options)` in `fleecefall/src/models.js`, under a stable name. Each name builds a chunky primitive placeholder first. When `fleecefall/models.json` maps a name to a GLB, that file replaces the placeholder in place, in the running scene, with no change to game code:
 
 ```json
-{ "ff.piece.pine": { "url": "../assets/fleecefall/pine.glb", "scale": 1, "y": 0 } }
+{ "ff.piece.pine": { "url": "../assets/fleecefall/pine.glb?v=0123456789ab", "scale": 1, "y": 0 } }
 ```
 
-A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) overrides one variant; the base name (`ff.piece`) overrides them all. The GLB is loaded with three.js's GLTFLoader (vendored in `fleecefall/vendor/`, r169 to match the game's build), only when the map lists something.
+A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) overrides one variant; the base name (`ff.piece`) overrides them all. GLBs load with three.js's GLTFLoader (vendored in `fleecefall/vendor/`, r169 to match the game's build). An entry loads when the map is read, or with `"lazy": true` only the first time something shows that model. Every copy shares one loaded GLB, and freeing a world leaves that shared data alone.
+
+### The Blender pilots
+
+Seven starters fly as their Blender models (`assets/fleecefall/sheep/`, sources and rebuild steps in `art/fleecefall/sheep/`): GodSheep, Party Sheep, CrazySheep, Cool Sheep, Astronaut, Engineer Sheep and Sunny Sheep. Each is about 16,000 triangles and 530 to 670 KB, coloured by baked vertex colours with no textures, and is lazy: a player downloads only the pilot they wear and the pack.
+
+A pilot entry carries a `rig`, so the player code keeps driving the same parts as on the placeholder:
+
+```json
+"ff.sheep.god": { "url": "../assets/fleecefall/sheep/god.glb?v=…", "scale": 0.58, "y": 0, "lazy": true,
+                  "rig": { "head": "God_Head", "pack": [0, 1.18, -0.5] } }
+```
+
+- `body` becomes a group around the whole model, so the walk bob, the airborne lean and the edge backflip move it as before. Pilots without leg joints waddle from foot to foot instead of swinging legs, and the head gives a slow idle nod and looks up while flying.
+- `head` is the GLB node named in `rig.head`, which sits at the neck pivot.
+- `rig.pack` seats the twin-rocket pack (`ff.pack`, the Engineer's own pack, 45 KB) on the pilot's back, and the two jet flames hang from its nozzles. The Engineer already wears his, so his entry lists his nozzle exits (`rig.nozzles`) instead.
+- All numbers are in the GLB's own units, before `scale`.
+
+The game lights with a sky and a sun but no environment map, so metal (gold horns, chains, the pack's tanks) gets a small sky-gradient reflection of its own instead of rendering black. The Aureus station's statue and the Golden ram landmark use the real GodSheep cast in gold once its GLB is in. The wardrobe shows each pilot's rendered portrait (`<art>.webp`, about 3 KB each).
+
+BeetjiceeSheep and the twelve Wild Flock sheep keep the placeholder until their art lands.
 
 | Name | Variants | What it is |
 |---|---|---|
-| `ff.sheep` | the 20 sheep IDs from `src/save/catalog.js` | Pilot with twin-rocket backpack. Rig: `body`, `head`, `legs[4]`, `flames[2]`, `pack` |
+| `ff.sheep` | the 20 sheep IDs from `src/save/catalog.js` | Pilot with twin-rocket pack. Rig: `body`, `head`, `legs` (four on the placeholder, none on a Blender pilot), `flames[2]`, `pack` |
+| `ff.pack` | | The twin-rocket pack a Blender pilot wears, in the pilot's units. Nozzle exits in `nozzles` |
 | `ff.rocket` | | The player's rocket. Rig: `hull`, `flame`, `win` |
 | `ff.island` | | Floating island, built at the stage's radius |
 | `ff.station.pad`, `.garage`, `.shelf`, `.wardrobe`, `.bench`, `.aureus` | | Home island stations |
@@ -82,7 +103,8 @@ A variant name (`ff.piece.pine`, `ff.landmark.speed`, `ff.sheep.party`) override
 | `fleecefall/src/builder.js` | Island builder |
 | `fleecefall/src/starmap.js` | Star map and travel |
 | `fleecefall/src/player.js` | Sheep movement, jetpack and edge recovery |
-| `fleecefall/src/engine.js`, `input.js`, `models.js`, `ui.js`, `audio.js` | Renderer, controls, placeholder models, HTML helpers, sound |
+| `fleecefall/src/engine.js`, `input.js`, `models.js`, `ui.js`, `audio.js` | Renderer, controls, models (placeholders and GLB overrides), HTML helpers, sound |
+| `fleecefall/models.json`, `assets/fleecefall/sheep/`, `art/fleecefall/sheep/` | The model map, the Blender pilots and pack with their portraits, and the Blender sources that built them |
 | `src/classic-links.js` | Allowlist for links into the classic game |
 
 Share links into Fleecefall itself: `?district=speed` (or any district), `?map`, `?build`, `?wardrobe`, `?shelf`, `?opening`.
@@ -90,8 +112,9 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 ## Tests
 
 - `tests/fleecefall.test.mjs` (Node, in Verify): the catalogue and link allowlist, medal sync and payouts, signed-in claims, ranks, builder rules, growth, tufts and repair of the Fleecefall save section.
+- `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer uses his own nozzles; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
 - `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, and the phone layout with touch controls and reduced motion.
 
 ## Next
 
-The game frame (E20) can report finishes directly instead of through the classic save. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The new Blender packs drop into `fleecefall/models.json`.
+The game frame (E20) can report finishes directly instead of through the classic save. The garage (F4) and wardrobe outfits (C7) need their item catalogues. BeetjiceeSheep, the Wild Flock, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the seven pilots did.

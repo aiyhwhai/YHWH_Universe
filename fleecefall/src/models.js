@@ -1,10 +1,10 @@
-// Placeholder models for Fleecefall, each behind a stable name.
+// Models for Fleecefall, each behind a stable name.
 //
-// Every model the game shows is made through `make(name, ...)`. Until the
-// Blender packs land (build list I5 to I16) the name builds a clear, chunky
-// placeholder from primitives. When fleecefall/models.json maps the name to a
-// GLB, that file replaces the placeholder in place, at the same position, with
-// no change to game code. docs/fleecefall/models.md lists every name.
+// Every model the game shows is made through `make(name, ...)`. The name builds
+// a clear, chunky placeholder from primitives. When fleecefall/models.json maps
+// the name to a GLB (the Blender pilots are the first), that file replaces the
+// placeholder in place, at the same position, with no change to game code.
+// docs/fleecefall/README.md ("Models") lists every name.
 import * as T from "../../assets/three.module.min.js?v=f7cee3c75334";
 
 const mats = new Map();
@@ -91,15 +91,17 @@ export function label(text, { size = 64, color = "#fff", bg = "#20105bcc", width
 }
 
 // ---- Sheep -------------------------------------------------------------
-// Looks for the twenty pilots: wool, face, horns and one accessory each.
+// Looks for the twenty pilots: wool, face, horns and one accessory each. `art`
+// names the Blender pilot in assets/fleecefall/sheep/ (portrait <art>.webp; the
+// model itself is listed in fleecefall/models.json).
 export const sheepLooks = Object.freeze({
-  god: { name: "GodSheep", wool: "#fffaf0", face: "#3a2d3f", horn: "#ffbf2a", extra: "shades" },
-  party: { name: "Party Sheep", wool: "#ffe6f6", face: "#4a2b45", horn: "#f2c58a", extra: "cap" },
-  crazy: { name: "CrazySheep", wool: "#f4ffe6", face: "#3e3550", horn: "#e9c49b", extra: "oddeyes" },
-  coat: { name: "Cool Sheep", wool: "#f6efe6", face: "#40312b", horn: "#d8b48c", extra: "coat" },
-  astro: { name: "Astronaut", wool: "#f3f6ff", face: "#33304a", horn: "#cfd6e6", extra: "helmet" },
-  lab: { name: "Engineer Sheep", wool: "#f7fbef", face: "#353843", horn: "#d9bf8e", extra: "flightcap" },
-  sunny: { name: "Sunny Sheep", wool: "#fff6cf", face: "#4b3626", horn: "#f0c070", extra: "sunglasses" },
+  god: { name: "GodSheep", wool: "#fffaf0", face: "#3a2d3f", horn: "#ffbf2a", extra: "shades", art: "god" },
+  party: { name: "Party Sheep", wool: "#ffe6f6", face: "#4a2b45", horn: "#f2c58a", extra: "cap", art: "party" },
+  crazy: { name: "CrazySheep", wool: "#f4ffe6", face: "#3e3550", horn: "#e9c49b", extra: "oddeyes", art: "crazy" },
+  coat: { name: "Cool Sheep", wool: "#f6efe6", face: "#40312b", horn: "#d8b48c", extra: "coat", art: "cool" },
+  astro: { name: "Astronaut", wool: "#f3f6ff", face: "#33304a", horn: "#cfd6e6", extra: "helmet", art: "astro" },
+  lab: { name: "Engineer Sheep", wool: "#f7fbef", face: "#353843", horn: "#d9bf8e", extra: "flightcap", art: "engineer" },
+  sunny: { name: "Sunny Sheep", wool: "#fff6cf", face: "#4b3626", horn: "#f0c070", extra: "sunglasses", art: "sunny" },
   club: { name: "BeetjiceeSheep", wool: "#efe9ff", face: "#2d2640", horn: "#c9a7ff", extra: "headphones" },
   bonbon: { name: "Bonbon", wool: "#ff96c6", face: "#5a2b47", horn: "#ffd0e6" },
   sleet: { name: "Sleet", wool: "#a4eaff", face: "#24405a", horn: "#e8fbff" },
@@ -192,6 +194,70 @@ function sheepModel(o = {}) {
   }
   root.userData.rig = { body, head, legs, flames, pack };
   return root;
+}
+
+// A pilot cast in one material, for statues. It shows the placeholder until
+// that pilot's GLB loads (when models.json lists one), then the real model.
+const statues = new Set();
+function statue(look, color, o = {}, onDress) {
+  const g = new T.Group();
+  const material = mat(color, o);
+  shine(material);
+  g.userData.statue = { key: "ff.sheep." + look, material, onDress, dressed: false };
+  const s = sheepModel({ look });
+  s.traverse((m) => m.isMesh && !m.material.transparent && (m.material = material));
+  s.userData.rig.flames.forEach((f) => (f.visible = false));
+  g.add(s);
+  statues.add(g);
+  dressStatue(g);
+  return g;
+}
+function dressStatue(g) {
+  const st = g.userData.statue;
+  const e = overrides.get(st.key);
+  if (!e) {
+    if (entries.has(st.key)) load(st.key);
+    return;
+  }
+  const c = e.scene.clone(true);
+  c.scale.setScalar(e.scale);
+  c.position.y = e.y;
+  c.traverse((m) => m.isMesh && ((m.material = st.material), (m.castShadow = m.receiveShadow = true)));
+  g.clear();
+  g.add(c);
+  statues.delete(g);
+  st.dressed = true;
+  st.onDress?.(g);
+}
+
+// ---- Twin-rocket pack and jet flames -----------------------------------
+// The pack every pilot GLB wears, in the pilots' own units: the origin is the
+// middle of the face that rests on the wool, and the back is -z. The real pack
+// is the Engineer's (assets/fleecefall/sheep/pack.glb); this shows only if it
+// is missing. Nozzle exits, for the flames:
+const PACK_NOZZLES = Object.freeze([[-0.27, -0.41, -0.15], [0.27, -0.41, -0.15]]);
+function packModel() {
+  const root = new T.Group();
+  box(root, "#5a4bd6", 0, 0, -0.06, 0.6, 0.5, 0.12, { rough: 0.5 });
+  for (const [x, y, z] of PACK_NOZZLES) {
+    cyl(root, "#e9eef8", x, y + 0.33, z, 0.13, 0.56, 1, { metal: 0.3, rough: 0.35 });
+    cone(root, "#ff5a5f", x, y + 0.7, z, 0.13, 0.18);
+    cyl(root, "#3d3570", x, y + 0.03, z, 0.1, 0.06, 0.8);
+  }
+  return root;
+}
+// A jet flame hanging from a nozzle exit. Its origin is the nozzle, so scaling
+// y (the player's flicker) stretches it downwards.
+function flame() {
+  const f = new T.Group();
+  const outer = cone(f, "#ff9a2e", 0, -0.27, 0, 0.11, 0.54, { glow: "#ff7a00", glowI: 1.6, opacity: 0.78 });
+  const core = cone(f, "#fff4cf", 0, -0.16, 0, 0.055, 0.32, { glow: "#ffe08a", glowI: 2.6 });
+  for (const c of [outer, core]) {
+    c.rotation.x = Math.PI;
+    c.castShadow = c.receiveShadow = false;
+  }
+  f.visible = false;
+  return f;
 }
 
 // ---- Rocket ------------------------------------------------------------
@@ -378,15 +444,13 @@ function benchModel() {
 function aureusModel() {
   const root = new T.Group();
   cyl(root, "#efe6c9", 0, 0.4, 0, 1.1, 0.8, 0.9, { rough: 0.5 }, 8);
-  const s = sheepModel({ look: "god" });
+  // The halo rides over the head; the real GodSheep's head sits further back.
+  let halo;
+  const s = statue("god", "#ffc23a", { metal: 0.75, rough: 0.28 }, () => halo && (halo.position.z = 0.2));
   s.scale.setScalar(1.2);
   s.position.y = 0.8;
-  s.traverse((o) => {
-    if (o.isMesh && !o.material.transparent) o.material = mat("#ffc23a", { metal: 0.75, rough: 0.28 });
-  });
-  s.userData.rig.flames.forEach((f) => (f.visible = false));
   root.add(s);
-  const halo = torus(root, "#fff1a8", 0, 2.85, 0.6, 0.38, 0.06, { glow: "#ffd24a", glowI: 1.2 });
+  halo = torus(root, "#fff1a8", 0, 2.85, s.userData.statue.dressed ? 0.2 : 0.6, 0.38, 0.06, { glow: "#ffd24a", glowI: 1.2 });
   halo.rotation.x = Math.PI / 2;
   root.userData.rig = { halo, statue: s };
   return root;
@@ -600,11 +664,9 @@ const pieceMakers = {
   },
   "golden-ram"(r) {
     cyl(r, "#efe6c9", 0, 0.6, 0, 1.3, 1.2, 0.9, {}, 8);
-    const s = sheepModel({ look: "god" });
+    const s = statue("god", "#ffc23a", { metal: 0.8, rough: 0.25 });
     s.scale.setScalar(1.8);
     s.position.y = 1.2;
-    s.traverse((o) => o.isMesh && (o.material = mat("#ffc23a", { metal: 0.8, rough: 0.25 })));
-    s.userData.rig.flames.forEach((f) => (f.visible = false));
     r.add(s);
   },
   observatory(r) {
@@ -759,60 +821,170 @@ const builders = {
   "ff.loom": loomModel,
   "ff.piece": pieceModel,
   "ff.landmark": landmarkModel,
+  "ff.pack": packModel,
 };
 // The stable names, with the option that picks a variant (for example
 // ff.piece.pine or ff.landmark.speed). A GLB for a variant overrides only it.
 export const modelNames = Object.freeze(Object.keys(builders));
 
-// Overrides from fleecefall/models.json map a model name to a url, scale and y offset.
+// Overrides from fleecefall/models.json map a model name to a GLB:
+//   { "url": "...", "scale": 1, "y": 0, "lazy": false, "rig": {...} }
+// Entries load when the map is read, or, with "lazy": true, the first time
+// something shows that model (the twenty pilots must not all download at boot).
+// A pilot entry has a "rig": the head node's name, and either "pack" (where the
+// twin-rocket pack sits on its back) or "nozzles" (its own jet exits), all in
+// the GLB's units before "scale".
+const entries = new Map();
 const overrides = new Map();
+const loading = new Map();
 const pending = new Set();
+// Geometry and materials that belong to a loaded GLB, shared by every copy.
+const kept = new WeakSet();
 let loader;
+let base = typeof location === "undefined" ? "file:///" : location.href;
 export async function loadOverrides(url) {
   try {
-    const res = await fetch(url, { cache: "no-cache" });
+    base = new URL(url, base).href;
+    const res = await fetch(base, { cache: "no-cache" });
     if (!res.ok) return 0;
     const list = await res.json();
-    const entries = Object.entries(list || {}).filter(([k, v]) => /^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string");
-    if (!entries.length) return 0;
-    const { GLTFLoader } = await import("../vendor/GLTFLoader.js?v=671ecf68a9a2");
-    loader ??= new GLTFLoader();
-    await Promise.all(
-      entries.map(async ([name, v]) => {
-        try {
-          const gltf = await loader.loadAsync(new URL(v.url, new URL(url, location.href)).href);
-          overrides.set(name, { scene: gltf.scene, scale: +v.scale || 1, y: +v.y || 0 });
-        } catch (e) {
-          console.warn("Fleecefall model kept as placeholder", name, e);
-        }
-      }),
-    );
-    // Swap any placeholder already in the world.
-    for (const g of pending) swap(g);
+    for (const [k, v] of Object.entries(list || {}))
+      if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, v);
+    if (!entries.size) return 0;
+    const wanted = new Set([...entries].filter(([, v]) => !v.lazy).map(([k]) => k));
+    for (const g of pending) {
+      const k = entryFor(g.userData.model);
+      if (k) wanted.add(k);
+    }
+    for (const g of statues) if (entries.has(g.userData.statue.key)) wanted.add(g.userData.statue.key);
+    await Promise.all([...wanted].map(load));
     return overrides.size;
   } catch {
     return 0;
   }
+}
+function load(name) {
+  if (!loading.has(name))
+    loading.set(
+      name,
+      (async () => {
+        try {
+          const { GLTFLoader } = await import("../vendor/GLTFLoader.js?v=671ecf68a9a2");
+          loader ??= new GLTFLoader();
+          const gltf = await loader.loadAsync(new URL(entries.get(name).url, base).href);
+          provideModel(name, entries.get(name), gltf.scene);
+        } catch (e) {
+          console.warn("Fleecefall model kept as placeholder", name, e);
+        }
+      })(),
+    );
+  return loading.get(name);
+}
+// The game lights with a sky and a sun but no environment map, so metal (gold
+// horns, chains, the pack's tanks) would render nearly black. Metals get a small
+// sky-gradient cube of their own to reflect; three.js prefilters it.
+let skyCube;
+function metalSky() {
+  if (skyCube !== undefined) return skyCube;
+  if (typeof document === "undefined") return (skyCube = null);
+  const faces = [];
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d");
+    if (i === 2 || i === 3) g.fillStyle = i === 2 ? "#fff3fb" : "#3f2f6e";
+    else {
+      const v = g.createLinearGradient(0, 0, 0, 32);
+      v.addColorStop(0, "#e4dcff");
+      v.addColorStop(0.5, "#ffd2ea");
+      v.addColorStop(1, "#5b4590");
+      g.fillStyle = v;
+    }
+    g.fillRect(0, 0, 32, 32);
+    faces.push(c);
+  }
+  skyCube = new T.CubeTexture(faces);
+  skyCube.colorSpace = T.SRGBColorSpace;
+  skyCube.needsUpdate = true;
+  return skyCube;
+}
+function shine(m) {
+  if (m.metalness > 0.5 && !m.envMap && metalSky()) {
+    m.envMap = metalSky();
+    m.needsUpdate = true;
+  }
+}
+/** Use a loaded GLB scene for a model name, and dress every copy already in
+ * the world. loadOverrides calls this; tests call it with a parsed GLB. */
+export function provideModel(name, entry, scene) {
+  if (!entries.has(name)) entries.set(name, entry);
+  scene.traverse((m) => {
+    if (!m.isMesh) return;
+    kept.add(m.geometry);
+    for (const x of [].concat(m.material)) kept.add(x), shine(x);
+  });
+  overrides.set(name, { ...entry, scene, scale: +entry.scale || 1, y: +entry.y || 0 });
+  for (const g of [...pending]) if (entryFor(g.userData.model) === name) swap(g);
+  for (const g of [...statues]) if (g.userData.statue.key === name) dressStatue(g);
+}
+// The entry that dresses a model: its variant's own, else its base name's.
+function entryFor(model) {
+  if (entries.has(model)) return model;
+  const k = model.split(".").slice(0, 2).join(".");
+  return entries.has(k) ? k : null;
 }
 function variantName(name, o) {
   const v = o.piece || o.district || o.look;
   return v ? name + "." + v : name;
 }
 function swap(group) {
-  const key = group.userData.model;
-  const o = overrides.get(key) || overrides.get(key.split(".").slice(0, 2).join("."));
+  const o = overrides.get(entryFor(group.userData.model));
   if (!o) return;
   const clone = o.scene.clone(true);
-  clone.scale.multiplyScalar(o.scale);
-  clone.position.y += o.y;
   clone.traverse((m) => m.isMesh && ((m.castShadow = true), (m.receiveShadow = true)));
+  const rig = group.userData.rig;
   group.clear();
-  group.add(clone);
+  if (o.rig && rig?.body) dressPilot(group, rig, clone, o);
+  else {
+    clone.scale.multiplyScalar(o.scale);
+    clone.position.y += o.y;
+    group.add(clone);
+  }
   group.userData.placeholder = false;
   pending.delete(group);
 }
+// A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
+// flip, the head, and jet flames under the pack. The rig object is updated in
+// place, so code holding it keeps working.
+function dressPilot(group, rig, clone, o) {
+  const body = new T.Group();
+  body.name = "body";
+  const fit = new T.Group();
+  fit.scale.setScalar(o.scale);
+  fit.position.y = o.y;
+  fit.add(clone);
+  body.add(fit);
+  group.add(body);
+  let nozzles = o.rig.nozzles || [];
+  let pack = null;
+  if (o.rig.pack) {
+    const at = o.rig.pack;
+    pack = make("ff.pack");
+    pack.position.set(at[0], at[1], at[2]);
+    fit.add(pack);
+    nozzles = (entries.get("ff.pack")?.nozzles || PACK_NOZZLES).map((n) => [n[0] + at[0], n[1] + at[1], n[2] + at[2]]);
+  }
+  const flames = nozzles.map((n) => {
+    const f = flame();
+    f.position.set(n[0], n[1], n[2]);
+    fit.add(f);
+    return f;
+  });
+  Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+}
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
- * moving parts of the placeholder; a GLB override replaces the whole group. */
+ * moving parts; a GLB override replaces the placeholder in place, and a pilot
+ * keeps a working rig (see dressPilot). */
 export function make(name, o = {}) {
   const build = builders[name];
   if (!build) throw Error("Unknown model " + name);
@@ -823,8 +995,12 @@ export function make(name, o = {}) {
   const inner = build(o);
   group.add(inner);
   group.userData.rig = inner.userData.rig || {};
-  if (overrides.has(group.name) || overrides.has(name)) swap(group);
-  else if (!["ff.island", "ff.medal"].includes(name)) pending.add(group);
+  const k = entryFor(group.name);
+  if (k && overrides.has(k)) swap(group);
+  else {
+    if (k || !["ff.island", "ff.medal"].includes(name)) pending.add(group);
+    if (k) load(k);
+  }
   return group;
 }
 // Free a world that is no longer shown. Shared geometries and materials stay
@@ -834,10 +1010,11 @@ export function dispose(group) {
   const sharedMats = new Set(mats.values());
   group.traverse((o) => {
     pending.delete(o);
-    if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+    statues.delete(o);
+    if (o.geometry && !shared.has(o.geometry) && !kept.has(o.geometry)) o.geometry.dispose();
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) {
-      if (sharedMats.has(m)) continue;
+      if (sharedMats.has(m) || kept.has(m)) continue;
       m.map?.dispose();
       m.dispose();
     }
