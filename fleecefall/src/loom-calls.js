@@ -42,8 +42,10 @@ export const answers = (answer, offer) => {
   return !mark || mark === sessionOf(offer);
 };
 export const callLimits = Object.freeze({
-  // Offer again to a member who has not answered (the server keeps a signal 30 s).
-  reoffer: 15000,
+  // Offer again to a member who has not answered, just before the server drops
+  // the signal (it keeps one 30 s). Not sooner: a fresh offer makes any answer
+  // already on its way stale.
+  reoffer: 25000,
   // The longest we wait for ICE gathering before sending what we have.
   gather: 3500,
   // Room heartbeats while a call or a shared screen is live, and while one is being set up.

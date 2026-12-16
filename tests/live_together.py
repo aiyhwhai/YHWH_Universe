@@ -217,7 +217,7 @@ def loomworks(browser):
         pb.wait_for_function('document.querySelector("#loomCall").innerText.includes("is in voice")', timeout=40000)
         pb.click('[data-act=loom-voice]')
         for p in (pa, pb):
-            p.wait_for_function('document.querySelector("#loomCall").innerText.includes("1 connected")', timeout=40000)
+            p.wait_for_function('document.querySelector("#loomCall").innerText.includes("1 connected")', timeout=60000)
             # The other member's audio plays from a live stream.
             p.wait_for_function('[...document.querySelectorAll("audio[data-pilot]")].some(a => a.srcObject && a.srcObject.getAudioTracks().some(t => t.readyState === "live"))', timeout=20000)
         pa.wait_for_function('document.querySelector("#loomMembers").innerText.includes("in voice")', timeout=15000)
