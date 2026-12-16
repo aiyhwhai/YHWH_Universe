@@ -12,18 +12,61 @@
   font-display: swap;
 }
 :root {
+  /* Design tokens. docs/fleecefall/style-guide.md explains each one, and
+     tests/fleecefall-style.test.mjs keeps the HUD to them. */
+  /* The night and the text */
   --ink: #1a0b4a;
   --night: #20105b;
   --panel: #2a1870f2;
   --line: #ffffff22;
+  --line-strong: #ffffff33;
   --text: #fff8ec;
   --soft: #d9cff7;
+  /* Pastel accents */
   --gold: #ffcc33;
   --pink: #ff8fd0;
   --mint: #7cf0c2;
   --sky: #7ef9ff;
+  --violet: #9b7bff;
+  --coral: #ffc2c2;
+  --wool: #fff4e0;
   --bronze: #d38a4a;
   --silver: #d9e1f2;
+  --flame: #ff8a3d;
+  --flame-tip: #ffd23f;
+  --primary-top: #ffe06a;
+  --primary-bottom: #ffb627;
+  /* Surfaces */
+  --glass: #ffffff1c;
+  --glass-hover: #ffffff30;
+  --hud-glass: #1a0b4ab8;
+  --hud-glass-hover: #2a1870c4;
+  --scrim: #1a0b4acc;
+  --scrim-strong: #1a0b4ae6;
+  --paper: #fff8ecf0;
+  --done: #0f5c40d9;
+  --gold-glow: #ffcc3355;
+  --track: #00000066;
+  /* Depth */
+  --shadow-1: 0 2px 10px #00000044;
+  --shadow-2: 0 6px 20px #00000066;
+  --lift: inset 0 1px 0 #ffffff22;
+  --text-shadow: 0 1px 6px #000000aa;
+  --text-shadow-strong: 0 1px 2px #00000099, 0 2px 10px #000000aa;
+  /* Shape */
+  --r-pill: 999px;
+  --r-card: 18px;
+  --r-toast: 16px;
+  --tap: 44px;
+  --gap: 8px;
+  --edge: 12px;
+  /* Type */
+  --display: "Lilita One", system-ui, sans-serif;
+  --body: "Nunito", system-ui, sans-serif;
+  /* Motion */
+  --press: 0.12s;
+  --enter: 0.3s;
+  /* The text-size setting and the phone's safe areas */
   --scale: 1;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -49,6 +92,11 @@ body.contrast {
   --panel: #0b0630;
   --soft: #ffffff;
   --line: #ffffff88;
+  --line-strong: #ffffffaa;
+  --hud-glass: #0b0630f2;
+  --hud-glass-hover: #20105bf2;
+  --scrim: #0b0630f2;
+  --scrim-strong: #0b0630f2;
 }
 button {
   font: inherit;
@@ -57,6 +105,7 @@ button {
 }
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
@@ -135,7 +184,8 @@ h3 {
   }
 }
 
-/* Chips and round buttons */
+/* Chips and round buttons. From here to the touch controls, the style guide's
+   tokens only: tests/fleecefall-style.test.mjs fails on a raw colour. */
 .chip,
 .round,
 .primary,
@@ -144,19 +194,19 @@ h3 {
 #builder button,
 #starmap button {
   border: 0;
-  border-radius: 999px;
-  background: #ffffff1c;
+  border-radius: var(--r-pill);
+  background: var(--glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px #0004, inset 0 1px 0 #ffffff22;
-  transition: transform 0.12s, background 0.15s;
+  box-shadow: var(--shadow-1), var(--lift);
+  transition: transform var(--press), background 0.15s;
 }
 .chip:hover,
 .round:hover,
 #panel button:hover,
 #builder button:hover,
 #starmap button:hover {
-  background: #ffffff30;
+  background: var(--glass-hover);
 }
 .chip:active,
 .round:active,
@@ -164,7 +214,7 @@ h3 {
   transform: scale(0.96);
 }
 .primary {
-  background: linear-gradient(#ffe06a, #ffb627) !important;
+  background: linear-gradient(var(--primary-top), var(--primary-bottom)) !important;
   color: var(--ink) !important;
   font-weight: 900;
   padding: 10px 22px;
@@ -187,7 +237,7 @@ h3 {
   flex: none;
 }
 .ico.wool {
-  background: #fff4e0;
+  background: var(--wool);
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 18a4 4 0 0 1-.6-8A5 5 0 0 1 16 8.2 4 4 0 1 1 17 18z'/%3E%3C/svg%3E");
 }
 .ico.medal {
@@ -213,7 +263,9 @@ h3 {
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z'/%3E%3C/svg%3E");
 }
 
-/* HUD */
+/* HUD. Everything here floats over the 3D world, which can be as bright as
+   the meadow, so text and icons sit on the ink glass (--hud-glass) and stay
+   readable over any background (4.5:1 or better, checked by the style test). */
 #hud {
   position: fixed;
   inset: 0;
@@ -226,16 +278,24 @@ h3 {
 .hudLeft,
 .hudRight {
   position: absolute;
-  top: calc(12px + var(--safe-t));
+  top: calc(var(--edge) + var(--safe-t));
   display: flex;
-  gap: 8px;
+  gap: var(--gap);
   align-items: center;
 }
 .hudLeft {
-  left: calc(12px + var(--safe-l));
+  left: calc(var(--edge) + var(--safe-l));
 }
 .hudRight {
-  right: calc(12px + var(--safe-r));
+  right: calc(var(--edge) + var(--safe-r));
+}
+#hud .chip,
+#hud .round {
+  background: var(--hud-glass);
+}
+#hud .chip:hover,
+#hud .round:hover {
+  background: var(--hud-glass-hover);
 }
 .chip {
   display: flex;
@@ -247,29 +307,38 @@ h3 {
   position: relative;
 }
 .round {
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   display: grid;
   place-items: center;
   padding: 0;
 }
 .placeName {
-  font: 400 calc(17px * var(--scale)) "Lilita One", system-ui;
-  text-shadow: 0 1px 2px #0009, 0 2px 10px #000a;
-  background: #1a0b4a55;
+  font: 400 calc(17px * var(--scale)) var(--display);
+  text-shadow: var(--text-shadow-strong);
+  background: var(--hud-glass);
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   margin-left: 6px;
   pointer-events: none;
+}
+#woolChip {
+  z-index: 2;
 }
 #woolDelta {
   position: absolute;
   left: 100%;
   margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--hud-glass);
   color: var(--mint);
   white-space: nowrap;
   opacity: 0;
-  text-shadow: 0 2px 6px #0009;
+  text-shadow: var(--text-shadow);
+}
+#woolDelta.minus {
+  color: var(--coral);
 }
 #woolDelta.show {
   animation: delta 1.8s ease-out;
@@ -290,23 +359,29 @@ h3 {
   }
 }
 #woolChip.pulse {
-  animation: pulse 0.5s;
+  animation: woolPulse 0.5s;
 }
-@keyframes pulse {
+@keyframes woolPulse {
   40% {
     transform: scale(1.12);
-    background: #ffcc3355;
+    background: var(--gold-glow);
   }
 }
 #goal {
   position: absolute;
   top: calc(64px + var(--safe-t));
-  left: calc(12px + var(--safe-l));
+  left: calc(var(--edge) + var(--safe-l));
   max-width: min(320px, 70vw);
   pointer-events: none;
   font-size: calc(14px * var(--scale));
   color: var(--soft);
-  text-shadow: 0 1px 6px #000a;
+  text-shadow: var(--text-shadow);
+  background: var(--hud-glass);
+  padding: 5px 12px;
+  border-radius: var(--r-toast);
+}
+#goal:empty {
+  display: none;
 }
 #goal b {
   color: var(--text);
@@ -317,20 +392,20 @@ h3 {
   bottom: calc(118px + var(--safe-b));
   transform: translateX(-50%);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 10px 18px 10px 10px;
-  background: #fff8ecf0;
+  background: var(--paper);
   color: var(--ink);
   font-weight: 900;
   display: flex;
   gap: 10px;
   align-items: center;
-  box-shadow: 0 6px 20px #0006;
+  box-shadow: var(--shadow-2);
   animation: rise 0.25s ease-out;
 }
 #prompt kbd {
   background: var(--ink);
-  color: #fff;
+  color: var(--text);
   border-color: var(--ink);
 }
 @keyframes rise {
@@ -353,19 +428,19 @@ h3 {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: 18px;
-  background: #1a0b4acc;
-  border: 1px solid #ffffff33;
+  border-radius: var(--r-card);
+  background: var(--scrim);
+  border: 1px solid var(--line-strong);
   font-weight: 800;
   font-size: calc(16px * var(--scale));
-  animation: rise 0.3s ease-out;
+  animation: rise var(--enter) ease-out;
   white-space: nowrap;
 }
 .lesson kbd {
   font-size: 0.85em;
 }
 .lesson.done {
-  background: #1f7a5acc;
+  background: var(--done);
 }
 .keys {
   display: grid;
@@ -384,28 +459,29 @@ h3 {
   left: 50%;
   transform: translateX(-50%);
   display: grid;
-  gap: 8px;
+  gap: var(--gap);
   justify-items: center;
   pointer-events: none;
   width: min(92vw, 440px);
 }
 .toast {
   padding: 10px 16px;
-  border-radius: 16px;
-  background: #1a0b4ae6;
-  border: 1px solid #ffffff2a;
-  box-shadow: 0 6px 18px #0006;
+  border-radius: var(--r-toast);
+  background: var(--scrim-strong);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
   font-weight: 800;
   text-align: center;
-  animation: rise 0.3s ease-out;
+  animation: rise var(--enter) ease-out;
 }
 .toast.big {
-  font: 400 calc(22px * var(--scale)) "Lilita One", system-ui;
-  background: linear-gradient(135deg, #ff8fd0e6, #9b7bffe6);
+  font: 400 calc(22px * var(--scale)) var(--display);
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--pink), var(--violet));
 }
 .toast small {
   display: block;
-  font: 700 calc(13px * var(--scale)) "Nunito", system-ui;
+  font: 700 calc(13px * var(--scale)) var(--body);
   opacity: 0.9;
 }
 .toast.out {
@@ -420,7 +496,7 @@ h3 {
   height: 7px;
   margin-left: -45px;
   border-radius: 9px;
-  background: #0006;
+  background: var(--track);
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.2s;
@@ -432,7 +508,7 @@ h3 {
 #fuel i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #ff8a3d, #ffd23f);
+  background: linear-gradient(90deg, var(--flame), var(--flame-tip));
   transform-origin: left;
 }
 
@@ -596,8 +672,8 @@ h3 {
   font-size: calc(26px * var(--scale));
 }
 #panelClose {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
 }
 #panelBody {
@@ -1137,7 +1213,7 @@ body.still *::after {
 .ico.sync {
   width: 16px;
   height: 16px;
-  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 19a5 5 0 0 1-.7-9.95A6 6 0 0 1 17.7 8 4.5 4.5 0 0 1 17.5 19z'/%3E%3C/svg%3E");
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 19a5 5 0 0 1-.7-9.95A6 6 0 0 1 17.7 8 4.5 4.5 0 0 1 17.5 19zM12 9.2l-4 4h2.6v3.6h2.8v-3.6H16z'/%3E%3C/svg%3E");
 }
 .chip.sync[data-state="ok"] .ico {
   background: var(--mint);
@@ -1576,6 +1652,11 @@ body.building #toasts {
     --panel: #0b0630;
     --soft: #ffffff;
     --line: #ffffff88;
+    --line-strong: #ffffffaa;
+    --hud-glass: #0b0630f2;
+    --hud-glass-hover: #20105bf2;
+    --scrim: #0b0630f2;
+    --scrim-strong: #0b0630f2;
   }
 }
 /* Touch targets are at least 44 px everywhere. */
@@ -1974,4 +2055,279 @@ code.mint {
 .heatForm select {
   flex: 1;
   min-width: 0;
+}
+/* ---- Island shop (F3, F4, F9, F10) ---------------------------------------- */
+.shopTabs { flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.shopTabs button { flex: 1 1 auto; min-height: 44px; }
+.shopWallet { font-size: calc(17px * var(--scale)); color: var(--text); margin: 6px 0 2px; }
+.shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.shopGrid button { display: grid; justify-items: center; gap: 4px; min-height: 44px; padding: 10px 6px !important; border-radius: 16px !important; font-size: calc(12px * var(--scale)); text-align: center; }
+.shopGrid button small { opacity: 0.85; }
+.shopGrid button[aria-pressed="true"] { background: #ffcc3344 !important; outline: 2px solid var(--gold); }
+.shopGrid button[aria-disabled="true"], .shopCard button[aria-disabled="true"] { opacity: 0.55; }
+.shopSwatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffff99; box-shadow: inset 0 -6px 10px #0003; }
+.shopCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.shopCard h3 { margin: 0 0 4px; }
+.shopCard .row { flex-wrap: wrap; gap: 6px; }
+.shopParts { grid-template-columns: 1fr auto auto !important; align-items: center; }
+.shopParts button { min-height: 36px; padding: 4px 10px !important; }
+
+/* ---- Passport (D7) ------------------------------------------------------------- */
+.passportTop { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.passportTop div { display: grid; justify-items: center; padding: 10px; border-radius: 16px; background: #ffffff14; }
+.passportTop b { font-size: calc(22px * var(--scale)); color: var(--gold); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.stamp { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #ffffff0d; opacity: 0.6; font-size: calc(13px * var(--scale)); }
+.stamp.on { opacity: 1; background: #ffcc3326; outline: 1px solid #ffcc3388; }
+.stamp b { color: var(--gold); font-size: 1.2em; }
+.stamp small { display: block; opacity: 0.8; }
+
+/* ---- Star map search (D5) ------------------------------------------------------- */
+#mapFindBox { position: absolute; top: 86px; left: 50%; transform: translateX(-50%); width: min(460px, calc(100vw - 24px)); z-index: 3; }
+#mapFind { width: 100%; min-height: 44px; padding: 10px 16px; border-radius: 22px; border: 2px solid #ffffff44; background: #1a0f45e6; color: var(--text); font: inherit; font-size: calc(15px * var(--scale)); }
+#mapFind:focus { outline: 3px solid var(--gold); }
+#mapFound { margin-top: 6px; display: grid; gap: 4px; padding: 6px; border-radius: 18px; background: #1a0f45f2; box-shadow: 0 10px 30px #0006; }
+#mapFound button { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; text-align: left; }
+#mapFound small { display: block; opacity: 0.75; }
+#mapFound b { color: var(--gold); white-space: nowrap; }
+#mapCard button.found { outline: 3px solid var(--gold); }
+/* J10: photo mode */
+.ico.camera {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.5 4h7l1.6 2.4H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.4a2 2 0 0 1 2-2h2.9zM12 17.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zm0-2.1a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z'/%3E%3C/svg%3E");
+}
+#photo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+#photo > * {
+  pointer-events: auto;
+}
+#photo .photoMask,
+#photo .photoGuide {
+  pointer-events: none;
+}
+.photoTop {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  left: calc(12px + var(--safe-l));
+  right: calc(12px + var(--safe-r));
+  display: flex;
+  gap: 4px 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #160b40cc;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+}
+.photoTop h2 {
+  margin: 0;
+  font: 400 calc(20px * var(--scale)) "Lilita One", system-ui;
+}
+.photoTop p {
+  margin: 0;
+  color: var(--soft);
+  font-size: calc(13px * var(--scale));
+}
+.photoBar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + var(--safe-b));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 24px;
+  background: #160b40d9;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+}
+.photoBar button {
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff1c;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 14px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.photoBar button:hover {
+  background: #ffffff30;
+}
+.photoBar button small {
+  color: var(--soft);
+  font-size: 0.78em;
+  font-weight: 700;
+}
+.photoBar .shutter {
+  flex-direction: row;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 8px 22px;
+}
+.photoBar kbd {
+  font-size: 0.75em;
+}
+.photoGuide i {
+  position: absolute;
+  inset: 0;
+  border: solid #ffffff2e;
+  border-width: 0 1px;
+  left: 33.33%;
+  right: 33.33%;
+}
+.photoGuide i + i {
+  border-width: 1px 0;
+  left: 0;
+  right: 0;
+  top: 33.33%;
+  bottom: 33.33%;
+}
+.photoGuide {
+  position: absolute;
+  inset: 0;
+}
+#photo.bare .photoTop,
+#photo.bare .photoBar,
+#photo.bare .photoGuide {
+  display: none;
+}
+.photoMask {
+  position: absolute;
+  inset: 0;
+}
+.photoMask.cinema {
+  box-shadow: inset 0 11vh 0 #000, inset 0 -11vh 0 #000;
+}
+.photoMask.postcard {
+  box-shadow: inset 0 0 0 2.5vmin #fff6e6;
+}
+.photoMask.polaroid {
+  box-shadow: inset 0 0 0 3vmin #fbf8f1, inset 0 -15vmin 0 #fbf8f1;
+}
+#photo.flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: photoFlash 0.45s ease-out forwards;
+}
+@keyframes photoFlash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.photoShot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px 18px 18px;
+  border-radius: 24px;
+  background: var(--panel, #1c0f52);
+  box-shadow: 0 20px 60px #000a;
+}
+.photoShot h2 {
+  margin: 0 0 10px;
+  font: 400 calc(22px * var(--scale)) "Lilita One", system-ui;
+}
+.photoShot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0006;
+}
+.photoShot .row button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff1c;
+}
+body.photoMode #toasts {
+  top: auto;
+  bottom: calc(110px + var(--safe-b));
+}
+#photoStatus {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(96px + var(--safe-b));
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #160b40e6;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+#photoStatus:empty,
+#photo.bare #photoStatus {
+  display: none;
+}
+#photo.shot .photoTop,
+#photo.shot .photoBar,
+#photo.shot .photoGuide,
+#photo.shot #photoStatus {
+  visibility: hidden;
+}
+/* J5: the panel body takes focus so a keyboard can scroll long panels. */
+#panelBody:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0 0 22px 22px;
+}
+/* J5: large text on a narrow screen. The round HUD buttons stack down the
+   right edge so the Wool and medal chips keep the top row, and every touch
+   target is at least 44 px. */
+@media (max-width: 720px), (max-height: 520px) {
+  .round,
+  #panelClose {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  body.bigText .hudRight {
+    flex-direction: column;
+  }
+  body.bigText .hudLeft {
+    max-width: calc(100vw - 80px - var(--safe-l) - var(--safe-r));
+    flex-wrap: wrap;
+  }
+}
+/* Star map pins never leave the screen: the label shrinks to fit instead. */
+.pin {
+  max-width: 44vw;
+  white-space: normal;
+  text-align: center;
+}
+/* L6: long Portuguese labels at large text on small phones wrap instead of
+   running off the panel. */
+.tabs {
+  flex-wrap: wrap;
+}
+.pilots button,
+.pilots button small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }

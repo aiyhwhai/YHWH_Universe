@@ -27,9 +27,16 @@ Opened with **Build**, the bench or the HUD button, home island only, after the 
 
 Ten stops: home, the five districts (Speed, Sport, Sky, Story, Moonpool), Candy Kingdom (shared world), Loomworks, WallSheep (opt-in) and Outer islands (the 18 orbital outposts). A district card shows its games, your medals, its rank and the next rank's cost; *Fly there* animates a 2-second flight, *Warp* goes straight in (always under reduced motion). Classic stops list buttons that open each place in the classic game.
 
+**Search by activity (D5).** The box at the top of the star map finds games, classic places and island panels by name or by what they are (*tennis*, *racing*, *snooker*, *cinema*, *outfits*; Portuguese words too). A game flies to its district and a beam of light stands on its pad until the pilot reaches it; a classic place opens its island's card with that button ready; a panel opens straight away.
+
 ## 5 · District hubs
 
 A themed island per district: a pad per game (opens a game card with medals per event, a friends board and buttons that start the game in the classic game), a pad for the district's other games, a medal board with rank rewards, and the rocket home.
+
+## 5b · Island shop and passport (PR 25)
+
+- **Island shop** (pause menu, the Wool panel, the garage and wardrobe buttons, or `?shop=rocket|outfits|gear|forge|garage`): tabs Rocket (hull, wings, engine, trail, free paint), Outfits (fleece dye, face, head, suit), Gear store, Forge (craft workshop gear, ranks 2 and 3) and Garage (vehicles, six parts in three ranks, make active). Everything costs Wool; a price you can't afford says how much is missing. Fitted parts show on the rocket and outfits on the pilot.
+- **Passport** (pause menu or `?passport`): places visited, the twelve arcade stamps, missions, secret eggs, sun crystals and every pilot's level, with buttons to the classic mission log and arcade passport.
 
 ## 6 · WallSheep (opt-in)
 
@@ -53,6 +60,10 @@ One pause-menu entry, *Settings and help*, with tabs:
 - **Controls.** Every bindable action with its key; choose an action, press a key. A key used elsewhere swaps. *Reset keys*.
 - **How to play.** The keys as currently bound, by device.
 
+## 8b · Photo mode (J10)
+
+**P**, the camera button on the HUD, or *Photo mode* in the pause menu, after the tutorial. The game pauses and the HUD hides; a free camera circles the sheep. Buttons: **Take photo** (P), **Filter** (C: none, golden hour, candy dream, black and white, moonlight, old postcard), **Frame** (G: none, postcard, instant photo, cinema bars, all with the place and date), **Lens** (L: normal, wide, close-up), **Your sheep** shown or hidden (O), **Hide buttons** (H, any key or tap brings them back), **Done** (Esc). Camera: drag, arrows or A/D to circle, W/S to tilt, wheel, pinch, + / − or Z/X to zoom, R/F to raise or lower; right stick on a gamepad, A presses the focused button, B leaves. A photo is a PNG of the frame as drawn, shown first; it is saved only on **Save** (downloads, named `fleecefall-<place>-<date>-<time>.png`) or sent with **Share** where the device can share files. Nothing is uploaded.
+
 ## 9 · Complete controls
 
 ### Keyboard and mouse (play)
@@ -66,6 +77,7 @@ One pause-menu entry, *Settings and help*, with tabs:
 | Star map | M | | yes |
 | Build | B | | yes |
 | Fly home (from a hub) | H | | yes |
+| Photo mode | P | | yes |
 | Pause menu | Esc | | no |
 | Turn the camera | drag on the game view | | no |
 | Zoom | mouse wheel | | no |
@@ -92,7 +104,7 @@ Arrow keys move between buttons, Enter or Space chooses, Esc closes (back focus 
 
 ### Star map
 
-← / → or A / D move between islands; Enter on *Fly there* or *Warp*; M, Esc or the bound map key closes; drag spins the map; wheel or pinch zooms.
+← / → or A / D move between islands; Enter on *Fly there* or *Warp*; M, Esc or the bound map key closes; drag spins the map; wheel or pinch zooms. / or F focuses *Find an activity*; type, then Enter takes the first result, ↓ / ↑ move through results, Esc clears the search and then closes the map.
 
 ### Opening
 

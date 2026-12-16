@@ -15,7 +15,7 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R05 | Purchase with shared candy credits | B4, F2, F4 | Changed by decision | Wool replaces candy credits (design decision). Server ledger sells vehicles and part ranks (PR 9, ledger.test.mjs); classic garage still spends credits until F4. |
 | R06 | Keep independent equipped vehicles | E1 | Kept | Classic (speed.py, motors.test.mjs). Save v2 keeps garage.active for both classes (save-schema.test.mjs). |
 | R07 | Allow live exterior edits | F12 | Kept in classic | Classic motor-model.js. Fleecefall rebuild F12 (T26) not started. |
-| R08 | Offer six parts with three paid ranks | F4 | Kept | Classic (motors.test.mjs). Ledger prices part ranks 1-3 in order (PR 9, ledger.test.mjs). |
+| R08 | Offer six parts with three paid ranks | F4 | Kept | Classic (motors.test.mjs). Ledger prices part ranks 1-3 in order (PR 9, ledger.test.mjs); bought with Wool in both garages (PR 25). |
 | R09 | Offer six tuning controls and four presets | E1 | Kept | Classic (motors.test.mjs). PR 12 makes every card stat drive handling. |
 | R10 | Drive the selected build in races and space | D12 | Kept in classic | Classic game.js. Fleecefall D12 not started. |
 | R11 | Provide ten events across five districts | E1 | Kept | Classic (motors.test.mjs). PR 12 keeps all 10 events and both finals. |
@@ -33,21 +33,21 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R23 | Provide native exchange parity across providers | H8, H5, H6 | Needs Fred | One embedded and three external routes in classic; scope decision H8 (T03) and security review H6 (T04) pending. |
 | R24 | Keep player and trading identities separate | H2 | In review | Fleecefall has no wallet code; market code loads only in WallSheep; tests fail on signing, sending, wallet-connect or POST in market code (PR 11). |
 | R25 | Allow falling or jumping beyond supported land | C4 | In review | Classic (leap.py). Fleecefall edge flip and rocket recovery (fleecefall.py §4). |
-| R26 | Respect reduced motion | J5 | In review | Classic (game.js). Fleecefall reduced motion: no spin, warps instead of flights (fleecefall.py §9). |
+| R26 | Respect reduced motion | J5 | In review | Classic (game.js). Fleecefall: warps instead of flights and no looping animation when the device asks for less motion, checked on every screen by tests/fleecefall-a11y.py (PR 23); reduced motion now cycles System, On, Off. |
 | R27 | Improve stadium structure and spectators | E6, I10 | Partial | Classic stadium kept. PR 12 adds crowd waves; arena art I10 not started. |
 | R28 | Improve field and match feedback | E6 | Improved in PR 12 | Landing marker, graded contact, called serves (PR 12). |
 | R29 | Preserve training, surfaces, skill shots and friendly play | E6, E7 | Improved in PR 12 | Training, surfaces and friendly kept; new drills and head-to-head records (PR 12). Balance pass E7 (T29) not started. |
 | R30 | Score turns, cut-offs, flips and rolls | E8 | Improved in PR 12 | Classic freestyle.test.mjs; PR 12 timing coach and move list. |
 | R31 | Support rail entries, switches, presses and exits | E8 | Improved in PR 12 | Classic freestyle.test.mjs; PR 12 rail balance and alternate lines. |
-| R32 | Improve the full arcade loop | D7 | Kept in classic | Classic arcade and passport (stargames.py). Every game reachable from Fleecefall hubs. D7 (T30) not started. |
+| R32 | Improve the full arcade loop | D7 | Kept in classic | Classic arcade and passport (stargames.py). Stamps, missions and XP come home to Fleecefall (D7, PR 25). |
 | R33 | Rebuild the packed assets in Blender | I2, I3 | Started | Classic packs kept. Blender sheep, rocket and pad in Fleecefall in PR 14. |
 | R34 | Deliver a working editable Blender project | I2 | Started | Scripted Blender pipeline (I2, per build list). |
 | R35 | Review and improve every visual element individually | I17 | Not started | Per-element art sign-off I17 (T13-T20) not started. |
 | R36 | Continue through failed model downloads | K2, K3 | Partial | Classic fallback world (atelier.py). Fleecefall keeps placeholders if a GLB fails; offline copy and measured first load (PR 11). Low-detail models K3 not started. |
-| R37 | Keep recoverable releases | A6 | Partial | Rollback steps in docs/handoff/README.md. Staging drill A6 (T40) needs A3/A5. |
+| R37 | Keep recoverable releases | A6 | In review | PR 24: staging release and rollback drill run (deploy/drill.md): bad release rolled back in 1.8 s, save restored from a D1 Time Travel bookmark. Runbook deploy/README.md. |
 | R38 | Supply the project context and work list | J7, A8 | In review | This handoff set, the build list and the design doc (A8 needs Fred). Strings separated from code (J7, PR 11). |
 | R39 | Check physical desktop and mobile environments | K4 | Not started | Emulated Chromium only. Physical devices K4 (T01) need hardware. |
-| R40 | Retain optional account backup | B6, B7 | Partial | Cloud sync merged (PR 9, save-cloud.test.mjs) and exercised against a local worker (fleecefall.py §10). Real test account T06 needs A3. |
+| R40 | Retain optional account backup | B6, B7 | In review | Cloud sync merged (PR 9). PR 24: real cloud restore on staging, server (live-flock/testing/remote.mjs) and browser second device (tests/staging.py §3), plus a database restore (deploy/drill.md). |
 
 ## T01–T40
 
@@ -60,8 +60,8 @@ The brief's backlog lists these by priority; they are in number order here.
 | T03 | P0 | Define the intended exchange scope and supported-provider matrix | R23 | H8 | Needs Fred | Exchange scope decision H8. |
 | T04 | P0 | Review the exchange integration before testing execution | R23 | H6 | Started | Desk cases tested server side in PR 10 (desk.test.mjs); desk stays off. |
 | T05 | P1 | Add supported native provider journeys after T03 and T04 | R23 | H8, H5 | Blocked | Waits on T03 and T04. |
-| T06 | P0 | Validate cloud restore with a test account | R40 | B6 | Partial | Two-profile sync, stale device and undo covered in save-cloud.test.mjs (PR 9) and fleecefall.py §10 against a local worker; a real test account needs A3. |
-| T07 | P0 | Add staged browser regression jobs for the critical path | R37 | A7 | Started | CI on PR 11 runs 26 browser suites in four shards plus Node and worker tests; fleecefall.py covers old save, payout, phone, offline (PR 11). |
+| T06 | P0 | Validate cloud restore with a test account | R40 | B6 | In review | PR 24: a real test account on staging pushes, restores on a second device, refuses a stale push and undoes a replacement (remote.mjs, tests/staging.py §3, Live checks workflow). |
+| T07 | P0 | Add staged browser regression jobs for the critical path | R37 | A7 | In review | CI runs 26 browser suites plus Node and worker tests. PR 24 adds the Live checks workflow: 15 server checks and the browser critical path against the deployed staging, on server PRs, daily and by hand. |
 | T08 | P0 | Define which scores and rewards must be authoritative | R17 | B3 | Done | docs/save/trust-rules.md (PR 6). |
 | T09 | P1 | Create a versioned race service after T08 | R17 | G6 | In review | Server-stamped heats with replay log merged (PR 13); client in PR 26 (live-heats.test.mjs races two pilots through the real worker on a virtual clock). |
 | T10 | P1 | Stabilise live finishes and reconnects | R16 | G6 | In review | Silent racer drop and idempotent retries merged (PR 13). Client queue in PR 26: checkpoints in order, spaced, a lost reply resent and counted once, a reload mid-race resumes from the server's count. |
@@ -84,17 +84,17 @@ The brief's backlog lists these by priority; they are in number order here.
 | T27 | P1 | Make wave and tube lines easier to learn | R30 | E8 | In review | Lip cue and timing coach in PR 12; novice tests not run. |
 | T28 | P1 | Extend the rail park | R31 | E8 | In review | Alternate rail lines and balance in PR 12. |
 | T29 | P1 | Run tennis surface and opponent balance passes | R29 | E7 | Started | Landing marker in PR 12; balance pass not run. |
-| T30 | P1 | Check the passport economy end to end | R32 | D7 | Not started | D7. |
+| T30 | P1 | Check the passport economy end to end | R32 | D7 | In review | PR 25: stamp, mission and egg Wool paid once after the migration baseline, checked in Node and in the browser. |
 | T31 | P1 | Improve short activities and festival readability | R32 | E22, J6 | In review | Every Fleecefall sound has a visual cue and captions (PR 11). Festival readability E22 not started. |
-| T32 | P1 | Audit map links and landings everywhere | R02 | D5 | Started | Every classic place and panel has a Fleecefall door, test-enforced (PR 11); the landing audit itself not run. |
+| T32 | P1 | Audit map links and landings everywhere | R02 | D5 | In review | PR 25: every search result lands on a hub pad, an allowlisted classic place or a panel (tests/finder.test.mjs). |
 | T33 | P1 | Strengthen slow and offline startup | R36 | K2 | In review | Measured: first play 2.95 s → 2.47 s on emulated Slow 4G, 0.2 s repeat visits, offline reload tested (PR 11). Low-detail packs K3 not started. |
-| T34 | P1 | Audit controller focus, readability and reduced motion | R26 | J5 | Started | Keyboard-only, focus, contrast, text to 200%, reduced motion in Fleecefall (PR 11); a repeatable checklist run on every screen not done. |
+| T34 | P1 | Audit controller focus, readability and reduced motion | R26 | J5 | In review | Repeatable checklist on 40+ screens in PR 23: axe-core WCAG 2.2 AA, keyboard focus and Tab trapping, 200% text on laptop and phone, contrast, reduced motion, 44 px targets (tests/fleecefall-a11y.py, -large.py; docs/handoff/accessibility.md). Screen readers and real phones still need people. |
 | T35 | P1 | Review room safety and privacy controls | R17 | G8 | In review | Mute, block, report server side (PR 10, PR 13) and client (PR 11). |
 | T36 | P2 | Deepen the island story without mandatory trading | R32 | E13 | Not started | Build list E13: [Not started] |
 | T37 | P2 | Give vehicles and sports distinct sound profiles | R13 | I20 | Not started | Build list I20: [Not started] |
 | T38 | P2 | Separate display strings from save IDs | R38 | J7 | In review | Fleecefall strings in string files, full European Portuguese, tested (PR 11). Long labels were checked on the emulated phone layout only, not on real phones. |
 | T39 | P2 | Make opt-in playtest evidence repeatable | R39 | K6 | In review | Opt-in local diagnostics without wallet, microphone or chat data (PR 11). |
-| T40 | P2 | Rehearse release rollback and rescue of newer saves | R37 | A6 | Not started | Needs a staging copy (A5). |
+| T40 | P2 | Rehearse release rollback and rescue of newer saves | R37 | A6 | In review | PR 24: drill on staging (deploy/drill.md); newer-save rescue checked on staging by tests/staging.py §5. |
 
 ## Build list (150 ids)
 
@@ -104,11 +104,11 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 |---|---|---|---|---|
 | A1 | Merge the journey map |  | Done | PR 3 |
 | A2 | Add the Live Flock server code to YHWH_Universe |  | Done | PR 2 |
-| A3 | Own deployment of the server |  | Needs Fred | A Cloudflare account for the Worker and its D1 databases |
-| A4 | Point the client at our server |  | Not started |  |
-| A5 | Staging site |  | Not started |  |
-| A6 | Release and rollback drill | T40 | Not started |  |
-| A7 | CI browser tests on the critical path | T07 | Started | PR 1, PR 4: 25 browser suites run in CI |
+| A3 | Own deployment of the server |  | In review | PR 24: live-flock-staging and live-flock on Fred's Cloudflare account, each with its own D1 database (deploy/README.md). Both deployed and checked. |
+| A4 | Point the client at our server |  | In review | PR 24: src/environments.js; tests/deploy.test.mjs. The old chatgpt.site host is no longer used. |
+| A5 | Staging site |  | In review | PR 24: https://fleecefall-staging.rocketsheep.workers.dev (deploy/staging-game). |
+| A6 | Release and rollback drill | T40 | In review | PR 24: deploy/drill.md, deploy/api/rollback.js. |
+| A7 | CI browser tests on the critical path | T07 | In review | PR 24: .github/workflows/staging.yml runs tests/staging.py and remote.mjs against staging. |
 | A8 | Game design document |  | Needs Fred | Agree the design doc |
 | A9 | Art and UI style guide |  | Not started |  |
 | B1 | Save schema v2 |  | Done | PR 6 |
@@ -134,9 +134,9 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | D2 | District travel |  | In review | PR 11 |
 | D3 | District hubs |  | In review | PR 11 |
 | D4 | Shared world |  | Started | PR 11: opens today's world |
-| D5 | Fold old navigation into the star map | T32 | Started | PR 11: every classic place and panel has a door (test). Search by activity and guided flight not built. |
+| D5 | Fold old navigation into the star map | T32 | In review | PR 25: star-map search by activity (games, classic places, panels; English and Portuguese) and guided flight with a beam on the game pad (tests/finder.test.mjs, fleecefall-shop.py). |
 | D6 | District medals |  | In review | PR 11 |
-| D7 | Carry over missions, passport, eggs and XP | T30 | Not started |  |
+| D7 | Carry over missions, passport, eggs and XP | T30 | In review | PR 25: classic missions, arcade stamps, eggs, crystals and pilot XP come home to Fleecefall once, with a Passport panel (tests/passport.test.mjs, fleecefall-shop.py). |
 | D8 | Loomworks district |  | Started | Rooms in PR 19; voice and view-only screen sharing in PR 26; desks and project shelf to build |
 | D9 | Guides |  | Not started |  |
 | D10 | Collectables and power cans |  | Not started |  |
@@ -169,15 +169,15 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | E25 | Story: Wild Flock and Flock Duel |  | Not started |  |
 | E26 | Story: Macaron Run |  | Not started |  |
 | F1 | Wool economy model |  | Started | Draft tables in src/save/economy.js, PR 9 |
-| F2 | Rescale prices and rewards |  | Started | PR 9 tables; PR 11 garage shows vehicle and part prices in Wool from src/save/economy.js. Rocket parts, outfits, gear unpriced. |
+| F2 | Rescale prices and rewards |  | In review | PR 9 tables; PR 25 prices rocket parts, outfits and gear in Wool (src/save/catalog.js, docs/save/shop.md). |
 | F3 | Island shop |  | In review | PR 11 |
-| F4 | Rocket and car upgrades |  | Not started |  |
+| F4 | Rocket and car upgrades |  | In review | PR 25: rocket parts in Wool, car parts and vehicles bought in the island shop; the classic garage spends island Wool, not credits (tests/shop.test.mjs, speed.py). |
 | F5 | Daily and weekly goals |  | In review | Server PR 13, client PR 19 |
 | F6 | Seasonal cups |  | In review | Server PR 13, client PR 19 |
-| F7 | Economy playtest |  | Not started |  |
-| F8 | Pilot XP and skills |  | Not started |  |
-| F9 | Gear and items |  | Not started |  |
-| F10 | Store and forge |  | Not started |  |
+| F7 | Economy playtest |  | Started | PR 25: simulated economy playtest (tools/economy-sim.mjs, docs/save/economy-sim.md) with proposals; a human playtest is still needed. |
+| F8 | Pilot XP and skills |  | Started | PR 25: pilot XP and levels carry over and grow with Fleecefall medals; skills come with the rebuilt games. |
+| F9 | Gear and items |  | In review | PR 25: sixteen gear items and outfits with catalogue IDs and Wool prices, sold by the ledger, shown on the pilot. |
+| F10 | Store and forge |  | In review | PR 25: gear store and forge (craft and ranks 2 to 3 for Wool). |
 | F11 | Companion |  | Not started |  |
 | F12 | Garage extras | T26 | Not started |  |
 | G1 | Friend codes and list |  | Started | Server side merged, PR 10 |
@@ -226,12 +226,12 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | J2 | Phone controls |  | Started | PR 11: touch controls and touch building |
 | J3 | Gamepad support |  | Started | PR 11: gamepad play and menus in Fleecefall |
 | J4 | Key remapping |  | In review | PR 11 |
-| J5 | Accessibility pass | T34 | Started | PR 11: keyboard-only menus and reduced motion |
+| J5 | Accessibility pass | T34 | In review | PR 23: checklist run on every screen and its failures fixed (docs/handoff/accessibility.md) |
 | J6 | Non-audio cues | T31 | In review | PR 11: cues table in audio.js (test-enforced) and sound captions (fleecefall.py §12) |
 | J7 | Separate text from code | T38 | In review | PR 11 |
 | J8 | European Portuguese |  | In review | PR 11 |
 | J9 | Help and settings |  | In review | PR 11 |
-| J10 | Photo mode |  | Not started |  |
+| J10 | Photo mode |  | In review | PR 23: photo mode with filters, frames, lenses, PNG save and share (fleecefall.py §14) |
 | K1 | Performance budget |  | Started | PR 11: proposed budget in docs/fleecefall/README.md; needs Fred to agree |
 | K2 | Faster first load | T33 | In review | PR 11: measured 2.95 s → 2.47 s (Slow 4G), 5.44 s → 4.50 s (Fast 3G), 0.2 s repeat |
 | K3 | Low-detail models |  | Not started |  |
@@ -239,11 +239,11 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | K5 | Offline and poor network |  | In review | PR 9 sync queue; PR 11 offline copy (sw.js), network chip, offline reload in fleecefall.py §12 |
 | K6 | Opt-in diagnostics | T39 | In review | PR 11: diagnostics.js; scrubbing tested in fleecefall.test.mjs |
 | L1 | Full regression suite |  | Started | CI runs the Node, server and browser suites |
-| L2 | Security review |  | Not started |  |
-| L3 | Privacy policy and terms |  | Not started |  |
+| L2 | Security review |  | In review | PR 23: docs/handoff/security-review.md; S2–S5 fixed (sign-in flood limit, CSP, number coercion, referrer); S1 endpoint moves with the server deployment (A3/A4) |
+| L3 | Privacy policy and terms |  | Needs Fred | PR 23: docs/legal/ privacy policy and terms drafts from the code; need a lawyer's review and Fred's details |
 | L4 | Age and consent rules |  | In review | Server PR 13, age question PR 19 |
 | L5 | External playtests |  | Not started |  |
-| L6 | Bug bash |  | Not started |  |
+| L6 | Bug bash |  | Started | PR 23: tests/fleecefall-bugbash.py and docs/handoff/bug-bash.md; 3 bugs found and fixed; repeat before M2 with people (L5) |
 | L7 | Content-complete review |  | Not started |  |
 | L8 | Feature parity sign-off | R01, R40 | Not started |  |
 | M1 | Closed beta |  | Not started |  |

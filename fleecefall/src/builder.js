@@ -1,12 +1,12 @@
 // The free island builder (C5): buy set pieces with Wool, then place, move,
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
-import { T, make, mat } from "./models.js?v=80a858ba67a5";
-import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=297d6e37cc5c";
-import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=31b89dba9f2a";
-import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=3d9c366e2928";
-import { woolBalance } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { islandRadius } from "./data.js?v=31b89dba9f2a";
+import { T, make, mat } from "./models.js?v=8f71a2c82bae";
+import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=8f91f57e61c9";
+import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=4fec2a1cb6b8";
+import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=88cdfae4a1b9";
+import { woolBalance } from "../../src/save/schema.js?v=e243f4da8275";
+import { islandRadius } from "./data.js?v=4fec2a1cb6b8";
 
 export function createBuilder(ctx) {
   const { engine, save } = ctx;
@@ -37,7 +37,7 @@ export function createBuilder(ctx) {
         const open = pieceOpen(save, id);
         const free = spare(save, id);
         const need = p.rank ? t("{district} {rank}", { district: districts[p.rank[0]].name, rank: ranks[p.rank[1]].name }) : "";
-        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" role="listitem" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'} aria-label="${esc(itemLabel(id, p, open, free, need))}">
+        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'} aria-label="${esc(itemLabel(id, p, open, free, need))}">
           <span class="thumb" style="background-image:url(${thumb(id)})"></span>
           <span>${esc(p.name)}</span>
           ${open ? `<span class="price">${woolIcon}${fmt(p.price)}</span>` : `<span class="own">${t("Needs {rank}", { rank: esc(need) })}</span>`}
@@ -145,6 +145,9 @@ export function createBuilder(ctx) {
         : p.price >= next
           ? t("Buying this grows your island!")
           : t("Counts toward growing your island ({n} Wool to go).", { n: fmt(next) });
+    // J5: sit just above the tray, however tall large text makes it.
+    const tray = $("#builder .tray");
+    if (tray) box.style.bottom = Math.round(tray.getBoundingClientRect().height + 10) + "px";
   }
 
   function setGhost(id) {

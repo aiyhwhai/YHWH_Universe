@@ -9,6 +9,10 @@ This folder is the handoff set for Fred: everything is here to check. Statements
 | [functional-spec.md](functional-spec.md) | What a player can do, screen by screen, with the complete controls |
 | [traceability.md](traceability.md), [traceability.csv](traceability.csv) | R01–R40, T01–T40 and all 150 Build list ids, with status and evidence |
 | [remaining.md](remaining.md) | What remains, in priority order |
+| [accessibility.md](accessibility.md) | The accessibility checklist, the screens it runs on, what it found and fixed (J5, T34) |
+| [security-review.md](security-review.md) | L2 security review of the client and the Live Flock server, with findings and fixes |
+| [bug-bash.md](bug-bash.md) | L6 bug bash: what was played, what broke, what was fixed |
+| [../legal/](../legal/) | L3 privacy policy and terms, **drafts for a lawyer's review** |
 | [../fleecefall/README.md](../fleecefall/README.md) | Fleecefall's own README: player view, decisions to check, models, performance |
 
 The original HWYH repository was not changed. Nothing was deployed, merged, signed or paid. All work is in `aiyhwhai/YHWH_Universe`, in open pull requests.
@@ -39,7 +43,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 
 - **Games are not rebuilt yet.** Every pad opens the classic game (section E). PR 12 upgrades Moonpool, tennis, surf, snowboard and Speed inside the classic game.
 - **Client for PR 13's server work**: goals, cups, visits and Loomworks rooms are merged (PR 19); live heats and Loomworks voice and view-only screen sharing are in PR 26. Calls need a TURN relay configured for players behind strict networks (docs/server/voice.md).
-- **Economy** (F2, F4, F7–F10): set pieces, vehicles and parts are priced in Wool; rocket parts, outfits and gear have no catalogue ids or prices yet, and the classic garage still spends credits. The economy playtest has not been run.
+- **Economy** (F2, F4, F7–F10): everything is priced in Wool, rocket parts, outfits and gear included, and the classic garage spends island Wool (PR 25, prices are drafts in `docs/save/shop.md`). Aureus keeps its 1,000,000 $YHWH holding check. The playtest was simulated (`docs/save/economy-sim.md`); a human playtest is still to run. The classic pilot store still uses candy credits and materials.
 - **Art** (section I): placeholders behind stable model names everywhere except the pilots, rocket and pad in PR 14. Final islands, WallSheep art, sign-off and sound effects are not started.
 - **Shared world in Fleecefall** (D4, D9–D12): reached through the classic game; collectables, guides, watch-together and ship flight are not rebuilt.
 - **Exchange** (H3–H8): WallSheep reads prices and links out; candles, the integrated Jupiter form and any native provider journeys stay in the classic game until Fred decides the scope (H8).
@@ -50,7 +54,6 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 | Needs | For | Who |
 |---|---|---|
 | GitHub Actions billing or spending limit | Any CI result on new pushes (refused since about 07:40 UTC) | Fred |
-| A Cloudflare account with Workers and D1 | Deploying Live Flock (A3), then pointing the client at it (A4), staging (A5), the rollback drill (A6), a real cloud-restore test (T06) | Fred |
 | Agreement on the design document | A8, and through it the art style guide and the performance budget (K1) | Fred |
 | Receiving wallet, refund rules, caps; EU legal advice; security review | Buy Wool desk (H3, H4, H6, H5); it stays off until then | Fred, a lawyer, a reviewer |
 | Exchange scope decision | Candles, the Jupiter form and provider journeys (H8, T02, T03, T05) | Fred |
@@ -61,7 +64,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 
 ## Rollback
 
-Nothing is deployed, so today there is nothing to roll back. After a merge:
+The Live Flock server and the staging site roll back in seconds by redeploying the previous Worker version, and the databases restore to a D1 Time Travel bookmark: see [deploy/README.md](../../deploy/README.md#rollback) and the rehearsal in [deploy/drill.md](../../deploy/drill.md). For the game on GitHub Pages, after a merge:
 
 1. **A PR that misbehaves after merge**: on a new branch, `git revert -m 1 <merge commit>`, open a PR, let CI pass, merge. Never force-push main. Pages redeploys main.
 2. **Fleecefall (PR 11)** is additive: the classic game at `/` keeps working with it reverted. Saves are safe both ways: the v2 save format came in PR 6, and fields Fleecefall added (`settings.captions`, `settings.diagnostics`, `settings.language`, the `wallsheep` flag) are dropped harmlessly by older code.

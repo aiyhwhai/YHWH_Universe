@@ -40,6 +40,7 @@ test("a new save holds every section at its starting value", () => {
     "island",
     "rocket",
     "garage",
+    "kit",
     "wool",
     "medals",
     "progress",
@@ -57,6 +58,7 @@ test("a new save holds every section at its starting value", () => {
   });
   assert.deepEqual(Object.keys(s.garage.vehicles), ["merino", "skip"]);
   assert.deepEqual(s.garage.active, { street: "merino", orbit: "skip" });
+  assert.deepEqual(s.kit, { gear: {}, worn: {} });
   assert.deepEqual(s.wool, { local: STARTER_WOOL, server: null, pending: [] });
   assert.deepEqual(s.medals, {});
   assert.equal(s.settings.language, null);

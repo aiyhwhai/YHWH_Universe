@@ -1,14 +1,16 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
-import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=297d6e37cc5c";
-import { localise } from "./strings.js?v=e745ddfc8fae";
-import { districts, destinations, games, ranks } from "./data.js?v=31b89dba9f2a";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=3d9c366e2928";
-import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=c17691e09803";
+import { T, make, mat, ball, cone } from "./models.js?v=8f71a2c82bae";
+import { decorateRocket } from "./looks.js?v=906abdb25f8d";
+import { search } from "./finder.js?v=3730178c19e2";
+import { skyDome, starField, glowSprite } from "./engine.js?v=97a785d0acb8";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=8f91f57e61c9";
+import { localise } from "./strings.js?v=29c0949f72fc";
+import { districts, destinations, games, ranks } from "./data.js?v=4fec2a1cb6b8";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=88cdfae4a1b9";
+import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
+import { wallsheepOpen } from "./wallsheep.js?v=94ea43894fac";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -44,6 +46,7 @@ export function createStarMap(ctx) {
       g.add(lm);
     } else if (kind === "home") {
       const rk = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rk, save.rocket.fitted);
       rk.scale.setScalar(0.45);
       rk.position.set(0, 0, -1.4);
       g.add(rk);
@@ -78,6 +81,51 @@ export function createStarMap(ctx) {
     if (b) pick(b.dataset.place);
   });
   $("#mapClose").onclick = () => ctx.closeMap();
+
+  // D5: search by activity. Results fly there with a guide, or open the place.
+  let results = [];
+  function found(q) {
+    results = search(q);
+    const box = $("#mapFound");
+    box.hidden = !q.trim();
+    box.innerHTML = results.length
+      ? results.map((a, i) => `<button type="button" role="listitem" data-find="${i}"><span>${esc(a.name)}<small>${esc(a.sub)}</small></span><b>${a.kind === "game" ? tr("Fly there") : a.kind === "panel" ? tr("Open") : tr("Show")}</b></button>`).join("")
+      : `<p class="note">${tr("Nothing found. Try tennis, racing, snooker, cinema or outfits.")}</p>`;
+  }
+  const finder = $("#mapFind");
+  finder.addEventListener("input", () => found(finder.value));
+  finder.addEventListener("keydown", (e) => {
+    if (e.code === "Enter" && results[0]) (e.preventDefault(), go(results[0]));
+  });
+  $("#mapFound").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-find]");
+    if (b) go(results[+b.dataset.find]);
+  });
+  $("#mapFound").addEventListener("keydown", (e) => {
+    if (e.code === "Escape") return finder.focus();
+    if (!["ArrowDown", "ArrowUp"].includes(e.code)) return;
+    const list = $$("#mapFound button"), i = list.indexOf(document.activeElement);
+    (list[i + (e.code === "ArrowDown" ? 1 : -1)] || finder).focus();
+    e.preventDefault();
+  });
+  function go(a) {
+    if (!a) return;
+    finder.value = "";
+    found("");
+    if (a.kind === "panel") return ctx.closeMap(), ctx.mapAction(a.act, a.tab);
+    if (a.kind === "place") {
+      // Show the island's card with the place's own button ready to press.
+      pick(a.where);
+      const b = [...$("#mapCard").querySelectorAll("[data-classic]")].find((x) => x.dataset.classic === a.open);
+      if (b) b.classList.add("found"), b.focus({ preventScroll: true });
+      return;
+    }
+    // Guided flight: fly to the district, then a beam marks the game's pad.
+    ctx.guideTo(a);
+    if (ctx.where === a.where) return ctx.closeMap(), ctx.startGuide();
+    pick(a.where);
+    travel(a.where, false);
+  }
 
   function card(p) {
     const box = $("#mapCard");
@@ -134,6 +182,7 @@ export function createStarMap(ctx) {
 
   // A small rocket flies from where the player is to the chosen island.
   const ship = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(ship, save.rocket.fitted);
   ship.scale.setScalar(0.35);
   ship.visible = false;
   scene.add(ship);
@@ -201,9 +250,27 @@ export function createStarMap(ctx) {
       const vis = proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.1 && !flying;
       b.style.display = vis ? "" : "none";
       if (vis) {
-        b.style.left = ((proj.x + 1) / 2) * w + "px";
+        // J5: keep the whole label on screen, even with large text.
+        const half = b.offsetWidth / 2 + 6;
+        b.style.left = Math.min(w - half, Math.max(half, ((proj.x + 1) / 2) * w)) + "px";
         b.style.top = ((1 - proj.y) / 2) * h + "px";
       }
+    }
+    // J5: labels that land on each other (close islands, large text) are
+    // nudged down until every one can be read and tapped on its own.
+    const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
+    shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const boxes = [];
+    for (const b of shown) {
+      let top = parseFloat(b.style.top);
+      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (!hit) break;
+        top = hit.y + (hit.h + ht) / 2 + 4;
+      }
+      b.style.top = top + "px";
+      boxes.push({ x: left, y: top, w: wd, h: ht });
     }
   });
 
@@ -212,6 +279,7 @@ export function createStarMap(ctx) {
       return open;
     },
     show(select) {
+      $("#mapFind").placeholder = tr("Find an activity: tennis, racing, outfits…");
       open = true;
       chosen = null;
       $("#starmap").hidden = false;
@@ -230,6 +298,20 @@ export function createStarMap(ctx) {
     },
     key(e) {
       if (!open) return false;
+      // D5: typing in the activity search never steers or closes the map.
+      if (e.target?.id === "mapFind") {
+        if (e.code === "Escape") {
+          if (e.target.value) (e.target.value = ""), found("");
+          else ctx.closeMap();
+        } else if (e.code === "ArrowDown") $("#mapFound button")?.focus(), e.preventDefault();
+        return true;
+      }
+      if (e.target?.closest?.("#mapFound")) return true;
+      if ((e.key === "/" || e.code === "KeyF") && !flying) {
+        $("#mapFind").focus();
+        e.preventDefault();
+        return true;
+      }
       if (e.code === "Escape" || e.code === "KeyM" || ctx.input?.is(e.code, "map")) {
         if (!flying) ctx.closeMap();
         return true;

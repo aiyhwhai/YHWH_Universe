@@ -114,3 +114,134 @@ export const islandPieces = Object.freeze({
   "lyra-lamp": 60000,
   "pool-trophy": 60000,
 });
+
+// Rocket parts (F4), by slot. The first entry of hull, wings and engine is the
+// free "starter" part every rocket has; the three trails the classic game gave
+// away stay free. Prices are the F7 draft (docs/save/shop.md): small
+// cosmetics 4,000 to 12,000 Wool, mid 15,000 to 45,000, showpieces 60,000 to
+// 150,000. The Wool ledger sells them as rocket/<slot>/<id>.
+export const rocketParts = Object.freeze({
+  hull: Object.freeze({
+    starter: 0,
+    "candy-stripe": 8000,
+    chrome: 20000,
+    moonstone: 45000,
+    golden: 120000,
+  }),
+  wings: Object.freeze({
+    starter: 0,
+    fins: 6000,
+    delta: 15000,
+    swept: 30000,
+    "halo-ring": 90000,
+  }),
+  engine: Object.freeze({
+    starter: 0,
+    twin: 10000,
+    ion: 25000,
+    nova: 60000,
+  }),
+  trail: Object.freeze({
+    strawberry: 0,
+    mint: 0,
+    sunshine: 0,
+    rainbow: 12000,
+    comet: 18000,
+    stardust: 25000,
+    aurora: 40000,
+  }),
+});
+
+// Pilot outfits (C7, F9), by slot. Every slot starts empty (the sheep's own
+// look). The ledger sells them as outfit/<slot>/<id>.
+export const outfits = Object.freeze({
+  wool: Object.freeze({
+    "cotton-candy": 5000,
+    "mint-cloud": 5000,
+    sunset: 12000,
+    midnight: 12000,
+    galaxy: 40000,
+  }),
+  face: Object.freeze({
+    "star-shades": 4000,
+    "heart-glasses": 6000,
+    monocle: 6000,
+    visor: 9000,
+  }),
+  helmet: Object.freeze({
+    cap: 5000,
+    "flower-crown": 8000,
+    "space-bubble": 20000,
+    halo: 50000,
+    crown: 75000,
+  }),
+  suit: Object.freeze({
+    scarf: 4000,
+    "racing-suit": 15000,
+    "space-suit": 25000,
+    cape: 30000,
+  }),
+});
+
+// Pilot gear (F9) from the classic store and workshop, with stable IDs in the
+// classic game's order (index i of src/progression.js `gear` is gearIds[i]).
+// Store items cost their old credits at 1,000 Wool each; crafted items cost
+// their old recipe at `MATERIAL_WOOL` a unit (F10, the forge). Every item has
+// three ranks: rank 1 buys or forges it, ranks 2 and 3 are forge upgrades.
+// The ledger sells them as gear/<id>/<rank>.
+export const MATERIAL_WOOL = 4000;
+export const gearIds = Object.freeze([
+  "comet-runners",
+  "sunbeam-strings",
+  "cloud-armour",
+  "stardust-skates",
+  "nova-regulator",
+  "orbit-suit",
+  "meteor-racket",
+  "glacier-snowboard",
+  "lagoon-surfboard",
+  "petal-bells",
+  "halo-shield",
+  "rally-racket",
+  "storm-fins",
+  "jump-springs",
+  "glider-snowboard",
+  "foam-surfboard",
+]);
+// id: [slot, how it is made, rank 1 price]. "store" items are bought; "forge"
+// items are made at the forge. Upgrades cost (2r - 1) material units for rank
+// r, as the classic workshop's r wool + (r - 1) ore did.
+export const gear = Object.freeze({
+  "comet-runners": ["boots", "store", 25000],
+  "sunbeam-strings": ["tool", "store", 35000],
+  "cloud-armour": ["suit", "store", 40000],
+  "stardust-skates": ["boots", "forge", 12000],
+  "nova-regulator": ["tool", "forge", 16000],
+  "orbit-suit": ["suit", "forge", 28000],
+  "meteor-racket": ["tool", "forge", 40000],
+  "glacier-snowboard": ["snowboard", "forge", 12000],
+  "lagoon-surfboard": ["surfboard", "forge", 12000],
+  "petal-bells": ["chime", "forge", 12000],
+  "halo-shield": ["shield", "forge", 16000],
+  "rally-racket": ["tool", "store", 18000],
+  "storm-fins": ["drive", "forge", 16000],
+  "jump-springs": ["boots", "forge", 12000],
+  "glider-snowboard": ["snowboard", "store", 18000],
+  "foam-surfboard": ["surfboard", "store", 18000],
+});
+export const gearSlots = Object.freeze([
+  "boots",
+  "tool",
+  "suit",
+  "snowboard",
+  "surfboard",
+  "chime",
+  "shield",
+  "drive",
+]);
+export const gearUpgrade = (rank) => (2 * rank - 1) * MATERIAL_WOOL;
+
+// The one thing not sold for Wool: Aureus, the premium builder, opens for a
+// wallet holding at least this much $YHWH, checked read-only (Fred, 16
+// December 2026). Nothing in the game takes or moves the tokens.
+export const AUREUS_YHWH = 1_000_000;

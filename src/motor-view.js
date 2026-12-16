@@ -18,9 +18,9 @@ import {
   stamp,
   dispose,
   own,
-} from "./motor-model.js?v=a7ddbdacaf8b";
-import { buildSpec, bound } from "./paddock.js?v=f75a472bfc08";
-import { openSide, roadTrips } from "./velocity.js?v=058a660ae5d5";
+} from "./motor-model.js?v=8a3654b15a8b";
+import { buildSpec, bound } from "./paddock.js?v=5be989b87c42";
+import { openSide, roadTrips } from "./velocity.js?v=a6789f72ad38";
 const coal = "#10142a",
   iron = "#272d45",
   mint = "!#68ffed",

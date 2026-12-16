@@ -10,8 +10,8 @@ import {
   wool,
   RANKED_EDGE,
   garage as freshGarage,
-} from "./paddock.js?v=f75a472bfc08";
-import { newRun, stepRun } from "./velocity.js?v=058a660ae5d5";
+} from "./paddock.js?v=5be989b87c42";
+import { newRun, stepRun } from "./velocity.js?v=a6789f72ad38";
 const copy = (v) => JSON.parse(JSON.stringify(v));
 export const MAX_BUILDS = 4;
 export function saveBuild(g, spec, name) {

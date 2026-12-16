@@ -3,7 +3,7 @@ import {
   onAccountChange,
   verifyPhantom,
   request,
-} from "./session.js?v=7d6b0e6ef51c";
+} from "./session.js?v=76171fd0082f";
 import { mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { audience } from "./audience.js?v=63d4e61f9dab";
 function connected(wallet) {

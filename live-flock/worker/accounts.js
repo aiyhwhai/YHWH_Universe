@@ -1,3 +1,4 @@
+import { siteOf } from "./site.js";
 import { balanceGate, permitted } from "./gate.js";
 import { address } from "./solana.js";
 import { ageGate, declareAge } from "./age.js";
@@ -28,14 +29,16 @@ const hexString = (s, n) =>
   typeof s === "string" && s.length === n && /^[a-f0-9]+$/.test(s);
 const unpack = (hex) =>
   Uint8Array.from(hex.match(/../g), (v) => parseInt(v, 16));
-function signInMessage(key, nonce, issued) {
+// The game's host and address come from the deployment (site.js); the game
+// builds the same text itself (src/session.js) and refuses any other.
+function signInMessage(site, key, nonce, issued) {
   return [
-    "aiyhwhai.github.io wants you to sign in with your Solana account:",
+    site.host + " wants you to sign in with your Solana account:",
     address(key),
     "",
     "Sign in to RocketSheep Odyssey. This message does not authorize a transaction.",
     "",
-    "URI: https://aiyhwhai.github.io/HWYH/",
+    "URI: " + site.url,
     "Version: 1",
     "Chain ID: mainnet",
     "Nonce: " + nonce,
@@ -43,7 +46,7 @@ function signInMessage(key, nonce, issued) {
     "Expiration Time: " + new Date(issued + challengeMs).toISOString(),
   ].join("\n");
 }
-async function phantomSubject(body, issued) {
+async function phantomSubject(site, body, issued) {
   const { key, signature, nonce } = body;
   if (!hexString(key, 64) || !hexString(signature, 128)) return;
   const pk = await crypto.subtle.importKey(
@@ -58,7 +61,7 @@ async function phantomSubject(body, issued) {
       "Ed25519",
       pk,
       unpack(signature),
-      utf.encode(signInMessage(key, nonce, issued)),
+      utf.encode(signInMessage(site, key, nonce, issued)),
     )
   )
     return "solana/" + key;
@@ -141,6 +144,7 @@ async function googleSubject(body, client, now) {
 
 export async function account(env, body, now, reply) {
   const db = env.DB;
+  const site = siteOf(env);
   const q = (sql, ...args) => db.prepare(sql).bind(...args);
   const one = async (statement) => (await db.batch([statement]))[0].results[0];
   const reject = () => reply({ error: "sign-in" }, 401);
@@ -175,7 +179,7 @@ export async function account(env, body, now, reply) {
       expires: now + challengeMs,
       message:
         provider === "phantom"
-          ? signInMessage(body.key, nonce, now)
+          ? signInMessage(site, body.key, nonce, now)
           : undefined,
     });
   }
@@ -193,7 +197,7 @@ export async function account(env, body, now, reply) {
     try {
       subject =
         provider === "phantom"
-          ? await phantomSubject(body, c.issued)
+          ? await phantomSubject(site, body, c.issued)
           : await googleSubject(body, client, now);
     } catch {
       return reject();

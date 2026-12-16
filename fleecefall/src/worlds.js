@@ -1,11 +1,12 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=80a858ba67a5";
-import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=31b89dba9f2a";
-import { t as tr } from "./strings.js?v=e745ddfc8fae";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=3d9c366e2928";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=8f71a2c82bae";
+import { decorateRocket } from "./looks.js?v=906abdb25f8d";
+import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=4fec2a1cb6b8";
+import { t as tr } from "./strings.js?v=29c0949f72fc";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=88cdfae4a1b9";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -84,6 +85,7 @@ export function buildHome(save, { tutorial = false } = {}) {
 
   // The rocket: crashed in the middle until the tutorial repairs it.
   const rocket = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rocket, save.rocket.fitted);
   group.add(rocket);
   nodes.rocket = rocket;
   const crash = features.crash;
@@ -385,6 +387,7 @@ export function buildHub(key, save) {
   padM.rotation.y = 0.6;
   group.add(padM);
   const rocket = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rocket, save.rocket.fitted);
   rocket.position.set(hx, 0.28, hz);
   group.add(rocket);
   colliders.push({ x: hx, z: hz, r: 2.6, top: 0.28 }, { x: hx, z: hz, r: 1.1 });

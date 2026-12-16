@@ -1,14 +1,14 @@
 import { cloud } from "./cloud-travel.js?v=29609b389777";
 import { decode } from "./wishes.js?v=4999973a1def";
-import { meetGuardian } from "./access.js?v=7d766913f2a0";
+import { meetGuardian } from "./access.js?v=6edde63d753f";
 import {
   invited,
   loungeMenu,
   stopClub,
   leaveClub,
-} from "./club.js?v=2e1e49c1ced3";
-import { playPool, moonpoolHub } from "./moonpool.js?v=a5fa838a4eb5";
-import { playSnooker } from "./snooker-view.js?v=33710e06fa0f";
+} from "./club.js?v=d64f96015773";
+import { playPool, moonpoolHub } from "./moonpool.js?v=0f3d4faaea10";
+import { playSnooker } from "./snooker-view.js?v=0db963863841";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -30,8 +30,8 @@ import {
   eventPause,
   eventPage,
   eventSummary,
-} from "./arcade.js?v=f874c9a2a203";
-import { accounts } from "./accounts.js?v=0b07ff50593f";
+} from "./arcade.js?v=8a18ab4e36a8";
+import { accounts } from "./accounts.js?v=9e2720efae9d";
 import {
   starChart,
   worldMap,
@@ -43,8 +43,8 @@ import {
   claimReady,
   redeem,
   quests,
-} from "./quests.js?v=e1b53b9ade16";
-import { createProjects } from "./projects.js?v=74450cd72140";
+} from "./quests.js?v=ad39d3f9ac9d";
+import { createProjects } from "./projects.js?v=b52567d8af28";
 import {
   forge,
   forgeMenu,
@@ -58,7 +58,7 @@ import {
   preferences,
   controls,
   readOptions,
-} from "./panels.js?v=cf49fe0b6a5f";
+} from "./panels.js?v=98d4f2521ddc";
 import {
   wildLink,
   guide,
@@ -104,18 +104,18 @@ import {
   stats,
   statPanel,
   kitPanel,
-} from "./progression.js?v=c4513488f133";
+} from "./progression.js?v=01b1d3903469";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 let bag = inventory();
 import { renderMarket } from "./market.js?v=e037de35c56e";
 import {
   exchangePage,
   venues as exchanges,
-} from "./exchange.js?v=f0c7c4a0788c";
+} from "./exchange.js?v=c0852e86792d";
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=2e0c03d14a8b";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=e3167b918ffa";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -425,16 +425,16 @@ if (heatId) liveHeat(heatId);
 async function liveHeat(id) {
   const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
     await Promise.all([
-      import("../fleecefall/src/live-heat.js?v=6a991c18d4df"),
+      import("../fleecefall/src/live-heat.js?v=f1c1e19c5312"),
       import("./activity-feed.js?v=0f44afd7fdc8"),
-      import("./live-heats.js?v=26dd22a3720f"),
-      import("./save/cloud.js?v=1e212f6dc4cf"),
-      import("../fleecefall/src/online.js?v=2c53d408ee64"),
+      import("./live-heats.js?v=410479487e3f"),
+      import("./save/cloud.js?v=d34808c9daea"),
+      import("../fleecefall/src/online.js?v=eaee09d06c33"),
     ]);
   try {
     const lang = JSON.parse(localStorage.getItem("fleecefall.save"))?.settings
       ?.language;
-    if (lang) (await import("../fleecefall/src/strings.js?v=e745ddfc8fae")).setLanguage(lang);
+    if (lang) (await import("../fleecefall/src/strings.js?v=29c0949f72fc")).setLanguage(lang);
   } catch {}
   const send = httpSend(ff.server() + "/account");
   const session = sessionStorage.getItem("rsPilotSession") || "";
@@ -1738,7 +1738,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=c53bd705eba8");
+    const { start } = await import("./game.js?v=64eb149c7c02");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

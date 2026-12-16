@@ -2,9 +2,14 @@
 against a local Live Flock (the real worker on an in-memory database).
 
 Heats: Fleecefall's "Race friends live" panel hosts a heat, a second pilot
-joins with its code, both land on the start line in the classic game, the
-host starts, the game starts on the server's countdown, progress reported
-through the activity feed becomes checkpoints, and both see the same result.
+joins with its code, the host starts, the rebuilt game starts on the
+server's countdown, progress reported through the activity feed becomes
+checkpoints, and both see the same result. A classic-game event then goes
+through the classic start line, and leaving mid-race retires.
+
+The pages keep their Content-Security-Policy for the app; it is bypassed
+only so Playwright can poll with string predicates (as tests/fleecefall.py
+does). connect-src already allows the local server.
 
 Loomworks: two members in a room join voice and hear each other, one shares
 a screen the other watches (view-only), with Chromium's fake microphone and
@@ -76,7 +81,7 @@ def heats(browser):
         a, b = live['pilots']
 
         def online(pilot):
-            c = browser.new_context(viewport={'width': 1280, 'height': 720})
+            c = browser.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
             c.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
             p = c.new_page()
             return c, p, watch(p)
@@ -177,7 +182,7 @@ def loomworks(browser):
         a, b = live['pilots']
 
         def online(pilot):
-            c = browser.new_context(viewport={'width': 1280, 'height': 800})
+            c = browser.new_context(viewport={'width': 1280, 'height': 800}, bypass_csp=True)
             c.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
             p = c.new_page()
             return c, p, watch(p)

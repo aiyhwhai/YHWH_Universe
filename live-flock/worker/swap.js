@@ -1,6 +1,7 @@
 // Serve the pinned, opt-in Jupiter terminal on a separate origin. The game
 // never passes credentials, wallet handles or order instructions to the frame.
-export function terminal() {
+// `ancestors` are the game origins allowed to frame it (site.js).
+export function terminal(ancestors = ["https://aiyhwhai.github.io"]) {
   const nonce = crypto.randomUUID().replaceAll("-", "");
   const html = `<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,7 +34,7 @@ document.head.appendChild(script)
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
       "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}' https://plugin.jup.ag; style-src 'unsafe-inline' https:; connect-src https: wss:; img-src https: blob: data:; font-src https: data:; worker-src blob:; frame-src https:; frame-ancestors https://aiyhwhai.github.io; base-uri 'none'; object-src 'none'; form-action 'none'`,
+      "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}' https://plugin.jup.ag; style-src 'unsafe-inline' https:; connect-src https: wss:; img-src https: blob: data:; font-src https: data:; worker-src blob:; frame-src https:; frame-ancestors ${ancestors.join(" ")}; base-uri 'none'; object-src 'none'; form-action 'none'`,
     },
   });
 }
