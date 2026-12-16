@@ -167,3 +167,31 @@ test("E3: rival pace choices scale the field and Standard is the classic ladder"
   assert.ok(paces.relaxed < 1 && paces.fierce > 1);
   assert.deepEqual(options["fleece-speed"].find((o) => o.id === "pace").values.map(([v]) => v).sort(), Object.keys(paces).sort());
 });
+
+test("jetpack games: an autopilot clears each round and the gold time asks for the boost", async () => {
+  const { flyStep, passed, mailStops, chaseStops, rallyRings, chaseAt, modes } = await import("../fleecefall/src/game-sky.js");
+  const { skyTier, circuitTier } = await import("../fleecefall/src/play-events.js");
+  const fly = (mode, targets, skill) => {
+    const f = { x: 0, y: 3, z: 12, yaw: Math.PI, speed: 0, vy: 0, meter: 1, bank: 0 };
+    let next = 0, time = 0;
+    const dt = 1 / 60, moving = mode === "chase";
+    while (time < modes[mode].limit && next < targets.length) {
+      const [tx, tz, ty] = moving ? chaseAt(targets[next], next, time + 0.5) : targets[next];
+      let rel = Math.atan2(tx - f.x, tz - f.z) - f.yaw;
+      rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const d = Math.hypot(tx - f.x, tz - f.z);
+      const a = [f.x, f.y, f.z];
+      flyStep(f, dt, { turn: Math.max(-1, Math.min(1, -rel * 3)), climb: f.y < ty - 0.4, dive: f.y > ty + 0.8, boost: skill && Math.abs(rel) < 0.25 && d > 8, fast: Math.abs(rel) < 0.5, slow: Math.abs(rel) > 1.2 && d < 12 });
+      time += dt;
+      const q = moving ? chaseAt(targets[next], next, time) : targets[next];
+      if (passed(a, [f.x, f.y, f.z], [q[0], q[2], q[1]], mode === "rings" ? 2.7 : 2.6)) next++;
+    }
+    return skyTier(mode, next, time);
+  };
+  for (const [mode, targets] of [["mail", mailStops], ["chase", chaseStops], ["rings", rallyRings]]) {
+    assert.equal(fly(mode, targets, false), 2, mode + " without boost is silver");
+    assert.equal(fly(mode, targets, true), 3, mode + " with boost is gold");
+  }
+  assert.equal(skyTier("free", 8, 10), 0);
+  assert.deepEqual([1, 2, 3, 4, 8].map(circuitTier), [3, 2, 1, 0, 0]);
+});

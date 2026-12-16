@@ -9,7 +9,7 @@ import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68
 import { wingView } from "../../src/starwing-view.js?v=6df317bd0943";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
 import { skyDome, starField } from "./engine.js?v=f45a9d87b866";
-import { t } from "./strings.js?v=b9d566980ed2";
+import { t } from "./strings.js?v=84efa72070c7";
 
 export async function create(api, start) {
   const { T, control } = api;

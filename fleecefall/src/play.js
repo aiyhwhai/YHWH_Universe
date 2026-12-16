@@ -14,20 +14,24 @@
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=80a858ba67a5";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=dad5c71a87f5";
-import { N_ } from "./strings.js?v=b9d566980ed2";
-import { sfx } from "./audio.js?v=68cbfe5752b5";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=c11bbf7182a4";
-import { finishRun, ff } from "./rules.js?v=96a5d3739835";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=9a2656f8240a";
+import { N_ } from "./strings.js?v=84efa72070c7";
+import { sfx } from "./audio.js?v=9bd5982330fd";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=0ba8322bb558";
+import { finishRun, ff } from "./rules.js?v=17779bf352e8";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=5e44ebf2712b";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=0f4dee8fd5c9";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=bacf38d8c9bd"),
-  "cloud-court": () => import("./game-court.js?v=66f3d8372108"),
-  "comet-wing": () => import("./game-wing.js?v=bf7e8ca6cb1e"),
-  "lyras-lantern": () => import("./game-lyra.js?v=cd0faee0ce47"),
+  "fleece-speed": () => import("./game-speed.js?v=39f9035c2a4c"),
+  "cloud-court": () => import("./game-court.js?v=4071d60c5694"),
+  "comet-wing": () => import("./game-wing.js?v=598daa113664"),
+  "lyras-lantern": () => import("./game-lyra.js?v=4d18a5c7c912"),
+  "rocket-circuit": () => import("./game-circuit.js?v=a1a2642f85f3"),
+  "ring-rally": () => import("./game-sky.js?v=2bd044f381ac"),
+  "sky-mail": () => import("./game-sky.js?v=2bd044f381ac"),
+  "comet-chase": () => import("./game-sky.js?v=2bd044f381ac"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 

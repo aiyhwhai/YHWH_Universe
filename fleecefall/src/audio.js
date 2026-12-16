@@ -1,6 +1,6 @@
 // Small synthesised sound effects. Off until the player turns sound on, as in
 // the classic game; every sound also has a visual cue (J6), listed in `cues`.
-import { N_ } from "./strings.js?v=b9d566980ed2";
+import { N_ } from "./strings.js?v=84efa72070c7";
 let ctx = null, master = null, on = false, volume = 0.8;
 function ensure() {
   if (ctx) return ctx;

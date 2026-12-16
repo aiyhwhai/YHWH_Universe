@@ -7,7 +7,7 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=b9d566980ed2";
+import { N_ } from "./strings.js?v=84efa72070c7";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters } from "../../src/save/migrate.js?v=c0f88b98ebac";
 
 const list = (rows) => {
@@ -33,6 +33,10 @@ export const groups = Object.freeze({
   orbit: N_("Orbit cup"),
   school: N_("Driving school"),
   open: N_("Free drive and routes"),
+  standard: N_("Standard class"),
+  pulse: N_("Pulse class"),
+  flights: N_("Flights"),
+  free: N_("Free flight"),
 });
 
 const skyCup = [
@@ -45,9 +49,21 @@ const starTour = ["Luna Bowl · Astro", "Prism Lagoon · Cool", "Eclipse Lawn ·
 const wingNames = ["Marshmallow Mile", "Aurora Narrows", "Solar Tempest"];
 const wingKinds = [N_("Rookie route"), N_("Pro route"), N_("Ace route")];
 
+const circuitNames = ["Aurora Rush", "Jupiter Storm", "Comet Slingshot", "Glacier Divide", "Solar Flare"];
+
 const lyraNames = ["Sunken Shrine", "Ember Vault", "Glacier Keep", "Eclipse Spire"];
 
 export const catalogue = Object.freeze({
+  "rocket-circuit": list([
+    ...circuitTracks.map((id, i) => ({ id, name: circuitNames[i], kind: N_("Race four rivals"), group: "standard", track: i, pulse: false })),
+    ...circuitTracks.map((id, i) => ({ id: id + "-pulse", name: circuitNames[i], kind: N_("Pulse class: faster, harder"), group: "pulse", track: i, pulse: true })),
+  ]),
+  "ring-rally": list([
+    { id: "ring-course", name: "Canyon Rings", kind: N_("Ten rings round the island"), group: "flights", mode: "rings", next: null },
+    { id: "free-flight", name: "Free flight gates", kind: N_("Laps with no clock"), group: "free", mode: "free", practice: true, next: null },
+  ]),
+  "sky-mail": list([{ id: "delivery-round", name: "Delivery round", kind: N_("Four stars, one clock"), group: "flights", mode: "mail" }]),
+  "comet-chase": list([{ id: "beacon-run", name: "Beacon run", kind: N_("Seven moving beacons"), group: "flights", mode: "chase" }]),
   "lyras-lantern": list(lyraChapters.map((id, i) => ({ id, name: lyraNames[i], kind: N_("Three seals and a guardian"), group: "chapters", chapter: i }))),
   "comet-wing": list(wingStages.map((id, i) => ({ id, name: wingNames[i], kind: wingKinds[i], group: "routes", stage: i }))),
   "cloud-court": list([
@@ -85,6 +101,7 @@ export const options = Object.freeze({
 export function locked(game, ev, save) {
   if (game === "lyras-lantern" && ev.chapter > 0 && save.progress?.["lyras-lantern"]?.chapters?.[ev.chapter - 1]?.won !== true) return N_("Opens when the chapter before is cleared.");
   const tier = (id) => save.medals[game + "/" + id]?.tier || 0;
+  if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens with a podium on this track in the standard class.");
   if (game === "cloud-court" && ev.cup > 1 && !tier("sky-cup-" + (ev.cup - 1))) return N_("Win the round before to play here.");
   if (game === "cloud-court" && ev.tourStop && !tier("sky-cup-1")) return N_("Opens when you win the first Sky Cup round.");
   if (game === "fleece-speed" && ev.final) {
@@ -109,6 +126,19 @@ export function courtTier(stage, me, them) {
 export function lyraTier(hp, max) {
   if (hp <= 0) return 1;
   return hp >= max - 1 ? 3 : hp * 2 >= max ? 2 : 1;
+}
+
+// Rocket Circuit: a podium place is the medal, first is gold.
+export function circuitTier(place) {
+  return place === 1 ? 3 : place === 2 ? 2 : place === 3 ? 1 : 0;
+}
+
+// Jetpack games: finishing the round is bronze, a quick time silver or gold.
+export function skyTier(mode, score, time) {
+  if (mode === "mail") return score < 4 ? 0 : time < 12 ? 3 : time < 18 ? 2 : 1;
+  if (mode === "chase") return score < 7 ? 0 : time < 15 ? 3 : time < 22 ? 2 : 1;
+  if (mode === "rings") return score < 8 ? 0 : score < 10 ? 1 : time < 12.5 ? 3 : 2;
+  return 0;
 }
 
 export function eventOf(game, id) {

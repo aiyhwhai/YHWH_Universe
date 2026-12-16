@@ -3,12 +3,12 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
 import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=dad5c71a87f5";
-import { localise } from "./strings.js?v=b9d566980ed2";
-import { districts, destinations, games, ranks } from "./data.js?v=c11bbf7182a4";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=96a5d3739835";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=9a2656f8240a";
+import { localise } from "./strings.js?v=84efa72070c7";
+import { districts, destinations, games, ranks } from "./data.js?v=0ba8322bb558";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=17779bf352e8";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=369eb405033d";
+import { wallsheepOpen } from "./wallsheep.js?v=a0e6531035ae";
 
 const RING = 46;
 export function createStarMap(ctx) {
