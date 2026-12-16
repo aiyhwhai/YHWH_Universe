@@ -59,7 +59,7 @@ with sync_playwright() as pw:
     page.wait_for_function('fleecefall.save.rocket.fitted.engine === "nova" && fleecefall.save.rocket.paint === "#4fb4ff"')
     assert page.evaluate('fleecefall.looks().rocket') > before, 'the parts show on the rocket'
     wool = page.evaluate('fleecefall.save.wool.local')
-    assert wool == 400000 - 20000 - 15000 - 60000, wool
+    assert wool == 400000 - 20000 - 15000 - 120000, wool
     snap(page, 'shop-rocket')
     print('Rocket parts are bought for Wool, fitted and shown on the rocket')
 
@@ -78,7 +78,8 @@ with sync_playwright() as pw:
     # A purchase it can't afford says how much is missing and charges nothing.
     act(page, '[data-act="shop-tab"][data-tab="rocket"]')
     page.evaluate('fleecefall.save.wool.local = 1000')
-    act(page, '[data-item="rocket/hull/golden"]')
+    # The button is aria-disabled (still focusable and pressable, so it can say why).
+    page.click('#panelBody [data-item="rocket/hull/golden"]', force=True)
     page.wait_for_selector('#toasts :text("more Wool")')
     assert page.evaluate('fleecefall.save.wool.local') == 1000
     page.evaluate('fleecefall.save.wool.local = 200000')

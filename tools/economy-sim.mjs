@@ -7,7 +7,7 @@
 //
 // Everything it pays comes from src/save/economy.js and fleecefall/src/data.js,
 // the same tables the server and the game use, with the server's ceilings
-// (repeat finishes halve after five a day, stop after thirty, 300,000 Wool of
+// (repeat finishes halve after five a day, stop after fifteen, 300,000 Wool of
 // finishes a day). Players and their skill are a model: the numbers to trust
 // are the comparisons, not the exact days.
 import { writeFileSync } from "node:fs";
@@ -76,7 +76,7 @@ export function simulate(profile, days = 90, seed = 7) {
         const was = best[id] ?? 0;
         let wool = 0;
         if (p.signedIn) {
-          // The server pays every finish, halving after five and stopping after thirty.
+          // The server pays every finish, halving after five and stopping after fifteen.
           const k = (perEvent[id] = (perEvent[id] ?? 0) + 1);
           const base = finishPay(game, tier);
           wool = k <= ceilings.fullFinishes ? base : k <= ceilings.paidFinishes ? Math.floor(base / 2) : 0;
@@ -93,9 +93,11 @@ export function simulate(profile, days = 90, seed = 7) {
         gameBest[game] = Math.max(gameBest[game], tier);
       }
       if (p.signedIn) {
-        // Three daily goals, roughly one per two finishes; the weekly at 25 finishes.
+        // Three daily goals, roughly one per two finishes; the weekly goal at
+        // 25 finishes and the smaller weekly goal at 10.
         today += add("goals", Math.min(ceilings.dailyGoals, Math.floor(n / 2)) * payouts.daily);
         if (weekFinishes >= 25 && weekFinishes - n < 25) today += add("weekly", payouts.weekly);
+        if (weekFinishes >= 10 && weekFinishes - n < 10) today += add("weekly", payouts.light);
       }
     }
     daily.push({ day: d + 1, wool: today, total, finishWool, finishes: n });
@@ -142,12 +144,11 @@ export function report(days = 180) {
   }
   out += `\n## Days until each goal is affordable\n\nThe first day the player has earned the item's price in total (spending on nothing else). "–" means not within ${days} days.\n\n| Goal | Wool | ${runs.map(([k]) => k).join(" | ")} |\n|---|---|${runs.map(() => "---").join("|")}|\n`;
   for (const [name, cost] of g) out += `| ${name} | ${fmt(cost)} | ${runs.map(([, run]) => dayFor(run, cost) ?? "–").join(" | ")} |\n`;
-  out += `\n## Where the Wool comes from (${days} days)\n\n| Player | Tutorial | Finishes | First medals | Daily goals | Weekly goal | Tufts |\n|---|---|---|---|---|---|---|\n`;
+  out += `\n## Where the Wool comes from (${days} days)\n\n| Player | Tutorial | Finishes | First medals | Daily goals | Weekly goals | Tufts |\n|---|---|---|---|---|---|---|\n`;
   for (const [k, run] of runs) out += `| ${k} | ${Object.values(run.sources).map(fmt).join(" | ")} |\n`;
   const grinder = runs.find(([k]) => k === "grinder")[1];
   const peak = Math.max(...grinder.daily.map((d) => d.finishWool));
   out += `\n## Findings\n\n`;
-  out += `- **Ceilings hold.** The grinder never earns more than ${fmt(peak)} Wool from finishes in a day (ceiling ${fmt(ceilings.finishWoolPerDay)}); farming one event stops paying after ${ceilings.paidFinishes} finishes a day, so its Wool an hour is the lowest of the signed-in players relative to time played.\n`;
   const by = Object.fromEntries(runs);
   const everything = g.at(-1)[1];
   const hoursFor = (run, cost) => {
@@ -155,20 +156,23 @@ export function report(days = 180) {
     return d === null ? null : ((run.profile.minutes * run.daily.slice(0, d).filter((x) => x.finishes).length) / 60).toFixed(0);
   };
   const guestShare = Math.round((100 * by.guest.total) / by.regular.total);
-  out += `- **Guests earn about ${guestShare}% of what the same player earns signed in** (${fmt(by.guest.total)} against ${fmt(by.regular.total)} Wool over ${days} days), because Fleecefall pays guests only for new or better medals and the server pays every finish. That is a strong reason to sign in; it also means a guest needs ${dayFor(by.guest, g[6][1]) ?? "more than " + days} days for every gear item at rank 3. **Proposal:** keep it, and say so on the Wool panel ("signed-in players are paid for every finish").
+  out += `Fred agreed four changes on 16 December 2026 after the first run of this simulation, and they are in the tables above: items priced 60,000 Wool or more cost double (rocket parts, outfits and island pieces; vehicles keep their classic credit price), an event pays for ${ceilings.paidFinishes} finishes a day instead of 30, a second weekly goal pays ${fmt(payouts.light)} Wool for 10 finishes, and the Wool panel tells guests that signed-in players are paid for every finish.
+
 `;
-  out += `- **The catalogue is shallow for keen players.** The daily player can afford everything in the shop by day ${dayFor(by.daily, everything) ?? "–"} (about ${hoursFor(by.daily, everything)} hours of play), the regular player by day ${dayFor(by.regular, everything) ?? "–"}. The showpieces (golden hull 120,000, halo ring 90,000, crown 75,000) cost about an hour of play for a regular player. **Proposal:** double the showpiece prices (60,000 and up) and add a seasonal set each 28-day season, or lower the short-game finish payout from 1,000–4,000 to 600–2,500.
+  out += `- **Ceilings hold.** The grinder never earns more than ${fmt(peak)} Wool from finishes in a day (ceiling ${fmt(ceilings.finishWoolPerDay)}); farming one event stops paying after ${ceilings.paidFinishes} finishes a day (it was 30 and about 210,000 a day).
 `;
-  out += `- **Farming one event still pays ${fmt(peak)} Wool a day.** The grinder plays one flagship event about 46 times a day: five full payouts and 25 half payouts. **Proposal:** stop paying an event after 15 finishes a day (\`paidFinishes\` 30 → 15), which cuts farming to about ${fmt(5 * payouts.flagship[3] + 10 * payouts.flagship[3] / 2)} a day and leaves the regular and daily players unchanged (they never repeat one event that often).
+  out += `- **Guests earn about ${guestShare}% of what the same player earns signed in** (${fmt(by.guest.total)} against ${fmt(by.regular.total)} Wool over ${days} days), because Fleecefall pays guests only for new or better medals and the server pays every finish. Kept on purpose; the Wool panel now says so. A guest needs ${dayFor(by.guest, g[6][1]) ?? "more than " + days} days for every gear item at rank 3.
+`;
+  out += `- **The catalogue lasts longer.** The daily player can afford everything in the shop by day ${dayFor(by.daily, everything) ?? "–"} (about ${hoursFor(by.daily, everything) ?? "–"} hours of play; it was day 53 before the showpieces doubled), the regular player by day ${dayFor(by.regular, everything) ?? "after " + days}.
 `;
   out += `- **Casual players are well served.** One hour a week buys a first look and a car in the first session, a gear item to rank 3 by day ${dayFor(by.casual, g[3][1])}, and every outfit by day ${dayFor(by.casual, g[5][1]) ?? "–"}.
 `;
-  out += `- **Goals matter most to the casual player:** daily goals are ${Math.round((100 * by.casual.sources.goals) / by.casual.total)}% of their Wool. The weekly goal (25 finishes) is out of their reach; a casual player plays about 15 a week. **Proposal:** a second, smaller weekly goal at 10 finishes.
+  out += `- **Goals matter most to the casual player:** daily and weekly goals are ${Math.round((100 * (by.casual.sources.goals + by.casual.sources.weekly)) / by.casual.total)}% of their Wool. The 25-finish weekly goal is still out of their reach (about 15 finishes a week), but the 10-finish one pays them ${fmt(payouts.light)} most weeks.
 `;
   out += `- **First-medal bonuses** (525,000 Wool across the 15 games) arrive in the first weeks and are a fair welcome; they are ${Math.round((100 * by.regular.sources.first) / by.regular.total)}% of a regular player's first ${days} days.
 `;
   out += `
-These are proposals only; no price or payout was changed. To try one, change the number in \`src/save/economy.js\` or \`src/save/catalog.js\` and run \`node tools/economy-sim.mjs\` again.
+Not built (no decision yet): a seasonal set of items each 28-day season. To try another change, edit the number in \`src/save/economy.js\` or \`src/save/catalog.js\` and run \`node tools/economy-sim.mjs\` again.
 `;
   return { text: out, runs, goals: g };
 }
