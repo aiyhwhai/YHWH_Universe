@@ -58,7 +58,11 @@ export const districts = Object.freeze({
   story: ["lyras-lantern", "comet-capers", "wild-flock"],
   moonpool: ["snooker", "snooker-practice", "trick-shots"],
 });
-export const games = Object.freeze(Object.values(districts).flat());
+// Games that belong to no district: Lowfold, the city at ground level under
+// the islands (docs/fleecefall/lowfold.md). They pay Wool and keep medals like
+// any game, but count towards no district rank, cup or district goal.
+export const ground = Object.freeze(["lowfold"]);
+export const games = Object.freeze([...Object.values(districts).flat(), ...ground]);
 
 export const tiers = Object.freeze(["none", "bronze", "silver", "gold"]);
 

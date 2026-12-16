@@ -1,9 +1,9 @@
 // RocketSheep Fleecefall: districts, games, set pieces and the economy numbers
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
-import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=d94712c9af2c";
-import { payouts } from "../../src/save/economy.js?v=9bcb9406754b";
-import { localise } from "./strings.js?v=e831750a5dd0";
+import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=4974f0d71337";
+import { payouts } from "../../src/save/economy.js?v=f093d584e477";
+import { localise } from "./strings.js?v=8dfb9ba41a09";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -139,6 +139,15 @@ export const games = Object.freeze({
     links: [L("Visit the lounge", "island-pool")],
     soon: true,
   },
+  // Lowfold, the city at ground level under the islands (no district).
+  lowfold: {
+    name: "Lowfold",
+    kind: "short",
+    blurb:
+      "The city at ground level, under the islands. Roam on foot or by car, run jobs, race the harbour and fly the stunt park. Free roam pays no Wool; jobs and street events do.",
+    links: [],
+    ground: true,
+  },
 });
 
 // Games rebuilt inside Fleecefall (section E): their card lists the events
@@ -156,6 +165,7 @@ export const rebuiltGames = Object.freeze([
   "wild-flock",
   "sunbreak-surf",
   "snowboard-downhill",
+  "lowfold",
 ]);
 
 // Districts on the star map. `angle` places each island around the Loom.
@@ -322,6 +332,17 @@ export const destinations = Object.freeze({
       "The market hall with the public $YHWH price, four venue buildings and the Buy Wool desk, all in one place. Nothing in the rest of the game needs a wallet.",
     links: [L("Walk into WallSheep", "side-6"), L("$YHWH panel", "token")],
     optIn: true,
+  },
+  // Below the ring of islands: the Skyport and its Groundlift down to Lowfold.
+  lowfold: {
+    name: "Lowfold",
+    title: "The city at ground level",
+    color: "#7ef9ff",
+    angle: 0.6,
+    blurb:
+      "Far below the islands lies a whole city. Land on the Skyport and ride the Groundlift down to roam its streets on foot or by car.",
+    links: [],
+    ground: true,
   },
 });
 for (const d of Object.values(destinations)) localise(d, "title", "blurb");

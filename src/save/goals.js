@@ -10,8 +10,8 @@
 // (the next one each season, never free practice); a player's cup is the best
 // medal they finish that game with during the season. Cups are badges only:
 // they pay no Wool.
-import { districts } from "./catalog.js?v=d94712c9af2c";
-import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=9bcb9406754b";
+import { districts } from "./catalog.js?v=4974f0d71337";
+import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=f093d584e477";
 
 const districtOf = new Map(
   Object.entries(districts).flatMap(([d, list]) => list.map((g) => [g, d])),
@@ -20,7 +20,8 @@ const districtNames = Object.keys(districts);
 
 // A run is one finish the server accepted: { game, tier } (tier 0 to 3).
 const count = (runs, test) => runs.filter(test).length;
-const spread = (runs) => new Set(runs.map((r) => districtOf.get(r.game))).size;
+// Games outside the districts (Lowfold at ground level) count towards no district.
+const spread = (runs) => new Set(runs.map((r) => districtOf.get(r.game)).filter(Boolean)).size;
 
 // Each goal: what it asks, as a target and the progress towards it.
 const goal = (need, progress) => ({ need, progress });

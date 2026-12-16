@@ -18,7 +18,7 @@ import {
   aureusLook,
   languages,
   gear as gearTable,
-} from "./catalog.js?v=d94712c9af2c";
+} from "./catalog.js?v=4974f0d71337";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for
@@ -356,6 +356,10 @@ const progressShapes = {
   },
   "wild-flock"(d) {
     return { balls: int(d.balls, 0, 5, 5) };
+  },
+  // Lowfold free roam: which of the ten Golden Bells were found.
+  lowfold(d) {
+    return { bells: [...new Set(list(d.bells).filter((n) => Number.isInteger(n) && n >= 0 && n < 10))].sort((a, b) => a - b) };
   },
 };
 function progress(d) {

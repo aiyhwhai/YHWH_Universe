@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=e831750a5dd0";
-import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=3a41806cccfd";
+import { N_ } from "./strings.js?v=8dfb9ba41a09";
+import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=24086260a009";
 
 const list = (rows) => {
   rows.forEach((r, i) => {
@@ -44,6 +44,9 @@ export const groups = Object.freeze({
   practice: N_("Practice"),
   festival: N_("Star Festival"),
   duel: N_("Duel"),
+  streets: N_("Streets"),
+  jobs: N_("Jobs"),
+  city: N_("Street events"),
 });
 
 const skyCup = [
@@ -109,6 +112,14 @@ export const catalogue = Object.freeze({
     { id: "drill-target", name: "Target drill", kind: N_("10 balls"), group: "drills", drill: true, practice: true },
     { id: "drill-serve", name: "Serve drill", kind: N_("10 serves"), group: "drills", drill: "serve", practice: true },
     { id: "drill-volley", name: "Volley drill", kind: N_("10 feeds"), group: "drills", drill: "volley", practice: true },
+  ]),
+  // Lowfold, the city at ground level (game-lowfold.js). Free roam is practice.
+  lowfold: list([
+    { id: "roam", name: "Free roam", kind: N_("Explore the city, find Golden Bells"), group: "streets", practice: true, next: null },
+    { id: "wool-express", name: "Wool Express", kind: N_("Five parcels against the clock"), group: "jobs" },
+    { id: "lamb-roundup", name: "Lamb Roundup", kind: N_("Six runaway lambs, on foot"), group: "jobs", next: null },
+    { id: "harbour-sprint", name: "Harbour Sprint", kind: N_("Two laps against three rivals"), group: "city" },
+    { id: "ridge-stunts", name: "Ridge Stunts", kind: N_("Air, spins and clean landings"), group: "city", next: null },
   ]),
   "fleece-speed": list([
     ...speedEvents.map((id, i) => ({ id, name: speedNames[i], kind: speedKinds[i], group: i < 5 ? "street" : "orbit", race: i, final: i % 5 === 4 })),
