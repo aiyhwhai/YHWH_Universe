@@ -5,13 +5,13 @@
 // cells, ramps with barrel rolls, slipstream, air-brake carving, candy items
 // and a perfect-launch start. Two classes: the standard class and the faster
 // Pulse class. A win is gold, second silver, third bronze.
-import { startRace, raceStep } from "../../src/aurora.js?v=022ee738cf0a";
-import { raceView } from "../../src/race-view.js?v=cc136e81a4e6";
+import { startRace, raceStep, laps } from "../../src/aurora.js?v=45e47ad27097";
+import { raceView } from "../../src/race-view.js?v=42c1426f85c5";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
-import { sheep, group } from "./classic-sheep.js?v=886d530364a0";
-import { skyDome, starField } from "./engine.js?v=c35294977332";
-import { circuitTier } from "./play-events.js?v=a5e9fbac6e8d";
-import { t } from "./strings.js?v=90f205f65aae";
+import { sheep, group } from "./classic-sheep.js?v=89b305d2ca2a";
+import { skyDome, starField } from "./engine.js?v=a73c2ac0c289";
+import { circuitTier } from "./play-events.js?v=0cb91085806a";
+import { t } from "./strings.js?v=7017b3cfd037";
 
 const stubIds = ["raceRank", "raceItem", "raceTip", "raceLap", "raceSpeed", "raceTimer", "raceSector", "raceLife", "raceInfo", "raceHUD", "boost"];
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
@@ -55,6 +55,8 @@ export async function create(api, start) {
       { id: "brake", label: t("Brake") },
       { id: "item", label: t("Item") },
     ],
+    // How much of the race is behind the pilot, for live heats (E20 feed).
+    course: () => run.distance / ((run.course?.length || 1) * laps),
     info: () => ({ distance: run.distance, place: run.place, lap: run.splits.length + 1, life: run.life, time: run.time, delay: run.delay, done }),
     update(dt, now) {
       const m = control.move;

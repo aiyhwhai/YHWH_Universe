@@ -9,7 +9,7 @@
 // - Screen finish: the scene is drawn into an offscreen target and finished by
 //   one full-screen pass (outlines, paper, bloom, grading), then shown.
 // - Lights, sky and fog are set from the universe's palette.
-import { T } from "../src/models.js?v=28b4f3a11e53";
+import { T } from "../src/models.js?v=13bc43a1b412";
 
 // ---- Material swap -----------------------------------------------------------
 const SKIP = new WeakSet();

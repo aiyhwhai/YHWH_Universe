@@ -122,6 +122,10 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 - **A visited island is read-only and built from the server's answer**, with the owner's pilot standing by the shelf as the place to like it. Tufts, the builder and the owner's stations don't work there.
 - **The age question asks month and year with two lists**, never the day, and appears only when a social screen needs it.
 - **Loomworks heartbeats every 12 seconds** while a room is open, and stop when it closes; a focus block counts only while the room stays open.
+- **Live heats have ten checkpoints**, one at each tenth of a course, and the last only on a won finish. Heats are offered for the 28 events with a course and a finish line (rings, deliveries, beacons, circuit tracks, wing courses, surf and snow courses, Comet Capers chapters); matches, freestyle, puzzles and battles have none. The race plays wherever the event plays: the classic game today, a rebuilt game once it registers with the activity feed.
+- **A run that ends without winning retires from the heat**, and so does leaving it; restarting during a heat keeps the checkpoints already passed but not the time.
+- **Voice is everyone-in-voice-hears-everyone** in a room (up to twelve, peer to peer), with mute and leave; there is no push-to-talk yet. **Screen sharing is one presenter at a time, video only**, with a hint to share a window rather than the whole screen.
+- **TURN relay: Cloudflare Realtime TURN** (decided; free-tier key set on staging and production, see `docs/server/voice.md`), minted by the Worker per call; STUN only where it is not configured.
 
 ## Models
 
@@ -268,6 +272,9 @@ Tests: `tests/fleecefall-play.test.mjs` (payouts and ceilings, catalogue ids aga
 | `fleecefall/src/play.js`, `play-events.js`, `game-*.js` | The rebuilt games: the frame, the event catalogue with locks and medal ladders, and one module per game |
 | `fleecefall/src/activity.js`, `steps.js`, `story.js` | My activity and the island story |
 | `fleecefall/src/together.js` | Goals, season cups, island visits, Loomworks rooms and the age question; loaded on first use |
+| `fleecefall/src/loom-calls.js` | Loomworks voice and the view-only shared screen over WebRTC (G11) |
+| `fleecefall/src/live-heat.js`, `src/live-heats.js` | Live heats (G6): the panel, the race overlay, and the shared event table, clock and checkpoint queue |
+| `src/activity-feed.js` | Part of the common frame: games report start, progress, finish and leave; live heats listen |
 | `fleecefall/sw.js` | The offline copy |
 | `src/classic-links.js` | Allowlist for links into the classic game |
 | `src/frame.js` | The common game frame (E20) for pause and results screens |
@@ -286,4 +293,4 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 
 ## Next
 
-Playtests should tune the new medal ladders and Fleece Speed's divisions (E2, T21) and rivals (E3, T22). Live heats (G6) follow the rebuilt games; Loomworks voice and screen sharing need a TURN server. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket, the pad, the stations, the island kit and the underside did.
+Playtests should tune the new medal ladders and Fleece Speed's divisions (E2, T21) and rivals (E3, T22). Live heats (G6) and Loomworks voice and screen sharing are in PR 33; calls need the TURN settings in `docs/server/voice.md` for strict networks. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket, the pad, the stations, the island kit and the underside did.

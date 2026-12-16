@@ -7,9 +7,9 @@
 // The best flight of each route is kept on this device and flown as a ghost.
 import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68db5bf9b1f2";
 import { wingView } from "../../src/starwing-view.js?v=42e607582150";
-import { sheep, group } from "./classic-sheep.js?v=886d530364a0";
-import { skyDome, starField } from "./engine.js?v=c35294977332";
-import { t } from "./strings.js?v=90f205f65aae";
+import { sheep, group } from "./classic-sheep.js?v=89b305d2ca2a";
+import { skyDome, starField } from "./engine.js?v=a73c2ac0c289";
+import { t } from "./strings.js?v=7017b3cfd037";
 
 export async function create(api, start) {
   const { T, control } = api;
@@ -53,6 +53,8 @@ export async function create(api, start) {
       { id: "boost", label: t("Boost") },
       { id: "brake", label: t("Brake") },
     ],
+    // Gates flown, for live heats (E20 feed).
+    course: () => run.next / run.gates.length,
     info: () => ({ d: run.d, x: run.x, y: run.y, next: run.next, score: run.score, time: run.time, ended: run.ended, delay: run.delay }),
     update(dt, now) {
       const m = control.move;

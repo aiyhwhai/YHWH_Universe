@@ -15,7 +15,8 @@ test("every game is found by its own name, first, and flies to the district whos
   for (const [id, g] of Object.entries(games)) {
     const hit = search(g.name)[0];
     assert.equal(hit?.game, id, g.name);
-    assert.ok(districts[hit.where].games.includes(id), `${g.name}: its hub has a pad`);
+    if (g.ground) assert.equal(hit.where, id, `${g.name}: its own star-map stop`);
+    else assert.ok(districts[hit.where].games.includes(id), `${g.name}: its hub has a pad`);
   }
 });
 

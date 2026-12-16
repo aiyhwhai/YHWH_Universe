@@ -1,12 +1,13 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=28b4f3a11e53";
-import { decorateRocket } from "./looks.js?v=2b3c8463fdf3";
-import { gameTier } from "../../src/save/schema.js?v=3857dc85c369";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=e4a646e2fc41";
-import { t as tr } from "./strings.js?v=90f205f65aae";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=f7b0f6facdca";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=13bc43a1b412";
+import { decorateRocket } from "./looks.js?v=e813cb9fcb27";
+import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=beb43176cefd";
+import { t as tr } from "./strings.js?v=7017b3cfd037";
+import { currentDecree, haloColors } from "./arseus.js?v=a5805259511a";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=08d9e93a5b24";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -72,6 +73,36 @@ export function buildHome(save, { tutorial = false } = {}) {
   anim.push((dt, t) => {
     const h = aureus.userData.rig.halo;
     if (h) h.position.y = 2.85 + Math.sin(t * 2) * 0.08;
+  });
+
+  // Arseus-de-YHWH holds court in the clouds beyond the Aureus altar, high
+  // over the island's edge, dressed by the decrees (arseus.js). A faint beam
+  // joins him to the altar where players speak to him.
+  const decree = currentDecree();
+  const arseus = make("ff.arseus", { halo: haloColors[decree.halo], aura: decree.aura, clouds: decree.clouds });
+  const aDir = Math.atan2(S.aureus.z, S.aureus.x);
+  const aFar = R + 22, aHigh = 3;
+  arseus.scale.setScalar(1.7);
+  arseus.position.set(Math.cos(aDir) * aFar, aHigh, Math.sin(aDir) * aFar);
+  face(arseus, arseus.position.x, arseus.position.z);
+  arseus.name = "arseus";
+  group.add(arseus);
+  nodes.arseus = arseus;
+  const beamFrom = new T.Vector3(S.aureus.x, 0.8, S.aureus.z), beamTo = arseus.position.clone().add(new T.Vector3(0, 3.8, 0));
+  const beamLen = beamFrom.distanceTo(beamTo);
+  const beam = new T.Mesh(new T.CylinderGeometry(0.18, 0.5, beamLen, 12, 1, true), mat("#fff1a8", { glow: haloColors[decree.halo], glowI: 0.8, opacity: 0.18 }));
+  beam.position.copy(beamFrom).lerp(beamTo, 0.5);
+  beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), beamTo.clone().sub(beamFrom).normalize());
+  beam.castShadow = false;
+  beam.visible = repaired;
+  group.add(beam);
+  nodes.arseusBeam = beam;
+  anim.push((dt, t) => {
+    arseus.position.y = aHigh + Math.sin(t * 0.5) * 0.4;
+    const r = arseus.userData.rig;
+    if (r.aura) r.aura.rotation.z = t * 0.08;
+    if (r.cloud) r.cloud.rotation.y = t * 0.03;
+    if (r.ring) r.ring.scale.setScalar(1 + Math.sin(t * 1.6) * 0.04);
   });
 
   // Labels float over each station, small and readable.
@@ -224,7 +255,7 @@ export function buildHome(save, { tutorial = false } = {}) {
       if (i < 0) colliders.push(rocketCollider);
       group.children.forEach((c) => c.userData.stationLabel && (c.visible = true));
       colliders.push(...later.splice(0));
-      for (const k of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus", "car"]) nodes[k].visible = true;
+      for (const k of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus", "car", "arseusBeam"]) nodes[k].visible = true;
       // The crash site grows over; the rocket stands on the pad now.
       keepBare();
     },

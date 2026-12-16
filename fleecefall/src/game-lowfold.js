@@ -1,0 +1,1270 @@
+// Lowfold, the city at ground level (docs/fleecefall/lowfold.md).
+//
+// Open-world play on the common game frame: the player's own pilot on foot
+// (walk, run, jump, jetpack onto roofs) or at the wheel of their garage car or
+// a free Hop car, in a living city with traffic, sheep on the pavements and
+// the Sheepdog Patrol. Free roam is practice and pays nothing; jobs and street
+// events started from markers (or the card) finish through the frame, so
+// their Wool goes through finishRun and the server's finish claims.
+// Nobody gets hurt: pedestrians hop aside, cars bump, the patrol herds.
+import {
+  BLOCKS, CELL, ROAD, BLOCK, HALF, LIMIT, SHORE, line, blockCentre, quarterOf, quarterAt, quarters, onRoad,
+  cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
+  trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
+  lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
+  fuss as fussRules, addFuss, flavourOf, seeded, eventText,
+} from "./lowfold-data.js?v=fd8e0ac1d1c9";
+import { label, dispose as release } from "./models.js?v=13bc43a1b412";
+import { wearOutfit } from "./looks.js?v=e813cb9fcb27";
+import { fleet } from "../../src/paddock.js?v=5be989b87c42";
+import { t } from "./strings.js?v=7017b3cfd037";
+
+const GRAV = 22;
+const WALK = 5.2, RUN = 9.6, JUMP = 7.6, FUEL = 1;
+const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+// The city's meshes are kept between sessions (free roam ↔ a job), per universe.
+let kept = null;
+
+/** The car spec from the classic fleet: [top m/s in town, acceleration, paint]. */
+export function carSpec(key) {
+  const f = fleet.find((r) => r.key === key && !r.ship) || fleet[0];
+  return { key: f.key, name: f.name, paint: f.paint, top: (f.top / 3.6) * 0.5, accel: f.accel * 0.85 };
+}
+
+/** One step of arcade car handling. Pure, so Node tests can drive it. */
+export function driveStep(c, dt, i, spec) {
+  const boost = i.boost && c.meter > 0;
+  const top = spec.top * (boost ? 1.35 : 1);
+  if (boost) c.meter = Math.max(0, c.meter - dt * 0.4);
+  else c.meter = Math.min(1, c.meter + dt * 0.12);
+  if (c.air) {
+    // In the air: steering spins the car (stunts), nothing else changes.
+    c.spin += (i.steer || 0) * 4.2 * dt;
+    c.yaw -= (i.steer || 0) * 4.2 * dt;
+  } else {
+    const g = i.gas || 0;
+    if (g > 0) c.speed += (c.speed < 0 ? spec.accel * 2.2 : spec.accel * (boost ? 1.6 : 1)) * g * dt;
+    else if (g < 0) c.speed += (c.speed > 0.5 ? -spec.accel * 2.4 : -spec.accel * 0.7) * -g * dt;
+    else c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 3.2 * dt);
+    if (i.drift) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 5 * dt);
+    c.speed = Math.max(-8, Math.min(top, c.speed));
+    if (c.speed > top) c.speed = top;
+    const v = Math.abs(c.speed);
+    const turn = (i.steer || 0) * 2.1 * Math.min(1, v / 5) * (1 - 0.35 * Math.min(1, v / spec.top)) * (i.drift ? 1.55 : 1);
+    c.yaw -= turn * Math.sign(c.speed || 1) * dt;
+    c.slip += ((i.drift ? -(i.steer || 0) * 0.45 : 0) - c.slip) * Math.min(1, dt * 4);
+  }
+  // In the air the car keeps flying the way it left the ramp.
+  const dir = c.air && c.airDir !== undefined ? c.airDir : c.yaw + c.slip * 0.6;
+  c.x += Math.sin(dir) * c.speed * dt;
+  c.z += Math.cos(dir) * c.speed * dt;
+  return c;
+}
+
+export async function create(api, start) {
+  const { T, control, make } = api;
+  const scene = api.engine.scene;
+  const camera = api.engine.camera;
+  const phone = !!api.phone;
+  const universe = (typeof document !== "undefined" && document.documentElement.dataset.universe) || "rocketsheep";
+  const F = flavourOf(universe);
+  const event = start.id || "roam";
+  const roam = event === "roam";
+  const rnd = seeded(Date.now() & 0xffff);
+
+  // ---- The city ----------------------------------------------------------------
+  if (!kept || kept.universe !== universe) kept = { universe, ...buildCity(T, F, make) };
+  const { group: city, lots, posts } = kept;
+  // Push a body of radius r out of every post; true when it touched one.
+  const bump = (p, r) => {
+    let hit = false;
+    for (const o of posts) {
+      const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r;
+      if (d < m && d > 1e-6) (p.x = o.x + (dx / d) * m), (p.z = o.z + (dz / d) * m), (hit = true);
+    }
+    return hit;
+  };
+  scene.add(city);
+  const dyn = new T.Group();
+  dyn.name = "ff.play.lowfold.dyn";
+  scene.add(dyn);
+  api.engine.setSky(...F.sky);
+  api.engine.setFog(...F.fog);
+  api.show(scene, camera);
+
+  // ---- Player: the sheep and the cars it can drive ---------------------------
+  const sheep = make("ff.sheep", { look: api.pilot });
+  if (api.save.pilot?.outfit) wearOutfit(sheep, api.save.pilot.outfit);
+  dyn.add(sheep);
+  const rig = sheep.userData.rig || {};
+  const garageKey = api.save.garage?.active?.street || "merino";
+  const own = carSpec(garageKey);
+  const hop = { ...carSpec("puff"), name: t("Hop car"), paint: "#ffd23f" };
+  const cars = [];
+  function addCar(spec, x, z, yaw, kind) {
+    const node = carMesh(T, spec.paint, kind === "hop");
+    node.position.set(x, 0, z);
+    node.rotation.y = yaw;
+    dyn.add(node);
+    const c = { node, spec, kind, x, z, y: 0, yaw, speed: 0, slip: 0, meter: 1, air: false, vy: 0, spin: 0 };
+    cars.push(c);
+    return c;
+  }
+  const P = { x: places.pad[0], y: 0, z: places.pad[1] + 6, vy: 0, yaw: 0, fuel: FUEL, grounded: true, car: null, moving: 0, walkT: 0, thrust: false };
+  const from = start.from || null;
+  if (from) Object.assign(P, { x: from.x, z: from.z, yaw: from.yaw || 0 });
+  // The player's own car waits in its bay (or where the player left it).
+  let mine = addCar(own, places.bay[0], places.bay[1], Math.PI, "own");
+  for (const [x, z] of hopRanks) addCar(hop, x, z, onRoad(x + 3, z) ? Math.PI / 2 : 0, "hop");
+  // Seat a pilot in a car (only while driven).
+  const driver = make("ff.sheep", { look: api.pilot });
+  driver.scale.setScalar(0.62);
+  driver.visible = false;
+  function seat(c) {
+    c.node.add(driver);
+    driver.position.set(0, 0.35, -0.15);
+    driver.rotation.set(0, 0, 0);
+    driver.visible = true;
+  }
+
+  // ---- Traffic, pedestrians, patrol ----------------------------------------
+  const traffic = trafficStart(phone ? 10 : 18).map((c, i) => {
+    const node = carMesh(T, "#" + ((c.color * 16777215) / 1e6 | 0).toString(16).padStart(6, "0"), false);
+    node.add(headMesh(T, ["#fffaf0", "#ffe6f6", "#f4ffe6", "#f3f6ff"][i % 4]));
+    dyn.add(node);
+    return { ...c, node, wait: 0, cruise: c.speed };
+  });
+  const crowd = crowdStart(phone ? 6 : 14).map((p) => {
+    const node = make("ff.sheep", { look: starters[p.look] });
+    node.scale.setScalar(0.9);
+    dyn.add(node);
+    return { ...p, node, dodge: 0, dx: 0, dz: 0 };
+  });
+  let fussLevel = 0, unseen = 0, patrol = null, herdedAt = -9;
+
+  // ---- Markers, bells, the Groundlift ------------------------------------------
+  const ringGeo = new T.TorusGeometry(2.2, 0.14, 8, 40);
+  const beamGeo = new T.CylinderGeometry(1.6, 1.6, 60, 24, 1, true);
+  const glowMat = (c, o = 0.35) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide });
+  const marks = [];
+  function marker(x, z, color, text, big = false) {
+    const g = new T.Group();
+    g.position.set(x, 0, z);
+    const ring = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color }));
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.2;
+    ring.scale.setScalar(big ? 1.4 : 1);
+    g.add(ring);
+    const beam = new T.Mesh(beamGeo, glowMat(color, 0.18));
+    beam.position.y = 30;
+    beam.scale.set(big ? 1.3 : 0.8, 1, big ? 1.3 : 0.8);
+    g.add(beam);
+    if (text) {
+      const l = label(text, { size: 52, width: 1.3 });
+      l.position.y = 4.2;
+      g.add(l);
+    }
+    dyn.add(g);
+    return g;
+  }
+  const lift = marker(places.pad[0], places.pad[1], "#7ef9ff", t("Groundlift · up to the sky"), true);
+  const lifeMarks = roam ? markers.map((m) => ({ ...m, node: marker(m.at[0], m.at[1], "#ffd23f", m.icon + " " + t(m.name)) })) : [];
+  const bellList = bellSpots(lots);
+  const found = new Set(api.progress().bells || []);
+  const bellNodes = roam
+    ? bellList.map((b, i) => {
+        if (found.has(i)) return null;
+        const g = bellMesh(T);
+        g.position.set(b[0], b[1], b[2]);
+        dyn.add(g);
+        return g;
+      })
+    : [];
+
+  // ---- Camera --------------------------------------------------------------------
+  let camYaw = 0;
+  let far = false;
+  const cam = new T.Vector3();
+  const map = api.map();
+
+  // ---- The event ---------------------------------------------------------------
+  const job = { time: 0, over: false, score: 0, n: 0, delay: roam ? 0 : 3, shown: 4 };
+  let target = null; // [x, z] the guide points at
+  let targetNode = null;
+  if (event === "wool-express") {
+    const [x, z] = places.depot;
+    mine.x = x + 4;
+    mine.z = z - 8;
+    mine.yaw = Math.PI / 2;
+    enterCar(mine);
+    targetNode = marker(doors[0][0], doors[0][1], "#ff5fa8", t("Door {n}", { n: 1 }));
+  } else if (event === "lamb-roundup") {
+    Object.assign(P, { x: places.park[0], z: places.park[1], yaw: Math.PI });
+    job.lambs = lambs.start.map(([x, z], i) => {
+      const node = make("ff.sheep", { look: starters[(i + 2) % 8] });
+      node.scale.setScalar(0.55);
+      dyn.add(node);
+      return { x, z, yaw: 0, node, caught: false };
+    });
+  } else if (event === "harbour-sprint") {
+    const s0 = pathAt(0);
+    mine.x = s0.x - 8;
+    mine.z = s0.z + 3;
+    mine.yaw = s0.yaw;
+    enterCar(mine);
+    job.L = pathLength();
+    job.gates = [];
+    for (let i = 0; i < sprintPath.length; i++) {
+      const a = sprintPath[i], b = sprintPath[(i + 1) % sprintPath.length];
+      job.gates.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b);
+    }
+    job.gate = 0;
+    job.lap = 0;
+    job.rivals = sprint.rivals.map((v, i) => {
+      const node = carMesh(T, ["#ff7fbf", "#4fb4ff", "#ffd84a"][i], false);
+      node.add(headMesh(T, ["#ffe6f6", "#f3f6ff", "#fff6cf"][i]));
+      dyn.add(node);
+      return { node, v, s: -4 - i * 7, lane: (i - 1) * 3, done: null };
+    });
+    targetNode = marker(job.gates[0][0], job.gates[0][1], "#ff5fa8", "");
+  } else if (event === "ridge-stunts") {
+    mine.x = places.bowl[0];
+    mine.z = places.bowl[1] + 6;
+    mine.yaw = 0;
+    enterCar(mine);
+  } else if (from?.car === "own") {
+    mine.x = from.x;
+    mine.z = from.z;
+    mine.yaw = from.yaw || 0;
+    enterCar(mine);
+  }
+  if (!roam) for (const tc of traffic) if (event === "harbour-sprint" || event === "ridge-stunts") tc.node.visible = false;
+
+  camYaw = P.car ? P.car.yaw : P.yaw;
+  cam.set(P.x - Math.sin(camYaw) * 10, 8, P.z - Math.cos(camYaw) * 10);
+
+  function enterCar(c) {
+    P.car = c;
+    Object.assign(P, { x: c.x, z: c.z, y: c.y, yaw: c.yaw });
+    camYaw = c.yaw;
+    sheep.visible = false;
+    seat(c);
+    api.sfx("open");
+  }
+  function leaveCar() {
+    const c = P.car;
+    if (!c || Math.abs(c.speed) > 4 || c.air) return false;
+    P.car = null;
+    driver.removeFromParent();
+    driver.visible = false;
+    sheep.visible = true;
+    // Out on the driver's side, pushed clear of buildings.
+    P.x = c.x + Math.cos(c.yaw) * 2.2;
+    P.z = c.z - Math.sin(c.yaw) * 2.2;
+    P.y = 0;
+    P.vy = 0;
+    P.yaw = c.yaw;
+    pushOut(lots, P, 0.5, 0);
+    c.speed = 0;
+    api.sfx("close");
+    return true;
+  }
+  function nearCar(r = 3.2) {
+    let best = null, bd = r;
+    for (const c of cars) {
+      const d = Math.hypot(c.x - P.x, c.z - P.z);
+      if (d < bd) (bd = d), (best = c);
+    }
+    return best;
+  }
+  function callCar() {
+    if (P.car) return;
+    // The nearest road point beside the player.
+    const k = Math.round((P.x + HALF) / CELL), j = Math.round((P.z + HALF) / CELL);
+    const lx = line(Math.max(0, Math.min(BLOCKS, k))), lz = line(Math.max(0, Math.min(BLOCKS, j)));
+    const alongX = Math.abs(P.z - lz) < Math.abs(P.x - lx);
+    mine.x = alongX ? P.x : lx + 3.5;
+    mine.z = alongX ? lz + 3.5 : P.z;
+    mine.yaw = alongX ? Math.PI / 2 : 0;
+    mine.speed = 0;
+    mine.air = false;
+    mine.y = 0;
+    api.sfx("whoosh");
+    api.call(t("Your {car} is here", { car: own.name }));
+    setTimeout(() => api.call(""), 1400);
+  }
+
+  // ---- Controls ------------------------------------------------------------------
+  function read() {
+    const m = control.move;
+    const kb = control.device === "keyboard";
+    return {
+      x: m.x || 0,
+      y: m.y || 0,
+      gas: control.held(["KeyW", "ArrowUp"], [7]) ? 1 : control.held(["KeyS", "ArrowDown"], [6]) ? -1 : kb ? 0 : Math.abs(m.y) > 0.2 ? m.y : 0,
+      steer: (control.held(["KeyD", "ArrowRight"]) ? 1 : 0) - (control.held(["KeyA", "ArrowLeft"]) ? 1 : 0) || (Math.abs(m.x) > 0.12 ? m.x : 0),
+      jump: control.held(["Space"], [0], "jump"),
+      jumpOnce: control.pressed(["Space"], [0], "jump"),
+      run: control.held(["ShiftLeft", "ShiftRight"], [1, 10], "boost"),
+      use: control.pressed(["KeyE", "Enter"], [2], "use"),
+      horn: control.pressed(["KeyH"], [3], "horn"),
+      call: control.pressed(["KeyV"], [9]),
+      cam: control.pressed(["KeyC"]),
+    };
+  }
+
+  // ---- Update ------------------------------------------------------------------
+  let mapT = 0, place = "";
+  const self = {
+    help: [
+      [t("W A S D or stick"), t("Walk; in a car W gas, S brake, A D steer")],
+      [t("Shift"), t("Run; in a car boost")],
+      [t("Space"), t("Jump, hold in the air for the jetpack; in a car drift")],
+      [t("E"), t("Use: get in or out of a car, start a job, ride the Groundlift")],
+      [t("V"), t("Call your own car")],
+      [t("H"), t("Horn")],
+      [t("C"), t("Camera near or far")],
+      [t("Gamepad"), t("Stick moves, RT gas, LT brake, A jump or drift, B boost, X use, Y horn")],
+    ],
+    pad: [
+      { id: "jump", label: t("Jump") },
+      { id: "use", label: t("Use") },
+      { id: "boost", label: t("Boost") },
+      { id: "horn", label: t("Horn") },
+    ],
+    info: () => ({
+      x: P.x, y: P.y, z: P.z, yaw: P.yaw, car: P.car ? P.car.kind : null, speed: P.car ? P.car.speed : 0, fuss: fussLevel,
+      patrol: !!patrol, event, time: job.time, score: job.score, n: job.n, over: job.over, quarter: quarterAt(P.x, P.z),
+      bells: found.size, lap: job.lap ?? null, gate: job.gate ?? null, universe, calls: api.renderer.info.render.calls,
+    }),
+    // For the browser tests.
+    teleport(x, z, yaw = P.yaw) {
+      if (P.car) Object.assign(P.car, { x, z, yaw, speed: 0 });
+      else Object.assign(P, { x, z, yaw, y: 0, vy: 0 });
+    },
+    update(frameDt, now) {
+      // Small fixed steps, so a slow frame (or the tests' fast clock) plays the same.
+      const steps = Math.max(1, Math.min(10, Math.ceil(frameDt / 0.034)));
+      const dt = Math.min(frameDt, 0.34) / steps;
+      const i = read();
+      if (i.cam) far = !far;
+      for (let k = 0; k < steps; k++) step(dt, k ? { ...i, use: false, horn: false, call: false, jumpOnce: false } : i, now);
+      pose(dt * steps, now);
+      follow(dt * steps);
+      hud(dt * steps);
+    },
+    dispose() {
+      scene.remove(city, dyn);
+      // The city stays built for the next visit; what moved in it goes.
+      release(dyn);
+      // Back to the sky's colours for the Skyport.
+      api.engine.setSky("#0b0630", "#2b1a6a", "#7ef9ff");
+      api.engine.setFog("#25165e", 70, 260);
+    },
+  };
+
+  function step(dt, i, now) {
+    if (job.delay > 0) {
+      job.delay -= dt;
+      const n = Math.ceil(job.delay);
+      if (n < job.shown && n > 0) (job.shown = n), api.sfx("tick"), api.call(String(n));
+      if (job.delay <= 0) (api.sfx("go"), api.call(t("Go!")), setTimeout(() => api.call(""), 700));
+    }
+    const live = job.delay <= 0 && !job.over;
+    if (live) {
+      if (P.car) drive(dt, i);
+      else walk(dt, i);
+      if (i.use) use();
+      if (i.call && roam) callCar();
+      if (i.horn) honk();
+    }
+    if (live && !roam) job.time += dt;
+    stepTraffic(dt);
+    stepCrowd(dt, now);
+    if (roam) stepPatrol(dt);
+    if (live) stepJob(dt);
+  }
+
+  function use() {
+    if (P.car) return leaveCar() || api.toast(t("Slow down to get out."));
+    // The Groundlift.
+    if (Math.hypot(P.x - places.pad[0], P.z - places.pad[1]) < 3.2) return api.leave();
+    if (roam)
+      for (const m of lifeMarks)
+        if (Math.hypot(P.x - m.at[0], P.z - m.at[1]) < 3) return api.play(m.event, {});
+    const c = nearCar();
+    if (c) return enterCar(c);
+  }
+  function honk() {
+    api.sfx("boing");
+    // Pedestrians nearby wave; traffic in front gives way.
+    for (const p of crowd) if (Math.hypot(p.node.position.x - P.x, p.node.position.z - P.z) < 12) p.dodge = Math.max(p.dodge, 0.6);
+  }
+
+  function walk(dt, i) {
+    const mx = i.x, my = i.y;
+    const mag = Math.min(1, Math.hypot(mx, my));
+    const speed = (i.run ? RUN : WALK) * mag;
+    if (mag > 0.05) {
+      const want = camYaw + Math.atan2(-mx, my);
+      P.yaw += wrap(want - P.yaw) * Math.min(1, dt * 12);
+      P.x += Math.sin(want) * speed * dt;
+      P.z += Math.cos(want) * speed * dt;
+    }
+    P.moving = speed;
+    const ramp = rampAt(P.x, P.z);
+    const floor = Math.max(floorAt(lots, P.x, P.z, P.y), ramp ? ramp.y : 0);
+    if (P.grounded && i.jumpOnce) (P.vy = JUMP), (P.grounded = false), api.sfx("jump");
+    else if (!P.grounded && i.jump && P.fuel > 0 && P.vy < 7) {
+      P.vy += 30 * dt;
+      P.fuel = Math.max(0, P.fuel - dt * 0.38);
+      P.thrust = true;
+    } else P.thrust = false;
+    P.vy -= GRAV * dt;
+    P.y += P.vy * dt;
+    if (P.y <= floor) {
+      if (!P.grounded && P.vy < -6) api.sfx("land");
+      P.y = floor;
+      P.vy = 0;
+      P.grounded = true;
+      P.fuel = Math.min(FUEL, P.fuel + dt * 0.5);
+    } else if (P.y > floor + 0.05) P.grounded = false;
+    pushOut(lots, P, 0.45, P.y);
+    if (P.y < 3) bump(P, 0.4);
+    clampCity(P);
+    // Golden Bells.
+    if (roam)
+      bellList.forEach((b, k) => {
+        if (found.has(k) || Math.hypot(P.x - b[0], P.y + 0.8 - b[1], P.z - b[2]) > 1.8) return;
+        found.add(k);
+        bellNodes[k]?.removeFromParent();
+        api.progress((pr) => ({ ...pr, bells: [...found].sort((a, b) => a - b) }));
+        api.sfx("tuft");
+        api.call(t("Golden Bell {n} of {m}", { n: found.size, m: bellList.length }));
+        setTimeout(() => api.call(""), 1600);
+      });
+    // Lambs: a hug catches one.
+    if (job.lambs)
+      for (const l of job.lambs)
+        if (!l.caught && Math.hypot(l.x - P.x, l.z - P.z) < lambs.catch) {
+          l.caught = true;
+          job.n++;
+          api.sfx("gate");
+          api.call(t("Caught {n} of {m}", { n: job.n, m: job.lambs.length }));
+          setTimeout(() => api.call(""), 900);
+        }
+  }
+
+  function drive(dt, i) {
+    const c = P.car;
+    const before = { x: c.x, z: c.z };
+    const wasAir = c.air;
+    driveStep(c, dt, { gas: i.gas, steer: i.steer, drift: i.jump, boost: i.run }, c.spec);
+    // Ramps and the air.
+    const ramp = rampAt(c.x, c.z);
+    if (!c.air) {
+      if (ramp) {
+        c.y = ramp.y;
+        if (ramp.lip && c.speed > 7) {
+          c.air = true;
+          c.vy = c.speed * (ramp.h / ramp.len) * 1.5 + 3;
+          c.spin = 0;
+          c.airT = 0;
+          c.airDir = c.yaw;
+        }
+      } else c.y = 0;
+    }
+    if (c.air) {
+      c.airT += dt;
+      c.vy -= GRAV * dt;
+      c.y += c.vy * dt;
+      if (c.y <= 0) {
+        c.y = 0;
+        c.air = false;
+        // Clean: landed facing the way it flew (after any number of spins).
+        const clean = Math.abs(wrap(c.yaw - c.airDir)) < 0.6;
+        if (!clean) c.speed *= 0.4;
+        const pts = stuntPoints(c.airT, c.spin, clean);
+        if (pts) stunt(pts, c.airT, c.spin, clean);
+        api.sfx("land");
+      }
+    }
+    // Buildings: a bump, never a crash.
+    const hit = pushOut(lots, c, 1.4, c.y) || (c.y < 2 && bump(c, 1.2));
+    if (hit) {
+      if (Math.abs(c.speed) > 6) {
+        api.sfx("hit");
+        if (roam) fussLevel = addFuss(fussLevel, fussRules.bump * 0.5);
+      }
+      c.speed *= 0.55;
+    }
+    clampCity(c, 1);
+    // Other cars: bounce apart.
+    for (const tc of traffic) {
+      if (!tc.node.visible) continue;
+      const dx = c.x - tc.node.position.x, dz = c.z - tc.node.position.z, d = Math.hypot(dx, dz);
+      if (d < 2.8 && d > 0) {
+        c.x += (dx / d) * (2.8 - d);
+        c.z += (dz / d) * (2.8 - d);
+        if (Math.abs(c.speed) > 5) {
+          api.sfx("hit");
+          if (roam) fussLevel = addFuss(fussLevel, fussRules.bump);
+          tc.wait = 2.5;
+        }
+        c.speed *= 0.5;
+      }
+    }
+    // Pavements and lawns raise fuss when people are about.
+    if (roam && Math.abs(c.speed) > 6 && !onRoad(c.x, c.z)) {
+      const near = crowd.some((p) => Math.hypot(p.node.position.x - c.x, p.node.position.z - c.z) < 7);
+      if (near) fussLevel = addFuss(fussLevel, fussRules.pavement * dt * 4);
+    }
+    if (wasAir && !c.air) c.spin = 0;
+    P.x = c.x;
+    P.z = c.z;
+    P.y = c.y;
+    P.yaw = c.yaw;
+    P.moving = Math.abs(c.speed);
+    void before;
+  }
+
+  function stunt(pts, air, spin, clean) {
+    if (event !== "ridge-stunts") return;
+    job.score += pts;
+    job.n++;
+    const spins = Math.floor(Math.abs(spin) / (Math.PI * 2) + 0.15);
+    api.sfx(spins ? "win" : "gate");
+    api.call(`+${pts} · ${air.toFixed(1)} s${spins ? " · " + t("{n} spin", { n: spins }) : ""}${clean ? " · " + t("clean") : ""}`);
+    setTimeout(() => api.call(""), 1200);
+  }
+
+  function stepTraffic(dt) {
+    for (const tc of traffic) {
+      if (!tc.node.visible) continue;
+      // Slow behind the player or another car in the lane ahead.
+      const [x, z] = lanePos(tc);
+      const h = heading(tc);
+      const fx = Math.sin(h), fz = Math.cos(h);
+      let block = false;
+      const ahead = (ox, oz, r) => {
+        const dx = ox - x, dz = oz - z;
+        const along = dx * fx + dz * fz, across = Math.abs(dx * fz - dz * fx);
+        return along > 0 && along < r && across < 2.4;
+      };
+      if (ahead(P.x, P.z, 9)) block = true;
+      for (const o of traffic) if (o !== tc && o.node.visible && ahead(o.node.position.x, o.node.position.z, 8)) block = true;
+      for (const p of crowd) if (p.dodge > 0 && ahead(p.node.position.x, p.node.position.z, 6)) block = true;
+      tc.wait = Math.max(0, tc.wait - dt);
+      const want = block || tc.wait > 0 ? 0 : tc.cruise;
+      tc.speed += (want - tc.speed) * Math.min(1, dt * (want ? 1.2 : 4));
+      laneStep(tc, tc.speed * dt, rnd);
+      const [nx, nz] = lanePos(tc);
+      tc.node.position.set(nx, 0, nz);
+      const want2 = heading(tc);
+      tc.node.rotation.y += wrap(want2 - tc.node.rotation.y) * Math.min(1, dt * 6);
+    }
+  }
+
+  function stepCrowd(dt, now) {
+    const t0 = now / 1000;
+    for (const p of crowd) {
+      const car = P.car;
+      // A car coming close makes a pedestrian hop aside (and say so).
+      const q = pedAt(p);
+      if (car && Math.abs(car.speed) > 3) {
+        const dx = q.x - car.x, dz = q.z - car.z;
+        const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+        const along = dx * fx + dz * fz, across = dx * fz - dz * fx;
+        if (along > -1 && along < 9 && Math.abs(across) < 2.6 && p.dodge <= 0) {
+          p.dodge = 1;
+          const s = across >= 0 ? 1 : -1;
+          p.dx = fz * s * 3.2;
+          p.dz = -fx * s * 3.2;
+          if (roam) fussLevel = addFuss(fussLevel, fussRules.pavement);
+          api.sfx("boing");
+        }
+      }
+      if (p.dodge > 0) p.dodge = Math.max(0, p.dodge - dt * 0.8);
+      else p.t += p.speed * dt;
+      const k = p.dodge > 0 ? Math.sin(Math.min(1, (1 - p.dodge) * 3) * Math.PI * 0.5) : 0;
+      const back = p.dodge > 0 && p.dodge < 0.4 ? p.dodge / 0.4 : 1;
+      p.node.position.set(q.x + p.dx * k * back, p.dodge > 0.6 ? Math.sin((1 - p.dodge) * Math.PI * 2.5) * 0.8 : 0, q.z + p.dz * k * back);
+      p.node.rotation.y = q.yaw;
+      const r = p.node.userData.rig;
+      r?.legs?.forEach((leg, j) => (leg.rotation.x = p.dodge ? -0.4 : Math.sin(t0 * 7 + j * Math.PI) * 0.5));
+    }
+  }
+
+  function stepPatrol(dt) {
+    if (!patrol && fussLevel >= 1 && job.time - herdedAt > 5) {
+      // A patrol car comes round the corner, some way off.
+      const a = Math.atan2(P.x, P.z) + Math.PI;
+      const x = Math.max(-LIMIT + 4, Math.min(LIMIT - 4, P.x + Math.sin(a) * 60));
+      const z = Math.max(-LIMIT + 4, Math.min(LIMIT - 4, P.z + Math.cos(a) * 60));
+      const node = carMesh(T, "#ffffff", false, true);
+      dyn.add(node);
+      patrol = { node, x, z, y: 0, yaw: Math.atan2(P.x - x, P.z - z), speed: 0, slip: 0, meter: 1, air: false };
+      api.call(t("The Sheepdog Patrol is coming!"));
+      setTimeout(() => api.call(""), 1500);
+    }
+    if (!patrol) {
+      job.time += dt;
+      return;
+    }
+    job.time += dt;
+    const dx = P.x - patrol.x, dz = P.z - patrol.z, d = Math.hypot(dx, dz);
+    const want = Math.atan2(dx, dz);
+    const steer = Math.max(-1, Math.min(1, -wrap(want - patrol.yaw) * 2));
+    driveStep(patrol, dt, { gas: d > 6 ? 1 : 0.2, steer }, { top: (P.car ? P.car.spec.top : RUN) * 0.92, accel: 12 });
+    pushOut(lots, patrol, 1.4, 0);
+    clampCity(patrol, 1);
+    patrol.node.position.set(patrol.x, 0, patrol.z);
+    patrol.node.rotation.y = patrol.yaw;
+    const lights = patrol.node.userData.siren;
+    if (lights) lights.forEach((l, i) => (l.material.color.set(Math.sin(job.time * 10 + i * Math.PI) > 0 ? "#4fb4ff" : "#ff5fa8")));
+    if (d < fussRules.catch && fussLevel > 0) {
+      // Herded: a friendly woof, the fuss clears, the car stops.
+      fussLevel = 0;
+      herdedAt = job.time;
+      if (P.car) P.car.speed = 0;
+      api.sfx("deny");
+      api.call(t("Herded! A friendly woof from the Sheepdog Patrol."));
+      setTimeout(() => api.call(""), 2200);
+    }
+    // Out of sight long enough, the fuss fades.
+    if (d > 70) unseen += dt;
+    else unseen = 0;
+    if (unseen > fussRules.cool) fussLevel = addFuss(fussLevel, -fussRules.decay * dt * 5);
+    if (fussLevel <= 0 && (d > 40 || herdedAt === job.time)) {
+      patrol.node.removeFromParent();
+      patrol = null;
+      unseen = 0;
+    }
+  }
+
+  function stepJob(dt) {
+    if (roam) return;
+    if (event === "wool-express") {
+      const d = doors[job.n];
+      target = d;
+      const c = P.car;
+      const speed = c ? Math.abs(c.speed) : P.moving;
+      if (d && Math.hypot(P.x - d[0], P.z - d[1]) < express.drop + 2 && speed < express.dropSpeed) {
+        job.n++;
+        api.sfx("gate");
+        api.call(t("Delivered {n} of {m}", { n: job.n, m: doors.length }));
+        setTimeout(() => api.call(""), 900);
+        const next = doors[job.n];
+        if (next) {
+          targetNode.position.set(next[0], 0, next[1]);
+          targetNode.children[2]?.removeFromParent();
+          const l = label(t("Door {n}", { n: job.n + 1 }), { size: 52, width: 1.3 });
+          l.position.y = 4.2;
+          targetNode.add(l);
+        } else targetNode.visible = false;
+      }
+      if (job.n >= doors.length || job.time >= express.limit) end();
+    } else if (event === "lamb-roundup") {
+      for (const l of job.lambs) {
+        lambStep(l, dt, P, rnd);
+        l.node.position.set(l.x, l.caught ? 0 : Math.abs(Math.sin(job.time * 9 + l.x)) * (l.run ? 0.3 : 0), l.z);
+        l.node.rotation.y = l.yaw || 0;
+        if (l.caught) l.node.visible = false;
+      }
+      const left = job.lambs.filter((l) => !l.caught);
+      let near = null, nd = Infinity;
+      for (const l of left) {
+        const d = Math.hypot(l.x - P.x, l.z - P.z);
+        if (d < nd) (nd = d), (near = l);
+      }
+      target = near ? [near.x, near.z] : null;
+      if (!left.length || job.time >= lambs.limit) end();
+    } else if (event === "harbour-sprint") {
+      const g = job.gates[job.gate];
+      target = g;
+      if (Math.hypot(P.x - g[0], P.z - g[1]) < sprint.gate) {
+        job.gate++;
+        api.sfx("gate");
+        if (job.gate >= job.gates.length) {
+          job.gate = 0;
+          job.lap++;
+          if (job.lap < sprint.laps) {
+            api.call(t("Lap {n}", { n: job.lap + 1 }));
+            setTimeout(() => api.call(""), 900);
+          }
+        }
+        const ng = job.gates[job.gate];
+        targetNode.position.set(ng[0], 0, ng[1]);
+      }
+      const mine$ = job.lap * job.L + (job.gate / job.gates.length) * job.L;
+      for (const r of job.rivals) {
+        if (r.done !== null) continue;
+        // Rivals ease off in the corners and keep their own line.
+        const here = pathAt(r.s);
+        const ahead = pathAt(r.s + 14);
+        const corner = Math.abs(wrap(ahead.yaw - here.yaw)) > 0.3;
+        r.s += r.v * (corner ? 0.72 : 1) * dt;
+        const q = pathAt(r.s);
+        const ox = Math.cos(q.yaw) * r.lane, oz = -Math.sin(q.yaw) * r.lane;
+        r.node.position.set(q.x + ox, 0, q.z + oz);
+        r.node.rotation.y += wrap(q.yaw - r.node.rotation.y) * Math.min(1, dt * 6);
+        if (r.s >= sprint.laps * job.L) r.done = job.time;
+      }
+      job.place = 1 + job.rivals.filter((r) => r.done !== null || r.s > mine$).length;
+      if (job.lap >= sprint.laps) {
+        job.finished = true;
+        end();
+      } else if (job.time > 300) end();
+    } else if (event === "ridge-stunts") {
+      target = null;
+      if (job.time >= stunts.limit) end();
+    }
+  }
+
+  function end() {
+    if (job.over) return;
+    job.over = true;
+    const resume = { event: "roam", label: t("Back to the streets"), opts: { from: { x: P.x, z: P.z, yaw: P.yaw, car: P.car?.kind === "own" ? "own" : null } } };
+    let r;
+    if (event === "wool-express") {
+      const tier = expressTier(job.n, job.time);
+      r = {
+        tier,
+        score: job.n,
+        time: Math.round(job.time * 1000),
+        headline: t("{n} of {m} parcels", { n: job.n, m: doors.length }) + " · " + job.time.toFixed(1) + " s",
+        targets: t("All five for bronze, under {s} s for silver, under {g} s for gold.", { s: express.silver, g: express.gold }),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"]],
+      };
+    } else if (event === "lamb-roundup") {
+      r = {
+        tier: lambTier(job.n, job.time),
+        score: job.n,
+        time: Math.round(job.time * 1000),
+        headline: t("{n} of {m} lambs", { n: job.n, m: job.lambs.length }) + " · " + job.time.toFixed(1) + " s",
+        targets: t("Four lambs for bronze, all six for silver, all six under {g} s for gold.", { g: lambs.gold }),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"]],
+      };
+    } else if (event === "harbour-sprint") {
+      const place = job.finished ? job.place : 4;
+      r = {
+        tier: sprintTier(place, !!job.finished),
+        score: Math.max(0, 5 - place),
+        time: Math.round(job.time * 1000),
+        headline: job.finished ? t("Finished {n} of 4", { n: place }) + " · " + job.time.toFixed(1) + " s" : t("Out of time"),
+        targets: t("Third for bronze, second for silver, first for gold."),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"], [t("Place"), String(place)]],
+      };
+    } else {
+      r = {
+        tier: stuntTier(job.score),
+        score: job.score,
+        headline: t("{n} pts", { n: job.score }),
+        targets: t("{b} points for bronze, {s} for silver, {g} for gold.", { b: stunts.bronze, s: stunts.silver, g: stunts.gold }),
+        lines: [[t("Jumps"), String(job.n)]],
+      };
+    }
+    setTimeout(() => api.finish({ ...r, resume }), 600);
+  }
+
+  // ---- Drawing -----------------------------------------------------------------
+  function pose(dt, now) {
+    const s = now / 1000;
+    for (const c of cars) {
+      c.node.position.set(c.x, c.y, c.z);
+      c.node.rotation.set(c.air ? -Math.max(-0.4, Math.min(0.4, c.vy * 0.03)) : 0, c.yaw + c.slip * 0.4, 0);
+      const wheels = c.node.userData.wheels;
+      if (wheels) for (const w of wheels) w.rotation.x += c.speed * dt * 2.2;
+    }
+    sheep.position.set(P.x, P.y, P.z);
+    sheep.rotation.y = P.yaw;
+    if (!P.car) {
+      const k = Math.min(1, P.moving / RUN);
+      P.walkT += dt * (4 + P.moving * 1.2);
+      rig.legs?.forEach((leg, j) => (leg.rotation.x = P.grounded ? Math.sin(P.walkT + (j % 2 ? Math.PI : 0) + (j > 1 ? Math.PI : 0)) * 0.7 * k : -0.4));
+      if (rig.body) rig.body.position.y = P.grounded ? Math.abs(Math.sin(P.walkT)) * 0.08 * k : 0;
+      rig.flames?.forEach((fl) => {
+        fl.visible = P.thrust;
+        fl.scale.y = 0.8 + Math.random() * 0.4;
+      });
+    }
+    for (const [k, b] of bellNodes.entries()) if (b) (b.rotation.y = s * 1.6 + k), (b.position.y = bellList[k][1] + Math.sin(s * 2 + k) * 0.2);
+    lift.children[1].material.opacity = 0.14 + Math.sin(s * 2) * 0.05;
+    for (const m of lifeMarks) m.node.children[0].rotation.z = s;
+    if (targetNode) targetNode.children[0].rotation.z = s * 2;
+    api.engine.followShadow(new T.Vector3(P.x, P.y, P.z));
+  }
+
+  function follow(dt) {
+    const c = P.car;
+    const yaw = c ? c.yaw : P.yaw;
+    const moving = c ? Math.abs(c.speed) > 1 : P.moving > 0.5;
+    if (moving || c) camYaw += wrap(yaw - camYaw) * Math.min(1, dt * (c ? 3 : 1.6));
+    const dist = (c ? 9.5 : 6.5) * (far ? 1.7 : 1), up = (c ? 4.2 : 3.2) * (far ? 1.8 : 1);
+    const want = new T.Vector3(P.x - Math.sin(camYaw) * dist, P.y + up, P.z - Math.cos(camYaw) * dist);
+    // Keep the camera out of buildings: pull it in toward the player.
+    for (let k = 0; k < 6; k++) {
+      const top = floorAt(lots, want.x, want.z, 999);
+      if (want.y > top + 0.5) break;
+      want.lerp(new T.Vector3(P.x, P.y + up, P.z), 0.3);
+    }
+    cam.lerp(want, api.reducedMotion ? 1 : Math.min(1, dt * 5));
+    camera.position.copy(cam);
+    camera.lookAt(P.x, P.y + 1.4, P.z);
+  }
+
+  function hud(dt) {
+    const q = quarterAt(P.x, P.z);
+    if (q !== place) {
+      place = q;
+      if (roam) api.title("Lowfold", t(quarters[q].name));
+    }
+    const paws = fussLevel > 0 ? "●".repeat(Math.ceil(fussLevel)) + "○".repeat(fussRules.max - Math.ceil(fussLevel)) : "";
+    const speed = P.car ? [t("Speed"), Math.round(Math.abs(P.car.speed) * 3.6) + " km/h"] : null;
+    if (roam) {
+      api.stats([speed, [t("Golden Bells"), found.size + "/" + bellList.length], paws ? [t("Fuss"), paws, "hot"] : null]);
+      api.bar(P.car ? P.car.meter : P.fuel);
+    } else if (event === "wool-express") {
+      api.stats([[t("Parcels"), job.n + "/" + doors.length], [t("Time left"), Math.max(0, express.limit - job.time).toFixed(1), express.limit - job.time < 15 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : P.fuel);
+    } else if (event === "lamb-roundup") {
+      api.stats([[t("Lambs"), job.n + "/" + job.lambs.length], [t("Time left"), Math.max(0, lambs.limit - job.time).toFixed(1), lambs.limit - job.time < 15 ? "hot" : ""]]);
+      api.bar(P.fuel);
+    } else if (event === "harbour-sprint") {
+      api.stats([[t("Lap"), Math.min(sprint.laps, job.lap + 1) + "/" + sprint.laps], [t("Place"), String(job.place || 4)], speed]);
+      api.bar(P.car ? P.car.meter : 0);
+    } else {
+      api.stats([[t("Points"), String(job.score)], [t("Time left"), Math.max(0, stunts.limit - job.time).toFixed(1), stunts.limit - job.time < 10 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : 0);
+    }
+    // Where to go: an arrow relative to the camera, and the distance.
+    const goal = target || (roam ? nearestMarker() : null);
+    if (goal) {
+      const dx = goal[0] - P.x, dz = goal[1] - P.z;
+      const rel = wrap(Math.atan2(dx, dz) - camYaw);
+      const k = Math.round((rel * 4) / Math.PI);
+      api.hint(["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][(k + 8) % 8] + " " + Math.round(Math.hypot(dx, dz)) + " m" + (roam && !target ? " · " + goalName : ""));
+    } else api.hint("");
+    // Prompts near things to use.
+    if (roam && !P.car) {
+      const m = lifeMarks.find((m) => Math.hypot(P.x - m.at[0], P.z - m.at[1]) < 3);
+      if (m) api.hint(t("E · {job}", { job: t(eventText[m.event]) }));
+      else if (Math.hypot(P.x - places.pad[0], P.z - places.pad[1]) < 3.2) api.hint(t("E · Ride the Groundlift up to the sky"));
+      else if (nearCar()) api.hint(t("E · Get in"));
+    }
+    mapT -= dt;
+    if (mapT <= 0) (mapT = 0.1), drawMap(goal);
+  }
+  let goalName = "";
+  function nearestMarker() {
+    let best = null, bd = Infinity;
+    for (const m of lifeMarks) {
+      const d = Math.hypot(m.at[0] - P.x, m.at[1] - P.z);
+      if (d < bd && d > 6) (bd = d), (best = m);
+    }
+    goalName = best ? t(best.name) : "";
+    return best ? best.at : null;
+  }
+  function drawMap(goal) {
+    const S = 240 / (2 * (LIMIT + 6));
+    const mx = (x) => 120 + x * S, mz = (z) => 120 + z * S;
+    map.clearRect(0, 0, 240, 240);
+    map.fillStyle = "rgba(30,20,70,.55)";
+    map.fillRect(0, 0, 240, 240);
+    map.fillStyle = "rgba(60,140,220,.6)";
+    map.fillRect(0, mz(SHORE), 240, 240);
+    map.strokeStyle = "rgba(255,255,255,.45)";
+    map.lineWidth = ROAD * S;
+    map.beginPath();
+    for (let k = 0; k <= BLOCKS; k++) {
+      map.moveTo(mx(line(k)), mz(-HALF));
+      map.lineTo(mx(line(k)), mz(HALF));
+      map.moveTo(mx(-HALF), mz(line(k)));
+      map.lineTo(mx(HALF), mz(line(k)));
+    }
+    map.stroke();
+    const dot = (x, z, c, r) => {
+      map.fillStyle = c;
+      map.beginPath();
+      map.arc(mx(x), mz(z), r, 0, Math.PI * 2);
+      map.fill();
+    };
+    dot(places.pad[0], places.pad[1], "#7ef9ff", 4);
+    for (const m of lifeMarks) dot(m.at[0], m.at[1], "#ffd23f", 4);
+    if (job.rivals) for (const r of job.rivals) dot(r.node.position.x, r.node.position.z, "#ffffff", 3);
+    if (patrol) dot(patrol.x, patrol.z, "#4fb4ff", 4);
+    if (goal) dot(goal[0], goal[1], "#ff5fa8", 5);
+    // The player: an arrow.
+    map.save();
+    map.translate(mx(P.x), mz(P.z));
+    map.rotate(-(P.car ? P.car.yaw : P.yaw) + Math.PI);
+    map.fillStyle = "#ffffff";
+    map.beginPath();
+    map.moveTo(0, -7);
+    map.lineTo(5, 5);
+    map.lineTo(-5, 5);
+    map.closePath();
+    map.fill();
+    map.restore();
+  }
+
+  if (roam) api.title("Lowfold", t(quarters[quarterAt(P.x, P.z)].name));
+  if (roam && !from) {
+    api.call(t("Welcome to Lowfold"));
+    setTimeout(() => api.call(""), 2000);
+  }
+  return self;
+}
+
+// ---- Meshes ----------------------------------------------------------------------
+function mat(T, color, o = {}) {
+  return new T.MeshStandardMaterial({ color, roughness: o.rough ?? 0.75, metalness: o.metal ?? 0, emissive: o.glow ? new T.Color(o.glow) : new T.Color(0), emissiveIntensity: o.glowI ?? 1 });
+}
+const boxGeo = (T) => {
+  const g = new T.BoxGeometry(1, 1, 1);
+  g.translate(0, 0.5, 0);
+  return g;
+};
+
+/** A small arcade car: body, cabin, wheels, lamps. Patrol cars get a siren. */
+export function carMesh(T, paint, hop = false, patrol = false) {
+  const g = new T.Group();
+  const add = (geo, m, x, y, z, sx, sy, sz) => {
+    const o = new T.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.castShadow = true;
+    g.add(o);
+    return o;
+  };
+  const b = boxGeo(T);
+  const body = mat(T, paint, { rough: 0.35, metal: 0.2 });
+  add(b, body, 0, 0.32, 0, 2.0, 0.62, 4.1);
+  add(b, mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 }), 0, 0.92, -0.25, 1.7, 0.55, 2.0);
+  if (hop) add(b, mat(T, "#2a2550"), 0, 1.48, -0.25, 0.9, 0.22, 0.5);
+  add(b, mat(T, "#fff6c8", { glow: "#fff6c8", glowI: 0.8 }), 0, 0.55, 2.06, 1.6, 0.16, 0.06);
+  add(b, mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 }), 0, 0.55, -2.06, 1.6, 0.14, 0.06);
+  const wg = new T.CylinderGeometry(0.38, 0.38, 0.3, 14);
+  wg.rotateZ(Math.PI / 2);
+  const wm = mat(T, "#1f1b2e");
+  const wheels = [];
+  for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]]) wheels.push(add(wg, wm, x, 0.38, z, 1, 1, 1));
+  g.userData.wheels = wheels;
+  if (patrol) {
+    const siren = [add(b, new T.MeshBasicMaterial({ color: "#4fb4ff" }), -0.35, 1.2, -0.2, 0.5, 0.18, 0.3), add(b, new T.MeshBasicMaterial({ color: "#ff5fa8" }), 0.35, 1.2, -0.2, 0.5, 0.18, 0.3)];
+    g.userData.siren = siren;
+    // The patrol's driver: a friendly sheepdog.
+    const head = new T.Mesh(new T.SphereGeometry(0.32, 14, 10), mat(T, "#6b4a2b"));
+    head.position.set(0, 1.25, 0.1);
+    g.add(head);
+    for (const s of [-1, 1]) {
+      const ear = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), mat(T, "#2b1d12"));
+      ear.scale.set(0.6, 1.4, 0.6);
+      ear.position.set(s * 0.26, 1.35, 0.05);
+      g.add(ear);
+    }
+  }
+  return g;
+}
+
+// A driver seen through the windscreen: a puff of wool with a face.
+function headMesh(T, wool) {
+  const g = new T.Group();
+  const puff = new T.Mesh(new T.IcosahedronGeometry(0.42, 1), mat(T, wool, { rough: 1 }));
+  puff.position.set(0, 1.28, -0.1);
+  g.add(puff);
+  const face = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), mat(T, "#3a2d3f"));
+  face.scale.set(1, 1.1, 0.8);
+  face.position.set(0, 1.22, 0.22);
+  g.add(face);
+  return g;
+}
+
+function bellMesh(T) {
+  const g = new T.Group();
+  const m = mat(T, "#ffcf3d", { metal: 0.8, rough: 0.25, glow: "#ffb000", glowI: 0.5 });
+  const bell = new T.Mesh(new T.CylinderGeometry(0.22, 0.55, 0.8, 18, 1, true), m);
+  bell.material.side = T.DoubleSide;
+  g.add(bell);
+  const top = new T.Mesh(new T.SphereGeometry(0.24, 12, 8), m);
+  top.position.y = 0.4;
+  g.add(top);
+  const clap = new T.Mesh(new T.SphereGeometry(0.12, 8, 6), m);
+  clap.position.y = -0.45;
+  g.add(clap);
+  return g;
+}
+
+/** The whole city as a few instanced meshes. Kept between sessions. */
+export function buildCity(T, F, make) {
+  const group = new T.Group();
+  group.name = "ff.play.lowfold";
+  const lots = cityLots();
+  const rnd = seeded(23);
+  const b = boxGeo(T);
+  const flat = (color, w, d, x, y, z, h = 0.1) => {
+    const m = new T.Mesh(b, mat(T, color, { rough: 0.95 }));
+    m.scale.set(w, h, d);
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    group.add(m);
+    return m;
+  };
+  // Ground, roads, pavements, park lawns and the harbour water.
+  const span = 2 * HALF + ROAD;
+  flat(F.ground, 1400, 1400, 0, -0.12, 0);
+  flat(F.road, span, span, 0, -0.06, 0, 0.06);
+  for (let bz = 0; bz < BLOCKS; bz++)
+    for (let bx = 0; bx < BLOCKS; bx++) {
+      const q = quarterOf(bx, bz);
+      const plaza = bx === PLAZA[0] && bz === PLAZA[1];
+      flat(F.walk, BLOCK, BLOCK, blockCentre(bx), 0, blockCentre(bz), 0.15);
+      if (q === "park") flat(F.grass, BLOCK - 5, BLOCK - 5, blockCentre(bx), 0.15, blockCentre(bz), 0.02);
+      if (plaza) flat(F.lines, 14, 14, blockCentre(bx), 0.15, blockCentre(bz), 0.02);
+    }
+  const water = new T.Mesh(new T.PlaneGeometry(1400, 600), new T.MeshStandardMaterial({ color: F.water, roughness: 0.2, metalness: 0.1 }));
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(0, -0.08, SHORE + 300);
+  group.add(water);
+  flat(F.walk, span + 20, SHORE - HALF - ROAD / 2, 0, -0.02, (SHORE + HALF + ROAD / 2) / 2, 0.12);
+  // Piers.
+  for (const x of [-120, -40, 60, 130]) flat(F.walk, 6, 30, x, 0, SHORE + 15, 0.3);
+
+  // Lane dashes.
+  const dashes = [];
+  for (let k = 0; k <= BLOCKS; k++)
+    for (let s = -HALF + 10; s < HALF - 6; s += 6) {
+      const near = Math.abs(((s + HALF) % CELL) - 0) < ROAD / 2 + 1 || Math.abs(((s + HALF) % CELL) - CELL) < ROAD / 2 + 1;
+      if (near) continue;
+      dashes.push([s, line(k), 0], [line(k), s, 1]);
+    }
+  const dash = new T.InstancedMesh(b, mat(T, F.lines, { rough: 0.6 }), dashes.length);
+  const m4 = new T.Matrix4(), q4 = new T.Quaternion(), v3 = new T.Vector3(), s3 = new T.Vector3();
+  dashes.forEach(([x, z, rot], i) => {
+    s3.set(rot ? 0.25 : 2.4, 0.02, rot ? 2.4 : 0.25);
+    v3.set(x, 0.0, z);
+    dash.setMatrixAt(i, m4.compose(v3, q4.identity(), s3));
+  });
+  group.add(dash);
+
+  // Buildings: one instanced mesh, coloured per lot, and floors of windows.
+  const houses = new T.InstancedMesh(b, mat(T, "#ffffff", { rough: 0.85 }), lots.length);
+  houses.castShadow = houses.receiveShadow = true;
+  const col = new T.Color();
+  // Windows: one pane every 2.6 m along each wall, a row per 3 m floor. Some
+  // are lit (they glow), the rest are dark glass.
+  const panes = [];
+  for (const l of lots) {
+    const n = Math.max(1, Math.floor((l.h - 1.5) / 3));
+    const big = l.kind === "hangar" || l.kind === "warehouse";
+    for (let f = 0; f < n; f++) {
+      const y = 1.4 + f * 3;
+      for (const [len, along, fixed, nx] of [[l.w, "x", l.z - l.d / 2 - 0.04, 0], [l.w, "x", l.z + l.d / 2 + 0.04, 0], [l.d, "z", l.x - l.w / 2 - 0.04, 1], [l.d, "z", l.x + l.w / 2 + 0.04, 1]]) {
+        const k = Math.floor((len - 1.6) / (big ? 4 : 2.6));
+        for (let j = 0; j < k; j++) {
+          const o = (j - (k - 1) / 2) * (big ? 4 : 2.6);
+          panes.push([along === "x" ? l.x + o : fixed, y, along === "x" ? fixed : l.z + o, nx, big ? 2.6 : 1.3, rnd() < (l.quarter === "neon" ? 0.45 : 0.25)]);
+        }
+      }
+    }
+  }
+  const lit = panes.filter((p) => p[5]), dark = panes.filter((p) => !p[5]);
+  const paneSet = (list, m) => {
+    const im = new T.InstancedMesh(b, m, list.length);
+    list.forEach(([x, y, z, nx, w], i) => im.setMatrixAt(i, m4.compose(v3.set(x, y, z), q4.identity(), nx ? s3.set(0.1, 1.5, w) : s3.set(w, 1.5, 0.1))));
+    group.add(im);
+  };
+  paneSet(dark, mat(T, "#2b3350", { rough: 0.15, metal: 0.5 }));
+  paneSet(lit, mat(T, "#ffe9b0", { glow: "#ffd98a", glowI: 0.35 + F.glow * 0.6, rough: 0.3 }));
+  lots.forEach((l, i) => {
+    const pal = l.kind === "shop" ? F.quarters.shop : F.quarters[l.quarter] || F.quarters.old;
+    col.set(pal[Math.floor(rnd() * pal.length)]);
+    houses.setMatrixAt(i, m4.compose(v3.set(l.x, 0, l.z), q4.identity(), s3.set(l.w, l.h, l.d)));
+    houses.setColorAt(i, col);
+  });
+  group.add(houses);
+  // A kerb round every block.
+  const kerbs = new T.InstancedMesh(b, mat(T, "#d8d4e0", { rough: 0.9 }), BLOCKS * BLOCKS * 4);
+  let ki = 0;
+  for (let bz = 0; bz < BLOCKS; bz++)
+    for (let bx = 0; bx < BLOCKS; bx++)
+      for (const [dx, dz, w, d] of [[0, -BLOCK / 2, BLOCK, 0.4], [0, BLOCK / 2, BLOCK, 0.4], [-BLOCK / 2, 0, 0.4, BLOCK], [BLOCK / 2, 0, 0.4, BLOCK]])
+        kerbs.setMatrixAt(ki++, m4.compose(v3.set(blockCentre(bx) + dx, 0, blockCentre(bz) + dz), q4.identity(), s3.set(w, 0.2, d)));
+  group.add(kerbs);
+  // Roof boxes and signs on the tall towers.
+  const tops = lots.filter((l) => l.h > 9);
+  const roof = new T.InstancedMesh(b, mat(T, "#9a98a8", { rough: 0.6, metal: 0.3 }), tops.length);
+  tops.forEach((l, i) => roof.setMatrixAt(i, m4.compose(v3.set(l.x + l.w * 0.2, l.h, l.z - l.d * 0.15), q4.identity(), s3.set(2.2, 1.6, 2.2))));
+  group.add(roof);
+  const signLots = lots.filter((l) => l.quarter === "neon" || l.kind === "shop");
+  const signs = new T.InstancedMesh(b, new T.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: F.glow * 0.6, roughness: 0.4 }), signLots.length);
+  signLots.forEach((l, i) => {
+    col.set(F.signs[i % F.signs.length]);
+    const h = Math.min(l.h - 2, 6 + (i % 3) * 3);
+    signs.setMatrixAt(i, m4.compose(v3.set(l.x, h, l.z + (l.d / 2 + 0.2) * (l.z < blockCentre(l.bz) ? -1 : 1)), q4.identity(), s3.set(Math.min(l.w - 2, 8), 1.6, 0.25)));
+    signs.setColorAt(i, col);
+  });
+  group.add(signs);
+  // Shop names from the island shop, over the market square's corners.
+  const shopNames = ["Rocket", "Outfits", "Gear store", "Garage"];
+  lots
+    .filter((l) => l.kind === "shop")
+    .forEach((l, i) => {
+      const tag = label(shopNames[i % 4], { size: 46, width: 1.4, bg: F.signs[i % F.signs.length] + "dd", color: "#1a0b4a" });
+      tag.position.set(l.x, l.h + 1.4, l.z);
+      group.add(tag);
+    });
+
+  // Trees in the park and along Old Fold, lamps at the crossings.
+  const trees = [];
+  for (let bz = 0; bz < BLOCKS; bz++)
+    for (let bx = 0; bx < BLOCKS; bx++) {
+      const q = quarterOf(bx, bz);
+      const n = q === "park" ? 9 : q === "old" ? 2 : 0;
+      for (let k = 0; k < n; k++) {
+        const x = blockCentre(bx) + (rnd() - 0.5) * (BLOCK - 6), z = blockCentre(bz) + (rnd() - 0.5) * (BLOCK - 6);
+        if (q === "old") {
+          const e = rnd() < 0.5 ? -1 : 1;
+          trees.push([blockCentre(bx) + e * (BLOCK / 2 - 1.5), blockCentre(bz) + (rnd() - 0.5) * 30]);
+        } else if (!ramps.some((r) => Math.hypot(r[0] - x, r[1] - z) < 7)) trees.push([x, z]);
+      }
+    }
+  const trunk = new T.InstancedMesh(b, mat(T, "#6b4a32"), trees.length);
+  const crownG = new T.SphereGeometry(1, 10, 8);
+  const crown = new T.InstancedMesh(crownG, mat(T, F.grass, { rough: 0.9 }), trees.length);
+  trees.forEach(([x, z], i) => {
+    trunk.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(0.35, 2.4, 0.35)));
+    crown.setMatrixAt(i, m4.compose(v3.set(x, 3.2, z), q4.identity(), s3.set(1.8, 1.6, 1.8)));
+  });
+  trunk.castShadow = crown.castShadow = true;
+  group.add(trunk, crown);
+  const lamps = [];
+  for (let a = 0; a < BLOCKS; a++) for (let c = 0; c < BLOCKS; c++) lamps.push([line(a) + ROAD / 2 + 1, line(c) + ROAD / 2 + 1]);
+  const pole = new T.InstancedMesh(b, mat(T, "#3a3550", { metal: 0.5, rough: 0.4 }), lamps.length);
+  const bulb = new T.InstancedMesh(b, new T.MeshBasicMaterial({ color: "#fff1b8" }), lamps.length);
+  lamps.forEach(([x, z], i) => {
+    pole.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(0.18, 5, 0.18)));
+    bulb.setMatrixAt(i, m4.compose(v3.set(x, 5, z), q4.identity(), s3.set(0.5, 0.3, 0.5)));
+  });
+  group.add(pole, bulb);
+
+  // Stunt ramps.
+  for (const [x, z, yaw, len, h] of ramps) {
+    const shape = new T.Shape();
+    shape.moveTo(-len / 2, 0);
+    shape.lineTo(len / 2, 0);
+    shape.lineTo(len / 2, h);
+    shape.closePath();
+    const geo = new T.ExtrudeGeometry(shape, { depth: 4.8, bevelEnabled: false });
+    geo.translate(0, 0, -2.4);
+    geo.rotateY(-Math.PI / 2);
+    const m = new T.Mesh(geo, mat(T, F.signs[1], { rough: 0.5 }));
+    m.position.set(x, 0, z);
+    m.rotation.y = yaw;
+    m.castShadow = m.receiveShadow = true;
+    group.add(m);
+  }
+
+  // The Groundlift pad and the gantry in the Launch Yard.
+  const pad = make("ff.station.pad");
+  pad.position.set(places.pad[0], 0.1, places.pad[1]);
+  group.add(pad);
+  const gx = blockCentre(GANTRY[0]) + 4, gz = blockCentre(GANTRY[1]) - 8;
+  const steel = mat(T, "#c8c0d8", { metal: 0.6, rough: 0.35 });
+  for (const [x, z] of [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]]) {
+    const leg = new T.Mesh(b, steel);
+    leg.scale.set(0.5, 34, 0.5);
+    leg.position.set(gx + x, 0, gz + z);
+    group.add(leg);
+  }
+  for (let y = 4; y < 34; y += 5) {
+    const ring = new T.Mesh(b, steel);
+    ring.scale.set(5.6, 0.4, 5.6);
+    ring.position.set(gx, y, gz);
+    group.add(ring);
+  }
+  const rocket = make("ff.rocket", { paint: "#ff5fa8" });
+  rocket.scale.setScalar(2.4);
+  rocket.position.set(gx + 7, 0, gz);
+  group.add(rocket);
+
+  // The universe's signature landmark in the middle of the market square.
+  group.add(landmark(T, F, blockCentre(PLAZA[0]), blockCentre(PLAZA[1]), make));
+
+  // The sky world above: floating islands high over the city.
+  const sky = new T.Group();
+  [[-180, 190, -260, 14], [120, 230, -300, 18], [300, 210, 60, 12], [-320, 240, 120, 16], [40, 260, 340, 13]].forEach(([x, y, z, r], i) => {
+    const isl = make("ff.island", { radius: r, seed: 40 + i, grass: "#8fdc7a", tuft: "#8fdc7a" });
+    isl.position.set(x, y, z);
+    isl.scale.setScalar(1.6);
+    sky.add(isl);
+  });
+  group.add(sky);
+  // Hills round the edge of the world.
+  const hillG = new T.ConeGeometry(1, 1, 7);
+  const hills = new T.InstancedMesh(hillG, mat(T, F.grass, { rough: 1 }), 28);
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    if (Math.sin(a) > 0.55) {
+      hills.setMatrixAt(i, m4.compose(v3.set(0, -50, 0), q4.identity(), s3.set(0.01, 0.01, 0.01)));
+      continue;
+    }
+    const r = 330 + rnd() * 80;
+    hills.setMatrixAt(i, m4.compose(v3.set(Math.cos(a) * r, 0, Math.sin(a) * r), q4.identity(), s3.set(60 + rnd() * 40, 30 + rnd() * 40, 60 + rnd() * 40)));
+  }
+  group.add(hills);
+  group.traverse((o) => o.isMesh && (o.userData.shared = true));
+  // Tree trunks and lamp posts: thin posts a car or a sheep bumps into.
+  const posts = [...trees.map(([x, z]) => ({ x, z, r: 0.45 })), ...lamps.map(([x, z]) => ({ x, z, r: 0.2 }))];
+  return { group, lots, posts };
+}
+
+function landmark(T, F, x, z, make) {
+  const g = new T.Group();
+  g.position.set(x, 0, z);
+  const m = (c, o) => mat(T, c, o);
+  const b = boxGeo(T);
+  const part = (geo, mt, px, py, pz, sx = 1, sy = 1, sz = 1) => {
+    const o = new T.Mesh(geo, mt);
+    o.position.set(px, py, pz);
+    o.scale.set(sx, sy, sz);
+    o.castShadow = true;
+    g.add(o);
+    return o;
+  };
+  if (F.landmark === "watertower") {
+    // A smiling water tower on four legs.
+    for (const [lx, lz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) part(b, m("#ff8fd0"), lx, 0, lz, 0.4, 10, 0.4);
+    part(new T.CylinderGeometry(3.4, 3.4, 4.5, 24), m("#6bd6ff"), 0, 12.2, 0);
+    part(new T.ConeGeometry(3.8, 2.2, 24), m("#ff5fa8"), 0, 15.5, 0);
+    for (const s of [-1, 1]) part(new T.SphereGeometry(0.4, 10, 8), m("#1a1a2a"), s * 1.1, 12.8, 3.3);
+    part(new T.TorusGeometry(1.2, 0.18, 8, 20, Math.PI), m("#1a1a2a"), 0, 11.8, 3.35).rotation.z = Math.PI;
+  } else if (F.landmark === "belltower") {
+    // An ink-drawn bell tower.
+    part(b, m("#d8c8a8"), 0, 0, 0, 5, 16, 5);
+    part(b, m("#3a3028"), 0, 16, 0, 5.6, 0.5, 5.6);
+    part(new T.ConeGeometry(4, 6, 4), m("#8a5a3a"), 0, 19.5, 0).rotation.y = Math.PI / 4;
+    const bell = bellMesh(T);
+    bell.scale.setScalar(2.2);
+    bell.position.set(0, 13, 0);
+    g.add(bell);
+  } else if (F.landmark === "mill") {
+    // A wool-mill clock tower in brick, with a chimney beside it.
+    part(b, m("#8a4a3a"), 0, 0, 0, 5, 18, 5);
+    part(new T.CylinderGeometry(1.9, 1.9, 0.3, 24), m("#f0ead8"), 0, 14, 2.6).rotation.x = Math.PI / 2;
+    part(b, m("#2a2a2a"), 0, 14, 2.8, 0.12, 1.4, 0.05);
+    part(new T.ConeGeometry(3.8, 4, 4), m("#4a4a50"), 0, 20, 0).rotation.y = Math.PI / 4;
+    part(new T.CylinderGeometry(0.9, 1.3, 26, 14), m("#7a3a2a"), 6, 13, -4);
+  } else {
+    // The RocketSheep: a fountain with a golden rocket-sheep on top.
+    part(new T.CylinderGeometry(5, 5.5, 1, 28), m("#7ef9ff", { glow: "#7ef9ff", glowI: 0.3 }), 0, 0.5, 0);
+    part(new T.CylinderGeometry(0.8, 1.2, 5, 16), m("#ffd23f", { metal: 0.7, rough: 0.3 }), 0, 3, 0);
+    const s = make("ff.sheep", { look: "god" });
+    s.scale.setScalar(2.2);
+    s.position.y = 5.5;
+    g.add(s);
+  }
+  return g;
+}

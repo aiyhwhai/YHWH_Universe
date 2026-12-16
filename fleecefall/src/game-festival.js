@@ -7,9 +7,9 @@
 // and gamepad, results and the finish claim.
 import { startEvent, medals, gameAt, riding, targetFor } from "../../src/festival.js?v=853baad2ba69";
 import { eventView } from "../../src/festival-view.js?v=6b01e1ad7d99";
-import { sheep, group } from "./classic-sheep.js?v=886d530364a0";
-import { skyDome, starField } from "./engine.js?v=c35294977332";
-import { t } from "./strings.js?v=90f205f65aae";
+import { sheep, group } from "./classic-sheep.js?v=89b305d2ca2a";
+import { skyDome, starField } from "./engine.js?v=a73c2ac0c289";
+import { t } from "./strings.js?v=7017b3cfd037";
 
 const sheets = [new URL("../../src/experience.css?v=4420b8d998f8", import.meta.url).href];
 const sheet = new URL("../../src/festival.css?v=b09efd90b71c", import.meta.url).href;
@@ -102,6 +102,8 @@ export async function create(api, start) {
             { id: "boost", label: t("Sprint") },
             { id: "jump", label: t("Jump") },
           ],
+    // How far along the run is, 0 to 1, for live heats (the activity feed).
+    course: () => Math.min(1, Math.max(0, ride ? s.d / (s.end || 1) : s.score / (s.goal || 1))),
     info: () => ({ mode: s.mode, d: s.d, end: s.end, score: s.score, goal: s.goal, life: s.life, time: s.time, style: s.style, done }),
     update(dt, now) {
       const m = control.move;

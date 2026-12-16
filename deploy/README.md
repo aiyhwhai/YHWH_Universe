@@ -16,7 +16,7 @@ Fleecefall's own server runs on Fred's Cloudflare account (`ai.yh.wh.ai@gmail.co
 - **`/health`** on each server answers `{ ok, environment, release }`; **`/__release`** on the staging site answers the commit it serves. Each staging page shows a yellow "Staging · release abc1234" strip.
 - **The Buy Wool desk is off everywhere.** `WOOL_DESK` and `WOOL_RECEIVER` are not set; the live checks prove `desk` and `buy-quote` answer 404.
 - **Sign-in is rate limited across isolates** by Cloudflare's rate limiter, bound as `RATE_LIMIT` (60 a minute per address; namespace 1002 on staging, 1001 in production; used by `worker/limits.js` from PR 23).
-- **No secrets are set.** Google sign-in stays hidden until a `GOOGLE_CLIENT_ID` secret is added (a Google OAuth web client with the game's origin); the holding check uses the public Solana RPC unless a `SOLANA_RPC_URL` secret is added.
+- **Secrets:** both servers hold a Cloudflare Realtime TURN key (`TURN_KEY_ID`, `TURN_KEY_API_TOKEN`; key "loomworks-voice", free tier of 1,000 GB a month, then $0.05/GB, approved by Fred) for Loomworks voice relay; the live checks prove it with `loom-ice` (`EXPECT_TURN`). Releases keep secrets (`keep_bindings`). No other secrets are set. Google sign-in stays hidden until a `GOOGLE_CLIENT_ID` secret is added (a Google OAuth web client with the game's origin); the holding check uses the public Solana RPC unless a `SOLANA_RPC_URL` secret is added.
 
 Other things in the account, all made for this work: the `rocketsheep.workers.dev` subdomain, the `fleecefall-builds` KV namespace and the `fleecefall-builder` Worker (below).
 

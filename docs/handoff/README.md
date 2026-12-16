@@ -42,7 +42,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 ## What is incomplete
 
 - **Games are rebuilt in Fleecefall** (section E): sixteen games play on the common frame (PR 21 and PR 28; `docs/fleecefall/README.md`, "The rebuilt games"). Moonpool Snooker still opens the classic table. The new medal ladders need playtests.
-- **Client for PR 13's server work** (goals, cups, visits, Loomworks rooms, live heats): not built. A branch for it is waiting on Fred's answer on the decision card about stacking on PR 13.
+- **Client for PR 13's server work**: goals, cups, visits and Loomworks rooms are merged (PR 19); live heats and Loomworks voice and view-only screen sharing are in PR 33. Calls need a TURN relay configured for players behind strict networks (docs/server/voice.md).
 - **Economy** (F2, F4, F7–F10): everything is priced in Wool, rocket parts, outfits and gear included, and the classic garage spends island Wool (PR 25, prices are drafts in `docs/save/shop.md`). Aureus keeps its 1,000,000 $YHWH holding check. The playtest was simulated (`docs/save/economy-sim.md`); a human playtest is still to run. The classic pilot store still uses candy credits and materials.
 - **Art** (section I): placeholders behind stable model names everywhere except the pilots, rocket and pad in PR 14. Final islands, WallSheep art, sign-off and sound effects are not started.
 - **Shared world in Fleecefall** (D4, D9–D12): reached through the classic game; collectables, guides, watch-together and ship flight are not rebuilt.

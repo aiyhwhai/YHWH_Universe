@@ -105,6 +105,7 @@ Small rooms to work side by side, joined only by invitation code. There is no li
 | `loom-state { room, after? }` | The heartbeat, sent every 10 to 15 seconds. Returns members (`here` within 30 s), text after `after`, calls waiting for you, the presenter, the current or last focus block, and pins (adults only) |
 | `loom-say { room, text, nonce }` | Text up to 500 characters, one a second. Sending the same nonce again returns the first copy. Each room keeps its last 500 |
 | `loom-signal { room, to, kind, sdp }` | A WebRTC description for `voice` or `screen` to one member |
+| `loom-ice { room }` | ICE servers for calls: STUN, and short-lived TURN credentials when the Worker has a relay set up ([voice.md](voice.md)). Members only |
 | `loom-present { room, on }` | Take or release the shared screen. One presenter at a time; a presenter silent for 30 s loses it |
 | `loom-focus { room, minutes }` | Starts a 25- or 50-minute focus block, one at a time per room |
 | `loom-focus-join { room }` | Joins the running block |
@@ -153,6 +154,8 @@ Checks:
 - Every checkpoint is in `heat_log`, so a heat can be replayed and checked.
 
 Heats pay no Wool of their own. The game still sends its ordinary finish claim. The v1 arcade heats (friendly comparisons in the guest relay) are unchanged.
+
+The game side (`src/live-heats.js`, `fleecefall/src/live-heat.js`) creates heats with ten checkpoints. Games report progress as a fraction of their course through the activity feed (`src/activity-feed.js`, part of the common frame E20); checkpoints 1 to 9 are passed at each tenth, and checkpoint 10 only on a won finish. A run that ends without winning, or that the player leaves, retires from the heat (`heat-leave`).
 
 ## G7: rooms under latency and loss
 

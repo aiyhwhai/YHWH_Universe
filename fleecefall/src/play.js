@@ -11,32 +11,38 @@
 //
 // A game module exports `create(api, start)` and returns:
 //   { update(dt, now), dispose(), help: [[keys, what]...], pad: [buttons],
-//     restart?(), title?, events?, scene?, camera? }
+//     restart?(), title?, events?, scene?, camera?, course?() }
+// `course()`, from 0 to 1, is how much of a course is behind the player. The
+// frame passes it to the activity feed (src/activity-feed.js) with the run's
+// start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
-import { T, make } from "./models.js?v=28b4f3a11e53";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=d0e9a372764f";
-import { N_ } from "./strings.js?v=90f205f65aae";
-import { sfx } from "./audio.js?v=dcb1a01f3491";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=e4a646e2fc41";
-import { finishRun, ff } from "./rules.js?v=f7b0f6facdca";
-import { woolBalance, gameTier } from "../../src/save/schema.js?v=3857dc85c369";
-import { storyState, newChapters } from "./story.js?v=97fde76adab8";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=a5e9fbac6e8d";
+import { T, make } from "./models.js?v=13bc43a1b412";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=6bd8fe5e6a29";
+import { N_ } from "./strings.js?v=7017b3cfd037";
+import { sfx } from "./audio.js?v=dccfb6d2885e";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=beb43176cefd";
+import { finishRun, ff } from "./rules.js?v=08d9e93a5b24";
+import { woolBalance, gameTier } from "../../src/save/schema.js?v=edef6906062c";
+import { reportStart, reportProgress, reportFinish, reportLeave } from "../../src/activity-feed.js?v=0f44afd7fdc8";
+import { heatEventsOf } from "../../src/live-heats.js?v=e4c99fc96637";
+import { storyState, newChapters } from "./story.js?v=5db19b4c13b7";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=0cb91085806a";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=481c8efc2660"),
-  "cloud-court": () => import("./game-court.js?v=d15d3b4ab4e7"),
-  "comet-wing": () => import("./game-wing.js?v=6e75b1ddcd5e"),
-  "lyras-lantern": () => import("./game-lyra.js?v=9df808a1812d"),
-  "sunbreak-surf": () => import("./game-festival.js?v=f636b877fae6"),
-  "snowboard-downhill": () => import("./game-festival.js?v=f636b877fae6"),
-  "wild-flock": () => import("./game-wild.js?v=99906ba6c40d"),
-  "comet-capers": () => import("./game-capers.js?v=b03b7b125282"),
-  "rocket-circuit": () => import("./game-circuit.js?v=e7bf9470d920"),
-  "ring-rally": () => import("./game-sky.js?v=18d5c080935e"),
-  "sky-mail": () => import("./game-sky.js?v=18d5c080935e"),
-  "comet-chase": () => import("./game-sky.js?v=18d5c080935e"),
+  "fleece-speed": () => import("./game-speed.js?v=bdf34b102cf6"),
+  "cloud-court": () => import("./game-court.js?v=9127f95383ba"),
+  "comet-wing": () => import("./game-wing.js?v=b004bf91c473"),
+  "lyras-lantern": () => import("./game-lyra.js?v=90c764a4fadc"),
+  "sunbreak-surf": () => import("./game-festival.js?v=6a0174f516c7"),
+  "snowboard-downhill": () => import("./game-festival.js?v=6a0174f516c7"),
+  "wild-flock": () => import("./game-wild.js?v=9f1fe424cdf0"),
+  "comet-capers": () => import("./game-capers.js?v=0d3fe153dc7a"),
+  "rocket-circuit": () => import("./game-circuit.js?v=e9d46f3b80a9"),
+  "ring-rally": () => import("./game-sky.js?v=bff53500fcdc"),
+  "sky-mail": () => import("./game-sky.js?v=bff53500fcdc"),
+  "comet-chase": () => import("./game-sky.js?v=bff53500fcdc"),
+  lowfold: () => import("./game-lowfold.js?v=2e99ce83c77c"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
@@ -195,6 +201,8 @@ export function createPlay(ctx) {
   const toneWas = engine.renderer.toneMapping;
   const fogWas = engine.scene.fog;
 
+  // `api` names its second argument `start`, so it reaches the function by this name.
+  const startEvent = (game, eventId, opts) => start(game, eventId, opts);
   function api(game, start) {
     const a = {
       T,
@@ -286,6 +294,8 @@ export function createPlay(ctx) {
       },
       prefs: () => readPrefs(game, input.state.touch),
       finish: (result) => results(result),
+      // Start another event of the same game (open-world markers).
+      play: (eventId, opts = {}) => startEvent(game, eventId, opts),
       leave: () => leave(),
       restart: () => restart(),
     };
@@ -295,7 +305,15 @@ export function createPlay(ctx) {
   async function start(game, eventId, opts = {}) {
     const ev = eventOf(game, eventId);
     if (!modules[game] || !ev) return false;
-    if (session) end();
+    // A restart of the same event is not leaving it (a heat keeps going).
+    if (session) {
+      if (session.game === game && session.event === ev.id) ended = true;
+      end();
+    }
+    // While the next game loads, the island underneath must not act on a
+    // key pressed in the last one (an open-world marker's Use, say).
+    ctx.playing = { loading: true };
+    input.clear();
     closePanel(true);
     ended = false;
     paused = false;
@@ -330,6 +348,7 @@ export function createPlay(ctx) {
       return false;
     }
     if (!session) return false;
+    reportStart(game + "/" + ev.id);
     padButtons(session.game$.pad);
     input.clear();
     keys.clear();
@@ -340,7 +359,10 @@ export function createPlay(ctx) {
   function update(dt, now) {
     frame.pad = gamepad();
     const g = session?.game$;
-    if (g && !paused && !ended) g.update(dt * scale, now);
+    if (g && !paused && !ended) {
+      g.update(dt * scale, now);
+      if (g.course) reportProgress(session.game + "/" + session.event, g.course());
+    }
     once.clear();
     touchOnce.clear();
   }
@@ -388,6 +410,7 @@ export function createPlay(ctx) {
   }
   function end() {
     if (!session) return;
+    if (!ended) reportLeave(session.game + "/" + session.event);
     try {
       session.game$?.dispose?.();
     } catch (err) {
@@ -398,6 +421,7 @@ export function createPlay(ctx) {
   }
   function finishUp() {
     end();
+    ctx.playing = null;
     root.hidden = true;
     document.body.classList.remove("playing");
     engine.show();
@@ -421,8 +445,12 @@ export function createPlay(ctx) {
   function results(result) {
     if (!session || ended) return;
     ended = true;
+    // A heat counts a finish that earned a medal; practice never races.
+    const practiceRun = !!eventOf(session.game, session.event)?.practice;
+    reportFinish(session.game + "/" + session.event, { won: !practiceRun && (result?.tier | 0) > 0 });
     const { game, event } = session;
     const ev = eventOf(game, event);
+    session.resume = result.resume && eventOf(game, result.resume.event) ? result.resume : null;
     const practice = !!(result.practice || ev.practice);
     const before = gameTier(ctx.save, game);
     const rep = finishRun(ctx.save, game, event, result, { run: session.run, practice });
@@ -454,7 +482,7 @@ export function createPlay(ctx) {
        ${rep.games.length ? `<p><b>${t("{game} reached {tier}!", { game: esc(games[game].name), tier: tierNames[rep.games.at(-1).tier] })}</b></p>` : ""}
        ${story}
        ${rank ? `<p><b>${t("{district} district: {rank} rank", { district: districts[rank.district].name, rank: ranks[rank.rank].name })}</b> <small>${t("A new set piece is open in the builder.")}</small></p>` : ""}
-       <div class="row"><button class="primary" type="button" data-play="again">${t("Play again")}</button>${next ? `<button type="button" data-play="next">${t("Next: {event}", { event: esc(next.name) })}</button>` : ""}<button type="button" data-play="leave">${t("Leave")}</button></div>`,
+       <div class="row">${result.resume ? `<button class="primary" type="button" data-play="resume-event">${esc(result.resume.label)}</button>` : ""}<button class="${result.resume ? "" : "primary"}" type="button" data-play="again">${t("Play again")}</button>${next ? `<button type="button" data-play="next">${t("Next: {event}", { event: esc(next.name) })}</button>` : ""}<button type="button" data-play="leave">${t("Leave")}</button></div>`,
       { onClose: () => ended && session && leave() },
     );
     if (rank) toast(t("{district} district: {rank} rank", { district: districts[rank.district].name, rank: ranks[rank.rank].name }), { big: true, ms: 5200 });
@@ -497,7 +525,7 @@ export function createPlay(ctx) {
         )
         .join("")}</div>`;
     }
-    html += `<div class="row"><button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button>${g.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(t("Classic: {name}", { name: l.label }))}</button>`).join("")}</div></div>`;
+    html += `<div class="row"><button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button>${heatEventsOf(game).length ? `<button type="button" data-act="heats" data-game="${game}">${t("Race friends live")}</button>` : ""}${g.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(t("Classic: {name}", { name: l.label }))}</button>`).join("")}</div></div>`;
     html += `<p class="note">${t("Every finish pays Wool and your first medal of each colour pays a bonus. The classic version still opens from here and its medals come home too.")}</p>`;
     if (note) html = `<p class="note"><b>${esc(note)}</b></p>` + html;
     openPanel(g.name, html, { wide: true, focus: "[data-play-start]:not([disabled])" });
@@ -515,6 +543,7 @@ export function createPlay(ctx) {
       return c ? `<small>${t("{n}/3 seals", { n: (c.keys || []).length })}${c.won ? " · " + t("Cleared") : ""}</small> ${medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0)}` : medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0);
     }
     if (ev.festival) return medalDots(progress.festival?.[ev.festival] | 0);
+    if (game === "lowfold" && ev.id === "roam") return `<small>${t("{n}/10 Golden Bells", { n: (progress.bells || []).length })}</small>`;
     if (ev.mode === "free") return progress.freeLap ? `<small>${t("Best lap {s} s", { s: (progress.freeLap / 1000).toFixed(1) })}</small>` : "";
     if (game === "cloud-court" && ev.drill !== undefined) {
       const k = ev.drill === true ? "target" : ev.drill;
@@ -555,6 +584,11 @@ export function createPlay(ctx) {
       closePanel(true);
       return start(game, event, opts);
     }
+    if (what === "resume-event" && session.resume) {
+      const r = session.resume;
+      closePanel(true);
+      return start(game, r.event, r.opts || {});
+    }
     if (what === "next") {
       const n = eventOf(game, event).next;
       closePanel(true);
@@ -574,6 +608,10 @@ export function createPlay(ctx) {
     },
     get paused() {
       return paused;
+    },
+    // For the browser tests: the running game's own hooks (teleport ...).
+    get game() {
+      return session?.game$ ?? null;
     },
     // For the browser tests: run game time faster than the clock.
     set timeScale(k) {

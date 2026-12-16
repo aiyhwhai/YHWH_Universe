@@ -10,7 +10,7 @@ import {
   star,
   batch,
 } from "./models.js?v=0f7d92e42103";
-import { width } from "./aurora.js?v=022ee738cf0a";
+import { width } from "./aurora.js?v=45e47ad27097";
 const shape = new T.Matrix4();
 export function anchor(course, parent, d, x = 0, h = 0) {
   const { p, right, up, f } = course.frameAt(d);

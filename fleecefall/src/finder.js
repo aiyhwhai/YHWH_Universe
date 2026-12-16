@@ -3,8 +3,8 @@
 // in one index, so the old navigation folds into the star map. Choosing a
 // result flies there (guided flight) and points at the pad, or opens the
 // place or panel directly. Pure data and matching; main.js draws it.
-import { t, N_ } from "./strings.js?v=90f205f65aae";
-import { games, districts, destinations } from "./data.js?v=e4a646e2fc41";
+import { t, N_ } from "./strings.js?v=7017b3cfd037";
+import { games, districts, destinations } from "./data.js?v=beb43176cefd";
 
 // Words people search with, per district and per panel.
 const districtWords = {
@@ -31,6 +31,7 @@ const gameWords = {
   snooker: N_("snooker pool billiards"),
   "snooker-practice": N_("snooker pool practice"),
   "trick-shots": N_("snooker pool trick"),
+  lowfold: N_("city open world driving cars streets roam missions stunts"),
 };
 const panels = [
   ["shop", "rocket", N_("Island shop"), N_("shop buy rocket parts outfits clothes hats gear forge upgrade")],
@@ -56,6 +57,11 @@ const districtOf = (game) => Object.keys(districts).find((k) => districts[k].gam
 export function activities() {
   const out = [];
   for (const [id, g] of Object.entries(games)) {
+    // Lowfold, at ground level, is a star-map stop of its own.
+    if (g.ground) {
+      out.push({ id: "game/" + id, kind: "game", name: g.name, where: id, game: id, sub: destinations[id].name, own: [g.blurb, t(g.blurb), gameWords[id] || "", gameWords[id] ? t(gameWords[id]) : ""], words: [destinations[id].title, t(destinations[id].title)] });
+      continue;
+    }
     const where = districtOf(id);
     if (!where) continue;
     out.push({ id: "game/" + id, kind: "game", name: g.name, where, game: id, sub: districts[where].name, own: [g.blurb, t(g.blurb), gameWords[id] || "", gameWords[id] ? t(gameWords[id]) : ""], words: [t(districtWords[where]), districtWords[where]] });
