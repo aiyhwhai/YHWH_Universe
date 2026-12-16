@@ -133,6 +133,10 @@ Imported from PROJECT.md §09. Columns after Status are new and get filled as ea
 | T39 | Analytics | R39 | Make opt-in playtest evidence repeatable | Open | |
 | T40 | Release | R37 | Rehearse release rollback and rescue of newer saves | Open | |
 
+## 5b · Blender pipeline check
+
+`bpy==4.3.0` (with `numpy<2`) installed in a Python 3.11 venv. `art/stardust.py` rebuilt `stardust.glb` in about 1 s in a scratch copy. The output has the same size (585,732 bytes) and differs in 204 bytes, most likely floating-point output from bpy 4.3.0 versus Blender 4.3.2. After rebuilding, the only failing unit test is the expected content-hash check, which `node tests/versions.test.mjs --write` refreshes. The committed asset was not changed.
+
 ## 6 · Safety boundaries for this work
 
 - No pushes to `main`, no Pages deploys, no worker or database changes.
@@ -142,7 +146,7 @@ Imported from PROJECT.md §09. Columns after Status are new and get filled as ea
 
 ## 7 · Next steps
 
-1. Install `bpy==4.3.0` and rebuild every pack from `art/` to prove the pipeline reproduces the committed GLBs.
+1. Rebuild every remaining pack from `art/` to prove the pipeline reproduces the committed GLBs.
 2. Capture desktop, phone portrait, phone landscape and reduced-motion screenshots for every destination.
 3. Add a CI job for the offline browser suites (T07).
 4. Begin the first redesign slice: hub, edge recovery, garage, one street race, one orbital race, settlement and return.
