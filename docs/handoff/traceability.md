@@ -137,7 +137,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | D5 | Fold old navigation into the star map | T32 | Started | PR 11: every classic place and panel has a door (test). Search by activity and guided flight not built. |
 | D6 | District medals |  | In review | PR 11 |
 | D7 | Carry over missions, passport, eggs and XP | T30 | Not started |  |
-| D8 | Loomworks district |  | Started | PR 11, PR 13 |
+| D8 | Loomworks district |  | Started | Rooms in PR 19; desks and project shelf to build |
 | D9 | Guides |  | Not started |  |
 | D10 | Collectables and power cans |  | Not started |  |
 | D11 | Watch together and radio |  | Not started |  |
@@ -172,8 +172,8 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | F2 | Rescale prices and rewards |  | Started | PR 9 tables; PR 11 garage shows vehicle and part prices in Wool from src/save/economy.js. Rocket parts, outfits, gear unpriced. |
 | F3 | Island shop |  | In review | PR 11 |
 | F4 | Rocket and car upgrades |  | Not started |  |
-| F5 | Daily and weekly goals |  | Started | Server side, PR 13 |
-| F6 | Seasonal cups |  | Started | Server side, PR 13 |
+| F5 | Daily and weekly goals |  | In review | Server PR 13, client PR 19 |
+| F6 | Seasonal cups |  | In review | Server PR 13, client PR 19 |
 | F7 | Economy playtest |  | Not started |  |
 | F8 | Pilot XP and skills |  | Not started |  |
 | F9 | Gear and items |  | Not started |  |
@@ -181,7 +181,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | F11 | Companion |  | Not started |  |
 | F12 | Garage extras | T26 | Not started |  |
 | G1 | Friend codes and list |  | Started | Server side merged, PR 10 |
-| G2 | Island visits |  | Started | Server side, PR 13 |
+| G2 | Island visits |  | In review | Server PR 13, client PR 19 |
 | G3 | Ghost replays | T24 | Not started |  |
 | G4 | Friend leaderboards |  | Started | Server side merged, PR 10 |
 | G5 | Online snooker |  | In review | PR 12 |
@@ -190,7 +190,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | G8 | Safety tools | T35 | Started | Server side, PR 10, PR 13 |
 | G9 | Common chat |  | Started | Server side, PR 13 |
 | G10 | Invited rooms |  | Started | Server side, PR 13 |
-| G11 | Loomworks coworking |  | Started | Server side, PR 13 |
+| G11 | Loomworks coworking |  | In review | Server PR 13, client PR 19 (text and focus; voice and screen to come) |
 | G12 | Play together in every activity | T12 | Started | Modes written in the design doc |
 | H1 | WallSheep district |  | In review | PR 11: opt-in WallSheep district (wallsheep.js); tests/fleecefall.py §12 |
 | H2 | Lazy-load token code |  | In review | PR 11: market.js loaded by import() only; tests/fleecefall.test.mjs "H2: market code is not part of the game's start-up" |
@@ -241,7 +241,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | L1 | Full regression suite |  | Started | CI runs the Node, server and browser suites |
 | L2 | Security review |  | Not started |  |
 | L3 | Privacy policy and terms |  | Not started |  |
-| L4 | Age and consent rules |  | In review | PR 13 |
+| L4 | Age and consent rules |  | In review | Server PR 13, age question PR 19 |
 | L5 | External playtests |  | Not started |  |
 | L6 | Bug bash |  | Not started |  |
 | L7 | Content-complete review |  | Not started |  |
