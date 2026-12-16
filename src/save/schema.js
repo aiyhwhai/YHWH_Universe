@@ -6,7 +6,6 @@
 // crash the game. docs/save/save-v2.md is the field-by-field reference.
 import {
   sheep,
-  starters,
   vehicles,
   freeVehicles,
   lookSizes,
@@ -18,7 +17,9 @@ import {
   aureusLook,
   languages,
   gear as gearTable,
-} from "./catalog.js?v=d94712c9af2c";
+  wildFlock,
+} from "./catalog.js?v=45280284bb4f";
+import { canFly } from "./pilots.js?v=019912ef328d";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for
@@ -128,11 +129,12 @@ const fittedIn = (v, slot, owned, free, fallback) =>
     : fallback;
 
 const outfitSlots = ["wool", "face", "helmet", "suit"];
-function pilot(d) {
+// The pilot comes last, from the rest of the save: an earned pilot can be
+// worn only while its rule is met (src/save/pilots.js).
+function pilot(d, rest) {
   d = obj(d);
-  const flock = sheep.slice(starters).filter((k) => list(d.flock).includes(k));
-  const can = (k) =>
-    sheep.indexOf(k) > -1 && (sheep.indexOf(k) < starters || flock.includes(k));
+  const flock = wildFlock.filter((k) => list(d.flock).includes(k));
+  const can = (k) => canFly({ ...rest, pilot: { flock } }, k);
   const chosen = can(d.sheep) ? d.sheep : sheep[0];
   const wardrobe = ownedIn(d.wardrobe, outfitSlots, limits.wardrobe);
   return {
@@ -450,7 +452,7 @@ export function normalise(
       from: obj(d.origin).from === "odyssey-v1" ? "odyssey-v1" : "new",
       at: int(obj(d.origin).at, 0, maxTime, created),
     },
-    pilot: pilot(d.pilot),
+    pilot: null,
     island: island(d.island),
     rocket: rocket(d.rocket),
     garage: garage(d.garage),
@@ -461,6 +463,7 @@ export function normalise(
     flags: [...new Set(list(d.flags).filter(isKey))].slice(0, limits.flags),
     settings: settings(d.settings),
   };
+  save.pilot = pilot(d.pilot, save);
   const old = legacy(d.legacy);
   if (old) save.legacy = old;
   // Sections added by a later build of schema 2 survive a rollback untouched.

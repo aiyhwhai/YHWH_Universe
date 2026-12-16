@@ -1,0 +1,159 @@
+# RocketSheep Fleecefall: the eighty new pilots (021 to 100)
+
+Source: Fred's `RocketSheep-100-Characters.zip` (100 concept images, generated to give the idea; it replaces the
+40-character zip, whose 40 images are byte-identical to its 001 to 040). Numbers 001 to 020 are the cast the game
+already has (the eight starters and the twelve Wild Flock sheep), so the new pilots are 021 to 100. Each is
+rebuilt in the house style (soft chunky shapes, wool as puffs, rounded tips, colour from materials, no textures)
+on the same body, face and rig as the first twenty. The six natural-looking references (Flint, Pip, Urze, Bram,
+Saffron, Onyx) become the flock's natural breeds: truer colours and proportions, still in the house style.
+
+IDs are save IDs (`src/save/catalog.js`): written into player saves, so they never change once shipped. Names are
+display text. Colours are wool / face / horn. The battle move is what the pilot uses in Wild Flock and Flock Duel
+(element, move, effect, from the classic rules in `src/wild.js`). The same data is in `pilots.json` beside this file.
+
+## Original collection · 021–040
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 021 | RocketSheep | `rocket` | Cream curls, big shiny black eyes and a glass bubble helmet; rides a little white rocket with red fins and a porthole | `#FFF4DE` / `#F7D9BC` / `#E8333C` | The flock's eager mascot, first to every launch | Spark · Launch Countdown · burst | Launching your rocket for the first time (the end of the tutorial) |
+| 022 | Aureus | `aureus` | An ancient ram: golden curls, big bronze curled horns, a long white beard and brows, a navy star cape with gold trim, a ruby clasp, a glowing sun orb | `#F2C640` / `#F3D6B0` / `#B8732E` | The old sovereign of Cloudspire, gruff and generous | Spark · Sovereign Sun · shield | The Aureus gate: a wallet holding 1,000,000 $YHWH (Aureus has shaped your island) |
+| 023 | Candy Sheep | `candy` | Cream wool with rainbow sprinkles, a pink-and-white striped mini top hat, heart-shaped pink shades, tongue out, a pink bow tie, a striped waistcoat, an ice lolly with a smile and a rainbow swirl lollipop | `#FFF1DD` / `#F7D9BC` / `#FF5C9A` | A sugar-rush showman | Bloom · Sugar Rush · echo | Growing your island to stage 5 of 10 |
+| 024 | Golden GodSheep | `goldgod` | GodSheep in living gold: golden curls, golden ram horns, pixel shades, a huge laugh, a fiery aura | `#FFCB2E` / `#F6D2A8` / `#FFB020` | GodSheep after a perfect season | Spark · Golden Hour · burst | A gold medal in every district |
+| 025 | Frost | `frost` | Cream curls, a blue knitted beanie with an orange pompom, mirrored goggles, a padded blue snow jacket, a small rocket pack, a blue snowboard with ice-white zigzags | `#FFF4DE` / `#F7D9BC` / `#2F6BFF` | Fearless and grinning on every jump | Mist · Powder Carve · slow | A silver medal in Snowboard Downhill |
+| 026 | Bubble | `bubble` | A mint-green curly topknot on cream wool, a red neckerchief, red-and-white striped leg warmers, floating inside a big rainbow soap bubble | `#FFF1DD` / `#F7D9BC` / `#9EE6B8` | Giggly and weightless | Mist · Bubble Float · shield | A silver medal in Trick shots |
+| 027 | Pepper | `pepper` | Black curls with a white quiff, amber eyes and a fierce grin, a red-and-black racing jacket with checkered trim, a red racing helmet under one arm | `#2B2230` / `#3A2A33` / `#E5202E` | A hot-headed racer | Spark · Redline · burst | A silver medal in Fleece Speed |
+| 028 | Cotton | `cotton` | A mint bob of wool, a white flight suit with mint and lime panels, a headset with lime fins, small glider wings | `#BFF2D8` / `#F7D9BC` / `#B6F03C` | A cheerful ace who loops for fun | Mist · Slipstream Loop · echo | A silver medal in Comet Wing |
+| 029 | Nova | `streak` | Navy wool swept back by speed, a rainbow visor, a chrome and pink speed suit, a checkered light trail | `#26246A` / `#F3D2C4` / `#FF4FB8` | Cool and quick, never looks back | Spark · Rainbow Streak · stun | A silver medal in Ring Rally |
+| 030 | Mochi | `mochi` | Pink curls, a pink-and-white racing helmet, a bubblegum bubble, pink striped overalls with a belt, a checkered flag, cherry blossom | `#FFB8CF` / `#F7D9BC` / `#E0408C` | Sweet until the lights go green | Bloom · Gum Pop · stun | A silver medal in Rocket Circuit |
+| 031 | Blaze | `blaze` | Rust-orange curls, small swept horns, a black-and-orange striped jacket, riding a red and white speed hull | `#E8742A` / `#F3CFA8` / `#6B3A1E` | All throttle, no brakes | Spark · Wake Burner · burst | A silver medal in Sunbreak Surf |
+| 032 | Rally | `rally` | Cream wool, a dark face, a red-and-white headband, a white polo, a red pleated skirt, striped socks, a red tennis racket | `#FFF1DD` / `#3A2A2E` / `#E0283C` | A tireless baseline player | Bloom · Baseline Rally · drain | A silver medal in Cloud Court |
+| 033 | WallSheep | `wallsheep` | A dark face under powdered silver curls, a gold monocle on a chain, a maroon pinstripe suit with gold buttons, a green cravat, a gold coin, a tablet with a green rising chart | `#D9D6E6` / `#3A2A33` / `#D9B44A` | A charming market showman | Spark · Bull Run · echo | Bronze rank in the Moonpool district |
+| 034 | Crown of Lyra | `lyra` | Mint curls, a coral crown with a turquoise gem, a green cape with gold patterns and tassels, a satchel with scrolls, a golden lyre, a seashell, sea spray | `#BDEFD0` / `#F7D9BC` / `#FF8A70` | The storyteller of the Lantern | Mist · Lantern Ballad · echo | A silver medal in Lyra's Lantern |
+| 035 | Cinder Regent | `cinder` | A dark face, flame-red curls, cracked lava-rock horns, a red martial gi with a sash and wrapped hooves, a fireball in one hoof | `#E8352A` / `#2E2226` / `#4A3A3A` | Calm, disciplined, burning hot | Spark · Ember Palm · burst | A silver medal in Moonpool Snooker |
+| 036 | Rimewing | `rimewing` | White curls, a pale blue face, silver curled horns, ice-crystal wings, a crystal collar, swirls of aurora | `#F2F6FF` / `#7DA8F0` / `#C8D0E0` | Bright and gentle as a winter star | Mist · Aurora Wing · slow | A silver medal in Comet Chase |
+| 037 | The Night Weaver | `weaver` | Black-plum curls, big black curled horns hung with chains of stars, a purple hooded cloak with moons and stars, weaving a glowing constellation | `#3A1F45` / `#2A1830` / `#1E1424` | Mysterious, kind, a little theatrical | Mist · Starloom · stun | A silver medal in Comet Capers |
+| 038 | Kumo | `kumo` | Cream curls, green eyes, a navy ninja gi with a mask, a long red scarf, a red rope belt, a scroll, paper cranes | `#FFF1DD` / `#F7D9BC` / `#E5302A` | Silent, swift, secretly playful | Mist · Cloud Step · stun | A silver medal in Wild Flock |
+| 039 | Flint | `flint` | A rugged old ram: grey shaggy wool, big ridged curled horns, a weathered leather mail satchel; the most natural-looking of the flock | `#9A938A` / `#B8AFA6` / `#8C7660` | A veteran courier who has flown every route | Bloom · Long Haul · shield | A silver medal in Sky Mail |
+| 040 | Pip | `pip` | A little lamb with cream ringlets, a black face, black ears and black knees, a red scarf with a bell | `#FFF1DD` / `#26222A` / `#E5302A` | The youngest of the flock, brave and curious | Bloom · Brave Bleat · drain | Growing your island to stage 2 of 10 |
+
+## Island sports · 041–050
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 041 | Mare | `mare` | Golden wavy curls with a hibiscus, a brown face, a coral-and-teal rash vest, riding a coral surfboard down a wave | `#F6CF5A` / `#6B4A36` / `#FF6A88` | Sunny, salty and always first in the water | Bloom · Hibiscus Wave · slow | A bronze medal in Sunbreak Surf |
+| 042 | Toru | `toru` | Black curls with a teal beard and fringe, orange-and-purple tropical board shorts, a striped purple surfboard, wiping out with a grin | `#2A2230` / `#F3D2C4` / `#3FD7C8` | Laughs off every wipeout | Mist · Tube Ride · drain | A gold medal in Sunbreak Surf |
+| 043 | Slush | `slush` | Auburn curls, a teal snowflake trapper hat with a pompom, a lime snow jacket, grey cargo pants, a yellow striped snowboard grinding a rail | `#C8642E` / `#F7D9BC` / `#B6E03C` | Lives for the terrain park | Mist · Rail Grind · slow | A bronze medal in Snowboard Downhill |
+| 044 | Solstice | `solstice` | Indigo curls in a bun with a snowflake pin, a sheer teal skating dress with ruffles, white skates, a trail of ice | `#2A2560` / `#F3D6C8` / `#8FE9FF` | Graceful and fierce on the ice | Mist · Midnight Spin · echo | A gold medal in Snowboard Downhill |
+| 045 | Topspin | `topspin` | A golden ram with curled horns, a lime visor, a navy-and-white polo, striped socks, a blue racket | `#F2B84A` / `#F7D9BC` / `#8A5A34` | Never misses a smash | Bloom · Topspin Lob · stun | A bronze medal in Cloud Court |
+| 046 | Clementine | `clementine` | Peach-and-cream curls with a long braid in an orange ribbon, freckles, an orange-and-white tennis dress, wristbands, a mint racket, a fierce slide | `#FFE2C6` / `#F7D9BC` / `#FF8A2A` | Focused, fast and a little fiery | Spark · Clay Slide · burst | A gold medal in Cloud Court |
+| 047 | Mint | `mint` | Mint-green swept curls, a dark face, a green waistcoat with a bow tie and rolled sleeves, a pool cue | `#CFF5DD` / `#2E2A2E` / `#2E8A4A` | Cool hands, cooler shots | Bloom · Cool Break · drain | A bronze medal in Moonpool Snooker |
+| 048 | Rose | `rose` | Crimson curls like rose buds, a pink tailcoat with a rose, a cue spun like a baton, a wink | `#D9234F` / `#F7D9BC` / `#FF7AA8` | A showstopper at the table | Bloom · Rose Spin · echo | A gold medal in Moonpool Snooker |
+| 049 | Skippa | `skippa` | Caramel curls, a purple bucket hat, lime headphones, a blue hoodie, purple knee pads, a purple star skateboard | `#C08040` / `#5A3A2A` / `#A040E0` | Kickflips between every game | Spark · Kickflip · stun | Silver rank in the Sport district |
+| 050 | Gale | `gale` | Grey-and-cream wool, a yellow bike helmet, orange goggles, an orange jersey with knee guards, a red mountain bike | `#E8E6E0` / `#F7D9BC` / `#FF8A1F` | Downhill, no brakes, big grin | Mist · Downhill Gale · slow | Gold rank in the Sport district |
+
+## Racing & workshop · 051–060
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 051 | Axle | `axle` | A burly ram with big bronze horns, a grey beard and moustache, a red cap on backwards, an olive mechanic's jumpsuit, a chrome wheel | `#B8B2AA` / `#F3D2B8` / `#A0602E` | The garage's gruff, kind old hand | Bloom · Torque Wrench · shield | Owning a street car besides the free Merino |
+| 052 | Vinyl | `vinyl` | Lilac-and-mint curls, pink goggles on the head, paint-splashed teal overalls over a checkered shirt, a roll of holographic wrap | `#E6C8F2` / `#F7D9BC` / `#FF4FB8` | Paints anything that stands still | Bloom · Holo Wrap · echo | Buying a part for your rocket in the shop |
+| 053 | Drift | `drift` | Purple curls with a white streak, small horns, a purple checkered racing jacket, in a lilac drift car smoking its tyres | `#4A2A7A` / `#F3D2C4` / `#E8E0F0` | Corners sideways on purpose | Spark · Handbrake Turn · slow | A bronze medal in Fleece Speed |
+| 054 | Piston | `piston` | Cream wool with brown cow spots, a leather aviator cap with gold goggles, a red scarf, driving a green rally truck | `#FFF4E6` / `#F7D9BC` / `#7A4A2A` | Happiest in the mud | Bloom · Mud Slinger · slow | A bronze medal in Rocket Circuit |
+| 055 | Vesper | `vesper` | Long crimson braids, a black racing suit with gold laurels, a gold trophy held high, confetti | `#B8203A` / `#6B4A3A` / `#F2C640` | Wins, and makes it look easy | Spark · Victory Lap · burst | A gold medal in Fleece Speed |
+| 056 | Wooldart | `wooldart` | Golden curls, a dark face, a winged racing helmet with an orange visor, a yellow suit, a yellow jet dart | `#FFD23F` / `#3A2A2E` / `#F2F2F2` | Faster than a shadow | Spark · Afterburner · burst | A gold medal in Rocket Circuit |
+| 057 | Manta | `manta` | Magenta wool, black horns, a dark face, teal goggles, a black-and-magenta wingsuit with glowing seams | `#D63F9A` / `#2E2230` / `#222028` | Glides where others fall | Mist · Wingsuit Dive · stun | A gold medal in Comet Wing |
+| 058 | Halo | `halo` | Cream curls, a gold visor, a white flight suit, a glowing halo ring around the waist | `#FFF4DE` / `#F7D9BC` / `#F2C640` | Calm, precise, always on time | Mist · Halo Ring · shield | A bronze medal in Sky Mail |
+| 059 | Rivet | `rivet` | Auburn curls with small horns, a welding mask pushed up, navy overalls with a leather tool apron, a turbine engine on a red toolbox | `#B85A30` / `#F3CFA8` / `#C8C0B0` | Can fix anything with a grin and a spanner | Spark · Spot Weld · stun | Raising any vehicle part to rank 3 |
+| 060 | Tachyon | `tachyon` | A cyber sheep: glowing blue circuit wool, a navy face, green eyes, chrome horns and robotic legs | `#3FA8FF` / `#1E2A6A` / `#C8D8F0` | Arrives before it leaves | Spark · Lightspeed · burst | A gold medal in Ring Rally |
+
+## Wild Flock · 061–070
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 061 | Sporeling | `sporeling` | Moss-green curls under a red toadstool cap with white spots, little mushrooms, a fern | `#9CC84A` / `#F7D9BC` / `#E8383C` | Shy, then suddenly everywhere | Bloom · Spore Puff · drain | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 062 | Puddle | `puddle` | Lilac-and-blue rain curls, a lily-pad hat, a yellow umbrella, teary blue eyes, a raindrop tail | `#B8A8F0` / `#F7D9BC` / `#FFD23F` | Cries at sad songs and happy ones | Mist · Drizzle · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 063 | Bramble | `bramble` | A round pinecone body of brown scales, cream face wool, little antlers with autumn leaves, acorns | `#8A5A34` / `#6B4A36` / `#C89A5A` | Prickly outside, cosy inside | Bloom · Pinecone Roll · shield | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 064 | Gloam | `gloam` | Midnight-blue curls with yellow moon spots, pale green luna-moth wings, feathery antennae, holding a glowing star | `#2A2E6A` / `#F7D9BC` / `#CFF2B0` | Only comes out at dusk | Mist · Moth Glow · stun | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 065 | Dune | `dune` | Sand-gold curls, spiral ram horns like shells, green eyes, a swirl of desert sand | `#E8C07A` / `#F3CFA8` / `#A0603A` | Restless as the wind on the dunes | Spark · Sandstorm · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 066 | Nori | `nori` | Cloud-white curls tangled with seaweed and sprouts, starry blue eyes, hugging a smiling starfish, bubbles | `#F4F8FF` / `#F7D9BC` / `#3FA84A` | Best friends with every starfish | Mist · Tide Hug · drain | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 067 | Opaline | `opaline` | Iridescent pearl-pink curls, pearl spiral horns, a pearl necklace, sitting in an opal shell | `#F6D8E8` / `#F7D9BC` / `#F2E6F8` | Shimmers with every laugh | Mist · Pearl Shine · shield | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 068 | Cumulus | `cumulus` | A storm-cloud sheep of grey wool with a tornado tail, blowing a gust, autumn leaves | `#A8A0B8` / `#6A6278` / `#E8E8F0` | Moody, gusty, secretly soft | Mist · Gust · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 069 | Crackle | `crackle` | A baby dragon-sheep: leafy green curls, little horns, orange wings, a spiked tail, hatching from a speckled egg | `#5AB83A` / `#F7D9BC` / `#FF8A2A` | Tiny roar, huge heart | Spark · Hatchling Roar · burst | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 070 | Flicker | `flicker` | Glowing yellow curls, a dark face, firefly wings, star antennae, a glowing tail light | `#FFE04A` / `#2E2A3A` / `#FFF2A0` | Lights the way home | Spark · Firefly Trail · echo | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+
+## Heroes & adventurers · 071–080
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 071 | Kiri | `kiri` | Grey wool with a white swept mane, small horns, green eyes, a teal mask and scarf, a navy ninja suit, a cloud of mist | `#8A8494` / `#5A5262` / `#3A3440` | Gone before you blink | Mist · Mist Veil · shield | A bronze medal in Wild Flock |
+| 072 | Tsubaki | `tsubaki` | Pink curls with camellia flowers, red folding fans, a golden-red dress with a sash, falling petals | `#FFB0C8` / `#F7D9BC` / `#D8203A` | Dances through every fight | Bloom · Camellia Fan · echo | Silver rank in the Story district |
+| 073 | Sumi | `sumi` | Black-and-white patched wool, black ram horns, a navy kimono with a gold sash, a giant calligraphy brush | `#F4F2EE` / `#F7D9BC` / `#2A2228` | Writes legends with one stroke | Mist · Ink Stroke · stun | A bronze medal in Comet Capers |
+| 074 | Ryoku | `ryoku` | Olive-green curls, a green jacket with knotted buttons, white trousers, a flying kick with a jade swirl | `#6A8A2A` / `#F3CFA8` / `#3FD77A` | All spring and no stop | Bloom · Jade Kick · burst | A gold medal in Wild Flock |
+| 075 | Lotus | `lotus` | Cream curls in a topknot, a lilac face, eyes closed, prayer beads, an orange robe, floating on a pink lotus with glowing orbs | `#FFF4E6` / `#B8A0D8` / `#FF8AB8` | Calm as still water | Bloom · Calm Bloom · drain | Growing your island to stage 8 of 10 |
+| 076 | Orion | `orion` | Storm-grey wool with a white mane, black horns, a navy gi with a purple sash, holding a swirling galaxy overhead | `#6A6278` / `#F3D2C4` / `#1E1830` | Trains among the stars | Spark · Galaxy Fist · burst | A gold medal in Comet Chase |
+| 077 | Fernwick | `fernwick` | Cream curls, a ranger hat with a sprig, green eyes and freckles, a green cape, a compass, a satchel of scrolls, a treasure map | `#FFF0D4` / `#F7D9BC` / `#6A8A2A` | Never met a path worth skipping | Bloom · Trailblazer · echo | A bronze medal in Lyra's Lantern |
+| 078 | Iona | `iona` | Pink curls with ram horns, a brown face, silver-and-blue armour, a red cape, a round shield with a white lily | `#FFC8D8` / `#6B4A3A` / `#E89AB0` | Stands between friends and any storm | Mist · Lily Guard · shield | A gold medal in Comet Capers |
+| 079 | Morel | `morel` | A lilac old wizard: a white beard, round spectacles, a purple starry hat with a gem, robes, riding an open spellbook, a glowing butterfly | `#C8A8F0` / `#F7D9BC` / `#F2C640` | Knows a spell for everything, remembers half | Mist · Page Turner · echo | A gold medal in Lyra's Lantern |
+| 080 | Zephyr | `zephyr` | Cream-and-brown spotted wool, a white mane with a feather, a green scarf, gliding under a big leaf | `#FFF0DC` / `#F7D9BC` / `#3FA84A` | Goes wherever the breeze goes | Mist · Leaf Glide · slow | A bronze medal in Comet Wing |
+
+## Candy & music · 081–090
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 081 | Taffy | `taffy` | Pink candy-floss curls with swirl candies, mint overalls, stretching a ribbon of striped taffy | `#FFB0D0` / `#F7D9BC` / `#FFD23F` | Sticky-sweet and bouncy | Bloom · Taffy Stretch · slow | Bronze rank in the Speed district |
+| 082 | Sorbet | `sorbet` | Layered ice-cream wool in lemon, strawberry and pistachio, a waffle-cone hat, a red bow tie, a cherry-topped sundae | `#FFE680` / `#F7D9BC` / `#FF6A88` | Melts hearts, never the sundae | Mist · Brain Freeze · stun | Bronze rank in the Sport district |
+| 083 | Mac | `mac` | Ginger curls, a yellow cap, a blue scarf, a cream varsity jacket, surfing on a giant red macaron | `#E8963A` / `#F7D9BC` / `#FF4A5A` | Rides anything that rolls | Bloom · Macaron Bounce · echo | Bronze rank in the Sky district |
+| 084 | Truffle | `truffle` | Chocolate curls with curled horns, a moustache, a chef's hat and whites, a whisk and a bowl of molten chocolate | `#7A4A2E` / `#F3CFA8` / `#E8C890` | A perfectionist with a sweet tooth | Bloom · Ganache Swirl · drain | Bronze rank in the Story district |
+| 085 | Boba | `boba` | Cream curls dotted with tapioca pearls, peeking out of a taro bubble tea with a straw | `#FFF0D8` / `#F7D9BC` / `#B890E0` | Pops up when you least expect it | Mist · Pearl Pop · stun | A bronze medal in Trick shots |
+| 086 | Pogo | `pogo` | A red curly mop, a brown face, a teal headband, a yellow-and-teal tracksuit with a bolt, bouncing on a pogo stick | `#E8282E` / `#6B4A36` / `#3FC8C0` | Cannot sit still, will not sit still | Spark · Pogo Bounce · stun | Silver rank in the Speed district |
+| 087 | Tempo | `tempo` | Lilac-and-pink swept curls, orange headphones, a purple bomber jacket, scratching a neon DJ deck | `#C8A0F0` / `#F7D9BC` / `#FF8A2A` | Keeps the whole island dancing | Spark · Bass Drop · stun | Silver rank in the Sky district |
+| 088 | Riff | `riff` | Cream wool with a hot-pink mohawk, curled horns, ear rings, a studded black vest, a lime flying-V guitar | `#FFF0E6` / `#6B4A3A` / `#9A9AA8` | Turns every lap into an encore | Spark · Power Chord · burst | Gold rank in the Speed district |
+| 089 | Aria | `aria` | Golden waves with an orchid, a brown face, pearls, a purple sequinned gown, a vintage microphone, golden notes | `#F2D07A` / `#6B4A3A` / `#E0B0F0` | Sings the stars awake | Mist · High Note · echo | Gold rank in the Story district |
+| 090 | Tambor | `tambor` | Cream curls, a brown face with gold star freckles, a plumed shako, a red marching-band jacket with gold, a drum | `#FFF0DC` / `#6B4A3A` / `#F2C640` | Leads every parade | Spark · Drumroll · stun | Gold rank in the Sky district |
+
+## Islanders & cosmic legends · 091–100
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 091 | Postie | `postie` | Cream curls, a navy postal cap with gold wings, a navy jacket, a yellow scarf, a red mailbag, riding a paper plane with a love letter | `#FFF0DC` / `#F7D9BC` / `#FFD23F` | Never loses a letter | Mist · Special Delivery · echo | A gold medal in Sky Mail |
+| 092 | Captain Brine | `brine` | A pirate ram: a mint braided beard, an eye patch, a tricorn with a red plume, a red coat, a striped shirt, a spyglass, a treasure chest | `#FFF4E6` / `#F7D9BC` / `#A0603A` | Loud, generous and terrible at maps | Mist · Broadside · burst | A gold medal in Trick shots |
+| 093 | Azulejo | `azulejo` | Cream curls with a red carnation, a blue-and-white tile-patterned dress, a black lace shawl, a red sash, a Portuguese guitar | `#FFF4E6` / `#F7D9BC` / `#2A5AC8` | Sings fado to the sea | Bloom · Fado · echo | Growing your island to stage 7 of 10 |
+| 094 | Kepler | `kepler` | Cream curls, round gold glasses, a blue scarf, a starry cape with a bow, peering through a brass telescope | `#FFF0D4` / `#F7D9BC` / `#C8963A` | Has named a star after every friend | Mist · Star Chart · echo | A bronze medal in Comet Chase |
+| 095 | Orbit | `orbit` | A robot sheep: cream curls on a white-and-yellow robot body, a screen face with a smile, an antenna, a magnet arm, thrusters | `#FFF4E6` / `#2A2E3A` / `#FFC830` | Built to help, loves to beep | Spark · Magnet Pull · drain | A bronze medal in Ring Rally |
+| 096 | Urze | `urze` | A natural ewe: long creamy shaggy wool, short curved horns, a woven heather-red collar with a bell | `#E8DCC8` / `#D8CCBC` / `#C8B08A` | Knows every hill by heart | Bloom · Heather Hill · shield | Growing your island to stage 3 of 10 |
+| 097 | Bram | `bram` | A natural Jacob sheep: cream wool with brown patches, four dark horns, a black-and-white face, a green collar | `#F0E6D8` / `#2A2228` / `#4A3A30` | Four horns, zero worries | Bloom · Four Horns · stun | Growing your island to stage 6 of 10 |
+| 098 | Saffron | `saffron` | A natural lamb: ginger-brown ringlets, a white blaze, a blue gingham bandana, caught mid-leap | `#B8703A` / `#C88A5A` / `#4A80D8` | Leaps first, looks later | Bloom · Spring Leap · burst | Growing your island to stage 4 of 10 |
+| 099 | Onyx | `onyx` | A natural black ram: thick black wool, big dark curled horns, amber eyes, a flowing gold silk cape | `#241E22` / `#1E1A1E` / `#3A2E28` | Quiet strength, gold at heart | Spark · Obsidian Charge · burst | Growing your island to stage 9 of 10 |
+| 100 | Astral Crown | `astral` | A cosmic queen: rainbow-galaxy curls, a dark starry face, golden ram horns, a star crown, a purple cape, planets in orbit | `#8FD8FF` / `#1E1A4A` / `#F2C640` | The flock's guiding star | Mist · Galaxy Crown · shield | Growing your island to stage 10 of 10 |
+
+## How the eighty are earned
+
+- **Medals (42).** Every game but the practice table opens three pilots, one for each medal tier.
+- **District ranks (13).** Bronze, Silver and Gold rank in the Speed, Sport, Sky and Story districts, and
+  Bronze in Moonpool (WallSheep).
+- **Island growth (9).** One pilot for every growth stage from 2 to 10.
+- **Wild Flock (10).** The ten new Wild Flock sheep are caught, like the first twelve, on two new trails.
+- **Milestones (6).** The first launch, the Aureus gate, gold in every district, a second street car, a
+  rocket part from the shop, and a vehicle part at rank 3.
+
+Every rule reads something that only grows (medal tiers, island stage, owned parts and cars, set-once flags),
+so an earned pilot never locks again. WallSheep opens with Moonpool's Bronze rank rather than by opening the
+WallSheep market district: opening the market stays a free choice with nothing to win. Vinyl opens with a
+rocket part rather than a repaint, because paint is free and can be set back.
+
+Aureus keeps the 1,000,000 $YHWH gate, as Fred decided for the Aureus sheep; every other pilot is earned by playing
+and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twelve plus ten), then the six new groups.
+
+## Notes
+
+- `nova` is Supernova's ID, so the new Nova is `streak`. Nova and Supernova are close; a new display name is easy.
+- `candy` is free in the catalog: an early Candy Sheep was modelled for the starters but never shipped
+  (BeetjiceeSheep took the slot), so the new Candy Sheep builds on it.
+- `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
+  separate lists, so they do not clash.
+- The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`). Batch 1, pilots 021
+  to 030 (RocketSheep to Mochi), has landed: each is a Blender model with its phone version and a wardrobe
+  portrait. Until a later pilot's batch lands it flies as the simple placeholder sheep in its own colours.
+- In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`).
+
+![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)

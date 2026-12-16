@@ -1,5 +1,5 @@
 import { viewport } from "./music.js?v=a063d3f50b45";
-import { T, group, ring, sheep } from "./models.js?v=d9f1f303d1fb";
+import { T, group, ring, sheep } from "./models.js?v=0f7d92e42103";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import { alias } from "./room.js?v=95fa57c5590d";
 export const greetings = ["Wave", "Dance", "Cheer", "High five"];

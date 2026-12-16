@@ -115,6 +115,91 @@ export const sheepLooks = Object.freeze({
   storm: { name: "Jolt", wool: "#ffda88", face: "#3e2a13", horn: "#ee5627", art: "jolt" },
   coral: { name: "Coraline", wool: "#ffa2a7", face: "#4b1f2c", horn: "#f84d85", art: "coraline" },
   nova: { name: "Supernova", wool: "#807afa", face: "#1e1b4a", horn: "#42f9fc", art: "supernova" },
+  // The eighty of the 2026 gallery (fleecefall/src/pilots.js). Until a pilot's
+  // Blender model lands (models.json, art) it flies as this placeholder in its
+  // own colours. `ornament` and `eyes` (dark unless the gallery names a
+  // colour) dress the classic model in the classic-view games
+  // (classic-sheep.js).
+  rocket: { name: "RocketSheep", wool: "#fff4de", face: "#f7d9bc", horn: "#e8333c", extra: "helmet", art: "rocket" },
+  aureus: { name: "Aureus", wool: "#f2c640", face: "#f3d6b0", horn: "#b8732e", art: "aureus" },
+  candy: { name: "Candy Sheep", wool: "#fff1dd", face: "#f7d9bc", horn: "#ff5c9a", extra: "sunglasses", ornament: "bow", art: "candy" },
+  goldgod: { name: "Golden GodSheep", wool: "#ffcb2e", face: "#f6d2a8", horn: "#ffb020", extra: "shades", ornament: "thunder", art: "goldgod" },
+  frost: { name: "Frost", wool: "#fff4de", face: "#f7d9bc", horn: "#2f6bff", extra: "flightcap", ornament: "ice", art: "frost" },
+  bubble: { name: "Bubble", wool: "#fff1dd", face: "#f7d9bc", horn: "#9ee6b8", extra: "helmet", art: "bubble" },
+  pepper: { name: "Pepper", wool: "#2b2230", face: "#3a2a33", horn: "#e5202e", extra: "coat", ornament: "flame", eyes: "#e09a22", art: "pepper" },
+  cotton: { name: "Cotton", wool: "#bff2d8", face: "#f7d9bc", horn: "#b6f03c", extra: "headphones", art: "cotton" },
+  streak: { name: "Nova", wool: "#26246a", face: "#f3d2c4", horn: "#ff4fb8", extra: "sunglasses", art: "streak" },
+  mochi: { name: "Mochi", wool: "#ffb8cf", face: "#f7d9bc", horn: "#e0408c", extra: "helmet", ornament: "bow", art: "mochi" },
+  blaze: { name: "Blaze", wool: "#e8742a", face: "#f3cfa8", horn: "#6b3a1e", extra: "coat", ornament: "flame" },
+  rally: { name: "Rally", wool: "#fff1dd", face: "#3a2a2e", horn: "#e0283c", extra: "cap" },
+  wallsheep: { name: "WallSheep", wool: "#d9d6e6", face: "#3a2a33", horn: "#d9b44a", extra: "coat" },
+  lyra: { name: "Crown of Lyra", wool: "#bdefd0", face: "#f7d9bc", horn: "#ff8a70", ornament: "coral" },
+  cinder: { name: "Cinder Regent", wool: "#e8352a", face: "#2e2226", horn: "#4a3a3a", ornament: "flame" },
+  rimewing: { name: "Rimewing", wool: "#f2f6ff", face: "#7da8f0", horn: "#c8d0e0", ornament: "ice" },
+  weaver: { name: "The Night Weaver", wool: "#3a1f45", face: "#2a1830", horn: "#1e1424", ornament: "moon" },
+  kumo: { name: "Kumo", wool: "#fff1dd", face: "#f7d9bc", horn: "#e5302a", eyes: "#36a65b" },
+  flint: { name: "Flint", wool: "#9a938a", face: "#b8afa6", horn: "#8c7660" },
+  pip: { name: "Pip", wool: "#fff1dd", face: "#26222a", horn: "#e5302a" },
+  mare: { name: "Mare", wool: "#f6cf5a", face: "#6b4a36", horn: "#ff6a88", ornament: "coral" },
+  toru: { name: "Toru", wool: "#2a2230", face: "#f3d2c4", horn: "#3fd7c8", ornament: "fins" },
+  slush: { name: "Slush", wool: "#c8642e", face: "#f7d9bc", horn: "#b6e03c", extra: "flightcap", ornament: "ice" },
+  solstice: { name: "Solstice", wool: "#2a2560", face: "#f3d6c8", horn: "#8fe9ff", ornament: "ice" },
+  topspin: { name: "Topspin", wool: "#f2b84a", face: "#f7d9bc", horn: "#8a5a34", extra: "cap" },
+  clementine: { name: "Clementine", wool: "#ffe2c6", face: "#f7d9bc", horn: "#ff8a2a" },
+  mint: { name: "Mint", wool: "#cff5dd", face: "#2e2a2e", horn: "#2e8a4a" },
+  rose: { name: "Rose", wool: "#d9234f", face: "#f7d9bc", horn: "#ff7aa8" },
+  skippa: { name: "Skippa", wool: "#c08040", face: "#5a3a2a", horn: "#a040e0", extra: "headphones" },
+  gale: { name: "Gale", wool: "#e8e6e0", face: "#f7d9bc", horn: "#ff8a1f", extra: "helmet" },
+  axle: { name: "Axle", wool: "#b8b2aa", face: "#f3d2b8", horn: "#a0602e", extra: "cap" },
+  vinyl: { name: "Vinyl", wool: "#e6c8f2", face: "#f7d9bc", horn: "#ff4fb8" },
+  drift: { name: "Drift", wool: "#4a2a7a", face: "#f3d2c4", horn: "#e8e0f0", extra: "coat" },
+  piston: { name: "Piston", wool: "#fff4e6", face: "#f7d9bc", horn: "#7a4a2a", extra: "flightcap" },
+  vesper: { name: "Vesper", wool: "#b8203a", face: "#6b4a3a", horn: "#f2c640" },
+  wooldart: { name: "Wooldart", wool: "#ffd23f", face: "#3a2a2e", horn: "#f2f2f2", extra: "helmet" },
+  manta: { name: "Manta", wool: "#d63f9a", face: "#2e2230", horn: "#222028", extra: "sunglasses", ornament: "fins" },
+  halo: { name: "Halo", wool: "#fff4de", face: "#f7d9bc", horn: "#f2c640", extra: "sunglasses", ornament: "orbit" },
+  rivet: { name: "Rivet", wool: "#b85a30", face: "#f3cfa8", horn: "#c8c0b0" },
+  tachyon: { name: "Tachyon", wool: "#3fa8ff", face: "#1e2a6a", horn: "#c8d8f0", ornament: "thunder", eyes: "#36a65b" },
+  sporeling: { name: "Sporeling", wool: "#9cc84a", face: "#f7d9bc", horn: "#e8383c", ornament: "leaf" },
+  puddle: { name: "Puddle", wool: "#b8a8f0", face: "#f7d9bc", horn: "#ffd23f", ornament: "leaf", eyes: "#3d8fe0" },
+  bramble: { name: "Bramble", wool: "#8a5a34", face: "#6b4a36", horn: "#c89a5a", ornament: "leaf" },
+  gloam: { name: "Gloam", wool: "#2a2e6a", face: "#f7d9bc", horn: "#cff2b0", ornament: "moon" },
+  dune: { name: "Dune", wool: "#e8c07a", face: "#f3cfa8", horn: "#a0603a", ornament: "gem", eyes: "#36a65b" },
+  nori: { name: "Nori", wool: "#f4f8ff", face: "#f7d9bc", horn: "#3fa84a", ornament: "coral", eyes: "#3d8fe0" },
+  opaline: { name: "Opaline", wool: "#f6d8e8", face: "#f7d9bc", horn: "#f2e6f8", ornament: "gem" },
+  cumulus: { name: "Cumulus", wool: "#a8a0b8", face: "#6a6278", horn: "#e8e8f0", ornament: "thunder" },
+  crackle: { name: "Crackle", wool: "#5ab83a", face: "#f7d9bc", horn: "#ff8a2a", ornament: "flame" },
+  flicker: { name: "Flicker", wool: "#ffe04a", face: "#2e2a3a", horn: "#fff2a0", ornament: "bee" },
+  kiri: { name: "Kiri", wool: "#8a8494", face: "#5a5262", horn: "#3a3440", eyes: "#36a65b" },
+  tsubaki: { name: "Tsubaki", wool: "#ffb0c8", face: "#f7d9bc", horn: "#d8203a", ornament: "bow" },
+  sumi: { name: "Sumi", wool: "#f4f2ee", face: "#f7d9bc", horn: "#2a2228" },
+  ryoku: { name: "Ryoku", wool: "#6a8a2a", face: "#f3cfa8", horn: "#3fd77a", ornament: "leaf" },
+  lotus: { name: "Lotus", wool: "#fff4e6", face: "#b8a0d8", horn: "#ff8ab8", ornament: "leaf" },
+  orion: { name: "Orion", wool: "#6a6278", face: "#f3d2c4", horn: "#1e1830", ornament: "orbit" },
+  fernwick: { name: "Fernwick", wool: "#fff0d4", face: "#f7d9bc", horn: "#6a8a2a", ornament: "leaf", eyes: "#36a65b" },
+  iona: { name: "Iona", wool: "#ffc8d8", face: "#6b4a3a", horn: "#e89ab0" },
+  morel: { name: "Morel", wool: "#c8a8f0", face: "#f7d9bc", horn: "#f2c640", ornament: "moon" },
+  zephyr: { name: "Zephyr", wool: "#fff0dc", face: "#f7d9bc", horn: "#3fa84a", ornament: "leaf" },
+  taffy: { name: "Taffy", wool: "#ffb0d0", face: "#f7d9bc", horn: "#ffd23f", ornament: "bow" },
+  sorbet: { name: "Sorbet", wool: "#ffe680", face: "#f7d9bc", horn: "#ff6a88", ornament: "bow" },
+  mac: { name: "Mac", wool: "#e8963a", face: "#f7d9bc", horn: "#ff4a5a", extra: "cap" },
+  truffle: { name: "Truffle", wool: "#7a4a2e", face: "#f3cfa8", horn: "#e8c890" },
+  boba: { name: "Boba", wool: "#fff0d8", face: "#f7d9bc", horn: "#b890e0" },
+  pogo: { name: "Pogo", wool: "#e8282e", face: "#6b4a36", horn: "#3fc8c0", ornament: "thunder" },
+  tempo: { name: "Tempo", wool: "#c8a0f0", face: "#f7d9bc", horn: "#ff8a2a", extra: "headphones" },
+  riff: { name: "Riff", wool: "#fff0e6", face: "#6b4a3a", horn: "#9a9aa8", ornament: "thunder" },
+  aria: { name: "Aria", wool: "#f2d07a", face: "#6b4a3a", horn: "#e0b0f0" },
+  tambor: { name: "Tambor", wool: "#fff0dc", face: "#6b4a3a", horn: "#f2c640" },
+  postie: { name: "Postie", wool: "#fff0dc", face: "#f7d9bc", horn: "#ffd23f", extra: "flightcap" },
+  brine: { name: "Captain Brine", wool: "#fff4e6", face: "#f7d9bc", horn: "#a0603a" },
+  azulejo: { name: "Azulejo", wool: "#fff4e6", face: "#f7d9bc", horn: "#2a5ac8" },
+  kepler: { name: "Kepler", wool: "#fff0d4", face: "#f7d9bc", horn: "#c8963a", ornament: "moon" },
+  orbit: { name: "Orbit", wool: "#fff4e6", face: "#2a2e3a", horn: "#ffc830", ornament: "orbit" },
+  urze: { name: "Urze", wool: "#e8dcc8", face: "#d8ccbc", horn: "#c8b08a" },
+  bram: { name: "Bram", wool: "#f0e6d8", face: "#2a2228", horn: "#4a3a30" },
+  saffron: { name: "Saffron", wool: "#b8703a", face: "#c88a5a", horn: "#4a80d8" },
+  onyx: { name: "Onyx", wool: "#241e22", face: "#1e1a1e", horn: "#3a2e28", eyes: "#e09a22" },
+  astral: { name: "Astral Crown", wool: "#8fd8ff", face: "#1e1a4a", horn: "#f2c640", ornament: "orbit" },
 });
 
 function sheepModel(o = {}) {
@@ -222,7 +307,13 @@ function dressStatue(g) {
   const c = e.scene.clone(true);
   c.scale.setScalar(e.scale);
   c.position.y = e.y;
-  c.traverse((m) => m.isMesh && ((m.material = st.material), (m.castShadow = m.receiveShadow = true)));
+  // A statue is one solid colour, so a see-through part (RocketSheep's glass
+  // helmet) would become a grey ball over the face: it stays out instead.
+  c.traverse((m) => {
+    if (!m.isMesh) return;
+    if (m.material?.transparent) m.visible = false;
+    else (m.material = st.material), (m.castShadow = m.receiveShadow = true);
+  });
   g.clear();
   g.add(c);
   statues.delete(g);
@@ -333,13 +424,18 @@ function islandModel(o = {}) {
   u.position.y = -2.25 - R * 0.525;
   root.add(u);
   // Floating crumbs under the rim.
+  const crumbs = [];
   for (let i = 0; i < 6; i++) {
     const a = rnd() * Math.PI * 2, d = R * (0.7 + rnd() * 0.5);
     const r = 0.5 + rnd() * 0.9;
     const crumb = cone(root, rock, Math.cos(a) * d, -4 - rnd() * 5, Math.sin(a) * d, r, r * 1.8, { flat: true }, 6);
     crumb.rotation.x = Math.PI;
-    crumb.userData.bob = rnd() * 6;
+    crumbs.push(crumb);
   }
+  // The cone and its crumbs stand in until Blender's underside loads (below).
+  root.userData.under = { o, R, seed: o.seed || 7, cone: u, stand: [u, ...crumbs], group: null };
+  undersides.add(root);
+  dressUnder(root);
   // Grass tufts and edge stones, instanced.
   const tuftG = new T.ConeGeometry(0.09, 0.4, 4);
   tuftG.translate(0, 0.2, 0);
@@ -589,6 +685,135 @@ export function clearIsland(group, zones) {
   k.clear = zones.filter((z) => z[2] > 0);
   if (k.dressed) scatterKit(root);
 }
+
+// ---- Island underside --------------------------------------------------
+// Blender's rock under every island (assets/fleecefall/island/under.glb,
+// "ff.island.under" in models.json): five strata stepping inwards, three
+// hanging spires, roots spilling over the rim, little floating crumbs (two
+// kinds wear grass caps) and twelve sockets where crystal clusters grow. It is
+// modelled for an island of radius 1, so each island scales it by its own
+// radius. The rock, roots and caps are white-based and take the island's rock,
+// dirt and grass colours; the crystals glow in its crystal colour. The noisy
+// cone and its cone crumbs stand in until it loads.
+//
+// Growth shows underneath too: on the home island (o.stage, 0 to 9) every stage
+// sets one more crystal, a little bigger each time, and floats one more crumb,
+// and the fully grown island gets a heart crystal under its tip. Other islands
+// take o.crystals (default 3).
+const UNDER = "ff.island.under";
+const undersides = new Set();
+const underMats = new Map();
+function underMat(kind, color) {
+  const key = kind + color;
+  if (!underMats.has(key)) {
+    const m =
+      kind === "crystal"
+        ? new T.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.2, emissive: color, emissiveIntensity: 0.8 })
+        : new T.MeshStandardMaterial({ color, vertexColors: true, roughness: kind === "rock" ? 0.85 : 0.92 });
+    kept.add(m);
+    underMats.set(key, m);
+  }
+  return underMats.get(key);
+}
+// The underside's pieces by name ("Rock", "Roots", "Crystal", "Crumb_0" ...),
+// each a list of [geometry, matrix, tint] parts, and its sockets' matrices.
+const underParts = new WeakMap();
+function underPieces(scene) {
+  if (!underParts.has(scene)) {
+    const parts = { sockets: [] };
+    scene.updateMatrixWorld(true);
+    for (const node of scene.getObjectByName("Under_Root")?.children || []) {
+      const name = node.name.replace(/^Under_/, "");
+      const socket = /^Socket_(\d+)$/.exec(name);
+      if (socket) {
+        parts.sockets[+socket[1]] = node.matrixWorld.clone();
+        continue;
+      }
+      const list = [];
+      const tint = name === "Roots" ? "dirt" : name === "Crystal" ? "crystal" : "rock";
+      node.traverse((m) => m.isMesh && list.push([m.geometry, m.matrixWorld.clone(), /Cap$/.test(m.name) ? "grass" : tint]));
+      parts[name] = list;
+    }
+    underParts.set(scene, parts);
+  }
+  return underParts.get(scene);
+}
+// About how far out the rock reaches at a depth y below the rim (radius 1), so
+// crumbs float clear of it.
+const underReach = (y) => 0.97 * (1 - Math.min(1, -y / 1.05) ** 1.25);
+/** Where an island's underside crystals and crumbs go: crystals fill sockets in
+ * order (the last socket, under the tip, is the heart's), crumbs are seeded. */
+export function underSpots(R, seed, { stage = null, crystals = 3 } = {}) {
+  let s = (seed * 4111 + 29) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const grown = stage !== null;
+  const n = Math.min(11, grown ? stage : crystals);
+  const size = grown ? 0.9 + 0.04 * stage : 1;
+  const gems = Array.from({ length: n }, (_, i) => ({ socket: i, scale: size }));
+  if (grown && stage >= 9) gems.push({ socket: 11, scale: 2.4 });
+  const crumbs = [];
+  for (let i = 0, m = 6 + (grown ? stage : 0); i < m; i++) {
+    const y = -(0.12 + rnd() * 0.55);
+    const a = rnd() * Math.PI * 2;
+    const d = underReach(y) + 0.16 + rnd() * 0.42;
+    // Every other crumb is spare: phone mode leaves it out.
+    crumbs.push({ piece: "Crumb_" + (i % 3), x: Math.cos(a) * d, y, z: Math.sin(a) * d, yaw: rnd() * Math.PI * 2, scale: 1.3 + rnd() * 0.9, spare: i % 2 === 1 });
+  }
+  return { gems, crumbs };
+}
+function dressUnder(root) {
+  const u = root.userData.under;
+  if (!overrides.has(UNDER)) {
+    if (entries.has(UNDER)) load(UNDER);
+    return;
+  }
+  undersides.delete(root);
+  for (const p of u.stand) root.remove(p);
+  u.cone.geometry.dispose();
+  u.cone.material.dispose();
+  u.stand = [];
+  const { o, R } = u;
+  const parts = underPieces(overrides.get(UNDER).scene);
+  const colour = { rock: o.rock || "#6b5a8e", dirt: o.dirt || "#9a6b4f", grass: o.tuft || o.grass || "#5fbf62", crystal: o.crystal || "#5fd4ff" };
+  const g = new T.Group();
+  g.name = "underside";
+  g.position.y = -2.25;
+  g.scale.setScalar(R);
+  for (const [geometry, rel, tint] of [...(parts.Rock || []), ...(parts.Roots || [])]) {
+    const m = new T.Mesh(geometry, underMat(tint, colour[tint]));
+    m.applyMatrix4(rel);
+    g.add(m);
+  }
+  const spots = underSpots(R, u.seed, { stage: o.stage ?? null, crystals: o.crystals ?? 3 });
+  const m4 = new T.Matrix4(), grow = new T.Matrix4(), q = new T.Quaternion(), at = new T.Vector3(), size = new T.Vector3();
+  const gems = spots.gems.filter((c) => parts.sockets[c.socket]);
+  if (gems.length)
+    for (const [geometry, rel, tint] of parts.Crystal || []) {
+      const im = new T.InstancedMesh(geometry, underMat(tint, colour[tint]), gems.length);
+      gems.forEach((c, i) => im.setMatrixAt(i, m4.copy(parts.sockets[c.socket]).multiply(grow.makeScale(c.scale, c.scale, c.scale)).multiply(rel)));
+      im.name = "underside crystals";
+      g.add(im);
+    }
+  const byPiece = new Map();
+  for (const c of spots.crumbs) {
+    if (!parts[c.piece] || (c.spare && detail === "phone")) continue;
+    if (!byPiece.has(c.piece)) byPiece.set(c.piece, []);
+    byPiece.get(c.piece).push(c);
+  }
+  for (const [piece, list] of byPiece)
+    for (const [geometry, rel, tint] of parts[piece]) {
+      const im = new T.InstancedMesh(geometry, underMat(tint, colour[tint]), list.length);
+      list.forEach((c, i) => {
+        m4.compose(at.set(c.x, c.y, c.z), q.setFromAxisAngle(UP, c.yaw), size.setScalar(c.scale));
+        im.setMatrixAt(i, m4.multiply(rel));
+      });
+      im.name = "underside " + piece;
+      g.add(im);
+    }
+  root.add(g);
+  u.group = g;
+}
+const UP = new T.Vector3(0, 1, 0);
 
 // ---- Stations on the home island ---------------------------------------
 function padModel() {
@@ -1126,14 +1351,22 @@ const standIns = new WeakSet();
 const kept = new WeakSet();
 let loader;
 let base = typeof location === "undefined" ? "file:///" : location.href;
-export async function loadOverrides(url) {
+// Several maps may be given: a universe's own map (fleecefall/universes/<id>/
+// models.json) comes after the game's and wins for the names it lists. Each
+// entry's url is read relative to the map that lists it.
+export async function loadOverrides(...urls) {
   try {
-    base = new URL(url, base).href;
-    const res = await fetch(base, { cache: "no-cache" });
-    if (!res.ok) return 0;
-    const list = await res.json();
-    for (const [k, v] of Object.entries(list || {}))
-      if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, v);
+    const maps = await Promise.all(
+      urls.filter(Boolean).map(async (url) => {
+        const href = new URL(url, base).href;
+        const res = await fetch(href, { cache: "no-cache" });
+        return [href, res.ok ? await res.json() : {}];
+      }),
+    );
+    if (maps.length) base = maps[0][0];
+    for (const [href, list] of maps)
+      for (const [k, v] of Object.entries(list || {}))
+        if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, { ...v, url: new URL(v.url, href).href });
     if (!entries.size) return 0;
     const wanted = new Set([...entries].filter(([, v]) => !v.lazy).map(([k]) => k));
     for (const g of pending) {
@@ -1142,6 +1375,7 @@ export async function loadOverrides(url) {
     }
     for (const g of statues) if (entries.has(g.userData.statue.key)) wanted.add(g.userData.statue.key);
     if (islands.size && entries.has(KIT)) wanted.add(KIT);
+    if (undersides.size && entries.has(UNDER)) wanted.add(UNDER);
     await Promise.all([...wanted].map(load));
     return overrides.size;
   } catch {
@@ -1213,6 +1447,7 @@ export function provideModel(name, entry, scene) {
   for (const g of [...pending]) if (entryFor(g.userData.model) === name) swap(g);
   for (const g of [...statues]) if (g.userData.statue.key === name) dressStatue(g);
   if (name === KIT) for (const g of [...islands]) dressIsland(g);
+  if (name === UNDER) for (const g of [...undersides]) dressUnder(g);
 }
 // The entry that dresses a model: its variant's own, else its base name's.
 function entryFor(model) {
@@ -1228,7 +1463,8 @@ function swap(group) {
   const o = overrides.get(entryFor(group.userData.model));
   if (!o) return;
   const clone = o.scene.clone(true);
-  clone.traverse((m) => m.isMesh && ((m.castShadow = true), (m.receiveShadow = true)));
+  // Glass (alpha-blended) lets the light through, so it casts no shadow.
+  clone.traverse((m) => m.isMesh && ((m.castShadow = !m.material?.transparent), (m.receiveShadow = true)));
   const rig = group.userData.rig;
   // Only the placeholder goes: what the game has hung on the model since (the
   // trophy shelf's medals) stays.
@@ -1334,6 +1570,7 @@ export function dispose(group) {
     pending.delete(o);
     statues.delete(o);
     islands.delete(o);
+    undersides.delete(o);
     // An instanced mesh's own per-copy buffer goes too (the island kit's).
     if (o.isInstancedMesh) o.dispose();
     if (o.geometry && !shared.has(o.geometry) && !kept.has(o.geometry)) o.geometry.dispose();

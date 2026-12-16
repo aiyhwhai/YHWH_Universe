@@ -3,8 +3,8 @@
 // in one index, so the old navigation folds into the star map. Choosing a
 // result flies there (guided flight) and points at the pad, or opens the
 // place or panel directly. Pure data and matching; main.js draws it.
-import { t, N_ } from "./strings.js?v=ca11e94a3dcc";
-import { games, districts, destinations } from "./data.js?v=1ccf01471edb";
+import { t, N_ } from "./strings.js?v=90f205f65aae";
+import { games, districts, destinations } from "./data.js?v=e4a646e2fc41";
 
 // Words people search with, per district and per panel.
 const districtWords = {

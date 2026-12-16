@@ -548,7 +548,7 @@ test("each claim counts once, even sent twice in one request or from two tabs", 
   audit(s.sql);
 });
 
-test("repeat payouts halve after five a day, stop after thirty, and the day has a ceiling", async () => {
+test("repeat payouts halve after five a day, stop after fifteen, and the day has a ceiling", async () => {
   const s = server();
   s.at(NOON);
   let p = await s.signIn();
@@ -564,13 +564,13 @@ test("repeat payouts halve after five a day, stop after thirty, and the day has 
     result: { tier, time: 100000 },
   });
   const r = await p.as("claim", {
-    claims: Array.from({ length: 32 }, () => run("comet-chase/loop")),
+    claims: Array.from({ length: 17 }, () => run("comet-chase/loop")),
   });
   const wool = r.body.results.map((x) => x.wool);
   assert.deepEqual(wool.slice(0, 5), [1000, 1000, 1000, 1000, 1000]);
-  assert.deepEqual(wool.slice(5, 30), Array(25).fill(500));
-  assert.deepEqual(wool.slice(30), [0, 0]);
-  assert.equal(r.body.results[31].status, "capped");
+  assert.deepEqual(wool.slice(5, 15), Array(10).fill(500));
+  assert.deepEqual(wool.slice(15), [0, 0]);
+  assert.equal(r.body.results[16].status, "capped");
 
   // The next day starts again.
   await later(NOON + DAY);
@@ -592,7 +592,7 @@ test("repeat payouts halve after five a day, stop after thirty, and the day has 
   s.at(null);
 });
 
-test("tutorial once ever; daily and weekly goals pay only when the server's finishes show them done", async () => {
+test("tutorial once ever; daily and both weekly goals pay only when the server's finishes show them done", async () => {
   const s = server();
   s.at(NOON);
   let p = await s.signIn();
@@ -642,7 +642,19 @@ test("tutorial once ever; daily and weekly goals pay only when the server's fini
   assert.equal((await claim("weekly", otherWeek)).status, "not-this-week");
   if (week !== "district-tour")
     assert.equal((await claim("weekly", week)).status, "not-done");
-  for (let i = 0; i < 4; i++) await tour();
+  // The smaller weekly goal (F7): ten finishes, the same every week.
+  assert.equal((await claim("light", "finish-25")).status, "invalid");
+  assert.equal((await claim("light", "finish-10")).status, "not-done", "five finishes so far");
+  await tour();
+  const board = (await p.as("goals")).body;
+  assert.deepEqual(
+    [board.light.id, board.light.progress, board.light.done, board.light.claimed],
+    ["finish-10", 10, true, false],
+  );
+  assert.equal((await claim("light", "finish-10")).wool, 15000);
+  assert.equal((await claim("light", "finish-10")).status, "done");
+  assert.equal((await p.as("goals")).body.light.claimed, true);
+  for (let i = 0; i < 3; i++) await tour();
   assert.equal((await claim("weekly", week)).wool, 50000);
   assert.equal((await claim("weekly", week)).status, "done");
   // Focus blocks are checked against Loomworks rooms (loom.test.mjs).

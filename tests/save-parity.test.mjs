@@ -25,11 +25,16 @@ const fixture = (name) =>
   );
 
 test("frozen legacy tables match the old game", () => {
+  // The old game's twenty come first, in its order; the 2026 pilots follow.
   assert.deepEqual(
-    catalog.sheep,
+    catalog.sheep.slice(0, cast.length),
     cast.map(([id]) => id),
   );
   assert.equal(catalog.starters, cast.length - wild.length);
+  assert.deepEqual(
+    catalog.wildFlock.slice(0, wild.length),
+    wild.map((w) => w.key),
+  );
   assert.deepEqual(
     catalog.vehicles,
     fleet.map((v) => [v.key, v.ship ? "orbit" : "street"]),

@@ -1,6 +1,7 @@
 // Daily and weekly goals (F5) and seasonal cups (F6).
 //
-// The server sets the goals: three a day and one a week, the same for every
+// The server sets the goals: three a day and two a week (one from a pool and
+// a smaller one that is always ten finishes), the same for every
 // player, picked from the pools below by the server's own day and week. A
 // goal is complete only when the server's own finish records show it, so a
 // claim cannot pay for play that never happened (trust rules, B5). The game
@@ -10,8 +11,8 @@
 // (the next one each season, never free practice); a player's cup is the best
 // medal they finish that game with during the season. Cups are badges only:
 // they pay no Wool.
-import { districts } from "./catalog.js?v=d94712c9af2c";
-import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=9bcb9406754b";
+import { districts } from "./catalog.js?v=45280284bb4f";
+import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=1375e49c301b";
 
 const districtOf = new Map(
   Object.entries(districts).flatMap(([d, list]) => list.map((g) => [g, d])),
@@ -44,6 +45,13 @@ export const weeklyGoals = Object.freeze({
   "gold-3": goal(3, (runs) => count(runs, (r) => r.tier >= 3)),
   "finish-25": goal(25, (runs) => runs.length),
   "medals-10": goal(10, (runs) => count(runs, (r) => r.tier >= 1)),
+});
+
+// The second, smaller weekly goal: the same every week (F7 playtest: a casual
+// player finishes about 15 games a week and never reached 25).
+export const LIGHT_GOAL = "finish-10";
+export const lightGoals = Object.freeze({
+  [LIGHT_GOAL]: goal(10, (runs) => runs.length),
 });
 
 // A small, fixed pseudo-random sequence from a whole number, so every server
@@ -121,6 +129,7 @@ export function goalBoard(now, today, week) {
     week: w,
     weekResets: (weekStart(w) + 7) * DAY,
     weekly: show(weeklyGoals, goalOfWeek(w), week),
+    light: show(lightGoals, LIGHT_GOAL, week),
   };
 }
 

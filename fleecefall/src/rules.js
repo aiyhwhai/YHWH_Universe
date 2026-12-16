@@ -8,10 +8,10 @@ import {
   woolBalance,
   limits,
   recordRun,
-} from "../../src/save/schema.js?v=e243f4da8275";
-import { finishPay, ceilings } from "../../src/save/economy.js?v=9bcb9406754b";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=3a41806cccfd";
-import { sheep, starters } from "../../src/save/catalog.js?v=d94712c9af2c";
+} from "../../src/save/schema.js?v=3857dc85c369";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=1375e49c301b";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=9fe4cba4c8ff";
+import { wildFlock } from "../../src/save/catalog.js?v=45280284bb4f";
 import {
   economy,
   games,
@@ -23,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=1ccf01471edb";
+} from "./data.js?v=e4a646e2fc41";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -169,7 +169,7 @@ export function syncClassic(save, old, now = Date.now()) {
       report.sheep.push(k);
       report.changed = true;
     }
-  save.pilot.flock = sheep.slice(starters).filter((k) => save.pilot.flock.includes(k));
+  save.pilot.flock = wildFlock.filter((k) => save.pilot.flock.includes(k));
   // The garage merges both ways: a vehicle or part rank bought with Wool here
   // is never lost, and builds tuned in the classic garage come across.
   const garage = JSON.stringify(save.garage);
@@ -196,7 +196,7 @@ export function mergeGarage(into, from) {
  * medal `game/event` and paid as a `finish` claim for this run, in the shape
  * the Live Flock ledger checks. Guests are paid here with the same repeat
  * ceilings the server applies: full pay for the first five finishes of an
- * event in a day, half to the thirtieth, then nothing, and at most the daily
+ * event in a day, half to the fifteenth, then nothing, and at most the daily
  * finish ceiling across all events. The first medal of each tier in a game
  * pays its bonus once (the server adds it to a signed-in player's claim).
  * `result` is { tier, time (ms), score }; `run` is a unique id for this run.

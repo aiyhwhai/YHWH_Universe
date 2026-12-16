@@ -129,7 +129,8 @@ test("every token is in the style guide, and the guide names no token the game l
 });
 
 // ---- Materials ------------------------------------------------------------
-// art/fleecefall/sheep/cast.py, g_class_mat: roughness and metalness per class.
+// art/fleecefall/sheep/cast.py, g_class_mat: roughness and metalness per class
+// (glass: art/fleecefall/sheep/gallery.py, for the clear domes some pilots wear).
 export const classes = {
   matte: { roughness: 0.68, metallic: 0 },
   satin: { roughness: 0.42, metallic: 0 },
@@ -137,6 +138,7 @@ export const classes = {
   gloss: { roughness: 0.18, metallic: 0 },
   metal: { roughness: 0.25, metallic: 1 },
   emit: { roughness: 0.2, metallic: 0 },
+  glass: { roughness: 0.06, metallic: 0 },
 };
 function glbJson(path) {
   const b = readFileSync(path);
@@ -144,7 +146,7 @@ function glbJson(path) {
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8"));
 }
 
-test("every Blender model uses only the six material classes, with no textures", () => {
+test("every Blender model uses only the seven material classes, with no textures", () => {
   const map = JSON.parse(read("fleecefall/models.json"));
   const seen = new Set();
   let files = 0;
@@ -155,14 +157,20 @@ test("every Blender model uses only the six material classes, with no textures",
       files++;
       assert.ok(!json.images?.length && !json.textures?.length, `${url} has textures`);
       for (const m of json.materials || []) {
-        const k = m.name.match(/^FFH GLB (matte|satin|paint|gloss|metal|emit)\b/)?.[1];
-        assert.ok(k, `${url}: material "${m.name}" is not one of the six classes`);
+        const k = m.name.match(/^FFH GLB (matte|satin|paint|gloss|metal|emit|glass)\b/)?.[1];
+        assert.ok(k, `${url}: material "${m.name}" is not one of the seven classes`);
         const pbr = m.pbrMetallicRoughness || {};
         // Blender writes 32-bit floats: 0.3 comes back as 0.30000001.
         const near = (a, b) => Math.abs(a - b) < 1e-4;
         assert.ok(near(pbr.roughnessFactor ?? 1, classes[k].roughness), `${url}: ${m.name} roughness ${pbr.roughnessFactor}`);
         assert.ok(near(pbr.metallicFactor ?? 1, classes[k].metallic), `${url}: ${m.name} metalness ${pbr.metallicFactor}`);
-        assert.ok(!m.alphaMode || m.alphaMode === "OPAQUE", `${url}: ${m.name} is opaque`);
+        // Only glass is see-through: blended, faint and one-sided, so a dome
+        // over a face shows two thin layers at most.
+        if (k === "glass") {
+          assert.equal(m.alphaMode, "BLEND", `${url}: ${m.name} is blended`);
+          assert.ok((pbr.baseColorFactor?.[3] ?? 1) <= 0.2, `${url}: ${m.name} is faint`);
+          assert.ok(!m.doubleSided, `${url}: ${m.name} is one-sided`);
+        } else assert.ok(!m.alphaMode || m.alphaMode === "OPAQUE", `${url}: ${m.name} is opaque`);
         if (k === "emit") assert.ok(Math.max(...(m.emissiveFactor || [0])) > 0, `${url}: ${m.name} glows`);
         else assert.ok(!m.emissiveFactor || Math.max(...m.emissiveFactor) === 0, `${url}: ${m.name} does not glow`);
         seen.add(k);

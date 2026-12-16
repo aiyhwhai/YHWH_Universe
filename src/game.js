@@ -1,4 +1,4 @@
-import { motors } from "./motors.js?v=f5719234f0b1";
+import { motors } from "./motors.js?v=39751817a394";
 import {
   calendar,
   unlocked as eventOpen,
@@ -8,8 +8,8 @@ import {
 import {
   vehicle,
   dispose as releaseVehicle,
-} from "./motor-model.js?v=8a3654b15a8b";
-import { heats } from "./heat-view.js?v=157969f286e0";
+} from "./motor-model.js?v=8e275e302cb5";
+import { heats } from "./heat-view.js?v=1307f96ed3cf";
 import {
   events as heatModes,
   makeSeed,
@@ -25,12 +25,12 @@ import {
   respectCloud,
 } from "./cloud-travel.js?v=29609b389777";
 import { leaveClub } from "./club.js?v=d64f96015773";
-import { cloudspire } from "./cloudspire.js?v=cd77b3237a5b";
-import { wonderland } from "./celestial.js?v=a099ba4a49ec";
+import { cloudspire } from "./cloudspire.js?v=9d8705f4aed5";
+import { wonderland } from "./celestial.js?v=d9e00159d615";
 import { artReady } from "./atelier.js?v=04dc00b1f09e";
-import { studio } from "./studio.js?v=869868ceb9f3";
-import { formation } from "./formation.js?v=15588b24c216";
-import { wingView } from "./starwing-view.js?v=6df317bd0943";
+import { studio } from "./studio.js?v=dc774ebe7abd";
+import { formation } from "./formation.js?v=6f8823911f95";
+import { wingView } from "./starwing-view.js?v=42e607582150";
 import { courses, beginFlight, replay } from "./starwing.js?v=68db5bf9b1f2";
 import {
   gameAt,
@@ -40,28 +40,28 @@ import {
   guideAt,
   guides,
 } from "./festival.js?v=853baad2ba69";
-import { eventView } from "./festival-view.js?v=fe126ab833cb";
+import { eventView } from "./festival-view.js?v=6b01e1ad7d99";
 import { objective } from "./objectives.js?v=a594a26a4d4e";
 import { sceneryDetail } from "./detail.js?v=2fe475c08b80";
 import { computer } from "./computer.js?v=d67598f99f6b";
 import { concert } from "./concert.js?v=d5d2f0994f6a";
 import { viewport } from "./music.js?v=a063d3f50b45";
 import { wild, shrine, havens, havenAt } from "./wild.js?v=065088391fbe";
-import { habitats } from "./habitats.js?v=a525cc81514f";
-import { wildBattle } from "./wild-battle.js?v=2702a7c0d836";
-import { lyra } from "./lyra.js?v=6a1e707bd009";
-import { flock } from "./flock.js?v=210ea6894a75";
+import { habitats } from "./habitats.js?v=b35bfec147c7";
+import { wildBattle } from "./wild-battle.js?v=3552da570d46";
+import { lyra } from "./lyra.js?v=fe6a7c0013f0";
+import { flock } from "./flock.js?v=fc49d9961057";
 import { friendlyStep } from "./friendly.js?v=49012eca0e0a";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import { adventure, capersStep, chapters } from "./capers.js?v=3b8a0a09c258";
-import { capersView } from "./capers-view.js?v=b5a3a9fe9003";
+import { capersView } from "./capers-view.js?v=f101e47f2bd9";
 import {
   tracks as circuits,
   courts,
   portGames,
 } from "./galaxy.js?v=d8a9d0622d9e";
 import { useCandy } from "./candy-race.js?v=359421ba2426";
-import { cosmos } from "./cosmos.js?v=e9856a60d3cd";
+import { cosmos } from "./cosmos.js?v=22b5bdf4a73d";
 import {
   worlds,
   approachVelocity,
@@ -72,7 +72,7 @@ import {
   cameraClearance,
   avoidBody,
 } from "./space.js?v=44c72b99e580";
-import { scoreboard } from "./court.js?v=e92bc8c8da2d";
+import { scoreboard } from "./court.js?v=616d29fe8026";
 import {
   bearing,
   roll,
@@ -80,7 +80,7 @@ import {
   crossed,
   hoops,
 } from "./aerobatics.js?v=82997ea70a2f";
-import { airspace } from "./airspace.js?v=f63ab4b1e66a";
+import { airspace } from "./airspace.js?v=c8c1eb6b4259";
 import {
   fresh,
   approach,
@@ -98,16 +98,16 @@ import {
   ringCue,
   rivalGap,
 } from "./motion.js?v=621b9916d678";
-import { districts } from "./districts.js?v=e6383f15f375";
-import { raceStep, startRace } from "./aurora.js?v=002f5155c71d";
-import { raceView } from "./race-view.js?v=4993f58f2548";
+import { districts } from "./districts.js?v=1f88bb4d05be";
+import { raceStep, startRace } from "./aurora.js?v=022ee738cf0a";
+import { raceView } from "./race-view.js?v=cc136e81a4e6";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 import { armDrive, match, tennisStep } from "./tennis.js?v=6b267296c705";
-import { routes, beacon, steer, pointer } from "./routes.js?v=a200e7e50141";
-import { sparks, traffic, tracks } from "./skyways.js?v=7a6e4fad8998";
+import { routes, beacon, steer, pointer } from "./routes.js?v=597eabb38dd4";
+import { sparks, traffic, tracks } from "./skyways.js?v=9490e56266bb";
 import { region, lands, items } from "./rules.js?v=b2eb0fcd8fb8";
-import { T, group, ball, pilot, sheep } from "./models.js?v=d9f1f303d1fb";
-import { scenery, build } from "./world.js?v=191337c7afc3";
+import { T, group, ball, pilot, sheep } from "./models.js?v=0f7d92e42103";
+import { scenery, build } from "./world.js?v=b0ec11998d56";
 import { allowed, onPad, isles, atExchange } from "./rules.js?v=b2eb0fcd8fb8";
 await artReady;
 export function start({

@@ -8,9 +8,11 @@
 // pad. The stations keep their colliders' footprints, and the trophy shelf
 // keeps the medals the island hangs on it and a board under every medal. The
 // island kit grows grass, flowers and stones on every big island, in each
-// island's colours, and keeps the spots the worlds clear bare. Every model but
-// the kit has a lighter phone version with the same nodes and materials, which
-// phone mode loads instead, and phone mode grows half the meadow's grass (K3).
+// island's colours, and keeps the spots the worlds clear bare. The underside
+// hangs under every island in its colours, with crystals that grow with the
+// home island. Every model but the kit has a lighter phone version with the
+// same nodes and materials, which phone mode loads instead, and phone mode
+// grows half the meadow's grass and half the floating crumbs (K3).
 // Run node tests/fleecefall-models.test.mjs --write after replacing a GLB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -55,12 +57,12 @@ function readGlb(path) {
   return { json, tris, bytes: b.length };
 }
 
-test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket, the pad, the stations and the island kit", async () => {
+test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket, the pad, the stations, the island kit and the underside", async () => {
   const { modelNames, sheepLooks } = await import("../fleecefall/src/models.js");
   const text = readFileSync(mapUrl, "utf8");
   const map = JSON.parse(text);
   let next = text;
-  assert.ok(Object.keys(map).length >= 28, "the twenty pilots, the pack, the rocket, the pad, four stations and the island kit");
+  assert.ok(Object.keys(map).length >= 29, "the twenty pilots, the pack, the rocket, the pad, four stations, the island kit and the underside");
   for (const [name, entry] of Object.entries(map)) {
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");
@@ -389,6 +391,87 @@ test("the Blender island kit grows grass, flowers and stones on big islands, in 
   assert.equal(total(again.children[0]), spots.length);
 });
 
+test("the Blender underside hangs under every island in its colours, and grows crystals with the home island", async () => {
+  const { make, underSpots, dispose } = await import("../fleecefall/src/models.js");
+  const colours = { rock: "#7a64a8", dirt: "#a8735a", tuft: "#6fca6a", crystal: "#5fd4ff" };
+  const young = make("ff.island", { radius: 13, seed: 11, stage: 0, ...colours }).children[0];
+  const mid = make("ff.island", { radius: 20.5, seed: 11, stage: 5, ...colours }).children[0];
+  const grown = make("ff.island", { radius: 26.5, seed: 11, stage: 9, ...colours }).children[0];
+  const hub = make("ff.island", { radius: 17, seed: 31, rock: "#3b2a4f", dirt: "#3b2a4f", crystal: "#ffd23f", crystals: 5 }).children[0];
+  const mini = make("ff.island", { radius: 3.2, seed: 5 }).children[0];
+  const all = [young, mid, grown, hub, mini];
+  await until(() => all.every((i) => i.userData.under.group), "every island's underside dressed");
+  assert.ok(fetched.includes("assets/fleecefall/island/under.glb"));
+
+  const parts = (isl) => isl.userData.under.group.children;
+  const one = (isl, name) => parts(isl).filter((o) => o.name === name);
+  const count = (isl, re) => {
+    const seen = new Set();
+    return parts(isl)
+      .filter((o) => o.isInstancedMesh && re.test(o.name) && !seen.has(o.name) && seen.add(o.name))
+      .reduce((n, o) => n + o.count, 0);
+  };
+  for (const [isl, R] of [[young, 13], [mid, 20.5], [grown, 26.5], [hub, 17], [mini, 3.2]]) {
+    const g = isl.userData.under.group;
+    assert.equal(g.scale.x, R, "the underside is made for radius 1 and scaled to the island");
+    assert.equal(g.position.y, -2.25, "it hangs from the foot of the dirt band");
+    assert.ok(!isl.children.includes(isl.userData.under.cone), "the noisy cone is gone");
+    assert.ok(!isl.children.some((o) => o.isMesh && !o.isInstancedMesh && o.geometry.type === "ConeGeometry"), "and so are the cone crumbs");
+  }
+  // The rock: its rim meets the band's foot (radius 0.97), nothing pokes up
+  // through the meadow, and it hangs about one radius deep.
+  const rock = parts(young).find((o) => o.isMesh && !o.isInstancedMesh && o.material.color.getHexString() === "7a64a8");
+  assert.ok(rock, "the rock in the island's rock colour");
+  const pos = rock.geometry.attributes.position;
+  let rim = 0, top = -Infinity, low = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    top = Math.max(top, y);
+    low = Math.min(low, y);
+    if (Math.abs(y) < 1e-4) rim = Math.max(rim, Math.hypot(pos.getX(i), pos.getZ(i)));
+  }
+  assert.ok(Math.abs(rim - 0.97) < 0.005, "the rim is the band's foot: " + rim);
+  assert.ok(top < 1e-4, "no rock above the rim: " + top);
+  assert.ok(low < -0.95 && low > -1.2, "about one radius deep: " + low);
+  assert.ok(parts(young).some((o) => o.isMesh && o.material.color.getHexString() === "a8735a"), "roots in the dirt colour");
+  assert.ok(parts(hub).some((o) => o.isMesh && o.material.color.getHexString() === "3b2a4f"), "a district's own rock");
+
+  // Crystals: one more for every growth stage, a heart under the tip when
+  // fully grown, and three or the island's own count elsewhere.
+  const crystals = (isl) => count(isl, /^underside crystals$/);
+  assert.equal(crystals(young), 0, "a new island has none yet");
+  assert.equal(crystals(mid), 5, "stage 6 of 10 has five");
+  assert.equal(crystals(grown), 10, "fully grown: nine and the heart");
+  assert.equal(crystals(hub), 5);
+  assert.equal(crystals(mini), 3);
+  const gem = one(grown, "underside crystals")[0].material;
+  assert.equal(gem.emissive.getHexString(), "5fd4ff", "the crystals glow in the island's crystal colour");
+  assert.equal(one(hub, "underside crystals")[0].material.emissive.getHexString(), "ffd23f");
+  // Crumbs: six, and one more for each stage; the caps in the island's grass.
+  assert.equal(count(young, /^underside Crumb_\d$/), 6);
+  assert.equal(count(grown, /^underside Crumb_\d$/), 15);
+  assert.ok(parts(young).some((o) => /^underside Crumb_\d$/.test(o.name) && o.material.color.getHexString() === "6fca6a"), "grass caps");
+  const spots = underSpots(26.5, 11, { stage: 9 });
+  assert.deepEqual(underSpots(26.5, 11, { stage: 9 }), spots, "the same underside each visit");
+  for (const c of spots.crumbs) {
+    const reach = 0.97 * (1 - Math.min(1, -c.y / 1.05) ** 1.25);
+    assert.ok(Math.hypot(c.x, c.z) > reach + 0.1, "a crumb floats clear of the rock");
+    assert.ok(c.y < -0.1 && c.y > -0.75, "below the rim");
+  }
+  assert.ok(spots.gems.at(-1).socket === 11 && spots.gems.at(-1).scale > 2, "the heart is the big one under the tip");
+  assert.ok(spots.gems[8].scale > underSpots(13, 11, { stage: 1 }).gems[0].scale, "crystals grow bigger as the island grows");
+
+  // Freeing an island frees its copies but not the underside itself.
+  let freed = 0;
+  grown.userData.under.group.traverse((o) => o.isMesh && o.geometry.addEventListener("dispose", () => freed++));
+  for (const isl of all) dispose(isl.parent);
+  assert.equal(freed, 0, "the underside's geometry is shared");
+  const again = make("ff.island", { radius: 13, seed: 11, stage: 2, ...colours }).children[0];
+  assert.ok(again.userData.under.group, "a new island dresses at once");
+  assert.equal(count(again, /^underside crystals$/), 2);
+  dispose(again.parent);
+});
+
 test("phone mode loads the phone versions and grows half the meadow's grass", async () => {
   // A second copy of the module, as a phone would run it from a fresh start.
   const phone = await import("../fleecefall/src/models.js?phone");
@@ -402,9 +485,20 @@ test("phone mode loads the phone versions and grows half the meadow's grass", as
   const isl = phone.make("ff.island", { radius: 13, seed: 11, tuft: "#6fca6a" }).children[0];
   await phone.loadOverrides(mapUrl.href);
   const packed = () => kip.userData.rig.pack && !kip.userData.rig.pack.userData.placeholder;
-  await until(() => !kip.userData.placeholder && packed() && !rocket.userData.placeholder && isl.userData.kit.dressed, "a phone's pilot, pack, rocket and island dressed");
+  await until(() => !kip.userData.placeholder && packed() && !rocket.userData.placeholder && isl.userData.kit.dressed && isl.userData.under.group, "a phone's pilot, pack, rocket and island dressed");
   const got = fetched.slice(from).filter((f) => f.endsWith(".glb")).sort();
-  assert.deepEqual(got, ["assets/fleecefall/island/kit.glb", "assets/fleecefall/island/phone/rocket.glb", "assets/fleecefall/sheep/phone/kip.glb", "assets/fleecefall/sheep/phone/pack.glb"], "phone versions, and the one kit");
+  assert.deepEqual(
+    got,
+    ["assets/fleecefall/island/kit.glb", "assets/fleecefall/island/phone/rocket.glb", "assets/fleecefall/island/phone/under.glb", "assets/fleecefall/sheep/phone/kip.glb", "assets/fleecefall/sheep/phone/pack.glb"],
+    "phone versions, and the one kit",
+  );
+  // Half the floating crumbs under the island.
+  const { crumbs } = phone.underSpots(13, 11);
+  const floating = isl.userData.under.group.children.filter((o) => o.isInstancedMesh && /^underside Crumb_\d$/.test(o.name));
+  const seen = new Set();
+  const afloat = floating.filter((o) => !seen.has(o.name) && seen.add(o.name)).reduce((n, o) => n + o.count, 0);
+  assert.equal(afloat, crumbs.filter((c) => !c.spare).length, "half the crumbs on a phone");
+  assert.ok(afloat < crumbs.length);
   // The rig still works: head, pack flames, the rocket's flame and paint.
   assert.equal(kip.userData.rig.head?.name, "Kip_Head");
   assert.equal(kip.userData.rig.flames.length, 2);
