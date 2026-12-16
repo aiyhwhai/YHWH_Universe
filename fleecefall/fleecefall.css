@@ -12,18 +12,61 @@
   font-display: swap;
 }
 :root {
+  /* Design tokens. docs/fleecefall/style-guide.md explains each one, and
+     tests/fleecefall-style.test.mjs keeps the HUD to them. */
+  /* The night and the text */
   --ink: #1a0b4a;
   --night: #20105b;
   --panel: #2a1870f2;
   --line: #ffffff22;
+  --line-strong: #ffffff33;
   --text: #fff8ec;
   --soft: #d9cff7;
+  /* Pastel accents */
   --gold: #ffcc33;
   --pink: #ff8fd0;
   --mint: #7cf0c2;
   --sky: #7ef9ff;
+  --violet: #9b7bff;
+  --coral: #ffc2c2;
+  --wool: #fff4e0;
   --bronze: #d38a4a;
   --silver: #d9e1f2;
+  --flame: #ff8a3d;
+  --flame-tip: #ffd23f;
+  --primary-top: #ffe06a;
+  --primary-bottom: #ffb627;
+  /* Surfaces */
+  --glass: #ffffff1c;
+  --glass-hover: #ffffff30;
+  --hud-glass: #1a0b4ab8;
+  --hud-glass-hover: #2a1870c4;
+  --scrim: #1a0b4acc;
+  --scrim-strong: #1a0b4ae6;
+  --paper: #fff8ecf0;
+  --done: #0f5c40d9;
+  --gold-glow: #ffcc3355;
+  --track: #00000066;
+  /* Depth */
+  --shadow-1: 0 2px 10px #00000044;
+  --shadow-2: 0 6px 20px #00000066;
+  --lift: inset 0 1px 0 #ffffff22;
+  --text-shadow: 0 1px 6px #000000aa;
+  --text-shadow-strong: 0 1px 2px #00000099, 0 2px 10px #000000aa;
+  /* Shape */
+  --r-pill: 999px;
+  --r-card: 18px;
+  --r-toast: 16px;
+  --tap: 44px;
+  --gap: 8px;
+  --edge: 12px;
+  /* Type */
+  --display: "Lilita One", system-ui, sans-serif;
+  --body: "Nunito", system-ui, sans-serif;
+  /* Motion */
+  --press: 0.12s;
+  --enter: 0.3s;
+  /* The text-size setting and the phone's safe areas */
   --scale: 1;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -49,6 +92,11 @@ body.contrast {
   --panel: #0b0630;
   --soft: #ffffff;
   --line: #ffffff88;
+  --line-strong: #ffffffaa;
+  --hud-glass: #0b0630f2;
+  --hud-glass-hover: #20105bf2;
+  --scrim: #0b0630f2;
+  --scrim-strong: #0b0630f2;
 }
 button {
   font: inherit;
@@ -136,7 +184,8 @@ h3 {
   }
 }
 
-/* Chips and round buttons */
+/* Chips and round buttons. From here to the touch controls, the style guide's
+   tokens only: tests/fleecefall-style.test.mjs fails on a raw colour. */
 .chip,
 .round,
 .primary,
@@ -145,19 +194,19 @@ h3 {
 #builder button,
 #starmap button {
   border: 0;
-  border-radius: 999px;
-  background: #ffffff1c;
+  border-radius: var(--r-pill);
+  background: var(--glass);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 2px 10px #0004, inset 0 1px 0 #ffffff22;
-  transition: transform 0.12s, background 0.15s;
+  box-shadow: var(--shadow-1), var(--lift);
+  transition: transform var(--press), background 0.15s;
 }
 .chip:hover,
 .round:hover,
 #panel button:hover,
 #builder button:hover,
 #starmap button:hover {
-  background: #ffffff30;
+  background: var(--glass-hover);
 }
 .chip:active,
 .round:active,
@@ -165,7 +214,7 @@ h3 {
   transform: scale(0.96);
 }
 .primary {
-  background: linear-gradient(#ffe06a, #ffb627) !important;
+  background: linear-gradient(var(--primary-top), var(--primary-bottom)) !important;
   color: var(--ink) !important;
   font-weight: 900;
   padding: 10px 22px;
@@ -188,7 +237,7 @@ h3 {
   flex: none;
 }
 .ico.wool {
-  background: #fff4e0;
+  background: var(--wool);
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 18a4 4 0 0 1-.6-8A5 5 0 0 1 16 8.2 4 4 0 1 1 17 18z'/%3E%3C/svg%3E");
 }
 .ico.medal {
@@ -214,7 +263,9 @@ h3 {
   --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z'/%3E%3C/svg%3E");
 }
 
-/* HUD */
+/* HUD. Everything here floats over the 3D world, which can be as bright as
+   the meadow, so text and icons sit on the ink glass (--hud-glass) and stay
+   readable over any background (4.5:1 or better, checked by the style test). */
 #hud {
   position: fixed;
   inset: 0;
@@ -227,16 +278,24 @@ h3 {
 .hudLeft,
 .hudRight {
   position: absolute;
-  top: calc(12px + var(--safe-t));
+  top: calc(var(--edge) + var(--safe-t));
   display: flex;
-  gap: 8px;
+  gap: var(--gap);
   align-items: center;
 }
 .hudLeft {
-  left: calc(12px + var(--safe-l));
+  left: calc(var(--edge) + var(--safe-l));
 }
 .hudRight {
-  right: calc(12px + var(--safe-r));
+  right: calc(var(--edge) + var(--safe-r));
+}
+#hud .chip,
+#hud .round {
+  background: var(--hud-glass);
+}
+#hud .chip:hover,
+#hud .round:hover {
+  background: var(--hud-glass-hover);
 }
 .chip {
   display: flex;
@@ -248,29 +307,38 @@ h3 {
   position: relative;
 }
 .round {
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   display: grid;
   place-items: center;
   padding: 0;
 }
 .placeName {
-  font: 400 calc(17px * var(--scale)) "Lilita One", system-ui;
-  text-shadow: 0 1px 2px #0009, 0 2px 10px #000a;
-  background: #1a0b4a55;
+  font: 400 calc(17px * var(--scale)) var(--display);
+  text-shadow: var(--text-shadow-strong);
+  background: var(--hud-glass);
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   margin-left: 6px;
   pointer-events: none;
+}
+#woolChip {
+  z-index: 2;
 }
 #woolDelta {
   position: absolute;
   left: 100%;
   margin-left: 6px;
+  padding: 2px 9px;
+  border-radius: var(--r-pill);
+  background: var(--hud-glass);
   color: var(--mint);
   white-space: nowrap;
   opacity: 0;
-  text-shadow: 0 2px 6px #0009;
+  text-shadow: var(--text-shadow);
+}
+#woolDelta.minus {
+  color: var(--coral);
 }
 #woolDelta.show {
   animation: delta 1.8s ease-out;
@@ -291,23 +359,29 @@ h3 {
   }
 }
 #woolChip.pulse {
-  animation: pulse 0.5s;
+  animation: woolPulse 0.5s;
 }
-@keyframes pulse {
+@keyframes woolPulse {
   40% {
     transform: scale(1.12);
-    background: #ffcc3355;
+    background: var(--gold-glow);
   }
 }
 #goal {
   position: absolute;
   top: calc(64px + var(--safe-t));
-  left: calc(12px + var(--safe-l));
+  left: calc(var(--edge) + var(--safe-l));
   max-width: min(320px, 70vw);
   pointer-events: none;
   font-size: calc(14px * var(--scale));
   color: var(--soft);
-  text-shadow: 0 1px 6px #000a;
+  text-shadow: var(--text-shadow);
+  background: var(--hud-glass);
+  padding: 5px 12px;
+  border-radius: var(--r-toast);
+}
+#goal:empty {
+  display: none;
 }
 #goal b {
   color: var(--text);
@@ -318,20 +392,20 @@ h3 {
   bottom: calc(118px + var(--safe-b));
   transform: translateX(-50%);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   padding: 10px 18px 10px 10px;
-  background: #fff8ecf0;
+  background: var(--paper);
   color: var(--ink);
   font-weight: 900;
   display: flex;
   gap: 10px;
   align-items: center;
-  box-shadow: 0 6px 20px #0006;
+  box-shadow: var(--shadow-2);
   animation: rise 0.25s ease-out;
 }
 #prompt kbd {
   background: var(--ink);
-  color: #fff;
+  color: var(--text);
   border-color: var(--ink);
 }
 @keyframes rise {
@@ -354,19 +428,19 @@ h3 {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: 18px;
-  background: #1a0b4acc;
-  border: 1px solid #ffffff33;
+  border-radius: var(--r-card);
+  background: var(--scrim);
+  border: 1px solid var(--line-strong);
   font-weight: 800;
   font-size: calc(16px * var(--scale));
-  animation: rise 0.3s ease-out;
+  animation: rise var(--enter) ease-out;
   white-space: nowrap;
 }
 .lesson kbd {
   font-size: 0.85em;
 }
 .lesson.done {
-  background: #1f7a5acc;
+  background: var(--done);
 }
 .keys {
   display: grid;
@@ -385,28 +459,29 @@ h3 {
   left: 50%;
   transform: translateX(-50%);
   display: grid;
-  gap: 8px;
+  gap: var(--gap);
   justify-items: center;
   pointer-events: none;
   width: min(92vw, 440px);
 }
 .toast {
   padding: 10px 16px;
-  border-radius: 16px;
-  background: #1a0b4ae6;
-  border: 1px solid #ffffff2a;
-  box-shadow: 0 6px 18px #0006;
+  border-radius: var(--r-toast);
+  background: var(--scrim-strong);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
   font-weight: 800;
   text-align: center;
-  animation: rise 0.3s ease-out;
+  animation: rise var(--enter) ease-out;
 }
 .toast.big {
-  font: 400 calc(22px * var(--scale)) "Lilita One", system-ui;
-  background: linear-gradient(135deg, #ff8fd0e6, #9b7bffe6);
+  font: 400 calc(22px * var(--scale)) var(--display);
+  color: var(--ink);
+  background: linear-gradient(135deg, var(--pink), var(--violet));
 }
 .toast small {
   display: block;
-  font: 700 calc(13px * var(--scale)) "Nunito", system-ui;
+  font: 700 calc(13px * var(--scale)) var(--body);
   opacity: 0.9;
 }
 .toast.out {
@@ -421,7 +496,7 @@ h3 {
   height: 7px;
   margin-left: -45px;
   border-radius: 9px;
-  background: #0006;
+  background: var(--track);
   overflow: hidden;
   opacity: 0;
   transition: opacity 0.2s;
@@ -433,7 +508,7 @@ h3 {
 #fuel i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #ff8a3d, #ffd23f);
+  background: linear-gradient(90deg, var(--flame), var(--flame-tip));
   transform-origin: left;
 }
 
@@ -1138,7 +1213,7 @@ body.still *::after {
 .ico.sync {
   width: 16px;
   height: 16px;
-  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 19a5 5 0 0 1-.7-9.95A6 6 0 0 1 17.7 8 4.5 4.5 0 0 1 17.5 19z'/%3E%3C/svg%3E");
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 19a5 5 0 0 1-.7-9.95A6 6 0 0 1 17.7 8 4.5 4.5 0 0 1 17.5 19zM12 9.2l-4 4h2.6v3.6h2.8v-3.6H16z'/%3E%3C/svg%3E");
 }
 .chip.sync[data-state="ok"] .ico {
   background: var(--mint);
@@ -1577,6 +1652,11 @@ body.building #toasts {
     --panel: #0b0630;
     --soft: #ffffff;
     --line: #ffffff88;
+    --line-strong: #ffffffaa;
+    --hud-glass: #0b0630f2;
+    --hud-glass-hover: #20105bf2;
+    --scrim: #0b0630f2;
+    --scrim-strong: #0b0630f2;
   }
 }
 /* Touch targets are at least 44 px everywhere. */

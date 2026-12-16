@@ -56,8 +56,15 @@ WebP at quality 80. Then, for each GLB:
 
 ```sh
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-god-game.glb assets/fleecefall/sheep/god.glb god
+node art/fleecefall/phone.mjs god                # its phone version, in assets/fleecefall/sheep/phone/
 node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fleecefall/models.json
 ```
+
+`art/fleecefall/phone.mjs` (build list K3) writes the lighter phone version of
+every model the map lists, or only the files you name; phone mode loads those
+instead. It keeps the nodes, materials and vertex colours, keeps faces, shades,
+teeth, glows and thin pieces exact, and thins wool curls and big surfaces. Its
+header says what to install and why each rule is there.
 
 ## Conventions the game relies on
 

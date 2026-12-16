@@ -2,13 +2,13 @@
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
-import { skyDome, starField, glowSprite } from "./engine.js?v=70e2cc06db2e";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=67d8c264953d";
-import { localise } from "./strings.js?v=cac45ea809cf";
-import { districts, destinations, games, ranks } from "./data.js?v=ac25fa191c67";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=30fe6ef47bc6";
+import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=26e1932871cd";
+import { localise } from "./strings.js?v=4be739c7a3ec";
+import { districts, destinations, games, ranks } from "./data.js?v=3a17df65cc9c";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=4854322f67c3";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=bb29178d4374";
+import { wallsheepOpen } from "./wallsheep.js?v=81dc8132e31c";
 
 const RING = 46;
 export function createStarMap(ctx) {

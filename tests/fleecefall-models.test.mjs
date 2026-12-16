@@ -8,7 +8,9 @@
 // pad. The stations keep their colliders' footprints, and the trophy shelf
 // keeps the medals the island hangs on it and a board under every medal. The
 // island kit grows grass, flowers and stones on every big island, in each
-// island's colours, and keeps the spots the worlds clear bare.
+// island's colours, and keeps the spots the worlds clear bare. Every model but
+// the kit has a lighter phone version with the same nodes and materials, which
+// phone mode loads instead, and phone mode grows half the meadow's grass (K3).
 // Run node tests/fleecefall-models.test.mjs --write after replacing a GLB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,6 +28,13 @@ const budget = {
   pilot: { tris: 16500, bytes: 720 * 1024 },
   pack: { tris: 3000, bytes: 80 * 1024 },
   prop: { tris: 14000, bytes: 320 * 1024 },
+};
+// Phone versions (art/fleecefall/phone.mjs) must be lighter than the full ones
+// and inside these budgets.
+const phoneBudget = {
+  pilot: { tris: 14000, bytes: 520 * 1024 },
+  pack: { tris: 1500, bytes: 40 * 1024 },
+  prop: { tris: 7000, bytes: 200 * 1024 },
 };
 const allowedExtensions = new Set(["KHR_mesh_quantization", "KHR_materials_emissive_strength"]);
 
@@ -56,21 +65,40 @@ test("models.json lists real, current, in-budget GLBs for the pilots, the pack, 
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");
     assert.ok(modelNames.includes(name) || modelNames.includes(base), name + " overrides a model the game makes");
+    const current = (url, what) => {
+      const path = pathOf(url);
+      assert.ok(existsSync(path), what + " points at " + url);
+      const v = new URL(url, mapUrl).searchParams.get("v");
+      const want = hashOf(path);
+      if (v !== want) {
+        if (write) next = next.replace(url, url.replace(/(\?v=[\da-f]+)?$/, "?v=" + want));
+        else assert.fail(`${what} is at ?v=${v} but the file is ${want}; run node tests/fleecefall-models.test.mjs --write`);
+      }
+      const glb = readGlb(path);
+      for (const e of glb.json.extensionsUsed || []) assert.ok(allowedExtensions.has(e), `${what} uses ${e}`);
+      for (const e of glb.json.extensionsRequired || []) assert.ok(allowedExtensions.has(e), `${what} requires ${e}`);
+      assert.equal((glb.json.images || []).length, 0, what + " carries its colour in vertices, not textures");
+      return glb;
+    };
     const path = pathOf(entry.url);
-    assert.ok(existsSync(path), name + " points at " + entry.url);
-    const v = new URL(entry.url, mapUrl).searchParams.get("v");
-    const want = hashOf(path);
-    if (v !== want) {
-      if (write) next = next.replace(entry.url, entry.url.replace(/(\?v=[\da-f]+)?$/, "?v=" + want));
-      else assert.fail(`${name} is at ?v=${v} but the file is ${want}; run node tests/fleecefall-models.test.mjs --write`);
-    }
-    const glb = readGlb(path);
+    const glb = current(entry.url, name);
     const kind = name === "ff.pack" ? "pack" : name.startsWith("ff.sheep.") ? "pilot" : "prop";
     assert.ok(glb.tris <= budget[kind].tris, `${name} has ${glb.tris} triangles`);
     assert.ok(glb.bytes <= budget[kind].bytes, `${name} is ${glb.bytes} bytes`);
-    for (const e of glb.json.extensionsUsed || []) assert.ok(allowedExtensions.has(e), `${name} uses ${e}`);
-    for (const e of glb.json.extensionsRequired || []) assert.ok(allowedExtensions.has(e), `${name} requires ${e}`);
-    assert.equal((glb.json.images || []).length, 0, name + " carries its colour in vertices, not textures");
+    // K3: every model but the kit has a phone version, the same model in fewer
+    // triangles and bytes, with the same nodes (rig, head, flame, lights) and
+    // the same materials (the rocket's paint).
+    if (name !== "ff.island.kit") {
+      assert.ok(entry.phone, name + " has a phone version");
+      const lite = current(entry.phone, name + " (phone)");
+      assert.equal(pathOf(entry.phone), path.replace(/([\\/])([^\\/]+)$/, "$1phone$1$2"), name + " keeps its phone version in a phone/ folder beside it");
+      assert.ok(lite.tris < glb.tris * 0.9, `${name} on phones has ${lite.tris} of ${glb.tris} triangles`);
+      assert.ok(lite.bytes < glb.bytes, `${name} on phones is ${lite.bytes} of ${glb.bytes} bytes`);
+      assert.ok(lite.tris <= phoneBudget[kind].tris && lite.bytes <= phoneBudget[kind].bytes, `${name} on phones: ${lite.tris} triangles, ${lite.bytes} bytes`);
+      const names = (g, key) => (g.json[key] || []).map((x) => x.name).sort();
+      assert.deepEqual(names(lite, "nodes"), names(glb, "nodes"), name + " keeps its nodes on phones");
+      assert.deepEqual(names(lite, "materials"), names(glb, "materials"), name + " keeps its materials on phones");
+    }
     if (kind === "pack") {
       assert.equal(entry.nozzles.length, 2);
       continue;
@@ -359,6 +387,42 @@ test("the Blender island kit grows grass, flowers and stones on big islands, in 
   const again = make("ff.island", { radius: 13, seed: 11, tuft: "#6fca6a" });
   assert.ok(again.children[0].userData.kit.dressed, "a new island dresses at once");
   assert.equal(total(again.children[0]), spots.length);
+});
+
+test("phone mode loads the phone versions and grows half the meadow's grass", async () => {
+  // A second copy of the module, as a phone would run it from a fresh start.
+  const phone = await import("../fleecefall/src/models.js?phone");
+  const full = await import("../fleecefall/src/models.js");
+  assert.equal(full.modelDetail(), "full");
+  phone.setDetail("phone");
+  assert.equal(phone.modelDetail(), "phone");
+  const from = fetched.length;
+  const kip = phone.make("ff.sheep", { look: "kip" });
+  const rocket = phone.make("ff.rocket", { paint: "#ff3366" });
+  const isl = phone.make("ff.island", { radius: 13, seed: 11, tuft: "#6fca6a" }).children[0];
+  await phone.loadOverrides(mapUrl.href);
+  const packed = () => kip.userData.rig.pack && !kip.userData.rig.pack.userData.placeholder;
+  await until(() => !kip.userData.placeholder && packed() && !rocket.userData.placeholder && isl.userData.kit.dressed, "a phone's pilot, pack, rocket and island dressed");
+  const got = fetched.slice(from).filter((f) => f.endsWith(".glb")).sort();
+  assert.deepEqual(got, ["assets/fleecefall/island/kit.glb", "assets/fleecefall/island/phone/rocket.glb", "assets/fleecefall/sheep/phone/kip.glb", "assets/fleecefall/sheep/phone/pack.glb"], "phone versions, and the one kit");
+  // The rig still works: head, pack flames, the rocket's flame and paint.
+  assert.equal(kip.userData.rig.head?.name, "Kip_Head");
+  assert.equal(kip.userData.rig.flames.length, 2);
+  assert.ok(rocket.userData.rig.flame, "the rocket keeps its flame");
+  // Half the meadow clumps; the fringe, every flower and every stone stay.
+  const spots = phone.kitSpots(13, 11);
+  const spare = spots.filter((x) => x.spare);
+  assert.ok(spare.length > 50 && spare.every((x) => x.piece === "Clump_0" || x.piece === "Clump_1"), spare.length + " spare clumps, all in the meadow");
+  const counts = (g) => {
+    const seen = new Map();
+    for (const o of g.children) if (o.isInstancedMesh && o.name.startsWith("kit ") && !seen.has(o.name)) seen.set(o.name, o.count);
+    return seen;
+  };
+  const lite = counts(isl);
+  const per = (p) => spots.filter((x) => x.piece === p && !x.spare).length;
+  for (const p of ["Clump_0", "Clump_1", "Clump_2", "Daisy", "Blossom", "Moonbell", "Shroom", "Stone_0", "Stone_1", "Stone_2"]) assert.equal(lite.get("kit " + p), per(p), p + " on a phone");
+  assert.equal(per("Clump_2"), spots.filter((x) => x.piece === "Clump_2").length, "the whole fringe");
+  phone.dispose(isl.parent);
 });
 
 test("the wardrobe portraits are small", () => {

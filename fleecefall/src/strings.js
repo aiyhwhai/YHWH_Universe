@@ -8,7 +8,7 @@
 //
 // Slots such as {n} or {name} are filled after translating, so a translation
 // can move them around the sentence.
-import ptPT from "./strings/pt-PT.js?v=c396e21c62b0";
+import ptPT from "./strings/pt-PT.js?v=db86b7f27ad9";
 
 export const languages = Object.freeze([
   ["en", "English"],
