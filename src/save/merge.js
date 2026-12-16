@@ -145,6 +145,16 @@ export function mergeSaves(
       active: choice("garage", "active"),
       flight: choice("garage", "flight"),
     },
+    // Gear from both games at the higher rank; what is worn follows the choice.
+    kit: {
+      gear: Object.fromEntries(
+        union(Object.keys(p.kit?.gear ?? {}), Object.keys(o.kit?.gear ?? {})).map((k) => [
+          k,
+          Math.max(p.kit?.gear?.[k] ?? 0, o.kit?.gear?.[k] ?? 0),
+        ]),
+      ),
+      worn: choice("kit", "worn"),
+    },
     wool: {
       local: device.wool.local,
       pending: device.wool.pending,

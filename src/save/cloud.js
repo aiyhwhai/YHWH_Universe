@@ -22,7 +22,7 @@ import {
   onDevice,
   summarise,
   isBlank,
-} from "./merge.js?v=3776f12bc59e";
+} from "./merge.js?v=d7cfcea4b1ed";
 import { ownedItems, grantItem } from "./items.js?v=44a988464583";
 import { finishPay, payouts } from "./economy.js?v=9bcb9406754b";
 

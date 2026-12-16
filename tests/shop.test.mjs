@@ -185,3 +185,14 @@ test("the classic garage spends the island's Wool, never credits, and both garag
   assert.equal(fresh2.garage.cars.manta.rank[0], 1);
   assert.equal(pullGarage(fresh2, v2), false, "a second pull changes nothing");
 });
+
+test("keeping everything from both games keeps gear from both, at the higher rank", async () => {
+  const { mergeSaves } = await import("../src/save/merge.js");
+  const a = fresh(1e6), b = fresh(1e6);
+  buy(a, "gear/halo-shield/1");
+  buy(b, "gear/halo-shield/1");
+  buy(b, "gear/halo-shield/2");
+  buy(a, "gear/comet-runners/1");
+  const m = mergeSaves(a, b, { now });
+  assert.deepEqual(m.kit.gear, { "halo-shield": 2, "comet-runners": 1 });
+});

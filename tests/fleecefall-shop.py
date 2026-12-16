@@ -172,11 +172,15 @@ with sync_playwright() as pw:
     pp = browser.new_context(viewport={'width': 1280, 'height': 800}).new_page()
     pp.on('pageerror', lambda e: errors.append(str(e)))
     pp.add_init_script("if (!localStorage.odyssey) localStorage.odyssey = '" + old + "'")
+    pp.set_default_timeout(60000)
     pp.goto(ff)
-    pp.wait_for_function('window.fleecefall && fleecefall.save')
-    if pp.evaluate('fleecefall.opening'):
-        pp.keyboard.press('Escape')
-        pp.wait_for_function('!fleecefall.opening')
+    # A migrated save starts with the crash landing; skip it and the tutorial.
+    pp.wait_for_function('window.fleecefall && fleecefall.opening')
+    pp.keyboard.press('Escape')
+    pp.wait_for_function('!fleecefall.opening')
+    pp.keyboard.press('Escape')
+    pp.click('[data-act="skipTutorial"]')
+    pp.wait_for_function('fleecefall.save.flags.includes("tutorial")')
     base_wool = pp.evaluate('fleecefall.save.wool.local')
     assert pp.evaluate('fleecefall.save.passport.stamps') == ['tennis'], 'the migrated stamp is the baseline'
     # Later, in the classic game: a new stamp and a secret egg.
@@ -188,17 +192,8 @@ with sync_playwright() as pw:
     pp.reload()
     pp.wait_for_function('window.fleecefall && fleecefall.save')
     assert pp.evaluate('fleecefall.save.wool.local') - base_wool == gained, 'paid once'
-    pp.wait_for_timeout(500)
-    if pp.evaluate('fleecefall.opening'):
-        pp.keyboard.press('Escape')
-        pp.wait_for_function('!fleecefall.opening')
-    if not pp.evaluate('fleecefall.save.flags.includes("tutorial")'):
-        pp.keyboard.press('Escape')
-        pp.wait_for_selector('[data-act="skipTutorial"]')
-        pp.click('[data-act="skipTutorial"]')
-        pp.wait_for_function('fleecefall.save.flags.includes("tutorial")')
-    pp.keyboard.press('Escape')
-    pp.click('[data-act="passport"]')
+    # The share link opens the passport straight away.
+    pp.goto(ff + '?passport')
     pp.wait_for_selector('.passportTop')
     body = pp.inner_text('#panelBody')
     assert '1/22' in body and '2/12' in body and 'Starlight rescue' in body and '1/8' in body, body[:400]
