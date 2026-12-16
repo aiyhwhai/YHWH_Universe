@@ -458,8 +458,9 @@ export function createTogether(ctx) {
     "loom-code": () => roomAct("loom-code", {}, (b) => (room.code = b.code, toast(t("New code: {code}. The old one stopped working.", { code: esc(b.code) })))),
     "loom-kick": (b) => roomAct("loom-kick", { pilot: b.dataset.pilot }, () => toast(t("Removed. They can't join this room again."))),
     "loom-leave": async (b) => {
-      // A second press confirms, so a stray tap never leaves a room.
-      if (Date.now() - leaving > 4000) {
+      // A second press confirms, so a stray tap never leaves a room. The
+      // button says so for ten seconds, long enough on a slow device.
+      if (Date.now() - leaving > 10000) {
         leaving = Date.now();
         b.textContent = t("Press again to leave");
         return;
