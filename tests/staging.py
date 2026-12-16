@@ -15,7 +15,8 @@ must match the one the server builds for this environment. Then:
      and a set piece is bought through the server ledger;
   3. a second device signs in with the same wallet and gets the game back
      from the cloud (T06);
-  4. the account is deleted again.
+  4. the account is deleted again;
+  5. a save from a newer release opens read-only and is left untouched (T40).
 
 FLOCK_RELAY=http://localhost:8790 sends the server calls to a local Worker
 (live-flock/testing/local-flock.mjs) instead, to try the suite offline with
@@ -212,6 +213,27 @@ with sync_playwright() as pw:
         gone = page2.evaluate('fleecefall.online.call("delete", { confirm: "delete my account" })')
         assert gone['status'] == 200, gone
         print('Test account deleted')
+
+        # 5. Rescue of a newer save (T40): a save written by a newer release
+        # opens read-only in this one and is never written over, so rolling
+        # a release back cannot destroy progress made on the newer one.
+        ctx3, page3, errors3 = device(browser)
+        fleecefall(page3)
+        newer = page3.evaluate("""() => { const s = JSON.parse(localStorage.getItem("fleecefall.save"));
+            s.schema = 99; s.fromTheFuture = { kept: true }; const text = JSON.stringify(s);
+            localStorage.setItem("fleecefall.save", text); return text; }""")
+        page3.goto(ff, wait_until='domcontentloaded')
+        page3.wait_for_function('document.body.textContent.includes("newer version of the game")', timeout=60000)
+        page3.wait_for_function('window.fleecefall !== undefined')
+        page3.evaluate('fleecefall.teleport(-3.8,0,2.8)')
+        page3.wait_for_timeout(2500)
+        page3.evaluate('dispatchEvent(new Event("pagehide"))')
+        page3.wait_for_timeout(500)
+        assert page3.evaluate('localStorage.getItem("fleecefall.save")') == newer
+        snap(page3, '5-newer-save')
+        print('Newer save: opens read-only and stays byte for byte (T40)')
+        assert not errors3, errors3
+        ctx3.close()
 
         api = sorted({u.split('?')[0] for u in calls if '/v1' in u})
         assert api and all(u.startswith(flock + '/v1') for u in api), api
