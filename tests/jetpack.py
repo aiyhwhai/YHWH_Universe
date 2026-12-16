@@ -18,9 +18,9 @@ with sync_playwright() as pw:
     def click(selector):
         page.locator(selector).first.click()
 
-    def check(expression):
+    def check(expression, timeout=None):
         try:
-            page.wait_for_function(expression, polling=100)
+            page.wait_for_function(expression, polling=100, timeout=timeout)
         except Exception:
             # Say which wait timed out and what the screen showed, for CI logs.
             score = page.evaluate("document.querySelector('#score')?.innerText || ''")
