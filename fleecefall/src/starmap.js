@@ -3,14 +3,14 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=17f3460b0a0e";
 import { decorateRocket } from "./looks.js?v=2b4ecd2416df";
-import { search } from "./finder.js?v=d09298fdafbf";
+import { search } from "./finder.js?v=d87cabad88b4";
 import { skyDome, starField, glowSprite } from "./engine.js?v=4190646763f2";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=9dbd73bd58c6";
-import { localise } from "./strings.js?v=b33d7b76b1e8";
-import { districts, destinations, games, ranks } from "./data.js?v=37a427b5c9ce";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=8bc61f994727";
-import { gameTier } from "../../src/save/schema.js?v=3857dc85c369";
-import { wallsheepOpen } from "./wallsheep.js?v=76ace51417b9";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=6bd8fe5e6a29";
+import { localise } from "./strings.js?v=7017b3cfd037";
+import { districts, destinations, games, ranks } from "./data.js?v=beb43176cefd";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=08d9e93a5b24";
+import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
+import { wallsheepOpen } from "./wallsheep.js?v=e4fad724d81a";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -64,6 +64,8 @@ export function createStarMap(ctx) {
     halo.position.y = -1;
     g.add(halo);
     scene.add(g);
+    // Lowfold lies below the ring of islands, at ground level.
+    if (d.ground) g.position.y = -18;
     places.push({ id, d, kind, node: g, bob: Math.random() * 6 });
   };
   add("home", localise({ name: "Home island", title: "Your island", color: "#ffcc33", angle: 2.4, grass: "#8fdc7a" }, "name", "title"), "home");
@@ -75,7 +77,7 @@ export function createStarMap(ctx) {
   // Drawn on every show, so a new language reaches the pins too.
   const drawPins = () =>
     (pins.innerHTML = places
-      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
+      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.ground ? tr("Ground level") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
       .join(""));
   drawPins();
   pins.addEventListener("click", (e) => {
@@ -142,6 +144,12 @@ export function createStarMap(ctx) {
         <div class="mapGames">${d.games.map((g) => `<div><span>${esc(games[g].name)}${games[g].soon ? ` <span class="tag soon">${tr("Being built")}</span>` : ""}</span>${medalDots(gameTier(save, g))}</div>`).join("")}</div>
         <div class="note">${tr("Rank: <b>{rank}</b>", { rank: ranks[rank].name })} · ${next ? (next.need === 1 ? tr("1 more medal tier for {rank}", { rank: next.name }) : tr("{n} more medal tiers for {rank}", { n: next.need, rank: next.name })) : tr("district mastered")}</div>
         <div class="progress"><i style="width:${(pts / 9) * 100}%"></i></div>
+        <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? tr("You are here") : tr("Fly there")}</button><button type="button" data-warp="${p.id}">${tr("Warp")}</button></div>`;
+    } else if (p.d.ground) {
+      // Lowfold: the city at ground level, reached by the Skyport's Groundlift.
+      const d = p.d;
+      box.innerHTML = `<h3>${esc(d.name)} · ${esc(d.title)}</h3><p>${esc(d.blurb)}</p>
+        <div class="mapGames"><div><span>${esc(games.lowfold.name)}</span>${medalDots(gameTier(save, "lowfold"))}</div></div>
         <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? tr("You are here") : tr("Fly there")}</button><button type="button" data-warp="${p.id}">${tr("Warp")}</button></div>`;
     } else if (p.d.optIn && !wallsheepOpen(save)) {
       // H1: the opt-in gate. Nothing about the market loads until the player says yes.

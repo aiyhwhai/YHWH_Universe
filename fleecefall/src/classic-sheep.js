@@ -4,7 +4,7 @@
 // face and horn colours (with its classic ornament) instead of a plain sheep.
 // Fleecefall's own scenes use its Blender pilots (models.js, make).
 import { sheep, group, extraLooks } from "../../src/models.js?v=0f7d92e42103";
-import { sheep as sheepIds } from "../../src/save/catalog.js?v=45280284bb4f";
+import { sheep as sheepIds } from "../../src/save/catalog.js?v=60b0d54eee84";
 import { sheepLooks } from "./models.js?v=17f3460b0a0e";
 
 // The first twenty are the classic cast: the starters by style, the Wild Flock
