@@ -6,7 +6,7 @@
 // Lyra keys, flags. Choices that cannot be combined (which sheep is worn, the
 // island layout, paint) come from the `prefer` side. Device-only parts (settings,
 // local Wool and the reward queue) always stay with the device copy.
-import { normalise, deviceOnly } from "./schema.js?v=e243f4da8275";
+import { normalise, deviceOnly } from "./schema.js?v=5b166a92115c";
 
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const union = (a, b) => [...new Set([...a, ...b])];

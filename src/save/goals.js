@@ -10,8 +10,8 @@
 // (the next one each season, never free practice); a player's cup is the best
 // medal they finish that game with during the season. Cups are badges only:
 // they pay no Wool.
-import { districts } from "./catalog.js?v=d94712c9af2c";
-import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=9bcb9406754b";
+import { districts } from "./catalog.js?v=1a7443568214";
+import { DAY, dayOf, weekOf, flagships, practice } from "./economy.js?v=a5be6c676814";
 
 const districtOf = new Map(
   Object.entries(districts).flatMap(([d, list]) => list.map((g) => [g, d])),

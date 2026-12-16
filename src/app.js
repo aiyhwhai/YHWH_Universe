@@ -8,7 +8,7 @@ import {
   leaveClub,
 } from "./club.js?v=d64f96015773";
 import { playPool, moonpoolHub } from "./moonpool.js?v=0f3d4faaea10";
-import { playSnooker } from "./snooker-view.js?v=0db963863841";
+import { playSnooker } from "./snooker-view.js?v=adc925d21370";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=9caf2c0a10ec";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=e998a0834966";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -1685,7 +1685,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=b9a51bca9e99");
+    const { start } = await import("./game.js?v=acbce90af4a3");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

@@ -12,7 +12,7 @@ import {
   gold,
   batch,
   sheep,
-} from "./models.js?v=d9f1f303d1fb";
+} from "./models.js?v=0f7d92e42103";
 import { isles, gates, places } from "./rules.js?v=b2eb0fcd8fb8";
 const palette = [
   "#ff3883",

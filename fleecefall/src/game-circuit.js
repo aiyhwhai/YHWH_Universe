@@ -5,13 +5,13 @@
 // cells, ramps with barrel rolls, slipstream, air-brake carving, candy items
 // and a perfect-launch start. Two classes: the standard class and the faster
 // Pulse class. A win is gold, second silver, third bronze.
-import { startRace, raceStep } from "../../src/aurora.js?v=002f5155c71d";
-import { raceView } from "../../src/race-view.js?v=4993f58f2548";
+import { startRace, raceStep } from "../../src/aurora.js?v=022ee738cf0a";
+import { raceView } from "../../src/race-view.js?v=cc136e81a4e6";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
-import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
-import { circuitTier } from "./play-events.js?v=f1d10716019a";
-import { t } from "./strings.js?v=62ea0277ee7c";
+import { sheep, group } from "./classic-sheep.js?v=2fd9d9915ecb";
+import { skyDome, starField } from "./engine.js?v=9821eacebde9";
+import { circuitTier } from "./play-events.js?v=25163ed80ddb";
+import { t } from "./strings.js?v=98ff7ad4e4f8";
 
 const stubIds = ["raceRank", "raceItem", "raceTip", "raceLap", "raceSpeed", "raceTimer", "raceSector", "raceLife", "raceInfo", "raceHUD", "boost"];
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];

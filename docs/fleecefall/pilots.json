@@ -1,0 +1,2005 @@
+{
+ "source": "RocketSheep-100-Characters.zip",
+ "existing": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20
+ ],
+ "groups": {
+  "orig": "Original collection",
+  "sport": "Island sports",
+  "race": "Racing & workshop",
+  "wild": "Wild Flock",
+  "hero": "Heroes & adventurers",
+  "sweet": "Candy & music",
+  "isle": "Islanders & cosmic legends"
+ },
+ "pilots": [
+  {
+   "n": 21,
+   "name": "RocketSheep",
+   "id": "rocket",
+   "group": "orig",
+   "look": "Cream curls, big shiny black eyes and a glass bubble helmet; rides a little white rocket with red fins and a porthole",
+   "wool": "#FFF4DE",
+   "face": "#F7D9BC",
+   "horn": "#E8333C",
+   "extra": "helmet",
+   "mood": "The flock's eager mascot, first to every launch",
+   "power": {
+    "type": 0,
+    "move": "Launch Countdown",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "tutorial"
+   },
+   "earned_by": "Launching your rocket for the first time (the end of the tutorial)",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 22,
+   "name": "Aureus",
+   "id": "aureus",
+   "group": "orig",
+   "look": "An ancient ram: golden curls, big bronze curled horns, a long white beard and brows, a navy star cape with gold trim, a ruby clasp, a glowing sun orb",
+   "wool": "#F2C640",
+   "face": "#F3D6B0",
+   "horn": "#B8732E",
+   "extra": "",
+   "mood": "The old sovereign of Cloudspire, gruff and generous",
+   "power": {
+    "type": 0,
+    "move": "Sovereign Sun",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "aureus"
+   },
+   "earned_by": "The Aureus gate: a wallet holding 1,000,000 $YHWH (Aureus has shaped your island)",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 23,
+   "name": "Candy Sheep",
+   "id": "candy",
+   "group": "orig",
+   "look": "Cream wool with rainbow sprinkles, a pink-and-white striped mini top hat, heart-shaped pink shades, tongue out, a pink bow tie, a striped waistcoat, an ice lolly with a smile and a rainbow swirl lollipop",
+   "wool": "#FFF1DD",
+   "face": "#F7D9BC",
+   "horn": "#FF5C9A",
+   "extra": "sunglasses",
+   "mood": "A sugar-rush showman",
+   "power": {
+    "type": 2,
+    "move": "Sugar Rush",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 4
+   },
+   "earned_by": "Growing your island to stage 5 of 10",
+   "group_name": "Original collection",
+   "element": "Bloom"
+  },
+  {
+   "n": 24,
+   "name": "Golden GodSheep",
+   "id": "goldgod",
+   "group": "orig",
+   "look": "GodSheep in living gold: golden curls, golden ram horns, pixel shades, a huge laugh, a fiery aura",
+   "wool": "#FFCB2E",
+   "face": "#F6D2A8",
+   "horn": "#FFB020",
+   "extra": "shades",
+   "mood": "GodSheep after a perfect season",
+   "power": {
+    "type": 0,
+    "move": "Golden Hour",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "districts-gold"
+   },
+   "earned_by": "A gold medal in every district",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 25,
+   "name": "Frost",
+   "id": "frost",
+   "group": "orig",
+   "look": "Cream curls, a blue knitted beanie with an orange pompom, mirrored goggles, a padded blue snow jacket, a small rocket pack, a blue snowboard with ice-white zigzags",
+   "wool": "#FFF4DE",
+   "face": "#F7D9BC",
+   "horn": "#2F6BFF",
+   "extra": "flightcap",
+   "mood": "Fearless and grinning on every jump",
+   "power": {
+    "type": 1,
+    "move": "Powder Carve",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snowboard-downhill",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Snowboard Downhill",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 26,
+   "name": "Bubble",
+   "id": "bubble",
+   "group": "orig",
+   "look": "A mint-green curly topknot on cream wool, a red neckerchief, red-and-white striped leg warmers, floating inside a big rainbow soap bubble",
+   "wool": "#FFF1DD",
+   "face": "#F7D9BC",
+   "horn": "#9EE6B8",
+   "extra": "helmet",
+   "mood": "Giggly and weightless",
+   "power": {
+    "type": 1,
+    "move": "Bubble Float",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "trick-shots",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Trick shots",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 27,
+   "name": "Pepper",
+   "id": "pepper",
+   "group": "orig",
+   "look": "Black curls with a white quiff, amber eyes and a fierce grin, a red-and-black racing jacket with checkered trim, a red racing helmet under one arm",
+   "wool": "#2B2230",
+   "face": "#3A2A33",
+   "horn": "#E5202E",
+   "extra": "coat",
+   "mood": "A hot-headed racer",
+   "power": {
+    "type": 0,
+    "move": "Redline",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "fleece-speed",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Fleece Speed",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 28,
+   "name": "Cotton",
+   "id": "cotton",
+   "group": "orig",
+   "look": "A mint bob of wool, a white flight suit with mint and lime panels, a headset with lime fins, small glider wings",
+   "wool": "#BFF2D8",
+   "face": "#F7D9BC",
+   "horn": "#B6F03C",
+   "extra": "headphones",
+   "mood": "A cheerful ace who loops for fun",
+   "power": {
+    "type": 1,
+    "move": "Slipstream Loop",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-wing",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Comet Wing",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 29,
+   "name": "Nova",
+   "id": "streak",
+   "group": "orig",
+   "look": "Navy wool swept back by speed, a rainbow visor, a chrome and pink speed suit, a checkered light trail",
+   "wool": "#26246A",
+   "face": "#F3D2C4",
+   "horn": "#FF4FB8",
+   "extra": "sunglasses",
+   "mood": "Cool and quick, never looks back",
+   "power": {
+    "type": 0,
+    "move": "Rainbow Streak",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "ring-rally",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Ring Rally",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 30,
+   "name": "Mochi",
+   "id": "mochi",
+   "group": "orig",
+   "look": "Pink curls, a pink-and-white racing helmet, a bubblegum bubble, pink striped overalls with a belt, a checkered flag, cherry blossom",
+   "wool": "#FFB8CF",
+   "face": "#F7D9BC",
+   "horn": "#E0408C",
+   "extra": "helmet",
+   "mood": "Sweet until the lights go green",
+   "power": {
+    "type": 2,
+    "move": "Gum Pop",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "rocket-circuit",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Rocket Circuit",
+   "group_name": "Original collection",
+   "element": "Bloom"
+  },
+  {
+   "n": 31,
+   "name": "Blaze",
+   "id": "blaze",
+   "group": "orig",
+   "look": "Rust-orange curls, small swept horns, a black-and-orange striped jacket, riding a red and white speed hull",
+   "wool": "#E8742A",
+   "face": "#F3CFA8",
+   "horn": "#6B3A1E",
+   "extra": "coat",
+   "mood": "All throttle, no brakes",
+   "power": {
+    "type": 0,
+    "move": "Wake Burner",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sunbreak-surf",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Sunbreak Surf",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 32,
+   "name": "Rally",
+   "id": "rally",
+   "group": "orig",
+   "look": "Cream wool, a dark face, a red-and-white headband, a white polo, a red pleated skirt, striped socks, a red tennis racket",
+   "wool": "#FFF1DD",
+   "face": "#3A2A2E",
+   "horn": "#E0283C",
+   "extra": "cap",
+   "mood": "A tireless baseline player",
+   "power": {
+    "type": 2,
+    "move": "Baseline Rally",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "cloud-court",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Cloud Court",
+   "group_name": "Original collection",
+   "element": "Bloom"
+  },
+  {
+   "n": 33,
+   "name": "WallSheep",
+   "id": "wallsheep",
+   "group": "orig",
+   "look": "A dark face under powdered silver curls, a gold monocle on a chain, a maroon pinstripe suit with gold buttons, a green cravat, a gold coin, a tablet with a green rising chart",
+   "wool": "#D9D6E6",
+   "face": "#3A2A33",
+   "horn": "#D9B44A",
+   "extra": "coat",
+   "mood": "A charming market showman",
+   "power": {
+    "type": 0,
+    "move": "Bull Run",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "moonpool",
+    "tier": 1
+   },
+   "earned_by": "Bronze rank in the Moonpool district",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 34,
+   "name": "Crown of Lyra",
+   "id": "lyra",
+   "group": "orig",
+   "look": "Mint curls, a coral crown with a turquoise gem, a green cape with gold patterns and tassels, a satchel with scrolls, a golden lyre, a seashell, sea spray",
+   "wool": "#BDEFD0",
+   "face": "#F7D9BC",
+   "horn": "#FF8A70",
+   "extra": "",
+   "mood": "The storyteller of the Lantern",
+   "power": {
+    "type": 1,
+    "move": "Lantern Ballad",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "lyras-lantern",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Lyra's Lantern",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 35,
+   "name": "Cinder Regent",
+   "id": "cinder",
+   "group": "orig",
+   "look": "A dark face, flame-red curls, cracked lava-rock horns, a red martial gi with a sash and wrapped hooves, a fireball in one hoof",
+   "wool": "#E8352A",
+   "face": "#2E2226",
+   "horn": "#4A3A3A",
+   "extra": "",
+   "mood": "Calm, disciplined, burning hot",
+   "power": {
+    "type": 0,
+    "move": "Ember Palm",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snooker",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Moonpool Snooker",
+   "group_name": "Original collection",
+   "element": "Spark"
+  },
+  {
+   "n": 36,
+   "name": "Rimewing",
+   "id": "rimewing",
+   "group": "orig",
+   "look": "White curls, a pale blue face, silver curled horns, ice-crystal wings, a crystal collar, swirls of aurora",
+   "wool": "#F2F6FF",
+   "face": "#7DA8F0",
+   "horn": "#C8D0E0",
+   "extra": "",
+   "mood": "Bright and gentle as a winter star",
+   "power": {
+    "type": 1,
+    "move": "Aurora Wing",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-chase",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Comet Chase",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 37,
+   "name": "The Night Weaver",
+   "id": "weaver",
+   "group": "orig",
+   "look": "Black-plum curls, big black curled horns hung with chains of stars, a purple hooded cloak with moons and stars, weaving a glowing constellation",
+   "wool": "#3A1F45",
+   "face": "#2A1830",
+   "horn": "#1E1424",
+   "extra": "",
+   "mood": "Mysterious, kind, a little theatrical",
+   "power": {
+    "type": 1,
+    "move": "Starloom",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-capers",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Comet Capers",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 38,
+   "name": "Kumo",
+   "id": "kumo",
+   "group": "orig",
+   "look": "Cream curls, green eyes, a navy ninja gi with a mask, a long red scarf, a red rope belt, a scroll, paper cranes",
+   "wool": "#FFF1DD",
+   "face": "#F7D9BC",
+   "horn": "#E5302A",
+   "extra": "",
+   "mood": "Silent, swift, secretly playful",
+   "power": {
+    "type": 1,
+    "move": "Cloud Step",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "wild-flock",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Wild Flock",
+   "group_name": "Original collection",
+   "element": "Mist"
+  },
+  {
+   "n": 39,
+   "name": "Flint",
+   "id": "flint",
+   "group": "orig",
+   "look": "A rugged old ram: grey shaggy wool, big ridged curled horns, a weathered leather mail satchel; the most natural-looking of the flock",
+   "wool": "#9A938A",
+   "face": "#B8AFA6",
+   "horn": "#8C7660",
+   "extra": "",
+   "mood": "A veteran courier who has flown every route",
+   "power": {
+    "type": 2,
+    "move": "Long Haul",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sky-mail",
+    "tier": 2
+   },
+   "earned_by": "A silver medal in Sky Mail",
+   "group_name": "Original collection",
+   "element": "Bloom"
+  },
+  {
+   "n": 40,
+   "name": "Pip",
+   "id": "pip",
+   "group": "orig",
+   "look": "A little lamb with cream ringlets, a black face, black ears and black knees, a red scarf with a bell",
+   "wool": "#FFF1DD",
+   "face": "#26222A",
+   "horn": "#E5302A",
+   "extra": "",
+   "mood": "The youngest of the flock, brave and curious",
+   "power": {
+    "type": 2,
+    "move": "Brave Bleat",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 1
+   },
+   "earned_by": "Growing your island to stage 2 of 10",
+   "group_name": "Original collection",
+   "element": "Bloom"
+  },
+  {
+   "n": 41,
+   "name": "Mare",
+   "id": "mare",
+   "group": "sport",
+   "look": "Golden wavy curls with a hibiscus, a brown face, a coral-and-teal rash vest, riding a coral surfboard down a wave",
+   "wool": "#F6CF5A",
+   "face": "#6B4A36",
+   "horn": "#FF6A88",
+   "extra": "",
+   "mood": "Sunny, salty and always first in the water",
+   "power": {
+    "type": 2,
+    "move": "Hibiscus Wave",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sunbreak-surf",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Sunbreak Surf",
+   "group_name": "Island sports",
+   "element": "Bloom"
+  },
+  {
+   "n": 42,
+   "name": "Toru",
+   "id": "toru",
+   "group": "sport",
+   "look": "Black curls with a teal beard and fringe, orange-and-purple tropical board shorts, a striped purple surfboard, wiping out with a grin",
+   "wool": "#2A2230",
+   "face": "#F3D2C4",
+   "horn": "#3FD7C8",
+   "extra": "",
+   "mood": "Laughs off every wipeout",
+   "power": {
+    "type": 1,
+    "move": "Tube Ride",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sunbreak-surf",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Sunbreak Surf",
+   "group_name": "Island sports",
+   "element": "Mist"
+  },
+  {
+   "n": 43,
+   "name": "Slush",
+   "id": "slush",
+   "group": "sport",
+   "look": "Auburn curls, a teal snowflake trapper hat with a pompom, a lime snow jacket, grey cargo pants, a yellow striped snowboard grinding a rail",
+   "wool": "#C8642E",
+   "face": "#F7D9BC",
+   "horn": "#B6E03C",
+   "extra": "flightcap",
+   "mood": "Lives for the terrain park",
+   "power": {
+    "type": 1,
+    "move": "Rail Grind",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snowboard-downhill",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Snowboard Downhill",
+   "group_name": "Island sports",
+   "element": "Mist"
+  },
+  {
+   "n": 44,
+   "name": "Solstice",
+   "id": "solstice",
+   "group": "sport",
+   "look": "Indigo curls in a bun with a snowflake pin, a sheer teal skating dress with ruffles, white skates, a trail of ice",
+   "wool": "#2A2560",
+   "face": "#F3D6C8",
+   "horn": "#8FE9FF",
+   "extra": "",
+   "mood": "Graceful and fierce on the ice",
+   "power": {
+    "type": 1,
+    "move": "Midnight Spin",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snowboard-downhill",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Snowboard Downhill",
+   "group_name": "Island sports",
+   "element": "Mist"
+  },
+  {
+   "n": 45,
+   "name": "Topspin",
+   "id": "topspin",
+   "group": "sport",
+   "look": "A golden ram with curled horns, a lime visor, a navy-and-white polo, striped socks, a blue racket",
+   "wool": "#F2B84A",
+   "face": "#F7D9BC",
+   "horn": "#8A5A34",
+   "extra": "cap",
+   "mood": "Never misses a smash",
+   "power": {
+    "type": 2,
+    "move": "Topspin Lob",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "cloud-court",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Cloud Court",
+   "group_name": "Island sports",
+   "element": "Bloom"
+  },
+  {
+   "n": 46,
+   "name": "Clementine",
+   "id": "clementine",
+   "group": "sport",
+   "look": "Peach-and-cream curls with a long braid in an orange ribbon, freckles, an orange-and-white tennis dress, wristbands, a mint racket, a fierce slide",
+   "wool": "#FFE2C6",
+   "face": "#F7D9BC",
+   "horn": "#FF8A2A",
+   "extra": "",
+   "mood": "Focused, fast and a little fiery",
+   "power": {
+    "type": 0,
+    "move": "Clay Slide",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "cloud-court",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Cloud Court",
+   "group_name": "Island sports",
+   "element": "Spark"
+  },
+  {
+   "n": 47,
+   "name": "Mint",
+   "id": "mint",
+   "group": "sport",
+   "look": "Mint-green swept curls, a dark face, a green waistcoat with a bow tie and rolled sleeves, a pool cue",
+   "wool": "#CFF5DD",
+   "face": "#2E2A2E",
+   "horn": "#2E8A4A",
+   "extra": "",
+   "mood": "Cool hands, cooler shots",
+   "power": {
+    "type": 2,
+    "move": "Cool Break",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snooker",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Moonpool Snooker",
+   "group_name": "Island sports",
+   "element": "Bloom"
+  },
+  {
+   "n": 48,
+   "name": "Rose",
+   "id": "rose",
+   "group": "sport",
+   "look": "Crimson curls like rose buds, a pink tailcoat with a rose, a cue spun like a baton, a wink",
+   "wool": "#D9234F",
+   "face": "#F7D9BC",
+   "horn": "#FF7AA8",
+   "extra": "",
+   "mood": "A showstopper at the table",
+   "power": {
+    "type": 2,
+    "move": "Rose Spin",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "snooker",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Moonpool Snooker",
+   "group_name": "Island sports",
+   "element": "Bloom"
+  },
+  {
+   "n": 49,
+   "name": "Skippa",
+   "id": "skippa",
+   "group": "sport",
+   "look": "Caramel curls, a purple bucket hat, lime headphones, a blue hoodie, purple knee pads, a purple star skateboard",
+   "wool": "#C08040",
+   "face": "#5A3A2A",
+   "horn": "#A040E0",
+   "extra": "headphones",
+   "mood": "Kickflips between every game",
+   "power": {
+    "type": 0,
+    "move": "Kickflip",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sport",
+    "tier": 2
+   },
+   "earned_by": "Silver rank in the Sport district",
+   "group_name": "Island sports",
+   "element": "Spark"
+  },
+  {
+   "n": 50,
+   "name": "Gale",
+   "id": "gale",
+   "group": "sport",
+   "look": "Grey-and-cream wool, a yellow bike helmet, orange goggles, an orange jersey with knee guards, a red mountain bike",
+   "wool": "#E8E6E0",
+   "face": "#F7D9BC",
+   "horn": "#FF8A1F",
+   "extra": "helmet",
+   "mood": "Downhill, no brakes, big grin",
+   "power": {
+    "type": 1,
+    "move": "Downhill Gale",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sport",
+    "tier": 3
+   },
+   "earned_by": "Gold rank in the Sport district",
+   "group_name": "Island sports",
+   "element": "Mist"
+  },
+  {
+   "n": 51,
+   "name": "Axle",
+   "id": "axle",
+   "group": "race",
+   "look": "A burly ram with big bronze horns, a grey beard and moustache, a red cap on backwards, an olive mechanic's jumpsuit, a chrome wheel",
+   "wool": "#B8B2AA",
+   "face": "#F3D2B8",
+   "horn": "#A0602E",
+   "extra": "cap",
+   "mood": "The garage's gruff, kind old hand",
+   "power": {
+    "type": 2,
+    "move": "Torque Wrench",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "car"
+   },
+   "earned_by": "Owning a street car besides the free Merino",
+   "group_name": "Racing & workshop",
+   "element": "Bloom"
+  },
+  {
+   "n": 52,
+   "name": "Vinyl",
+   "id": "vinyl",
+   "group": "race",
+   "look": "Lilac-and-mint curls, pink goggles on the head, paint-splashed teal overalls over a checkered shirt, a roll of holographic wrap",
+   "wool": "#E6C8F2",
+   "face": "#F7D9BC",
+   "horn": "#FF4FB8",
+   "extra": "",
+   "mood": "Paints anything that stands still",
+   "power": {
+    "type": 2,
+    "move": "Holo Wrap",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "rocket-part"
+   },
+   "earned_by": "Buying a part for your rocket in the shop",
+   "group_name": "Racing & workshop",
+   "element": "Bloom"
+  },
+  {
+   "n": 53,
+   "name": "Drift",
+   "id": "drift",
+   "group": "race",
+   "look": "Purple curls with a white streak, small horns, a purple checkered racing jacket, in a lilac drift car smoking its tyres",
+   "wool": "#4A2A7A",
+   "face": "#F3D2C4",
+   "horn": "#E8E0F0",
+   "extra": "coat",
+   "mood": "Corners sideways on purpose",
+   "power": {
+    "type": 0,
+    "move": "Handbrake Turn",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "fleece-speed",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Fleece Speed",
+   "group_name": "Racing & workshop",
+   "element": "Spark"
+  },
+  {
+   "n": 54,
+   "name": "Piston",
+   "id": "piston",
+   "group": "race",
+   "look": "Cream wool with brown cow spots, a leather aviator cap with gold goggles, a red scarf, driving a green rally truck",
+   "wool": "#FFF4E6",
+   "face": "#F7D9BC",
+   "horn": "#7A4A2A",
+   "extra": "flightcap",
+   "mood": "Happiest in the mud",
+   "power": {
+    "type": 2,
+    "move": "Mud Slinger",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "rocket-circuit",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Rocket Circuit",
+   "group_name": "Racing & workshop",
+   "element": "Bloom"
+  },
+  {
+   "n": 55,
+   "name": "Vesper",
+   "id": "vesper",
+   "group": "race",
+   "look": "Long crimson braids, a black racing suit with gold laurels, a gold trophy held high, confetti",
+   "wool": "#B8203A",
+   "face": "#6B4A3A",
+   "horn": "#F2C640",
+   "extra": "",
+   "mood": "Wins, and makes it look easy",
+   "power": {
+    "type": 0,
+    "move": "Victory Lap",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "fleece-speed",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Fleece Speed",
+   "group_name": "Racing & workshop",
+   "element": "Spark"
+  },
+  {
+   "n": 56,
+   "name": "Wooldart",
+   "id": "wooldart",
+   "group": "race",
+   "look": "Golden curls, a dark face, a winged racing helmet with an orange visor, a yellow suit, a yellow jet dart",
+   "wool": "#FFD23F",
+   "face": "#3A2A2E",
+   "horn": "#F2F2F2",
+   "extra": "helmet",
+   "mood": "Faster than a shadow",
+   "power": {
+    "type": 0,
+    "move": "Afterburner",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "rocket-circuit",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Rocket Circuit",
+   "group_name": "Racing & workshop",
+   "element": "Spark"
+  },
+  {
+   "n": 57,
+   "name": "Manta",
+   "id": "manta",
+   "group": "race",
+   "look": "Magenta wool, black horns, a dark face, teal goggles, a black-and-magenta wingsuit with glowing seams",
+   "wool": "#D63F9A",
+   "face": "#2E2230",
+   "horn": "#222028",
+   "extra": "sunglasses",
+   "mood": "Glides where others fall",
+   "power": {
+    "type": 1,
+    "move": "Wingsuit Dive",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-wing",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Comet Wing",
+   "group_name": "Racing & workshop",
+   "element": "Mist"
+  },
+  {
+   "n": 58,
+   "name": "Halo",
+   "id": "halo",
+   "group": "race",
+   "look": "Cream curls, a gold visor, a white flight suit, a glowing halo ring around the waist",
+   "wool": "#FFF4DE",
+   "face": "#F7D9BC",
+   "horn": "#F2C640",
+   "extra": "sunglasses",
+   "mood": "Calm, precise, always on time",
+   "power": {
+    "type": 1,
+    "move": "Halo Ring",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sky-mail",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Sky Mail",
+   "group_name": "Racing & workshop",
+   "element": "Mist"
+  },
+  {
+   "n": 59,
+   "name": "Rivet",
+   "id": "rivet",
+   "group": "race",
+   "look": "Auburn curls with small horns, a welding mask pushed up, navy overalls with a leather tool apron, a turbine engine on a red toolbox",
+   "wool": "#B85A30",
+   "face": "#F3CFA8",
+   "horn": "#C8C0B0",
+   "extra": "",
+   "mood": "Can fix anything with a grin and a spanner",
+   "power": {
+    "type": 0,
+    "move": "Spot Weld",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "part"
+   },
+   "earned_by": "Raising any vehicle part to rank 3",
+   "group_name": "Racing & workshop",
+   "element": "Spark"
+  },
+  {
+   "n": 60,
+   "name": "Tachyon",
+   "id": "tachyon",
+   "group": "race",
+   "look": "A cyber sheep: glowing blue circuit wool, a navy face, green eyes, chrome horns and robotic legs",
+   "wool": "#3FA8FF",
+   "face": "#1E2A6A",
+   "horn": "#C8D8F0",
+   "extra": "",
+   "mood": "Arrives before it leaves",
+   "power": {
+    "type": 0,
+    "move": "Lightspeed",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "ring-rally",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Ring Rally",
+   "group_name": "Racing & workshop",
+   "element": "Spark"
+  },
+  {
+   "n": 61,
+   "name": "Sporeling",
+   "id": "sporeling",
+   "group": "wild",
+   "look": "Moss-green curls under a red toadstool cap with white spots, little mushrooms, a fern",
+   "wool": "#9CC84A",
+   "face": "#F7D9BC",
+   "horn": "#E8383C",
+   "extra": "",
+   "mood": "Shy, then suddenly everywhere",
+   "power": {
+    "type": 2,
+    "move": "Spore Puff",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 5
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Fernlight Hollow trail",
+   "group_name": "Wild Flock",
+   "element": "Bloom"
+  },
+  {
+   "n": 62,
+   "name": "Puddle",
+   "id": "puddle",
+   "group": "wild",
+   "look": "Lilac-and-blue rain curls, a lily-pad hat, a yellow umbrella, teary blue eyes, a raindrop tail",
+   "wool": "#B8A8F0",
+   "face": "#F7D9BC",
+   "horn": "#FFD23F",
+   "extra": "",
+   "mood": "Cries at sad songs and happy ones",
+   "power": {
+    "type": 1,
+    "move": "Drizzle",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 6
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Tidewind Cove trail",
+   "group_name": "Wild Flock",
+   "element": "Mist"
+  },
+  {
+   "n": 63,
+   "name": "Bramble",
+   "id": "bramble",
+   "group": "wild",
+   "look": "A round pinecone body of brown scales, cream face wool, little antlers with autumn leaves, acorns",
+   "wool": "#8A5A34",
+   "face": "#6B4A36",
+   "horn": "#C89A5A",
+   "extra": "",
+   "mood": "Prickly outside, cosy inside",
+   "power": {
+    "type": 2,
+    "move": "Pinecone Roll",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 5
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Fernlight Hollow trail",
+   "group_name": "Wild Flock",
+   "element": "Bloom"
+  },
+  {
+   "n": 64,
+   "name": "Gloam",
+   "id": "gloam",
+   "group": "wild",
+   "look": "Midnight-blue curls with yellow moon spots, pale green luna-moth wings, feathery antennae, holding a glowing star",
+   "wool": "#2A2E6A",
+   "face": "#F7D9BC",
+   "horn": "#CFF2B0",
+   "extra": "",
+   "mood": "Only comes out at dusk",
+   "power": {
+    "type": 1,
+    "move": "Moth Glow",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 5
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Fernlight Hollow trail",
+   "group_name": "Wild Flock",
+   "element": "Mist"
+  },
+  {
+   "n": 65,
+   "name": "Dune",
+   "id": "dune",
+   "group": "wild",
+   "look": "Sand-gold curls, spiral ram horns like shells, green eyes, a swirl of desert sand",
+   "wool": "#E8C07A",
+   "face": "#F3CFA8",
+   "horn": "#A0603A",
+   "extra": "",
+   "mood": "Restless as the wind on the dunes",
+   "power": {
+    "type": 0,
+    "move": "Sandstorm",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 6
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Tidewind Cove trail",
+   "group_name": "Wild Flock",
+   "element": "Spark"
+  },
+  {
+   "n": 66,
+   "name": "Nori",
+   "id": "nori",
+   "group": "wild",
+   "look": "Cloud-white curls tangled with seaweed and sprouts, starry blue eyes, hugging a smiling starfish, bubbles",
+   "wool": "#F4F8FF",
+   "face": "#F7D9BC",
+   "horn": "#3FA84A",
+   "extra": "",
+   "mood": "Best friends with every starfish",
+   "power": {
+    "type": 1,
+    "move": "Tide Hug",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 6
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Tidewind Cove trail",
+   "group_name": "Wild Flock",
+   "element": "Mist"
+  },
+  {
+   "n": 67,
+   "name": "Opaline",
+   "id": "opaline",
+   "group": "wild",
+   "look": "Iridescent pearl-pink curls, pearl spiral horns, a pearl necklace, sitting in an opal shell",
+   "wool": "#F6D8E8",
+   "face": "#F7D9BC",
+   "horn": "#F2E6F8",
+   "extra": "",
+   "mood": "Shimmers with every laugh",
+   "power": {
+    "type": 1,
+    "move": "Pearl Shine",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 6
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Tidewind Cove trail",
+   "group_name": "Wild Flock",
+   "element": "Mist"
+  },
+  {
+   "n": 68,
+   "name": "Cumulus",
+   "id": "cumulus",
+   "group": "wild",
+   "look": "A storm-cloud sheep of grey wool with a tornado tail, blowing a gust, autumn leaves",
+   "wool": "#A8A0B8",
+   "face": "#6A6278",
+   "horn": "#E8E8F0",
+   "extra": "",
+   "mood": "Moody, gusty, secretly soft",
+   "power": {
+    "type": 1,
+    "move": "Gust",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 6
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Tidewind Cove trail",
+   "group_name": "Wild Flock",
+   "element": "Mist"
+  },
+  {
+   "n": 69,
+   "name": "Crackle",
+   "id": "crackle",
+   "group": "wild",
+   "look": "A baby dragon-sheep: leafy green curls, little horns, orange wings, a spiked tail, hatching from a speckled egg",
+   "wool": "#5AB83A",
+   "face": "#F7D9BC",
+   "horn": "#FF8A2A",
+   "extra": "",
+   "mood": "Tiny roar, huge heart",
+   "power": {
+    "type": 0,
+    "move": "Hatchling Roar",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 5
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Fernlight Hollow trail",
+   "group_name": "Wild Flock",
+   "element": "Spark"
+  },
+  {
+   "n": 70,
+   "name": "Flicker",
+   "id": "flicker",
+   "group": "wild",
+   "look": "Glowing yellow curls, a dark face, firefly wings, star antennae, a glowing tail light",
+   "wool": "#FFE04A",
+   "face": "#2E2A3A",
+   "horn": "#FFF2A0",
+   "extra": "",
+   "mood": "Lights the way home",
+   "power": {
+    "type": 0,
+    "move": "Firefly Trail",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "wild",
+    "trail": 5
+   },
+   "earned_by": "Catching it in Wild Flock, on the new Fernlight Hollow trail",
+   "group_name": "Wild Flock",
+   "element": "Spark"
+  },
+  {
+   "n": 71,
+   "name": "Kiri",
+   "id": "kiri",
+   "group": "hero",
+   "look": "Grey wool with a white swept mane, small horns, green eyes, a teal mask and scarf, a navy ninja suit, a cloud of mist",
+   "wool": "#8A8494",
+   "face": "#5A5262",
+   "horn": "#3A3440",
+   "extra": "",
+   "mood": "Gone before you blink",
+   "power": {
+    "type": 1,
+    "move": "Mist Veil",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "wild-flock",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Wild Flock",
+   "group_name": "Heroes & adventurers",
+   "element": "Mist"
+  },
+  {
+   "n": 72,
+   "name": "Tsubaki",
+   "id": "tsubaki",
+   "group": "hero",
+   "look": "Pink curls with camellia flowers, red folding fans, a golden-red dress with a sash, falling petals",
+   "wool": "#FFB0C8",
+   "face": "#F7D9BC",
+   "horn": "#D8203A",
+   "extra": "",
+   "mood": "Dances through every fight",
+   "power": {
+    "type": 2,
+    "move": "Camellia Fan",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "story",
+    "tier": 2
+   },
+   "earned_by": "Silver rank in the Story district",
+   "group_name": "Heroes & adventurers",
+   "element": "Bloom"
+  },
+  {
+   "n": 73,
+   "name": "Sumi",
+   "id": "sumi",
+   "group": "hero",
+   "look": "Black-and-white patched wool, black ram horns, a navy kimono with a gold sash, a giant calligraphy brush",
+   "wool": "#F4F2EE",
+   "face": "#F7D9BC",
+   "horn": "#2A2228",
+   "extra": "",
+   "mood": "Writes legends with one stroke",
+   "power": {
+    "type": 1,
+    "move": "Ink Stroke",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-capers",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Comet Capers",
+   "group_name": "Heroes & adventurers",
+   "element": "Mist"
+  },
+  {
+   "n": 74,
+   "name": "Ryoku",
+   "id": "ryoku",
+   "group": "hero",
+   "look": "Olive-green curls, a green jacket with knotted buttons, white trousers, a flying kick with a jade swirl",
+   "wool": "#6A8A2A",
+   "face": "#F3CFA8",
+   "horn": "#3FD77A",
+   "extra": "",
+   "mood": "All spring and no stop",
+   "power": {
+    "type": 2,
+    "move": "Jade Kick",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "wild-flock",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Wild Flock",
+   "group_name": "Heroes & adventurers",
+   "element": "Bloom"
+  },
+  {
+   "n": 75,
+   "name": "Lotus",
+   "id": "lotus",
+   "group": "hero",
+   "look": "Cream curls in a topknot, a lilac face, eyes closed, prayer beads, an orange robe, floating on a pink lotus with glowing orbs",
+   "wool": "#FFF4E6",
+   "face": "#B8A0D8",
+   "horn": "#FF8AB8",
+   "extra": "",
+   "mood": "Calm as still water",
+   "power": {
+    "type": 2,
+    "move": "Calm Bloom",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 7
+   },
+   "earned_by": "Growing your island to stage 8 of 10",
+   "group_name": "Heroes & adventurers",
+   "element": "Bloom"
+  },
+  {
+   "n": 76,
+   "name": "Orion",
+   "id": "orion",
+   "group": "hero",
+   "look": "Storm-grey wool with a white mane, black horns, a navy gi with a purple sash, holding a swirling galaxy overhead",
+   "wool": "#6A6278",
+   "face": "#F3D2C4",
+   "horn": "#1E1830",
+   "extra": "",
+   "mood": "Trains among the stars",
+   "power": {
+    "type": 0,
+    "move": "Galaxy Fist",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-chase",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Comet Chase",
+   "group_name": "Heroes & adventurers",
+   "element": "Spark"
+  },
+  {
+   "n": 77,
+   "name": "Fernwick",
+   "id": "fernwick",
+   "group": "hero",
+   "look": "Cream curls, a ranger hat with a sprig, green eyes and freckles, a green cape, a compass, a satchel of scrolls, a treasure map",
+   "wool": "#FFF0D4",
+   "face": "#F7D9BC",
+   "horn": "#6A8A2A",
+   "extra": "",
+   "mood": "Never met a path worth skipping",
+   "power": {
+    "type": 2,
+    "move": "Trailblazer",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "lyras-lantern",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Lyra's Lantern",
+   "group_name": "Heroes & adventurers",
+   "element": "Bloom"
+  },
+  {
+   "n": 78,
+   "name": "Iona",
+   "id": "iona",
+   "group": "hero",
+   "look": "Pink curls with ram horns, a brown face, silver-and-blue armour, a red cape, a round shield with a white lily",
+   "wool": "#FFC8D8",
+   "face": "#6B4A3A",
+   "horn": "#E89AB0",
+   "extra": "",
+   "mood": "Stands between friends and any storm",
+   "power": {
+    "type": 1,
+    "move": "Lily Guard",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-capers",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Comet Capers",
+   "group_name": "Heroes & adventurers",
+   "element": "Mist"
+  },
+  {
+   "n": 79,
+   "name": "Morel",
+   "id": "morel",
+   "group": "hero",
+   "look": "A lilac old wizard: a white beard, round spectacles, a purple starry hat with a gem, robes, riding an open spellbook, a glowing butterfly",
+   "wool": "#C8A8F0",
+   "face": "#F7D9BC",
+   "horn": "#F2C640",
+   "extra": "",
+   "mood": "Knows a spell for everything, remembers half",
+   "power": {
+    "type": 1,
+    "move": "Page Turner",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "lyras-lantern",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Lyra's Lantern",
+   "group_name": "Heroes & adventurers",
+   "element": "Mist"
+  },
+  {
+   "n": 80,
+   "name": "Zephyr",
+   "id": "zephyr",
+   "group": "hero",
+   "look": "Cream-and-brown spotted wool, a white mane with a feather, a green scarf, gliding under a big leaf",
+   "wool": "#FFF0DC",
+   "face": "#F7D9BC",
+   "horn": "#3FA84A",
+   "extra": "",
+   "mood": "Goes wherever the breeze goes",
+   "power": {
+    "type": 1,
+    "move": "Leaf Glide",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-wing",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Comet Wing",
+   "group_name": "Heroes & adventurers",
+   "element": "Mist"
+  },
+  {
+   "n": 81,
+   "name": "Taffy",
+   "id": "taffy",
+   "group": "sweet",
+   "look": "Pink candy-floss curls with swirl candies, mint overalls, stretching a ribbon of striped taffy",
+   "wool": "#FFB0D0",
+   "face": "#F7D9BC",
+   "horn": "#FFD23F",
+   "extra": "",
+   "mood": "Sticky-sweet and bouncy",
+   "power": {
+    "type": 2,
+    "move": "Taffy Stretch",
+    "effect": "slow"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "speed",
+    "tier": 1
+   },
+   "earned_by": "Bronze rank in the Speed district",
+   "group_name": "Candy & music",
+   "element": "Bloom"
+  },
+  {
+   "n": 82,
+   "name": "Sorbet",
+   "id": "sorbet",
+   "group": "sweet",
+   "look": "Layered ice-cream wool in lemon, strawberry and pistachio, a waffle-cone hat, a red bow tie, a cherry-topped sundae",
+   "wool": "#FFE680",
+   "face": "#F7D9BC",
+   "horn": "#FF6A88",
+   "extra": "",
+   "mood": "Melts hearts, never the sundae",
+   "power": {
+    "type": 1,
+    "move": "Brain Freeze",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sport",
+    "tier": 1
+   },
+   "earned_by": "Bronze rank in the Sport district",
+   "group_name": "Candy & music",
+   "element": "Mist"
+  },
+  {
+   "n": 83,
+   "name": "Mac",
+   "id": "mac",
+   "group": "sweet",
+   "look": "Ginger curls, a yellow cap, a blue scarf, a cream varsity jacket, surfing on a giant red macaron",
+   "wool": "#E8963A",
+   "face": "#F7D9BC",
+   "horn": "#FF4A5A",
+   "extra": "cap",
+   "mood": "Rides anything that rolls",
+   "power": {
+    "type": 2,
+    "move": "Macaron Bounce",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sky",
+    "tier": 1
+   },
+   "earned_by": "Bronze rank in the Sky district",
+   "group_name": "Candy & music",
+   "element": "Bloom"
+  },
+  {
+   "n": 84,
+   "name": "Truffle",
+   "id": "truffle",
+   "group": "sweet",
+   "look": "Chocolate curls with curled horns, a moustache, a chef's hat and whites, a whisk and a bowl of molten chocolate",
+   "wool": "#7A4A2E",
+   "face": "#F3CFA8",
+   "horn": "#E8C890",
+   "extra": "",
+   "mood": "A perfectionist with a sweet tooth",
+   "power": {
+    "type": 2,
+    "move": "Ganache Swirl",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "story",
+    "tier": 1
+   },
+   "earned_by": "Bronze rank in the Story district",
+   "group_name": "Candy & music",
+   "element": "Bloom"
+  },
+  {
+   "n": 85,
+   "name": "Boba",
+   "id": "boba",
+   "group": "sweet",
+   "look": "Cream curls dotted with tapioca pearls, peeking out of a taro bubble tea with a straw",
+   "wool": "#FFF0D8",
+   "face": "#F7D9BC",
+   "horn": "#B890E0",
+   "extra": "",
+   "mood": "Pops up when you least expect it",
+   "power": {
+    "type": 1,
+    "move": "Pearl Pop",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "trick-shots",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Trick shots",
+   "group_name": "Candy & music",
+   "element": "Mist"
+  },
+  {
+   "n": 86,
+   "name": "Pogo",
+   "id": "pogo",
+   "group": "sweet",
+   "look": "A red curly mop, a brown face, a teal headband, a yellow-and-teal tracksuit with a bolt, bouncing on a pogo stick",
+   "wool": "#E8282E",
+   "face": "#6B4A36",
+   "horn": "#3FC8C0",
+   "extra": "",
+   "mood": "Cannot sit still, will not sit still",
+   "power": {
+    "type": 0,
+    "move": "Pogo Bounce",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "speed",
+    "tier": 2
+   },
+   "earned_by": "Silver rank in the Speed district",
+   "group_name": "Candy & music",
+   "element": "Spark"
+  },
+  {
+   "n": 87,
+   "name": "Tempo",
+   "id": "tempo",
+   "group": "sweet",
+   "look": "Lilac-and-pink swept curls, orange headphones, a purple bomber jacket, scratching a neon DJ deck",
+   "wool": "#C8A0F0",
+   "face": "#F7D9BC",
+   "horn": "#FF8A2A",
+   "extra": "headphones",
+   "mood": "Keeps the whole island dancing",
+   "power": {
+    "type": 0,
+    "move": "Bass Drop",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sky",
+    "tier": 2
+   },
+   "earned_by": "Silver rank in the Sky district",
+   "group_name": "Candy & music",
+   "element": "Spark"
+  },
+  {
+   "n": 88,
+   "name": "Riff",
+   "id": "riff",
+   "group": "sweet",
+   "look": "Cream wool with a hot-pink mohawk, curled horns, ear rings, a studded black vest, a lime flying-V guitar",
+   "wool": "#FFF0E6",
+   "face": "#6B4A3A",
+   "horn": "#9A9AA8",
+   "extra": "",
+   "mood": "Turns every lap into an encore",
+   "power": {
+    "type": 0,
+    "move": "Power Chord",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "speed",
+    "tier": 3
+   },
+   "earned_by": "Gold rank in the Speed district",
+   "group_name": "Candy & music",
+   "element": "Spark"
+  },
+  {
+   "n": 89,
+   "name": "Aria",
+   "id": "aria",
+   "group": "sweet",
+   "look": "Golden waves with an orchid, a brown face, pearls, a purple sequinned gown, a vintage microphone, golden notes",
+   "wool": "#F2D07A",
+   "face": "#6B4A3A",
+   "horn": "#E0B0F0",
+   "extra": "",
+   "mood": "Sings the stars awake",
+   "power": {
+    "type": 1,
+    "move": "High Note",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "story",
+    "tier": 3
+   },
+   "earned_by": "Gold rank in the Story district",
+   "group_name": "Candy & music",
+   "element": "Mist"
+  },
+  {
+   "n": 90,
+   "name": "Tambor",
+   "id": "tambor",
+   "group": "sweet",
+   "look": "Cream curls, a brown face with gold star freckles, a plumed shako, a red marching-band jacket with gold, a drum",
+   "wool": "#FFF0DC",
+   "face": "#6B4A3A",
+   "horn": "#F2C640",
+   "extra": "",
+   "mood": "Leads every parade",
+   "power": {
+    "type": 0,
+    "move": "Drumroll",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "rank",
+    "district": "sky",
+    "tier": 3
+   },
+   "earned_by": "Gold rank in the Sky district",
+   "group_name": "Candy & music",
+   "element": "Spark"
+  },
+  {
+   "n": 91,
+   "name": "Postie",
+   "id": "postie",
+   "group": "isle",
+   "look": "Cream curls, a navy postal cap with gold wings, a navy jacket, a yellow scarf, a red mailbag, riding a paper plane with a love letter",
+   "wool": "#FFF0DC",
+   "face": "#F7D9BC",
+   "horn": "#FFD23F",
+   "extra": "flightcap",
+   "mood": "Never loses a letter",
+   "power": {
+    "type": 1,
+    "move": "Special Delivery",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "sky-mail",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Sky Mail",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Mist"
+  },
+  {
+   "n": 92,
+   "name": "Captain Brine",
+   "id": "brine",
+   "group": "isle",
+   "look": "A pirate ram: a mint braided beard, an eye patch, a tricorn with a red plume, a red coat, a striped shirt, a spyglass, a treasure chest",
+   "wool": "#FFF4E6",
+   "face": "#F7D9BC",
+   "horn": "#A0603A",
+   "extra": "",
+   "mood": "Loud, generous and terrible at maps",
+   "power": {
+    "type": 1,
+    "move": "Broadside",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "trick-shots",
+    "tier": 3
+   },
+   "earned_by": "A gold medal in Trick shots",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Mist"
+  },
+  {
+   "n": 93,
+   "name": "Azulejo",
+   "id": "azulejo",
+   "group": "isle",
+   "look": "Cream curls with a red carnation, a blue-and-white tile-patterned dress, a black lace shawl, a red sash, a Portuguese guitar",
+   "wool": "#FFF4E6",
+   "face": "#F7D9BC",
+   "horn": "#2A5AC8",
+   "extra": "",
+   "mood": "Sings fado to the sea",
+   "power": {
+    "type": 2,
+    "move": "Fado",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 6
+   },
+   "earned_by": "Growing your island to stage 7 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Bloom"
+  },
+  {
+   "n": 94,
+   "name": "Kepler",
+   "id": "kepler",
+   "group": "isle",
+   "look": "Cream curls, round gold glasses, a blue scarf, a starry cape with a bow, peering through a brass telescope",
+   "wool": "#FFF0D4",
+   "face": "#F7D9BC",
+   "horn": "#C8963A",
+   "extra": "",
+   "mood": "Has named a star after every friend",
+   "power": {
+    "type": 1,
+    "move": "Star Chart",
+    "effect": "echo"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "comet-chase",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Comet Chase",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Mist"
+  },
+  {
+   "n": 95,
+   "name": "Orbit",
+   "id": "orbit",
+   "group": "isle",
+   "look": "A robot sheep: cream curls on a white-and-yellow robot body, a screen face with a smile, an antenna, a magnet arm, thrusters",
+   "wool": "#FFF4E6",
+   "face": "#2A2E3A",
+   "horn": "#FFC830",
+   "extra": "",
+   "mood": "Built to help, loves to beep",
+   "power": {
+    "type": 0,
+    "move": "Magnet Pull",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "medal",
+    "game": "ring-rally",
+    "tier": 1
+   },
+   "earned_by": "A bronze medal in Ring Rally",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Spark"
+  },
+  {
+   "n": 96,
+   "name": "Urze",
+   "id": "urze",
+   "group": "isle",
+   "look": "A natural ewe: long creamy shaggy wool, short curved horns, a woven heather-red collar with a bell",
+   "wool": "#E8DCC8",
+   "face": "#D8CCBC",
+   "horn": "#C8B08A",
+   "extra": "",
+   "mood": "Knows every hill by heart",
+   "power": {
+    "type": 2,
+    "move": "Heather Hill",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 2
+   },
+   "earned_by": "Growing your island to stage 3 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Bloom"
+  },
+  {
+   "n": 97,
+   "name": "Bram",
+   "id": "bram",
+   "group": "isle",
+   "look": "A natural Jacob sheep: cream wool with brown patches, four dark horns, a black-and-white face, a green collar",
+   "wool": "#F0E6D8",
+   "face": "#2A2228",
+   "horn": "#4A3A30",
+   "extra": "",
+   "mood": "Four horns, zero worries",
+   "power": {
+    "type": 2,
+    "move": "Four Horns",
+    "effect": "stun"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 5
+   },
+   "earned_by": "Growing your island to stage 6 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Bloom"
+  },
+  {
+   "n": 98,
+   "name": "Saffron",
+   "id": "saffron",
+   "group": "isle",
+   "look": "A natural lamb: ginger-brown ringlets, a white blaze, a blue gingham bandana, caught mid-leap",
+   "wool": "#B8703A",
+   "face": "#C88A5A",
+   "horn": "#4A80D8",
+   "extra": "",
+   "mood": "Leaps first, looks later",
+   "power": {
+    "type": 2,
+    "move": "Spring Leap",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 3
+   },
+   "earned_by": "Growing your island to stage 4 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Bloom"
+  },
+  {
+   "n": 99,
+   "name": "Onyx",
+   "id": "onyx",
+   "group": "isle",
+   "look": "A natural black ram: thick black wool, big dark curled horns, amber eyes, a flowing gold silk cape",
+   "wool": "#241E22",
+   "face": "#1E1A1E",
+   "horn": "#3A2E28",
+   "extra": "",
+   "mood": "Quiet strength, gold at heart",
+   "power": {
+    "type": 0,
+    "move": "Obsidian Charge",
+    "effect": "burst"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 8
+   },
+   "earned_by": "Growing your island to stage 9 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Spark"
+  },
+  {
+   "n": 100,
+   "name": "Astral Crown",
+   "id": "astral",
+   "group": "isle",
+   "look": "A cosmic queen: rainbow-galaxy curls, a dark starry face, golden ram horns, a star crown, a purple cape, planets in orbit",
+   "wool": "#8FD8FF",
+   "face": "#1E1A4A",
+   "horn": "#F2C640",
+   "extra": "",
+   "mood": "The flock's guiding star",
+   "power": {
+    "type": 1,
+    "move": "Galaxy Crown",
+    "effect": "shield"
+   },
+   "unlock": {
+    "kind": "stage",
+    "stage": 9
+   },
+   "earned_by": "Growing your island to stage 10 of 10",
+   "group_name": "Islanders & cosmic legends",
+   "element": "Mist"
+  }
+ ]
+}

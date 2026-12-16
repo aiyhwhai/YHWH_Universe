@@ -1,23 +1,27 @@
 // Wild Flock and Flock Duel inside Fleecefall (E25).
 //
-// Wild Flock: four trails of three wild sheep each. Battles use the classic
-// turn rules (src/wild.js): Bop, your sheep's Power, Brace and a Star ball
-// throw once the rival is under its catch line. Your HP carries from one
+// Wild Flock: four trails of three wild sheep each, then two longer trails of
+// five with the ten newer wild sheep (fleecefall/src/pilots.js). Battles use
+// the classic turn rules (src/wild.js): Bop, your sheep's Power, Brace and a
+// Star ball throw once the rival is under its catch line. Your HP carries from one
 // battle to the next, with a short breather between. A caught sheep joins
 // your flock for good and can be worn as a pilot. Star balls are kept in the
 // save (progress["wild-flock"].balls, as in the classic game); every trail
 // you finish gives two back.
 //
 // Flock Duel: the classic simultaneous duel (src/arena.js) against a
-// computer rival, both sides choosing at once.
+// computer rival, both sides choosing at once. Any of the hundred pilots can
+// fight: the classic twenty keep their classic powers, the eighty newer ones
+// bring theirs (pilotPower).
 import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, elements, advantage, ballMax } from "../../src/wild.js?v=065088391fbe";
 import { friendlyTeam, resolve } from "../../src/arena.js?v=b54300f69025";
-import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=d94712c9af2c";
-import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
-import { sheepLooks } from "./models.js?v=08efab9ea86f";
-import { wildTier, duelTier } from "./play-events.js?v=f1d10716019a";
-import { t, N_ } from "./strings.js?v=62ea0277ee7c";
+import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=1a7443568214";
+import { sheep, group } from "./classic-sheep.js?v=2fd9d9915ecb";
+import { skyDome, starField } from "./engine.js?v=9821eacebde9";
+import { sheepLooks } from "./models.js?v=cb91206a3c26";
+import { wildTier, duelTier } from "./play-events.js?v=25163ed80ddb";
+import { powers, wildLevels } from "./pilots.js?v=f62c61c0536a";
+import { t, N_ } from "./strings.js?v=98ff7ad4e4f8";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}
@@ -39,7 +43,23 @@ const css = `
 @media (max-width:520px){#play .wildUi .acts{grid-template-columns:repeat(2,1fr)}}
 `;
 
-const nameOf = (key) => sheepLooks[key]?.name || creature[key]?.name || key;
+/** A wild sheep in the classic creature shape: the first twelve from src/wild.js, the ten newer ones from pilots.js. */
+export function creatureOf(key) {
+  if (creature[key]) return creature[key];
+  const [level, stats] = wildLevels[key] || [];
+  const look = sheepLooks[key];
+  if (!level || !look) return null;
+  const [type, move, effect] = powers[key];
+  return { key, name: look.name, place: "", wool: look.wool, color: look.horn, look: look.ornament || "", type, move, effect, level, stats, index: sheepIds.indexOf(key), health: 52 + level * 9 };
+}
+/** A pilot's battle power: the classic table for the first twenty, pilots.js for the rest. */
+export function pilotPower(key) {
+  const i = sheepIds.indexOf(key);
+  if (i >= 0 && i < 20) return power(i);
+  const p = powers[key];
+  return p ? { type: p[0], move: p[1], effect: p[2] } : power(0);
+}
+const nameOf = (key) => sheepLooks[key]?.name || creatureOf(key)?.name || key;
 const elementName = [N_("Spark"), N_("Mist"), N_("Bloom")];
 // Notes the classic rules return, marked for translation.
 N_("Element bonus!");
@@ -52,7 +72,9 @@ export function pilotStats(save) {
   const level = Math.min(10, 1 + (save.pilot.flock?.length || 0));
   return { level, Life: 5 + Math.floor(level / 3), Speed: 5 + Math.floor(level / 2), Accuracy: 5 + Math.floor(level / 3), sword: 0 };
 }
-/** The starter index (0–19) of a pilot key, for the classic power table. */
+/** A pilot's catalog index, for the classic battle state. Past the first
+ * twenty the classic power table has no entry, so the game sets the power
+ * itself (pilotPower). */
 export const pilotIndex = (key) => Math.max(0, sheepIds.indexOf(key));
 
 /** A computer duel rival's choice: power when ready, brace when low, else bop. */
@@ -65,7 +87,7 @@ export function duelChoice(me, them, round, random = Math.random) {
 export async function create(api, start) {
   const { T, control } = api;
   const duel = !!start.duel;
-  const foes = duel ? [] : start.foes.map((k) => creature[k]);
+  const foes = duel ? [] : start.foes.map(creatureOf);
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(46, 1, 0.1, 400);
   const sky = skyDome();
@@ -135,6 +157,7 @@ export async function create(api, start) {
     const w = foes[k];
     const hp = s ? s.hp : null;
     s = battle(myIndex, stats, w, [0, 0], balls);
+    s.special = pilotPower(api.pilot);
     if (hp !== null) s.hp = Math.min(s.max, hp + Math.round(s.max * 0.25));
     showFoe(w.key);
     line = t("A wild {name} appears! {element} type, level {n}.", { name: nameOf(w.key), element: t(elementName[w.type]), n: w.level });
@@ -144,6 +167,8 @@ export async function create(api, start) {
     const pool = sheepIds.filter((x) => x !== api.pilot);
     const rivalKey = start.rival || pool[Math.floor(Math.random() * pool.length)];
     team = friendlyTeam({ p: myIndex, gear: [0, 0] }, { p: pilotIndex(rivalKey), gear: [0, 0] });
+    team[0].sp = pilotPower(api.pilot);
+    team[1].sp = pilotPower(rivalKey);
     team.rival = rivalKey;
     showFoe(rivalKey);
     line = t("{name} challenges you to a Flock Duel.", { name: nameOf(rivalKey) });
@@ -221,7 +246,7 @@ export async function create(api, start) {
     const fresh = !flock.includes(key);
     if (fresh) {
       flock.push(key);
-      api.save.pilot.flock = sheepIds.slice(starters).filter((x) => flock.includes(x));
+      api.save.pilot.flock = wildFlock.filter((x) => flock.includes(x));
     }
     line = fresh ? t("Caught {name}! It joins your flock and wardrobe.", { name: nameOf(key) }) : t("Caught {name} again. It is already in your flock.", { name: nameOf(key) });
     api.progress((p) => ({ ...p, balls }));
@@ -271,12 +296,12 @@ export async function create(api, start) {
         tier: wildTier(won, foes.length, caught.length),
         score: won * 100 + caught.length * 10,
         headline: t("{n} of {m} battles won · {c} caught", { n: won, m: foes.length, c: caught.length }),
-        targets: t("Win all three for bronze, catch one for silver, all three for gold."),
+        targets: foes.length === 5 ? t("Win all five for bronze, catch one for silver, all five for gold.") : t("Win all three for bronze, catch one for silver, all three for gold."),
         lines: [
           [t("Caught"), caught.map(nameOf).join(", ") || "–"],
           [t("Knocked out"), beaten.map(nameOf).join(", ") || "–"],
           [t("Star balls left"), String(balls)],
-          [t("Flock"), api.save.pilot.flock.length + "/" + (sheepIds.length - starters)],
+          [t("Flock"), api.save.pilot.flock.length + "/" + wildFlock.length],
         ],
       });
     }, 1400);

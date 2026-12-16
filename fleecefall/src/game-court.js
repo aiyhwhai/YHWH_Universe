@@ -8,11 +8,11 @@
 // pilot. Medals: a win is bronze, a win conceding little is silver or gold.
 import { match, tennisStep, points, armDrive, opponentFor, tour } from "../../src/tennis.js?v=6b267296c705";
 import { courts } from "../../src/galaxy.js?v=d8a9d0622d9e";
-import { court, courtCue } from "../../src/court.js?v=e92bc8c8da2d";
-import { sheep } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
-import { courtTier } from "./play-events.js?v=f1d10716019a";
-import { t } from "./strings.js?v=62ea0277ee7c";
+import { court, courtCue } from "../../src/court.js?v=616d29fe8026";
+import { sheep } from "./classic-sheep.js?v=2fd9d9915ecb";
+import { skyDome, starField } from "./engine.js?v=9821eacebde9";
+import { courtTier } from "./play-events.js?v=25163ed80ddb";
+import { t } from "./strings.js?v=98ff7ad4e4f8";
 
 const pilots = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 
