@@ -1,0 +1,127 @@
+# Functional specification: RocketSheep Fleecefall (PR 11)
+
+What a player can do in Fleecefall today, screen by screen, with every control. It describes the shipped behaviour on PR 11's branch; [the Fleecefall README](../fleecefall/README.md) gives the design reasons and the decisions to check. Games themselves still play in the classic game (section E of the build list rebuilds them; PR 12 upgrades several).
+
+## 1 · Start
+
+| Situation | What happens |
+|---|---|
+| First visit | Straight into the 13-second crash-landing opening, no title menu. Skip: the Skip button, Esc, Enter or Space. Then the tutorial. |
+| Returning player | Lands on the home island. If tufts regrew today, a goal line says how many. |
+| Coming back from the classic game | New classic medals become Fleecefall medals and Wool, celebrated once. |
+| An old RocketSheep Odyssey save | Carried over once (pilot, garage, medals, Wool at 1 old credit = 1,000 Wool), with a welcome message. |
+| No WebGL 2 | A plain message, *Try again*, and a link to the classic game. Progress is untouched. |
+| Unreadable save | Kept aside under a rescue key; a fresh island starts. A save from a newer version opens read-only. |
+
+**Tutorial.** Walk to a Wool tuft, jump onto a rock, fly the jetpack to a floating rock, then *Fix your rocket*. Pays the 10,000 Wool grant once. *Skip the tutorial* is in the pause menu.
+
+## 2 · Home island
+
+Stations, each used by walking up and pressing **Use**: rocket pad (star map), garage (vehicles with Wool prices; workshops open in the classic garage), trophy shelf (best medal per game, district ranks), wardrobe (all 20 pilots; Wild Flock pilots once caught), builder's bench, Aureus (holding check and wishes in the classic game). Five Wool tufts regrow each local day, 500 Wool each, for guests. Walking off the edge flips the sheep and rockets it back (no spin with reduced motion).
+
+## 3 · Builder
+
+Opened with **Build**, the bench or the HUD button, home island only, after the tutorial. A tray of 34 set pieces in six categories with a turning preview card, price, size and growth progress. Placing a piece you do not own buys it (signed in: through the server ledger). A placed piece can be rotated, moved or stored. Undo covers the whole visit and refunds a guest purchase; signed in, undo stores the piece because the server has no refunds. District pieces open at Bronze and Gold ranks. The island grows through ten stages as its owned pieces add up.
+
+## 4 · Star map and travel
+
+Ten stops: home, the five districts (Speed, Sport, Sky, Story, Moonpool), Candy Kingdom (shared world), Loomworks, WallSheep (opt-in) and Outer islands (the 18 orbital outposts). A district card shows its games, your medals, its rank and the next rank's cost; *Fly there* animates a 2-second flight, *Warp* goes straight in (always under reduced motion). Classic stops list buttons that open each place in the classic game.
+
+## 5 · District hubs
+
+A themed island per district: a pad per game (opens a game card with medals per event, a friends board and buttons that start the game in the classic game), a pad for the district's other games, a medal board with rank rewards, and the rocket home.
+
+## 6 · WallSheep (opt-in)
+
+- **Gate.** Until the player chooses *Open WallSheep* (star map card or Settings, Places), the card explains it and offers only *Open WallSheep* and *Not now*. `?wallsheep` opens the gate, never the district.
+- **Market hall.** A board shows the $YHWH price, 24-hour change, the state and the reading's age. Use opens a panel with price, 24 h and 1 h change, liquidity, 24 h volume, market cap and 24 h buys and sells, the pool's exchange, the source, and *Read again*.
+- **States, always in words:** Reading prices…, Live, Delayed, Stale, Unavailable (see the architecture reference for thresholds). Missing numbers show a dash.
+- **Venue buildings** (Jupiter, pump.fun, Meteora, PancakeSwap): a panel says the site is outside RocketSheep and for adults, shows the token address to check, and offers *Open <venue>* in a new tab.
+- **Buy Wool desk:** closed, with the reason. **Classic exchange kiosk:** opens classic WallSheep and the $YHWH panel.
+- **Hide WallSheep** on its star map card or in Settings removes it again and, if inside, flies home.
+- Nothing in WallSheep asks for a wallet, signs, trades or simulates a transaction.
+
+## 7 · Account, Flock and data (signed-in players)
+
+Sign-in happens in the classic game's account panel (Phantom or Google). A sync badge shows *Saved to your account*, *Saving*, *Offline · saved here* or *Not synced*. A conflict offers: keep everything from both, this device's game, or the account's game. Flock: friend code (copy, renew), add by code, accept or decline, private names, a switch for Flock features, friends boards on game cards, and Mute, Block, Report and Remove for every person, with the shield list. Account: Wool history, *Download my data*, *Delete my account* behind a typed phrase.
+
+## 8 · Settings and help
+
+One pause-menu entry, *Settings and help*, with tabs:
+
+- **Settings.** Language (Same as this device, English, Português). Sound effects and volume. Camera speed, graphics (Auto, Full, Phone). Accessibility: text size 80–200%, reduced motion (System, On, Off), high contrast (also follows the device), hints, sound captions. Places: WallSheep shown or hidden. Diagnostics: local diagnostics on or off, and *View* (report with copy, download, clear errors). Settings stay on the device.
+- **Controls.** Every bindable action with its key; choose an action, press a key. A key used elsewhere swaps. *Reset keys*.
+- **How to play.** The keys as currently bound, by device.
+
+## 9 · Complete controls
+
+### Keyboard and mouse (play)
+
+| Action | Default | Always also | Rebindable |
+|---|---|---|---|
+| Walk forward / back / left / right | W / S / A / D | ↑ / ↓ / ← / → | yes |
+| Jump; hold in the air to fly the jetpack | Space | | yes |
+| Run | Left Shift | Right Shift | yes |
+| Use (the prompt on screen) | E | Enter | yes |
+| Star map | M | | yes |
+| Build | B | | yes |
+| Fly home (from a hub) | H | | yes |
+| Pause menu | Esc | | no |
+| Turn the camera | drag on the game view | | no |
+| Zoom | mouse wheel | | no |
+
+Esc, Tab, F-keys, Alt, Ctrl and the OS keys cannot be bound.
+
+### Menus and panels
+
+Arrow keys move between buttons, Enter or Space chooses, Esc closes (back focus returns where it was). Text fields and sliders keep their own arrows.
+
+### Builder
+
+| Action | Keys |
+|---|---|
+| Choose a piece | click or tap the tray; Tab and Enter |
+| Move the ghost half a metre (camera-relative) | arrows or W A S D (D-pad on a gamepad) |
+| Place | Space, Enter or click (gamepad X) |
+| Turn the piece | R (gamepad Y), or the *Rotate* button on touch |
+| Turn the view | Q / E; drag; pinch or wheel zooms |
+| Select a placed piece | click it; with nothing chosen, ← / → step through placed pieces |
+| Move, store the selected piece | M, Del or Backspace |
+| Undo | Ctrl+Z (⌘Z) or the Undo button |
+| Leave the builder | Esc or *Done* |
+
+### Star map
+
+← / → or A / D move between islands; Enter on *Fly there* or *Warp*; M, Esc or the bound map key closes; drag spins the map; wheel or pinch zooms.
+
+### Opening
+
+Skip with the button, Esc, Enter or Space.
+
+### Touch (phones and tablets)
+
+Left thumb stick moves; drag on the right half turns the camera; pinch zooms; **Jump** button (hold to fly); **Use** button appears with a prompt; HUD buttons for map, build, sound and pause. In the builder: tap to place, *Rotate* button, pinch to zoom. All touch targets are 44 px or more.
+
+### Gamepad (standard mapping)
+
+| Button | In play | In menus, star map and builder |
+|---|---|---|
+| Left stick | walk | |
+| Right stick | camera | |
+| A | jump (hold to fly) | choose |
+| X | use | builder: place |
+| B | | back / close |
+| Y | star map | builder: turn piece |
+| RB | build | |
+| Select | fly home | |
+| Start | pause | close |
+| Left-stick click or RT | run | |
+| D-pad | | move focus or the ghost piece |
+
+## 10 · Accessibility and language
+
+Keyboard-only play and menus, visible focus everywhere, rebinding, gamepad, text size to 200%, high contrast (and the device's *more contrast*), reduced motion (no spins, shakes or fly-bys; warps instead of flights), medals carry letters as well as colours, every sound has a visual cue and optional captions, screen-reader labels on HUD and tray items, a live status in the builder. English and European Portuguese, switching at once.
+
+## 11 · Network
+
+Guests never talk to the server. Signed-in play keeps going offline: saves and claims queue and send when the network returns. A chip says *Offline* and *Back online*. After the first visit the game opens from the device's copy, online or not. WallSheep shows the last reading with its age when offline, or *Unavailable* if it has none.

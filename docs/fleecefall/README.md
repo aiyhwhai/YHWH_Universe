@@ -1,5 +1,7 @@
 # RocketSheep Fleecefall: the first playable slice
 
+> The handoff set (architecture, functional specification with all controls, traceability of R01–R40, T01–T40 and the Build list, what remains, test evidence and rollback) is in [docs/handoff](../handoff/README.md).
+
 Build list sections C and D: straight-into-play start with an in-game pause menu (C1), the crash-landing opening (C2), the first-minute tutorial (C3), the home island hub (C4), the free island builder paid in Wool (C5), the launch pad and star map (D1), district travel (D2), district hubs (D3), the shared world on the star map (D4) and district medals (D6). It also covers parts of C6 (Aureus on the island), C7 (wardrobe), C8 (trophy shelf), C9 (the "Keep your island safe" prompt) and C10 (island growth).
 
 Play it at `fleecefall/` next to the classic game. Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/fleecefall/. RocketSheep Odyssey at the root is unchanged and stays the default until Fleecefall matches it.
