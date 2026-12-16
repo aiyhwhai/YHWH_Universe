@@ -715,6 +715,7 @@ with sync_playwright() as pw:
         page2.click('[data-act=loom-open]')
         page2.wait_for_selector('#loomRoom')
         page2.click('[data-act=loom-leave]')
+        page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
         assert page2.locator('#loomRoom').count() == 1
         page2.click('[data-act=loom-leave]')
         page2.wait_for_selector('.okNote')
