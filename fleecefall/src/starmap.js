@@ -4,9 +4,9 @@
 import { T, make, mat, ball, cone } from "./models.js?v=887e30f2821a";
 import { skyDome, starField, glowSprite } from "./engine.js?v=07107a1622a5";
 import { $, $$, esc, fmt, medalDots, tierTag } from "./ui.js?v=f5776d3118ca";
-import { districts, destinations, games, ranks } from "./data.js?v=fdef11ea8874";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=b72c58426baf";
-import { gameTier } from "../../src/save/schema.js?v=60120acfc7f3";
+import { districts, destinations, games, ranks } from "./data.js?v=cd0ad934739c";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=875f694e67ce";
+import { gameTier } from "../../src/save/schema.js?v=6ed121a8fe1b";
 
 const RING = 46;
 export function createStarMap(ctx) {

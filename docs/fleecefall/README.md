@@ -34,7 +34,7 @@ Numbers from the F1 draft, all in `fleecefall/src/data.js`:
 | The same, flagship game | 3,000 / 5,000 / 8,000 / 12,000 |
 | First bronze, silver, gold in each game | 5,000 / 10,000 / 20,000 |
 
-A medal pays when it first rises, so syncing twice never pays twice, and the medal and the Wool are written in one save write. Medals carried over by the B2 migration pay nothing (D7 decides their worth). A signed-in player's rewards go to `wool.pending` as claims with fixed ids for the B4 ledger, never to `wool.local`, and spending signed-in Wool waits for the ledger, per the trust rules.
+A medal pays when it first rises, so syncing twice never pays twice, and the medal and the Wool are written in one save write. Medals carried over by the B2 migration pay nothing (D7 decides their worth). A signed-in player's rewards go to `wool.pending`, never to `wool.local`, as claims in the shape the Live Flock ledger checks ([ledger.md](../save/ledger.md), B5): a `finish` with ref `game/event` and the run's `result`, and the one-off `tutorial`. Each has a fixed id, so a second sync queues nothing. The server adds the first-medal bonus to a finish itself, and Wool tufts are a guest treat it does not pay. Payout figures are read from `src/save/economy.js`, the same table the server uses, and a test keeps the flagship list in step. Spending signed-in Wool in the builder waits until island pieces have catalogue IDs on the server (`item()` in `economy.js`), per the trust rules; Fleecefall doesn't start a cloud session yet.
 
 ## Decisions taken without Fred (please check)
 

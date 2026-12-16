@@ -2,9 +2,9 @@
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
 import { T, make, label, ball, cyl, box, mat } from "./models.js?v=887e30f2821a";
-import { gameTier } from "../../src/save/schema.js?v=60120acfc7f3";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=fdef11ea8874";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=b72c58426baf";
+import { gameTier } from "../../src/save/schema.js?v=6ed121a8fe1b";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=cd0ad934739c";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=875f694e67ce";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -193,7 +193,9 @@ export function buildHome(save, { tutorial = false } = {}) {
     nodes,
     tufts,
     spots: S,
-    spawn: repaired ? { x: S.pad.x * 0.45, z: S.pad.z * 0.45 + 3, yaw: Math.PI } : { x: features.spawn.x, z: features.spawn.z, yaw: features.spawn.yaw },
+    // Back home: a step to the right of the pad's approach, facing it, so the
+    // camera behind stays clear of the floating rock.
+    spawn: repaired ? padView(S.pad) : { x: features.spawn.x, z: features.spawn.z, yaw: features.spawn.yaw },
     addPiece,
     removePiece,
     refreshPiece,
@@ -275,6 +277,11 @@ function fillShelf(shelf, save) {
 
 // District hub: themed island, the three games on glowing pads, a pad for
 // the district's other games, a medal board and the rocket home.
+function padView(pad) {
+  const x = pad.x * 0.45 + 2.4, z = pad.z * 0.45 + 3;
+  return { x, z, yaw: Math.atan2(pad.x - x, pad.z - z) };
+}
+
 export function buildHub(key, save) {
   const d = districts[key];
   const group = new T.Group();

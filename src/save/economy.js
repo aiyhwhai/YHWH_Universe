@@ -7,8 +7,8 @@
 // Figures follow the draft Wool economy (F1) in the game design document. They
 // are a first proposal to tune in the economy playtest (F7); change them here
 // and the ledger follows. docs/save/ledger.md lists every default chosen.
-import { games, vehicles, freeVehicles } from "./catalog.js";
-import { WOOL_PER_CREDIT } from "./migrate.js";
+import { games, vehicles, freeVehicles } from "./catalog.js?v=d732861da27c";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=f5585da8d619";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.

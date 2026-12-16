@@ -7,8 +7,8 @@ import {
   spendLocal,
   woolBalance,
   limits,
-} from "../../src/save/schema.js?v=60120acfc7f3";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=197744b206e3";
+} from "../../src/save/schema.js?v=6ed121a8fe1b";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=f5585da8d619";
 import { sheep, starters } from "../../src/save/catalog.js?v=d732861da27c";
 import {
   economy,
@@ -21,7 +21,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=fdef11ea8874";
+} from "./data.js?v=cd0ad934739c";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -53,14 +53,21 @@ export function hash(text) {
   }
   return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
 }
-// Pay Wool. Guests earn locally; a signed-in player's reward queues as a
-// pending claim for the server ledger (docs/save/trust-rules.md, invariant 6).
-export function pay(save, wool, kind, ref, now = Date.now()) {
+// Pay Wool. Guests earn locally. A signed-in player's reward queues as a claim
+// in the shape the Live Flock ledger checks (docs/save/ledger.md, B5): a
+// `finish` with the run's result, or the one-off `tutorial`. The server adds
+// the first-medal bonus to a finish itself, and tufts are a guest treat it
+// does not pay, so neither queues a claim of its own.
+export function pay(save, wool, kind, ref, now = Date.now(), result = null) {
   if (!Number.isSafeInteger(wool) || wool <= 0) return false;
   if (save.wool.server) {
-    const id = kind.slice(0, 12) + "-" + hash(kind + ":" + ref);
+    if (kind === "first") return true;
+    if (kind !== "finish" && kind !== "tutorial") return false;
+    const id = kind.slice(0, 12) + "-" + hash(kind + ":" + ref + ":" + (result?.tier ?? ""));
     if (save.wool.pending.some((c) => c.id === id)) return false;
-    save.wool.pending.push({ id, kind, ref: String(ref).slice(0, 80), amount: wool, at: now });
+    const claim = { id, kind, ref: String(ref).slice(0, 80), amount: wool, at: now };
+    if (result) claim.result = { tier: result.tier, time: result.time ?? null, score: result.score ?? null };
+    save.wool.pending.push(claim);
     if (save.wool.pending.length > limits.pending) save.wool.pending.shift();
     return true;
   }
@@ -134,7 +141,8 @@ export function syncClassic(save, old, now = Date.now()) {
     const game = id.split("/")[0];
     const table = games[game]?.kind === "flagship" ? economy.flagshipFinish : economy.shortFinish;
     const wool = table[to] - (from ? table[from] : 0);
-    if (pay(save, wool, "medal", id + "-" + to, now)) report.wool += wool;
+    const m = save.medals[id];
+    if (pay(save, wool, "finish", id, now, { tier: to, time: m.time, score: m.score })) report.wool += wool;
   }
   for (const game of Object.keys(games)) {
     const after = gameTier(save, game);
@@ -278,7 +286,7 @@ export function finishTutorial(save, ms, now = Date.now()) {
   if (has(save, "tutorial")) return 0;
   flag(save, "tutorial");
   ff(save).tutorialMs = Math.max(0, Math.round(ms));
-  return pay(save, economy.tutorialGrant, "grant", "tutorial", now) ? economy.tutorialGrant : 0;
+  return pay(save, economy.tutorialGrant, "tutorial", "", now) ? economy.tutorialGrant : 0;
 }
 
 export { districtOf };

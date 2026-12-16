@@ -113,10 +113,24 @@ test("a better tier on a flagship pays the difference and the next first-medal b
 test("signed-in rewards queue as pending claims with stable ids, never local Wool", () => {
   const save = fresh();
   save.wool.server = { balance: 500, revision: 3, at: 1 };
-  assert.ok(pay(save, 1000, "medal", "sky-mail/delivery-round-1"));
-  assert.equal(pay(save, 1000, "medal", "sky-mail/delivery-round-1"), false);
+  const result = { tier: 1, time: 61000, score: null };
+  assert.ok(pay(save, 1000, "finish", "sky-mail/delivery-round-1", opts.now, result));
+  assert.equal(pay(save, 1000, "finish", "sky-mail/delivery-round-1", opts.now, result), false);
+  // A higher tier on the same event is a new finish.
+  assert.ok(pay(save, 500, "finish", "sky-mail/delivery-round-1", opts.now, { ...result, tier: 2 }));
+  // The server adds the first-medal bonus itself and does not pay tufts.
+  assert.ok(pay(save, 5000, "first", "sky-mail-1"));
+  assert.equal(pay(save, 500, "tuft", "1-0"), false);
   assert.equal(save.wool.local, 0);
-  assert.equal(save.wool.pending.length, 1);
+  assert.equal(save.wool.pending.length, 2);
+  // Claims match the ledger's shape (docs/save/ledger.md, B5).
+  assert.deepEqual(
+    { kind: save.wool.pending[0].kind, ref: save.wool.pending[0].ref, result: save.wool.pending[0].result },
+    { kind: "finish", ref: "sky-mail/delivery-round-1", result },
+  );
+  assert.equal(finishTutorial(save, 60000, opts.now), economy.tutorialGrant);
+  assert.equal(save.wool.pending.at(-1).kind, "tutorial");
+  assert.equal(normalise(save, opts).wool.pending.length, 3);
   assert.match(save.wool.pending[0].id, /^[a-z0-9-]{8,40}$/);
   // The id survives normalisation, so the server can credit it once.
   assert.equal(normalise(save, opts).wool.pending[0].id, save.wool.pending[0].id);
@@ -252,4 +266,16 @@ test("prices sit in the F1 draft bands and stations fit on the first island", ()
       assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= Math.min(a.r, b.r), a.key + " overlaps " + b.key);
     }
   assert.equal(Object.keys(stations).length, 6);
+});
+
+test("payouts and flagships match the Wool table the server ledger uses", async () => {
+  const { payouts, flagships, practice } = await import("../src/save/economy.js");
+  assert.deepEqual(economy.shortFinish, payouts.short);
+  assert.deepEqual(economy.flagshipFinish, payouts.flagship);
+  assert.deepEqual(economy.firstMedal, payouts.firstMedal);
+  assert.equal(economy.tutorialGrant, payouts.tutorial);
+  for (const [id, g] of Object.entries(games)) {
+    if (practice.includes(id)) continue;
+    assert.equal(g.kind === "flagship", flagships.includes(id), id);
+  }
 });

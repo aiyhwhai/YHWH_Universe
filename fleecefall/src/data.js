@@ -2,16 +2,19 @@
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames } from "../../src/save/catalog.js?v=d732861da27c";
+import { payouts } from "../../src/save/economy.js?v=9f830797c9d1";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
+// Payouts come from the one Wool table the server ledger also uses.
 export const economy = Object.freeze({
-  tutorialGrant: 10000,
+  tutorialGrant: payouts.tutorial,
   // First time a game reaches bronze, silver, gold (per game, once).
-  firstMedal: [0, 5000, 10000, 20000],
+  firstMedal: payouts.firstMedal,
   // A new or better medal on one event: none, bronze, silver, gold.
-  shortFinish: [1000, 1500, 2500, 4000],
-  flagshipFinish: [3000, 5000, 8000, 12000],
-  // Wool tufts that regrow on the home island each day.
+  shortFinish: payouts.short,
+  flagshipFinish: payouts.flagship,
+  // Wool tufts that regrow on the home island each day (guests only; F1 has
+  // daily goals for signed-in players, which arrive with the goals board).
   tuftValue: 500,
   tuftsPerDay: 5,
 });
