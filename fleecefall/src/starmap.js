@@ -3,12 +3,12 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
 import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=9cf3bb813b09";
-import { localise } from "./strings.js?v=2b15eadcd383";
-import { districts, destinations, games, ranks } from "./data.js?v=5bd20edb2315";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=eb1b7b50535f";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=51d7f3031846";
+import { localise } from "./strings.js?v=39b1a30929ef";
+import { districts, destinations, games, ranks } from "./data.js?v=5016c153a129";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=05afc6e7b177";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=874f844fb657";
+import { wallsheepOpen } from "./wallsheep.js?v=90c479b74e14";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -108,10 +108,11 @@ export function createStarMap(ctx) {
     } else {
       const d = p.d;
       box.innerHTML = `<h3>${esc(d.name)}</h3><p>${esc(d.title)}. ${esc(d.blurb)}</p>
+        ${p.id === "loomworks" ? `<div class="row" style="margin-bottom:10px"><button class="primary" type="button" data-act-map="loom">${tr("Loomworks rooms")}</button></div>` : ""}
         <div class="linkGrid">${d.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}</div>
         <p class="note" style="margin-top:10px">${tr("Opens in RocketSheep Odyssey, the classic game. Use <b>My island</b> at the top to come back.")}</p>`;
     }
-    box.querySelector("[data-go], [data-classic]")?.focus({ preventScroll: true });
+    box.querySelector("[data-go], [data-act-map], [data-classic]")?.focus({ preventScroll: true });
   }
   $("#mapCard").addEventListener("click", (e) => {
     const go = e.target.closest("[data-go]")?.dataset.go;

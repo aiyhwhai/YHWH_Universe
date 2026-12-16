@@ -1193,7 +1193,9 @@ body.still *::after {
   margin-bottom: 6px;
 }
 #panelBody input[type="text"],
+#panelBody input[type="url"],
 #panelBody input:not([type]),
+#panelBody select,
 #panelBody textarea {
   flex: 1;
   min-width: 0;
@@ -1217,6 +1219,7 @@ body.still *::after {
   margin-bottom: 10px;
 }
 #panelBody input:focus-visible,
+#panelBody select:focus-visible,
 #panelBody textarea:focus-visible {
   outline: 3px solid var(--sky);
   outline-offset: 1px;
@@ -1691,4 +1694,246 @@ code.mint {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* ---- Playing together: age, goals, cups, visits, Loomworks (together.js) ---- */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ageForm fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 8px;
+}
+.ageForm legend {
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+#panelBody select option {
+  color: var(--text);
+  background: var(--night);
+}
+.ageForm select,
+.loomRoom input,
+.loomChat input {
+  min-height: 44px;
+}
+.goals {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #ffffff10;
+  border: 1px solid var(--line);
+}
+.goal .what {
+  flex: 1;
+  min-width: 0;
+}
+.goal .what b {
+  display: block;
+}
+.goal .what small {
+  color: var(--soft);
+}
+.goal .progress {
+  margin-top: 6px;
+}
+.goal.done {
+  border-color: #ffcc3388;
+  box-shadow: 0 0 0 1px #ffcc3333 inset;
+}
+.goal.claimed {
+  opacity: 0.72;
+}
+.cups {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #ffffff10;
+}
+.cup .what {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.cup .what small {
+  color: var(--soft);
+}
+.cupIcon {
+  font-size: 26px;
+  filter: grayscale(1) opacity(0.45);
+}
+.cupIcon.t1 {
+  filter: sepia(1) hue-rotate(-20deg) saturate(1.6);
+}
+.cupIcon.t2 {
+  filter: grayscale(1) brightness(1.4);
+}
+.cupIcon.t3 {
+  filter: none;
+}
+.likeRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.likes {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--pink);
+}
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.statGrid div {
+  display: grid;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffffff10;
+  text-align: center;
+}
+.statGrid b {
+  font-size: 24px;
+}
+.statGrid small {
+  color: var(--soft);
+}
+.loomHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.loomHead b {
+  font-size: 20px;
+}
+.loomCols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.loomChat {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  min-height: 0;
+}
+.loomChat input {
+  flex: 1;
+  min-width: 0;
+}
+.loomLog {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  height: min(46vh, 380px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #00000033;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.loomLog li {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #ffffff12;
+  max-width: 92%;
+  align-self: flex-start;
+}
+.loomLog li.mine {
+  align-self: flex-end;
+  background: #7cf0c226;
+}
+.loomLog li.note {
+  background: none;
+  align-self: center;
+}
+.loomLog small {
+  color: var(--soft);
+}
+.loomLog p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.loomRoom .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff40;
+  flex: none;
+}
+.loomRoom .dot.on {
+  background: var(--mint);
+  box-shadow: 0 0 8px var(--mint);
+}
+.focusClock {
+  display: grid;
+  justify-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: #ffcc3318;
+  margin-bottom: 8px;
+}
+.focusClock b {
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.focusClock.soon b {
+  color: var(--sky);
+}
+.focusClock small {
+  color: var(--soft);
+}
+.pins {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+}
+.pins a {
+  color: var(--sky);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px), (max-height: 520px) {
+  .loomCols {
+    grid-template-columns: 1fr;
+  }
+  .loomLog {
+    height: 36vh;
+  }
+}
+#loomCode {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }

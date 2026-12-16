@@ -2,9 +2,9 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=9cf3bb813b09";
-import { N_, language } from "./strings.js?v=2b15eadcd383";
-import { games, tierNames } from "./data.js?v=5bd20edb2315";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=51d7f3031846";
+import { N_, language } from "./strings.js?v=39b1a30929ef";
+import { games, tierNames } from "./data.js?v=5016c153a129";
 import { sheepLooks } from "./models.js?v=80a858ba67a5";
 
 const reasons = [
@@ -26,6 +26,8 @@ const errors = {
   self: N_("That's your own code."),
   busy: N_("You've sent a lot of reports today. Our team is on it."),
   retry: N_("Couldn't make a new code just now. Try again."),
+  age: N_("Flock features, visits and Loomworks are for players 16 and over."),
+  adult: N_("That's for players 18 and over."),
 };
 const say = (r) => t(errors[r.body?.error] || errors[r.status === 0 ? "offline" : ""] || N_("Something went wrong. Nothing changed."));
 // The server checks this exact English phrase; players may type it translated.
@@ -144,6 +146,8 @@ export function createSocial(ctx) {
     if (!online.hasSession) return accountPanel();
     const body = openPanel(t("Flock"), `<p class="note">${t("Loading your Flock…")}</p>`, { wide: true });
     const [a, b, c] = await Promise.all([online.call("me"), online.call("friends"), online.call("shields")]);
+    // L4: the first social screen asks the birth month once.
+    if ([a, b].some((r) => r.body?.error === "age-required")) return ctx.askAge(() => flockPanel(note));
     if (a.status !== 200 || b.status !== 200) {
       body.innerHTML = `<p>${esc(say(a.status !== 200 ? a : b))}</p><div class="row"><button type="button" data-act="flock">${t("Try again")}</button></div>`;
       return;
@@ -179,14 +183,14 @@ export function createSocial(ctx) {
       ${friends.length ? `<ul class="people">${friends
         .map((f) => `<li>${look(f.look?.sheep)}<span class="who"><b>${esc(f.label || f.code || t("Friend"))}</b>
             <small>${f.away ? t("Away") : t("Island stage {stage}", { stage: (f.look?.island ?? 0) + 1 }) + " · " + (f.medals === 1 ? t("1 medal") : t("{n} medals", { n: f.medals })) + " · " + t("{n} gold", { n: f.gold })}${muted(f.pilot) ? " · " + t("muted") : ""}</small></span>
-            <button type="button" data-act="person" data-pilot="${esc(f.pilot)}">${t("Options")}</button></li>`)
+            ${f.away ? "" : `<button type="button" data-act="island-visit" data-pilot="${esc(f.pilot)}">${t("Visit")}</button>`}<button type="button" data-act="person" data-pilot="${esc(f.pilot)}">${t("Options")}</button></li>`)
         .join("")}</ul>` : `<p class="note">${t("No friends yet. Share your code, or add theirs above. Friends show up on boards for every game.")}</p>`}
       ${sent.length ? `<h3>${t("Sent")}</h3><ul class="people">${sent
         .map((f) => `<li><span class="who"><b>${esc(f.label || t("Request sent"))}</b><small>${t("Waiting for them to accept")}</small></span>
           <button type="button" data-act="remove" data-pilot="${esc(f.pilot)}">${t("Withdraw")}</button></li>`)
         .join("")}</ul>` : ""}
       <p class="note">${t("Friends see your sheep, island stage and medal counts, never your wallet or Google account. Names you give friends are private to you.")}</p>
-      <div class="row"><button type="button" data-act="flock">${t("Refresh")}</button><button type="button" data-act="safety">${t("Blocked and muted ({n})", { n: shields.blocked.length + shields.muted.length })}</button><button type="button" data-act="account">${t("Account")}</button></div>`;
+      <div class="row"><button type="button" data-act="flock">${t("Refresh")}</button><button type="button" data-act="island-stats">${t("Island visitors")}</button><button type="button" data-act="safety">${t("Blocked and muted ({n})", { n: shields.blocked.length + shields.muted.length })}</button><button type="button" data-act="account">${t("Account")}</button></div>`;
     ctx.flockCache = list;
   }
   function personPanel(pilot) {
@@ -199,6 +203,7 @@ export function createSocial(ctx) {
       `${f.state === "friends" ? `<form data-form="label"><label for="friendLabel">${t("Private name")}<small class="note"> ${t("only you see it")}</small></label>
         <div class="row"><input id="friendLabel" name="label" maxlength="24" value="${esc(f.label || "")}" placeholder="${esc(f.code || t("Friend"))}"><button type="submit">${t("Save")}</button></div></form>` : ""}
        <div class="menuList">
+        ${f.state === "friends" ? `<button type="button" class="primary" data-act="island-visit" data-pilot="${esc(pilot)}"><span>${t("Visit their island")}<small>${t("See their island, vehicles and verified medals, and leave a like")}</small></span></button>` : ""}
         <button type="button" data-act="${isMuted ? "unmute" : "mute"}" data-pilot="${esc(pilot)}"><span>${isMuted ? t("Unmute") : t("Mute")}<small>${isMuted ? t("Hear and see their chat again") : t("Hide their chat and voice from you. They aren't told.")}</small></span></button>
         <button type="button" data-act="block" data-pilot="${esc(pilot)}"><span>${t("Block")}<small>${t("Ends the friendship, stops requests both ways and hides you from each other's boards")}</small></span></button>
         <button type="button" data-act="report-form" data-pilot="${esc(pilot)}"><span>${t("Report")}<small>${t("Tell our team. Reporting also mutes them for you.")}</small></span></button>
@@ -207,22 +212,23 @@ export function createSocial(ctx) {
        </div>`,
     );
   }
-  function reportPanel(pilot) {
+  function reportPanel(pilot, line) {
     openPanel(
-      t("Report a pilot"),
-      `<form data-form="report" data-pilot="${esc(pilot)}">
+      line ? t("Report a message") : t("Report a pilot"),
+      `<form data-form="report" data-pilot="${esc(pilot)}"${line ? ` data-line="${+line}"` : ""}>
         <fieldset class="reasons"><legend>${t("What happened?")}</legend>
           ${reasons.map(([k, l], i) => `<label><input type="radio" name="reason" value="${k}" ${i ? "" : "checked"}> ${t(l)}</label>`).join("")}
         </fieldset>
         <label for="reportNote">${t("Anything else?")} <small class="note">${t("optional, 280 characters")}</small></label>
         <textarea id="reportNote" name="note" maxlength="280" rows="3"></textarea>
         <p class="note">${t("Reports are private. The pilot isn't told who reported them.")}</p>
-        <div class="row"><button class="primary" type="submit">${t("Send report")}</button><button type="button" data-act="person" data-pilot="${esc(pilot)}">${t("Cancel")}</button></div>
+        <div class="row"><button class="primary" type="submit">${t("Send report")}</button><button type="button" ${line ? "data-act=\"loom\"" : `data-act="person" data-pilot="${esc(pilot)}"`}>${t("Cancel")}</button></div>
       </form>`,
     );
   }
   async function safetyPanel() {
     const r = await online.call("shields");
+    if (r.body?.error === "age-required") return ctx.askAge(() => safetyPanel());
     if (r.status !== 200) return toast(say(r));
     shields = r.body;
     const name = (p) => {
@@ -247,6 +253,7 @@ export function createSocial(ctx) {
     }
     const body = openPanel(t("{game}: friends board", { game: g.name }), `<p class="note">${t("Loading…")}</p>`);
     const r = await online.call("board", { ref: game });
+    if (r.body?.error === "age-required") return ctx.askAge(() => boardPanel(game));
     if (r.status !== 200) {
       body.innerHTML = `<p>${esc(say(r))}</p>`;
       return;
@@ -308,6 +315,7 @@ export function createSocial(ctx) {
   // ---- Wiring ----------------------------------------------------------------------
   async function act(op, extra, done) {
     const r = await online.call(op, extra);
+    if (r.body?.error === "age-required") return ctx.askAge(() => act(op, extra, done));
     if (r.status !== 200) return toast(say(r));
     done?.(r.body);
   }
@@ -361,8 +369,9 @@ export function createSocial(ctx) {
     add: (f) => act("friend-add", { code: f.code.value.trim() }, (b) => flockPanel(b.state === "friends" ? t("You're friends now.") : t("Request sent. They'll show up once they accept."))),
     label: (f) => act("friend-label", { pilot: chosen.pilot, label: f.label.value.trim() || null }, () => flockPanel(t("Name saved."))),
     report: (f) =>
-      act("report", { pilot: f.dataset.pilot, reason: f.reason.value, place: "fleecefall/" + ctx.where, ...(f.note.value.trim() ? { note: f.note.value.trim() } : {}) }, () => {
+      act("report", { pilot: f.dataset.pilot, reason: f.reason.value, place: "fleecefall/" + (f.dataset.line ? "loomworks" : ctx.where), ...(f.dataset.line ? { loom: [+f.dataset.line] } : {}), ...(f.note.value.trim() ? { note: f.note.value.trim() } : {}) }, () => {
         shields.muted.push(f.dataset.pilot);
+        if (f.dataset.line) return closePanel(), toast(t("Thanks. Your report was sent, and they're muted for you."));
         flockPanel(t("Thanks. Your report was sent, and they're muted for you."));
       }),
     delete: async (f) => {
@@ -385,5 +394,5 @@ export function createSocial(ctx) {
 
   // A new language redraws the badge (J8).
   const refresh = () => badge(online.state);
-  return { actions, accountPanel, flockPanel, boardPanel, choosePanel, refresh };
+  return { actions, accountPanel, flockPanel, boardPanel, choosePanel, reportPanel, refresh };
 }

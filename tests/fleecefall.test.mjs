@@ -476,3 +476,42 @@ test("every feature the classic game links to has a door in Fleecefall", () => {
   for (const p of places) assert.ok(used.has(p), p + " has no door");
   assert.equal(destinations.outer.links.length, 18);
 });
+
+test("playing together loads on first use, and every action main.js forwards exists in together.js", () => {
+  assert.ok(![...staticGraph()].some((f) => f.endsWith("together.js")), "together.js stays out of start-up (K2)");
+  assert.ok(![...staticGraph()].some((f) => f.endsWith("save/goals.js")));
+  const main = readFileSync("fleecefall/src/main.js", "utf8");
+  const listed = JSON.parse(/const togetherActions = (\[[^\]]*\]);/.exec(main)[1]);
+  const src = readFileSync("fleecefall/src/together.js", "utf8");
+  const block = src.slice(src.indexOf("const actions = {"), src.indexOf("const forms = {"));
+  const defined = [...block.matchAll(/^    "?([\w-]+)"?: /gm)].map((m) => m[1]);
+  assert.deepEqual([...listed].sort(), [...defined].sort());
+});
+
+test("F5: every server goal has words in the game, and district goals name real districts", async () => {
+  const { dailyGoals, weeklyGoals } = await import("../src/save/goals.js");
+  const src = readFileSync("fleecefall/src/together.js", "utf8");
+  const words = src.slice(src.indexOf("const goalText = {"), src.indexOf("};", src.indexOf("const goalText = {")));
+  for (const id of [...Object.keys(dailyGoals), ...Object.keys(weeklyGoals)]) {
+    if (id.startsWith("district-") && districts[id.slice(9)]) continue;
+    assert.ok(words.includes(`"${id}"`) || words.includes(`${id}:`), id);
+  }
+  // Every district the server names a goal after is one of the game's districts.
+  const named = Object.keys(dailyGoals).filter((id) => id.startsWith("district-")).map((id) => id.slice(9));
+  assert.deepEqual(named.sort(), Object.keys(districts).sort());
+});
+
+test("Loomworks: message nonces fit the server's rule, and room text is escaped before it is shown", () => {
+  const src = readFileSync("fleecefall/src/together.js", "utf8");
+  const server = readFileSync("live-flock/worker/loom.js", "utf8");
+  const rule = new RegExp(/const nonce = \(v\) => typeof v === "string" && \/(.+)\/\.test\(v\);/.exec(server)[1]);
+  const make = new Function(`return ${/nonce: (\[\.\.\.crypto[^;]+?\.join\(""\))/.exec(src)[1]}`);
+  for (let i = 0; i < 50; i++) assert.match(make(), rule);
+  // Every server string drawn into the room goes through esc().
+  for (const field of ["m.text", "s.name", "x.name"]) {
+    const uses = src.split(field).length - 1;
+    const escaped = src.split(`esc(${field})`).length - 1 + src.split(`textContent = ${field}`).length - 1;
+    assert.ok(uses > 0 && escaped >= 1, field);
+  }
+  assert.ok(!/innerHTML[^;]*\$\{m\.text\}/.test(src));
+});

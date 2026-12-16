@@ -3,7 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { localise } from "./strings.js?v=2b15eadcd383";
+import { localise } from "./strings.js?v=39b1a30929ef";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -262,7 +262,7 @@ export const destinations = Object.freeze({
     color: "#ffd9a0",
     angle: 5.25,
     blurb:
-      "Desks, focus blocks and a project shelf are still being built. The Big Computer and the VivaPath showcase are open today.",
+      "Rooms to work side by side are open: invitation codes, text and shared focus blocks that pay a little Wool. Desks and a project shelf are still being built; the Big Computer and the VivaPath showcase are open today.",
     links: [L("Big Computer", "terminal"), L("VivaPath showcase", "island-viva"), L("VivaPath", "viva")],
   },
   // The orbital outposts of the classic game (src/space.js), reached from one
