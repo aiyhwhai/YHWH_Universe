@@ -713,11 +713,16 @@ h3 {
   vertical-align: middle;
 }
 .medals i {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #ffffff22;
   border: 2px solid #ffffff33;
+  display: grid;
+  place-items: center;
+  font: 900 9px/1 "Nunito", system-ui;
+  font-style: normal;
+  color: var(--ink);
 }
 .medals i.t1 {
   background: var(--bronze);
@@ -1437,4 +1442,28 @@ body.building #toasts {
   #pvMeta {
     display: none;
   }
+}
+
+
+/* ---- Controls (J4) --------------------------------------------------------- */
+.keycap {
+  min-width: 92px;
+  padding: 8px 14px;
+  font-weight: 900;
+  font-family: "Nunito", system-ui;
+  border-bottom: 3px solid #0005 !important;
+}
+.keycap.listening {
+  background: var(--sky) !important;
+  color: var(--ink);
+  animation: pulse 1s ease-in-out infinite;
+}
+.linkish {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: var(--sky);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
 }

@@ -2,7 +2,7 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon } from "./ui.js?v=63fae116348b";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon } from "./ui.js?v=452474b4708d";
 import { games, tierNames } from "./data.js?v=f8cb13a309c3";
 import { sheepLooks } from "./models.js?v=887e30f2821a";
 
@@ -163,19 +163,19 @@ export function createSocial(ctx) {
       </form>
       ${received.length ? `<h3>Requests for you</h3><ul class="people">${received
         .map((f) => `<li><span class="who"><b>${esc(f.code || "A pilot")}</b><small>wants to join your Flock</small></span>
-          <button type="button" class="primary" data-act="accept" data-pilot="${f.pilot}">Accept</button>
-          <button type="button" data-act="remove" data-pilot="${f.pilot}">Decline</button>
-          <button type="button" data-act="person" data-pilot="${f.pilot}" aria-label="Safety options">⋯</button></li>`)
+          <button type="button" class="primary" data-act="accept" data-pilot="${esc(f.pilot)}">Accept</button>
+          <button type="button" data-act="remove" data-pilot="${esc(f.pilot)}">Decline</button>
+          <button type="button" data-act="person" data-pilot="${esc(f.pilot)}" aria-label="Safety options">⋯</button></li>`)
         .join("")}</ul>` : ""}
       <h3>Friends <small>${friends.length}</small></h3>
       ${friends.length ? `<ul class="people">${friends
         .map((f) => `<li>${look(f.look?.sheep)}<span class="who"><b>${esc(f.label || f.code || "Friend")}</b>
             <small>${f.away ? "Away" : `Island stage ${(f.look?.island ?? 0) + 1} · ${f.medals} medal${f.medals === 1 ? "" : "s"} · ${f.gold} gold`}${muted(f.pilot) ? " · muted" : ""}</small></span>
-            <button type="button" data-act="person" data-pilot="${f.pilot}">Options</button></li>`)
+            <button type="button" data-act="person" data-pilot="${esc(f.pilot)}">Options</button></li>`)
         .join("")}</ul>` : `<p class="note">No friends yet. Share your code, or add theirs above. Friends show up on boards for every game.</p>`}
       ${sent.length ? `<h3>Sent</h3><ul class="people">${sent
         .map((f) => `<li><span class="who"><b>${esc(f.label || "Request sent")}</b><small>Waiting for them to accept</small></span>
-          <button type="button" data-act="remove" data-pilot="${f.pilot}">Withdraw</button></li>`)
+          <button type="button" data-act="remove" data-pilot="${esc(f.pilot)}">Withdraw</button></li>`)
         .join("")}</ul>` : ""}
       <p class="note">Friends see your sheep, island stage and medal counts, never your wallet or Google account. Names you give friends are private to you.</p>
       <div class="row"><button type="button" data-act="flock">Refresh</button><button type="button" data-act="safety">Blocked and muted (${shields.blocked.length + shields.muted.length})</button><button type="button" data-act="account">Account</button></div>`;
@@ -191,10 +191,10 @@ export function createSocial(ctx) {
       `${f.state === "friends" ? `<form data-form="label"><label for="friendLabel">Private name<small class="note"> only you see it</small></label>
         <div class="row"><input id="friendLabel" name="label" maxlength="24" value="${esc(f.label || "")}" placeholder="${esc(f.code || "Friend")}"><button type="submit">Save</button></div></form>` : ""}
        <div class="menuList">
-        <button type="button" data-act="${isMuted ? "unmute" : "mute"}" data-pilot="${pilot}"><span>${isMuted ? "Unmute" : "Mute"}<small>${isMuted ? "Hear and see their chat again" : "Hide their chat and voice from you. They aren't told."}</small></span></button>
-        <button type="button" data-act="block" data-pilot="${pilot}"><span>Block<small>Ends the friendship, stops requests both ways and hides you from each other's boards</small></span></button>
-        <button type="button" data-act="report-form" data-pilot="${pilot}"><span>Report<small>Tell our team. Reporting also mutes them for you.</small></span></button>
-        ${f.state === "friends" ? `<button type="button" data-act="remove" data-pilot="${pilot}"><span>Remove from Flock<small>They aren't told, and can send a new request</small></span></button>` : ""}
+        <button type="button" data-act="${isMuted ? "unmute" : "mute"}" data-pilot="${esc(pilot)}"><span>${isMuted ? "Unmute" : "Mute"}<small>${isMuted ? "Hear and see their chat again" : "Hide their chat and voice from you. They aren't told."}</small></span></button>
+        <button type="button" data-act="block" data-pilot="${esc(pilot)}"><span>Block<small>Ends the friendship, stops requests both ways and hides you from each other's boards</small></span></button>
+        <button type="button" data-act="report-form" data-pilot="${esc(pilot)}"><span>Report<small>Tell our team. Reporting also mutes them for you.</small></span></button>
+        ${f.state === "friends" ? `<button type="button" data-act="remove" data-pilot="${esc(pilot)}"><span>Remove from Flock<small>They aren't told, and can send a new request</small></span></button>` : ""}
         <button type="button" data-act="flock"><span>Back to Flock</span></button>
        </div>`,
     );
@@ -202,14 +202,14 @@ export function createSocial(ctx) {
   function reportPanel(pilot) {
     openPanel(
       "Report a pilot",
-      `<form data-form="report" data-pilot="${pilot}">
+      `<form data-form="report" data-pilot="${esc(pilot)}">
         <fieldset class="reasons"><legend>What happened?</legend>
           ${reasons.map(([k, l], i) => `<label><input type="radio" name="reason" value="${k}" ${i ? "" : "checked"}> ${l}</label>`).join("")}
         </fieldset>
         <label for="reportNote">Anything else? <small class="note">optional, 280 characters</small></label>
         <textarea id="reportNote" name="note" maxlength="280" rows="3"></textarea>
         <p class="note">Reports are private. The pilot isn't told who reported them.</p>
-        <div class="row"><button class="primary" type="submit">Send report</button><button type="button" data-act="person" data-pilot="${pilot}">Cancel</button></div>
+        <div class="row"><button class="primary" type="submit">Send report</button><button type="button" data-act="person" data-pilot="${esc(pilot)}">Cancel</button></div>
       </form>`,
     );
   }
@@ -222,7 +222,7 @@ export function createSocial(ctx) {
       return esc(f?.label || f?.code || "Pilot " + p.slice(0, 6));
     };
     const rows = (list, act, verb) =>
-      list.length ? `<ul class="people">${list.map((p) => `<li><span class="who"><b>${name(p)}</b></span><button type="button" data-act="${act}" data-pilot="${p}">${verb}</button></li>`).join("")}</ul>` : `<p class="note">Nobody.</p>`;
+      list.length ? `<ul class="people">${list.map((p) => `<li><span class="who"><b>${name(p)}</b></span><button type="button" data-act="${act}" data-pilot="${esc(p)}">${verb}</button></li>`).join("")}</ul>` : `<p class="note">Nobody.</p>`;
     openPanel(
       "Blocked and muted",
       `<h3>Blocked</h3>${rows(shields.blocked, "unblock", "Unblock")}<h3>Muted</h3>${rows(shields.muted, "unmute", "Unmute")}

@@ -3,7 +3,7 @@
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=887e30f2821a";
 import { skyDome, starField, glowSprite } from "./engine.js?v=07107a1622a5";
-import { $, $$, esc, fmt, medalDots, tierTag } from "./ui.js?v=63fae116348b";
+import { $, $$, esc, fmt, medalDots, tierTag } from "./ui.js?v=452474b4708d";
 import { districts, destinations, games, ranks } from "./data.js?v=f8cb13a309c3";
 import { districtRank, districtPoints, nextRank } from "./rules.js?v=e9a90e15ba6d";
 import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";

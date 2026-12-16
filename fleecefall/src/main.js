@@ -4,15 +4,15 @@
 import { T } from "./models.js?v=887e30f2821a";
 import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
 import { createEngine, particles } from "./engine.js?v=07107a1622a5";
-import { createInput } from "./input.js?v=b114d31cac7b";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=33e70e0d63a1";
 import { createPlayer } from "./player.js?v=90309b3d8149";
 import { buildHome, buildHub } from "./worlds.js?v=d37300bc100b";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=9ed11d8415bb";
-import { createBuilder } from "./builder.js?v=52e86406f532";
-import { createStarMap } from "./starmap.js?v=f16b5a448fc7";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=137386f6b681";
+import { createBuilder } from "./builder.js?v=10cb808b199e";
+import { createStarMap } from "./starmap.js?v=2d7bf604089c";
 import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=f1e2194dea2c";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=63fae116348b";
+import { createSocial } from "./social.js?v=709cfe0c2f24";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=452474b4708d";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
 import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
@@ -82,8 +82,15 @@ async function start() {
   const online = createOnline({ handle, storage });
   ctx.online = online;
   ctx.handle = handle;
-  const input = createInput($("#view"), { onKey: key });
+  const input = createInput($("#view"), { onKey: key, bindings: settings.keys });
   ctx.input = input;
+  input.menus(() => {
+    try {
+      return panelOpen() || map.open || builder.active || !!ctx.onSkip;
+    } catch {
+      return false;
+    }
+  });
   const player = createPlayer(engine.scene, save.pilot.sheep);
   ctx.player = player;
 
@@ -357,9 +364,9 @@ async function start() {
     if (map.open) return (map.key(e), false);
     if (builder.active) return (builder.key(e), false);
     if (opening) return false;
-    if (e.code === "KeyM") (openMap(), e.preventDefault?.());
-    else if (e.code === "KeyB") openBuilder();
-    else if (e.code === "KeyH" && ctx.where !== "home") goHome();
+    if (input.is(e.code, "map")) (openMap(), e.preventDefault?.());
+    else if (input.is(e.code, "build")) openBuilder();
+    else if (input.is(e.code, "home") && ctx.where !== "home") goHome();
     return true;
   }
 
@@ -383,6 +390,13 @@ async function start() {
     garage: () => garagePanel(),
     settings: () => settingsPanel(),
     help: () => helpPanel(),
+    controls: () => controlsPanel(),
+    rebind: (b) => rebind(b),
+    "keys-reset": () => {
+      for (const k of Object.keys(settings.keys)) delete settings.keys[k];
+      commit();
+      controlsPanel("Keys reset to the defaults.");
+    },
     wool: () => woolPanel(),
     opening: () => {
       closePanel(true);
@@ -456,6 +470,7 @@ async function start() {
        <div class="setting"><span>Reduced motion<br><small class="note">Skips spins, shakes and fly-bys</small></span><button class="toggle" type="button" data-act="toggle" data-key="motion" aria-pressed="${settings.reducedMotion === true}">${settings.reducedMotion === null ? "System" : on(settings.reducedMotion)}</button></div>
        <div class="setting"><span>High contrast</span><button class="toggle" type="button" data-act="toggle" data-key="contrast" aria-pressed="${settings.highContrast}">${on(settings.highContrast)}</button></div>
        <div class="setting"><span>Hints</span><button class="toggle" type="button" data-act="toggle" data-key="hints" aria-pressed="${settings.hints}">${on(settings.hints)}</button></div>
+       <div class="setting"><span>Keyboard controls<br><small class="note">Change any key</small></span><button type="button" data-act="controls">Controls</button></div>
        <p class="note" style="margin-top:12px">Settings stay on this device.</p>`,
     );
     const bind = (id, fn) => $("#" + id).addEventListener("change", (e) => (fn(+e.target.value), applySettings(), commit()));
@@ -463,15 +478,43 @@ async function start() {
     bind("camspeed", (v) => (settings.camera = v));
     bind("textsize", (v) => (settings.textScale = v));
   }
+  // J4: rebind any key. Choosing a key another action uses swaps the two.
+  function controlsPanel(note = "") {
+    openPanel(
+      "Keyboard controls",
+      `${note ? `<p class="okNote" role="status">${esc(note)}</p>` : ""}
+       <div class="controls">${bindable
+         .map(([a, label]) => `<div class="setting"><span>${esc(label)}</span><button type="button" class="keycap" data-act="rebind" data-action="${a}" aria-label="${esc(label)}: ${esc(keyName(input.bound(a)))}. Change">${esc(keyName(input.bound(a)))}</button></div>`)
+         .join("")}</div>
+       <p class="note">Arrows, Enter and right Shift always work too. <kbd>Esc</kbd> always pauses.</p>
+       <div class="row"><button type="button" data-act="keys-reset">Reset to defaults</button><button type="button" data-act="settings">Back to settings</button></div>`,
+    );
+  }
+  function rebind(b) {
+    const action = b.dataset.action;
+    b.textContent = "Press a key…";
+    b.classList.add("listening");
+    input.capture((code) => {
+      if (!code) return controlsPanel();
+      if (reserved(code)) return controlsPanel(`${keyName(code)} can't be used. Pick another key.`);
+      const old = input.bound(action);
+      const clash = bindable.find(([a]) => a !== action && input.bound(a) === code)?.[0];
+      settings.keys[action] = code;
+      if (clash) settings.keys[clash] = old;
+      commit();
+      controlsPanel(clash ? `Swapped: ${bindable.find(([a]) => a === clash)[1]} is now ${keyName(old)}.` : `${bindable.find(([a]) => a === action)[1]}: ${keyName(code)}.`);
+    });
+  }
   function helpPanel() {
+    const k = (a) => `<kbd>${esc(keyName(input.bound(a)))}</kbd>`;
     openPanel(
       "How to play",
       `<h3>Keyboard and mouse</h3>
-       <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to walk, <kbd>Shift</kbd> to run, <kbd>Space</kbd> to jump. Hold <kbd>Space</kbd> in the air to fire the jetpack. <kbd>E</kbd> to use, <kbd>M</kbd> for the star map, <kbd>B</kbd> to build, <kbd>H</kbd> to fly home, <kbd>Esc</kbd> to pause. Drag to turn the camera, scroll to zoom.</p>
+       <p>${k("forward")}${k("left")}${k("back")}${k("right")} or arrows to walk, ${k("sprint")} to run, ${k("jump")} to jump. Hold ${k("jump")} in the air to fire the jetpack. ${k("use")} to use, ${k("map")} for the star map, ${k("build")} to build, ${k("home")} to fly home, <kbd>Esc</kbd> to pause. Drag to turn the camera, scroll to zoom. In menus, arrows and <kbd>Tab</kbd> move between buttons. <button type="button" class="linkish" data-act="controls">Change keys</button></p>
        <h3>Touch</h3>
        <p>Drag on the left half to walk and on the right half to look. <b>Jump</b> jumps, hold it in the air to fly. <b>Use</b> opens what you stand next to.</p>
        <h3>Gamepad</h3>
-       <p>Left stick to walk, right stick to look, <kbd>A</kbd> to jump and fly, <kbd>X</kbd> to use, <kbd>Start</kbd> to pause.</p>
+       <p>Left stick to walk, right stick to look, <kbd>A</kbd> to jump and fly, <kbd>X</kbd> to use, click the left stick or hold <kbd>RT</kbd> to run, <kbd>Y</kbd> for the star map, <kbd>RB</kbd> to build, <kbd>Select</kbd> to fly home, <kbd>Start</kbd> to pause. In menus and on the star map, the D-pad moves, <kbd>A</kbd> chooses and <kbd>B</kbd> goes back.</p>
        <h3>Building</h3>
        <p>Pick a piece from the tray and tap the island. A piece you don't own yet is bought when you place it. Tap a placed piece to rotate, move or store it. <kbd>R</kbd> rotates, <kbd>Del</kbd> stores, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, and undoing a purchase refunds it.</p>
        <h3>Falling off</h3>
@@ -772,6 +815,7 @@ async function start() {
     builder,
     map,
     online,
+    input,
     get radius() {
       return ctx.world.radius;
     },
