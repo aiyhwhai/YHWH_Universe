@@ -1,0 +1,38 @@
+# The Live Flock Worker on Fred's Cloudflare account (build list A3).
+# deploy/README.md is the runbook: releases, rollbacks, backups and restores.
+#
+# Every deployment names its environment; the top level is never deployed.
+#   npm run build && npx wrangler deploy --env staging --var RELEASE:$(git rev-parse HEAD)
+#   npx wrangler d1 migrations apply live-flock-staging --env staging --remote
+#
+# Database ids are not secrets. Secrets (GOOGLE_CLIENT_ID if Google sign-in is
+# wanted, SOLANA_RPC_URL if a private RPC is used) are set with
+# `wrangler secret put … --env <name>` and never written here.
+# The Buy Wool desk stays off: WOOL_DESK and WOOL_RECEIVER are not set anywhere.
+name = "live-flock"
+main = "dist/server/index.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+preview_urls = false
+
+[env.staging]
+name = "live-flock-staging"
+workers_dev = true
+vars = { ENVIRONMENT = "staging", GAME_URL = "https://fleecefall-staging.rocketsheep.workers.dev/", ALLOW_LOCALHOST = "on" }
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "live-flock-staging"
+database_id = "41b2d4d2-77ef-437c-834f-b94a0bc5ede4"
+migrations_dir = "drizzle"
+
+[env.production]
+name = "live-flock"
+workers_dev = true
+vars = { ENVIRONMENT = "production", GAME_URL = "https://aiyhwhai.github.io/YHWH_Universe/" }
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "live-flock-production"
+database_id = "5a51f7f4-1175-4862-a6ea-1fde66cbb479"
+migrations_dir = "drizzle"

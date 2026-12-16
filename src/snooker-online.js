@@ -1,7 +1,7 @@
 // Online snooker client: two seats and any number of spectators per room,
 // with the frame held by Live Flock (POST /v1/snooker). Never put a seat key
 // in an invitation: the link carries only the room code.
-import { endpoint } from "./session.js?v=7d6b0e6ef51c";
+import { endpoint } from "./session.js?v=76171fd0082f";
 import { newFrame } from "./snooker.js?v=70fdfeb2012e";
 
 const hex = () =>

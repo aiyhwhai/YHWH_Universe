@@ -1,4 +1,4 @@
-import { screenLink, screenSupported } from "./screen-link.js?v=ff701ba804a1";
+import { screenLink, screenSupported } from "./screen-link.js?v=16bb5618b3fc";
 const ticket = /^#watch=([\da-f]{64})$/.exec(
   globalThis.location?.hash || "",
 )?.[1];

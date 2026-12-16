@@ -1,4 +1,4 @@
-import { endpoint } from "./session.js?v=7d6b0e6ef51c";
+import { endpoint } from "./session.js?v=76171fd0082f";
 // Single-use links. The random key stays in the fragment. Only encrypted session
 // descriptions are exchanged through the service. No video or microphone upload.
 const hex = (b) =>
