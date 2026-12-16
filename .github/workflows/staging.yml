@@ -1,0 +1,79 @@
+name: Live checks
+# The critical path against a deployed environment (build list A7, T06, T07):
+# the server's live checks (live-flock/testing/remote.mjs) and the browser
+# critical path (tests/staging.py) against the real staging copy, its Live
+# Flock and its database. Nothing is stubbed. deploy/README.md has the URLs.
+#
+# Runs on every pull request that touches the server, the deployment or how
+# the game finds its server, every day, and by hand. By hand it can also check
+# production (server checks only; they make throwaway pilots and delete them).
+on:
+  pull_request:
+    paths:
+      - 'live-flock/**'
+      - 'deploy/**'
+      - 'src/environments.js'
+      - 'src/session.js'
+      - 'tests/staging.py'
+      - '.github/workflows/staging.yml'
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'staging or production'
+        default: 'staging'
+      release:
+        description: 'Commit the deployment should report (optional)'
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: live-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ENVIRONMENT: ${{ github.event.inputs.environment || 'staging' }}
+      RELEASE: ${{ github.event.inputs.release || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pick the environment
+        run: |
+          if [ "$ENVIRONMENT" = production ]; then
+            echo "FLOCK=https://live-flock.rocketsheep.workers.dev" >> "$GITHUB_ENV"
+            echo "GAME=https://aiyhwhai.github.io/YHWH_Universe/" >> "$GITHUB_ENV"
+            echo "ORIGIN=https://aiyhwhai.github.io" >> "$GITHUB_ENV"
+          else
+            echo "FLOCK=https://live-flock-staging.rocketsheep.workers.dev" >> "$GITHUB_ENV"
+            echo "GAME=https://fleecefall-staging.rocketsheep.workers.dev/" >> "$GITHUB_ENV"
+            echo "ORIGIN=https://fleecefall-staging.rocketsheep.workers.dev" >> "$GITHUB_ENV"
+          fi
+      - name: Server live checks
+        run: node live-flock/testing/remote.mjs "$FLOCK" "$ORIGIN" $RELEASE 2>&1 | grep -v ExperimentalWarning | grep -v trace-warnings
+      - uses: actions/setup-python@v5
+        if: env.ENVIRONMENT == 'staging'
+        with:
+          python-version: '3.12'
+      - name: Install Playwright Chromium
+        if: env.ENVIRONMENT == 'staging'
+        run: |
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Browser critical path on staging
+        if: env.ENVIRONMENT == 'staging'
+        run: SHOTS=shots python tests/staging.py "$GAME" "$FLOCK" $RELEASE
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-${{ env.ENVIRONMENT }}
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 14

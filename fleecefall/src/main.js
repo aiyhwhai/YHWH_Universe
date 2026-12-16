@@ -3,27 +3,27 @@
 // their island. Everything else lives in the pause menu (Esc).
 import { T } from "./models.js?v=8f71a2c82bae";
 import { loadOverrides, dispose, setDetail } from "./models.js?v=8f71a2c82bae";
-import { createEngine, particles } from "./engine.js?v=1788c1044f0f";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=7edd7f2c23c4";
+import { createEngine, particles } from "./engine.js?v=97a785d0acb8";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=a125503fe3b1";
 import { createPlayer } from "./player.js?v=d6c9944b5488";
-import { buildHome, buildHub } from "./worlds.js?v=6b3d48561d4d";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=25be59efaafe";
-import { createBuilder } from "./builder.js?v=30277c44926b";
-import { createStarMap } from "./starmap.js?v=e112fc8a1e30";
-import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=a22de43743c9";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=6a0645554b05";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=d14b8589b808";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=ff518ed47d57";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=32f1991dac4c";
+import { buildHome, buildHub } from "./worlds.js?v=d54485a6524d";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=e0a742056567";
+import { createBuilder } from "./builder.js?v=8a253cf9aad3";
+import { createStarMap } from "./starmap.js?v=61ab522fd4bd";
+import { createOnline } from "./online.js?v=bde18ec2411e";
+import { createSocial } from "./social.js?v=1c8e869db120";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=4b299a81693f";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=aeda7376fc21";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=0643e7f82bbf";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=c1e3284b8ffe";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks, make } from "./models.js?v=8f71a2c82bae";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=d13864a5215a";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=2f85ed6e1622";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=f55fde3e42e0";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=cf9b24b95560";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -36,8 +36,10 @@ function fail(title, text) {
   boot.classList.add("failed");
   boot.classList.remove("gone");
   boot.innerHTML = `<div class="bootMark" aria-hidden="true"></div><h2>${esc(t(title))}</h2><p>${esc(t(text))}</p>
-    <button class="primary" type="button" onclick="location.reload()">${t("Try again")}</button>
+    <button class="primary" type="button">${t("Try again")}</button>
     <a class="ghost" style="color:#fff;margin-top:6px" href="../">${t("Play RocketSheep Odyssey instead")}</a>`;
+  // No inline handlers: the page's Content-Security-Policy refuses them (L2).
+  boot.querySelector("button").addEventListener("click", () => location.reload());
 }
 // The browser's language until the save says otherwise (J8).
 setLanguage(detectLanguage());
@@ -90,8 +92,11 @@ async function start() {
     where: "home",
     world: null,
     cam: { yaw: 0, pitch: 0.32, dist: 8.5 },
+    settings,
     setGoal,
   };
+  // J10: photo mode (photo.js) once opened; declared early for the frame loop.
+  let photo = null, photoLoad = null;
   // Online parts (cloud backup, server Wool, Flock) start only with a session.
   const online = createOnline({ handle, storage });
   ctx.online = online;
@@ -100,7 +105,7 @@ async function start() {
   ctx.input = input;
   input.menus(() => {
     try {
-      return panelOpen() || map.open || builder.active || !!ctx.onSkip;
+      return panelOpen() || map.open || builder.active || !!ctx.onSkip || !!photo?.active;
     } catch {
       return false;
     }
@@ -332,12 +337,14 @@ async function start() {
     $("#medalChip").setAttribute("aria-label", t("{n} medals", { n: medalTotal() }));
     $("#mapBtn").hidden = !has(save, "tutorial");
     $("#buildBtn").hidden = ctx.where !== "home" || !has(save, "tutorial");
+    $("#photoBtn").hidden = !has(save, "tutorial");
     $("#soundBtn").setAttribute("aria-pressed", String(soundOn()));
   }
   function applySettings() {
     document.body.classList.toggle("contrast", settings.highContrast);
     document.body.classList.toggle("still", !!(settings.reducedMotion ?? false));
     document.documentElement.style.setProperty("--scale", String(settings.textScale / 100));
+    document.body.classList.toggle("bigText", settings.textScale >= 140);
     setSound(settings.audio.sfx, settings.audio.volume / 100);
   }
   $("#soundBtn").onclick = () => {
@@ -349,6 +356,7 @@ async function start() {
   $("#mapBtn").onclick = () => openMap();
   $("#buildBtn").onclick = () => openBuilder();
   $("#pauseBtn").onclick = () => pauseMenu();
+  $("#photoBtn").onclick = () => openPhoto();
   $("#woolChip").onclick = () => woolPanel();
   $("#medalChip").onclick = () => shelfPanel();
   $("#touch").hidden = !input.state.touch;
@@ -421,6 +429,7 @@ async function start() {
       e.preventDefault();
       return false;
     }
+    if (photo?.active) return (photo.key(e) ? (e.preventDefault?.(), false) : false);
     if (e.code === "Escape" || e.key === "Escape") {
       if (map.open) return (map.key(e), false);
       if (builder.active) return (builder.key(e), false);
@@ -438,6 +447,7 @@ async function start() {
     if (input.is(e.code, "map")) (openMap(), e.preventDefault?.());
     else if (input.is(e.code, "build")) openBuilder();
     else if (input.is(e.code, "home") && ctx.where !== "home") goHome();
+    else if (input.is(e.code, "photo") && has(save, "tutorial")) openPhoto();
     return true;
   }
 
@@ -453,6 +463,7 @@ async function start() {
   // ---- Panels ---------------------------------------------------------------
   const actions = {
     resume: () => closePanel(),
+    photo: () => openPhoto(),
     map: () => openMap(),
     build: () => openBuilder(),
     home: () => goHome(),
@@ -533,7 +544,7 @@ async function start() {
       if (k === "hints") settings.hints = !settings.hints;
       if (k === "captions") settings.captions = !settings.captions;
       if (k === "diagnostics") diag.set((settings.diagnostics = !settings.diagnostics));
-      if (k === "motion") settings.reducedMotion = settings.reducedMotion === true ? false : true;
+      if (k === "motion") settings.reducedMotion = settings.reducedMotion === null ? true : settings.reducedMotion ? false : null;
       if (k === "sound") settings.audio.sfx = !settings.audio.sfx;
       if (k === "graphics") settings.graphics = { auto: "full", full: "phone", phone: "auto" }[settings.graphics];
       applySettings();
@@ -558,6 +569,7 @@ async function start() {
         ${done && ctx.where === "home" ? menuButton("build", t("Build"), t("Place set pieces bought with Wool · {key}", { key: key("build") })) : ""}
         ${ctx.where !== "home" ? menuButton("home", t("Fly home"), t("Back to your island · {key}", { key: key("home") })) : ""}
         ${done ? menuButton("wardrobe", t("Wardrobe"), t("Choose your pilot from the cast")) : ""}
+        ${done ? menuButton("photo", t("Photo mode"), t("Pause, frame a shot and save it · {key}", { key: key("photo") })) : ""}
         ${menuButton("shelf", t("Trophy shelf"), t("Medals and district ranks"))}
         ${done ? menuButton("goals", t("Goals"), t("Three a day and one a week, paid in Wool")) : ""}
         ${done ? menuButton("garage", t("Garage"), t("Your vehicles and the race calendar")) : ""}
@@ -639,7 +651,7 @@ async function start() {
   function settingsPanel() {
     const on = (v) => (v ? t("On") : t("Off"));
     const toggle = (key, value, label, note = "") =>
-      `<div class="setting"><span id="set-${key}">${label}${note ? `<br><small class="note">${note}</small>` : ""}</span><button class="toggle" type="button" data-act="toggle" data-key="${key}" aria-labelledby="set-${key}" ${typeof value === "boolean" ? `aria-pressed="${value}"` : ""}>${typeof value === "boolean" ? on(value) : value}</button></div>`;
+      `<div class="setting"><span id="set-${key}">${label}${note ? `<br><small class="note">${note}</small>` : ""}</span><button class="toggle" type="button" data-act="toggle" data-key="${key}" aria-describedby="set-${key}" ${typeof value === "boolean" ? `aria-pressed="${value}"` : ""}><span class="sr">${label}: </span>${typeof value === "boolean" ? on(value) : value}</button></div>`;
     const range = (id, label, min, max, value, step = 1) =>
       `<div class="setting"><label for="${id}">${label}</label><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></div>`;
     openPanel(
@@ -664,7 +676,7 @@ async function start() {
        ${toggle("captions", settings.captions, t("Sound captions"), t("Names each sound on screen, for playing without sound"))}
        <div class="setting"><span>${t("Keyboard controls")}<br><small class="note">${t("Change any key")}</small></span><button type="button" data-act="controls">${t("Controls")}</button></div>
        <h3 class="section">${t("Places")}</h3>
-       <div class="setting"><span>${t("WallSheep market district")}<br><small class="note">${t("Opt-in. Token prices and outside venues appear only there.")}</small></span><button class="toggle" type="button" data-act="${wallsheepOpen(save) ? "wallsheepOff" : "wallsheepOn"}" aria-pressed="${wallsheepOpen(save)}">${wallsheepOpen(save) ? t("Shown") : t("Hidden")}</button></div>
+       <div class="setting"><span>${t("WallSheep market district")}<br><small class="note">${t("Opt-in. Token prices and outside venues appear only there.")}</small></span><button class="toggle" type="button" data-act="${wallsheepOpen(save) ? "wallsheepOff" : "wallsheepOn"}" aria-pressed="${wallsheepOpen(save)}"><span class="sr">${t("WallSheep market district")}: </span>${wallsheepOpen(save) ? t("Shown") : t("Hidden")}</button></div>
        <h3 class="section">${t("Diagnostics")}</h3>
        ${toggle("diagnostics", settings.diagnostics, t("Local diagnostics"), t("Keeps load times, frame times and errors on this device, to share if you report a problem. Never wallet, chat or account data."))}
        ${settings.diagnostics ? `<div class="setting"><span>${t("Diagnostics report")}</span><button type="button" data-act="diagnostics">${t("View")}</button></div>` : ""}
@@ -831,7 +843,7 @@ async function start() {
   }
   // Section E: games rebuilt inside Fleecefall, loaded on first use.
   let playing = null;
-  const loadPlay = () => (playing ??= import("./play.js?v=9efbeba29121").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  const loadPlay = () => (playing ??= import("./play.js?v=5d73aff459ac").then((m) => (ctx.play$ = m.createPlay(ctx))));
   ctx.loadPlay = loadPlay;
   ctx.refreshHud = () => refreshHud();
   function gamePanel(game) {
@@ -981,6 +993,11 @@ async function start() {
     }
     ctx.world?.update(dt, now);
     if (opening || map.open) return;
+    if (photo?.active) {
+      photo.update(dt);
+      engine.followShadow(player.pos);
+      return;
+    }
     if (builder.active) {
       builder.camera(dt, input);
       return;
@@ -1025,12 +1042,21 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=c4e07b8bc671").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=cf5f5527dbab").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
       return loadTogether().then((T) => T.actions[a](b));
     };
+  // J10: photo mode, loaded on first use.
+  function openPhoto() {
+    if (opening || builder.active || !has(save, "tutorial")) return;
+    closePanel(true);
+    if (map.open) ctx.closeMap();
+    photoLoad ??= import("./photo.js?v=4a7a9b0cfd6b").then((m) => (photo = m.createPhoto(ctx)));
+    return photoLoad.then((p) => p.open());
+  }
+  ctx.afterPhoto = () => (snapCamera(), (promptKey = null));
   ctx.askAge = (then) => loadTogether().then((T) => T.agePanel(then));
   ctx.reportLine = (pilot, n) => social.reportPanel(pilot, n);
   ctx.refreshWool = () => setWool(woolBalance(save));
@@ -1089,6 +1115,10 @@ async function start() {
     builder,
     map,
     online,
+    get photo() {
+      return photo;
+    },
+    openPhoto: () => openPhoto(),
     input,
     get radius() {
       return ctx.world.radius;

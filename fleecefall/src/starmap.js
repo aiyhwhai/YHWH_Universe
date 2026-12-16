@@ -2,13 +2,13 @@
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=8f71a2c82bae";
-import { skyDome, starField, glowSprite } from "./engine.js?v=1788c1044f0f";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=d14b8589b808";
-import { localise } from "./strings.js?v=6a0645554b05";
-import { districts, destinations, games, ranks } from "./data.js?v=d13864a5215a";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=2f85ed6e1622";
+import { skyDome, starField, glowSprite } from "./engine.js?v=97a785d0acb8";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=aeda7376fc21";
+import { localise } from "./strings.js?v=4b299a81693f";
+import { districts, destinations, games, ranks } from "./data.js?v=f55fde3e42e0";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=cf9b24b95560";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=32f1991dac4c";
+import { wallsheepOpen } from "./wallsheep.js?v=c1e3284b8ffe";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -201,9 +201,27 @@ export function createStarMap(ctx) {
       const vis = proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.1 && !flying;
       b.style.display = vis ? "" : "none";
       if (vis) {
-        b.style.left = ((proj.x + 1) / 2) * w + "px";
+        // J5: keep the whole label on screen, even with large text.
+        const half = b.offsetWidth / 2 + 6;
+        b.style.left = Math.min(w - half, Math.max(half, ((proj.x + 1) / 2) * w)) + "px";
         b.style.top = ((1 - proj.y) / 2) * h + "px";
       }
+    }
+    // J5: labels that land on each other (close islands, large text) are
+    // nudged down until every one can be read and tapped on its own.
+    const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
+    shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const boxes = [];
+    for (const b of shown) {
+      let top = parseFloat(b.style.top);
+      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (!hit) break;
+        top = hit.y + (hit.h + ht) / 2 + 4;
+      }
+      b.style.top = top + "px";
+      boxes.push({ x: left, y: top, w: wd, h: ht });
     }
   });
 

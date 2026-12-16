@@ -14,28 +14,28 @@
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=8f71a2c82bae";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=d14b8589b808";
-import { N_ } from "./strings.js?v=6a0645554b05";
-import { sfx } from "./audio.js?v=ff518ed47d57";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=d13864a5215a";
-import { finishRun, ff } from "./rules.js?v=2f85ed6e1622";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=aeda7376fc21";
+import { N_ } from "./strings.js?v=4b299a81693f";
+import { sfx } from "./audio.js?v=0643e7f82bbf";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=f55fde3e42e0";
+import { finishRun, ff } from "./rules.js?v=cf9b24b95560";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=430b4311bf47";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=a321ae7640f0";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=3cb51cd93bc8"),
-  "cloud-court": () => import("./game-court.js?v=95c4720dc18a"),
-  "comet-wing": () => import("./game-wing.js?v=5a9adb595afb"),
-  "lyras-lantern": () => import("./game-lyra.js?v=6197355f975e"),
-  "sunbreak-surf": () => import("./game-festival.js?v=77b16f6e4a36"),
-  "snowboard-downhill": () => import("./game-festival.js?v=77b16f6e4a36"),
-  "wild-flock": () => import("./game-wild.js?v=b53df23ec479"),
-  "comet-capers": () => import("./game-capers.js?v=6d2b1bbd29ab"),
-  "rocket-circuit": () => import("./game-circuit.js?v=90d587ee6812"),
-  "ring-rally": () => import("./game-sky.js?v=edc12fc9f74e"),
-  "sky-mail": () => import("./game-sky.js?v=edc12fc9f74e"),
-  "comet-chase": () => import("./game-sky.js?v=edc12fc9f74e"),
+  "fleece-speed": () => import("./game-speed.js?v=43862c520232"),
+  "cloud-court": () => import("./game-court.js?v=3c4a75db1296"),
+  "comet-wing": () => import("./game-wing.js?v=55b5ade6a69f"),
+  "lyras-lantern": () => import("./game-lyra.js?v=e84d426a4086"),
+  "sunbreak-surf": () => import("./game-festival.js?v=7f7f328a7314"),
+  "snowboard-downhill": () => import("./game-festival.js?v=7f7f328a7314"),
+  "wild-flock": () => import("./game-wild.js?v=fb3defad7304"),
+  "comet-capers": () => import("./game-capers.js?v=611e36a5accd"),
+  "rocket-circuit": () => import("./game-circuit.js?v=fbfede64384a"),
+  "ring-rally": () => import("./game-sky.js?v=3746b02869ba"),
+  "sky-mail": () => import("./game-sky.js?v=3746b02869ba"),
+  "comet-chase": () => import("./game-sky.js?v=3746b02869ba"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 

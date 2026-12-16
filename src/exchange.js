@@ -1,4 +1,5 @@
 import { tape } from "./tape.js?v=17ce10bb001c";
+import { environmentFor } from "./environments.js?v=376f5e4958c3";
 import { mint, jupiterURL } from "./rules.js?v=b2eb0fcd8fb8";
 export const venues = {
   jupiter: [
@@ -35,7 +36,7 @@ export function exchangePage(key) {
     content = `<div class="wsDesk"><div class="wsSide">${header}<button class="primary" data-panel="swap-desk">Swap tokens · Jupiter</button><div class="marketTiles">${menu}</div>${mintRow}${risk}</div>${tape}</div>`;
   } else if (key === "swap-desk") {
     title = "WallSheep · Jupiter swap";
-    content = `<div class="wsDesk"><div class="wsSide"><iframe id="jupFrame" title="Jupiter swap form" src="https://rocketsheep-live-flock.safepesto5.chatgpt.site/exchange" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe><button data-panel="token">Venue directory</button><p>If the wallet or a route is unavailable, try Jupiter directly. Check that the selected token matches this mint.</p>${mintRow}${external("Open jup.ag", jupiterURL)}${risk}</div>${tape}</div>`;
+    content = `<div class="wsDesk"><div class="wsSide"><iframe id="jupFrame" title="Jupiter swap form" src="${new URL(environmentFor(globalThis.location).endpoint).origin}/exchange" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe><button data-panel="token">Venue directory</button><p>If the wallet or a route is unavailable, try Jupiter directly. Check that the selected token matches this mint.</p>${mintRow}${external("Open jup.ag", jupiterURL)}${risk}</div>${tape}</div>`;
   } else {
     const [name, type, url] = venues[key];
     title = name;

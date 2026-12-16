@@ -8,8 +8,8 @@
 import { startEvent, medals, gameAt, riding, targetFor } from "../../src/festival.js?v=853baad2ba69";
 import { eventView } from "../../src/festival-view.js?v=fe126ab833cb";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
-import { t } from "./strings.js?v=6a0645554b05";
+import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { t } from "./strings.js?v=4b299a81693f";
 
 const sheets = [new URL("../../src/experience.css?v=4420b8d998f8", import.meta.url).href];
 const sheet = new URL("../../src/festival.css?v=b09efd90b71c", import.meta.url).href;
