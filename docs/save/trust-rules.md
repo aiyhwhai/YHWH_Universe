@@ -31,7 +31,7 @@ Everything else may stay on the device. The local save can be edited by its owne
 | Wool paid for finishing a run, signed in (B5) | Recorded | Claim carries a unique id, the event and the result. The server pays the amount from its own table, at most once per id, and applies the limits F1 sets: a ceiling per event, a ceiling per day, and the smaller payout for repeating one event many times in a day |
 | First-time medal bonus (D6) | Recorded | Paid once per player for each game and tier, keyed by player, game and tier, not by claim |
 | Tutorial grant (C3) | Recorded | Paid once per player, keyed by player |
-| Daily and weekly goals (F5) | Recorded | The server's clock decides the day and week. One payout per goal per period |
+| Daily and weekly goals (F5) | Server-run | The server sets the goals and checks them against its own finish records. Its clock decides the day and week. One payout per goal per period |
 | Seasonal cup rewards (F6) | Checked | Paid only from checked results |
 | Guest Wool, and Wool from the old game's credits (B2) | Local | Stays in `wool.local` and is spendable in solo play |
 | Guest Wool carried over at sign-in (B7) | Recorded | Moved to the ledger and labelled as carried; after that `wool.local` is zero. Everything carried into one account, from any number of guest saves, counts against one lifetime ceiling, so making new guest saves gains nothing |
