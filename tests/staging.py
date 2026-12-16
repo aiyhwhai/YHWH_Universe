@@ -18,6 +18,11 @@ must match the one the server builds for this environment. Then:
   4. the account is deleted again;
   5. a save from a newer release opens read-only and is left untouched (T40).
 
+A game on localhost (python -m http.server, with SITE set to the staging
+address, which the sign-in text names) tests this checkout's game against the
+staging server; pull requests do this, so the check never waits for staging
+to be released.
+
 FLOCK_RELAY=http://localhost:8790 sends the server calls to a local Worker
 (live-flock/testing/local-flock.mjs) instead, to try the suite offline with
 the game served on localhost.
@@ -33,6 +38,9 @@ relay = os.environ.get('FLOCK_RELAY')
 # The address the sign-in text names: the game's own, except for a local copy,
 # which uses staging's (src/environments.js).
 site = os.environ.get('SITE', game)
+# A copy of the game served from this checkout on localhost (pull requests):
+# it talks to the staging server, which allows localhost.
+local = game.startswith(('http://localhost', 'http://127.0.0.1'))
 out = Path(os.environ.get('SHOTS', '/tmp/staging')); out.mkdir(exist_ok=True, parents=True)
 ff = game + 'fleecefall/'
 
@@ -154,11 +162,15 @@ with sync_playwright() as pw:
         if not relay:
             # Cloudflare refuses urllib's default user agent.
             get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'fleecefall-staging-check/1'})))
-            served = get(game + '__release')
             server = get(flock + '/health')
-            print('Staging site', served, 'server', server)
+            if local:
+                print('Local game from this checkout, server', server)
+            else:
+                served = get(game + '__release')
+                print('Staging site', served, 'server', server)
+                if release:
+                    assert served['release'] == release, served
             if release:
-                assert served['release'] == release, served
                 assert server['release'] == release, server
 
         # 1. The classic game loads and signs in with Phantom.
