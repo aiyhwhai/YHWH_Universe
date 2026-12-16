@@ -4,6 +4,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Now: decisions and accounts only Fred can give
 
+0. **Fix GitHub Actions billing** (refused since about 07:40 UTC), then re-run the failed jobs on every open PR.
 1. **Review and merge the open PRs** in the order 15, 11, 14, then 12 and 13 (renumber the second 0008 migration). See [README.md](README.md#what-shipped).
 2. **A3: a Cloudflare account** for the Live Flock worker and its D1 databases. It unblocks A4 (client points at our server), A5 (staging), A6/T40 (rollback drill), T06 (real cloud restore), and live testing of everything server side in PRs 9, 10, 12 and 13.
 3. **A8: agree the design document**, and with it K1 (the proposed performance budget in `docs/fleecefall/README.md`) and the defaults listed under "Decisions taken without Fred" there.

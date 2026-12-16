@@ -23,6 +23,8 @@ The original HWYH repository was not changed. Nothing was deployed, merged, sign
 | [14](https://github.com/aiyhwhai/YHWH_Universe/pull/14) | `claude/project-thread-0tb4qq` → PR 11's branch | The twenty pilots, the rocket and the launch pad as Blender models in Fleecefall | Verify passed; browser shards were still running |
 | [15](https://github.com/aiyhwhai/YHWH_Universe/pull/15) | `claude/jetpack-ci-timeout` → main | Longer waits in `tests/jetpack.py` for points played on slow runners | All five jobs passed |
 
+**GitHub Actions stopped running at about 07:40 UTC.** Every job since then is refused with "recent account payments have failed or your spending limit needs to be increased" (Billing & plans on Fred's account), so the latest pushes have no CI result. PR 11's head (`0685d30`) was checked locally instead with the same commands: Verify (`node --check` on all sources, 361 Node tests, 61 Live Flock tests, worker build and validate) and the full `tests/fleecefall.py` all pass. Its previous code commit `7773ad5` passed all five CI jobs. Once billing is fixed, re-run the failed jobs.
+
 Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others), then 11, then 14 (its base moves to main), then 12 and 13 in either order, **renumbering the second one's `0008_*.sql` migration** because both PRs add a migration numbered 0008.
 
 ## What was tested, and how
@@ -47,6 +49,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 
 | Needs | For | Who |
 |---|---|---|
+| GitHub Actions billing or spending limit | Any CI result on new pushes (refused since about 07:40 UTC) | Fred |
 | A Cloudflare account with Workers and D1 | Deploying Live Flock (A3), then pointing the client at it (A4), staging (A5), the rollback drill (A6), a real cloud-restore test (T06) | Fred |
 | Agreement on the design document | A8, and through it the art style guide and the performance budget (K1) | Fred |
 | Receiving wallet, refund rules, caps; EU legal advice; security review | Buy Wool desk (H3, H4, H6, H5); it stays off until then | Fred, a lawyer, a reviewer |
