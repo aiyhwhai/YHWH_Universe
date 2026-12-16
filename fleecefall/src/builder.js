@@ -1,12 +1,12 @@
 // The free island builder (C5): buy set pieces with Wool, then place, move,
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
-import { T, make, mat } from "./models.js?v=80a858ba67a5";
-import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=51d7f3031846";
-import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=5016c153a129";
-import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=05afc6e7b177";
+import { T, make, mat } from "./models.js?v=73f2e41f59f6";
+import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=b9971ce2e906";
+import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=8324aecc2c23";
+import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=0202bbbaed70";
 import { woolBalance } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { islandRadius } from "./data.js?v=5016c153a129";
+import { islandRadius } from "./data.js?v=8324aecc2c23";
 
 export function createBuilder(ctx) {
   const { engine, save } = ctx;
@@ -74,6 +74,8 @@ export function createBuilder(ctx) {
       const cam = new T.PerspectiveCamera(32, 1, 0.1, 100);
       cam.position.set(c.x + size * 0.9, c.y + size * 0.6, c.z + size * 1.3);
       cam.lookAt(c);
+      // A universe's materials (toon, watercolour, physical) on the thumbnail too.
+      engine.look?.restyle?.(s);
       thumbRenderer.render(s, cam);
       thumbs.set(id, thumbRenderer.domElement.toDataURL());
     } catch {
@@ -110,6 +112,7 @@ export function createBuilder(ctx) {
       const cam = new T.PerspectiveCamera(30, 1, 0.1, 100);
       cam.position.set(c.x, c.y + big * 0.55, c.z + big * 1.55);
       cam.lookAt(c);
+      engine.look?.restyle?.(s);
       for (let i = 0; i < frames; i++) {
         m.rotation.y = (i / frames) * Math.PI * 2;
         thumbRenderer.render(s, cam);

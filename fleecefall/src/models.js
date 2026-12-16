@@ -1111,14 +1111,22 @@ const standIns = new WeakSet();
 const kept = new WeakSet();
 let loader;
 let base = typeof location === "undefined" ? "file:///" : location.href;
-export async function loadOverrides(url) {
+// Several maps may be given: a universe's own map (fleecefall/universes/<id>/
+// models.json) comes after the game's and wins for the names it lists. Each
+// entry's url is read relative to the map that lists it.
+export async function loadOverrides(...urls) {
   try {
-    base = new URL(url, base).href;
-    const res = await fetch(base, { cache: "no-cache" });
-    if (!res.ok) return 0;
-    const list = await res.json();
-    for (const [k, v] of Object.entries(list || {}))
-      if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, v);
+    const maps = await Promise.all(
+      urls.filter(Boolean).map(async (url) => {
+        const href = new URL(url, base).href;
+        const res = await fetch(href, { cache: "no-cache" });
+        return [href, res.ok ? await res.json() : {}];
+      }),
+    );
+    if (maps.length) base = maps[0][0];
+    for (const [href, list] of maps)
+      for (const [k, v] of Object.entries(list || {}))
+        if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, { ...v, url: new URL(v.url, href).href });
     if (!entries.size) return 0;
     const wanted = new Set([...entries].filter(([, v]) => !v.lazy).map(([k]) => k));
     for (const g of pending) {

@@ -34,6 +34,7 @@ Play it at `fleecefall/` next to the classic game. Serve the repository root wit
 23. **Visiting friends (G2).** *Visit* on a friend flies you to their island as the server shows it (stage, owned pieces and vehicles, verified medals). Their pilot waits by the shelf; walk up to like the island. *Island visitors* lists your visits, likes and recent visitors.
 24. **Loomworks rooms (G11).** Make a room or join by code; text, who is here, 25- or 50-minute focus blocks with a live clock and a Wool claim, owner tools (code, remove), mute and report for people and single messages, and pinned share links for adults.
 25. **The age question (L4).** The first social screen asks the birth month and year once. Under 16 keeps everything but the Flock; adult-only tools stay hidden under 18.
+26. **Four universes, one game.** *Universe* in the pause menu switches the art direction of the whole game: The RocketSheep (the original), CartoonSheep (cel-shaded), Hand of YHWH (ink and watercolour) and The Real Sheep (realistic 3D). The save, Wool, medals, friends and rules are the same in all four; only models, materials, light, sky, screen finish and the interface skin change. See [universes.md](universes.md).
 
 ## Languages (J7, J8)
 

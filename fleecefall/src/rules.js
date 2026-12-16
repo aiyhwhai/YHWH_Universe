@@ -21,7 +21,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=5016c153a129";
+} from "./data.js?v=8324aecc2c23";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.

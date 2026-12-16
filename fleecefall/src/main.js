@@ -1,29 +1,30 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=80a858ba67a5";
-import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
-import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=959c97f1c6f5";
-import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=55b4ffaa5546";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=caa32e991287";
-import { createBuilder } from "./builder.js?v=fa6abf8fe0d4";
-import { createStarMap } from "./starmap.js?v=82677727833c";
+import { T } from "./models.js?v=73f2e41f59f6";
+import { loadOverrides, dispose } from "./models.js?v=73f2e41f59f6";
+import { createEngine, particles } from "./engine.js?v=3886087006f7";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=0a781f160b87";
+import { createPlayer } from "./player.js?v=ba9495810339";
+import { buildHome, buildHub } from "./worlds.js?v=5c6bba278def";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=cc6f37418b94";
+import { createBuilder } from "./builder.js?v=25299ca9b18b";
+import { createStarMap } from "./starmap.js?v=fce3acf762fa";
 import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=f7d17a4ecb09";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=39b1a30929ef";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=51d7f3031846";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=90cd49b2b4f6";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=90c479b74e14";
+import { createSocial } from "./social.js?v=16bbbb40fa1e";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=2c1ee84ebd5c";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=b9971ce2e906";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=d1309e5da7ab";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=fb04c32b1e41";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=5016c153a129";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=05afc6e7b177";
+import { sheepLooks, make } from "./models.js?v=73f2e41f59f6";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=8324aecc2c23";
+import { universes, universeById, chosenUniverse, chooseUniverse, loadLook } from "./universe.js?v=49d83544de2d";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=0202bbbaed70";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -76,8 +77,11 @@ async function start() {
   const phone = settings.graphics === "phone" || (settings.graphics === "auto" && (matchMedia("(pointer: coarse)").matches || Math.min(innerWidth, innerHeight) < 600));
   applySettings();
 
-  const engine = createEngine($("#view"), { phone, reducedMotion });
-  const fx = particles(engine.scene, phone ? 90 : 180);
+  // The universe this device plays in (universe.js): only its art differs.
+  const universe = chosenUniverse(params, storage);
+  const look = await loadLook(universe, { phone, reducedMotion });
+  const engine = createEngine($("#view"), { phone, reducedMotion, look });
+  const fx = particles(engine.scene, phone ? 90 : 180, look);
   const ctx = {
     engine,
     save,
@@ -453,6 +457,8 @@ async function start() {
     build: () => openBuilder(),
     home: () => goHome(),
     wardrobe: () => wardrobePanel(),
+    universe: () => universePanel(),
+    "universe-go": (b) => enterUniverse(b.dataset.id),
     shelf: () => shelfPanel(),
     garage: () => garagePanel(),
     settings: () => settingsPanel(),
@@ -558,6 +564,7 @@ async function start() {
         ${done ? menuButton("goals", t("Goals"), t("Three a day and one a week, paid in Wool")) : ""}
         ${done ? menuButton("garage", t("Garage"), t("Your vehicles and the race calendar")) : ""}
         ${menuButton("wool", t("Wool"), t("Your balance and how to earn more"))}
+        ${menuButton("universe", t("Universe"), t("{name}: switch the art style of the whole game", { name: universeById(universe).name }))}
         ${menuButton("settings", t("Settings and help"), t("Sound, language, controls, accessibility and how to play"))}
         ${tutorial?.active ? menuButton("skipTutorial", t("Skip the tutorial"), t("Fix the rocket and open the island now")) : ""}
         ${menuButton("opening", t("Watch the opening again"))}
@@ -774,12 +781,41 @@ async function start() {
       { wide: true },
     );
   }
+  // Universes: the same island, save and Wool in four art styles. Switching
+  // reloads into the chosen one; nothing in the save changes.
+  function universePanel() {
+    const card = (u) => `<button type="button" class="universeCard" data-act="universe-go" data-id="${u.id}" aria-pressed="${u.id === universe}">
+        <img src="${u.card}" alt="" width="320" height="180" decoding="async">
+        <span><b>${esc(u.name)}</b><small>${t(u.style)}</small><small class="note">${t(u.blurb)}</small></span></button>`;
+    openPanel(
+      t("Universe"),
+      `<p>${t("Choose the universe you play in. Your island, pilots, medals, Wool and friends are the same in all of them; only the art changes.")}</p>
+       <div class="universes">${universes.map(card).join("")}</div>
+       <p class="note" style="margin-top:10px">${t("The choice is kept on this device. Switching reloads the game in the new universe.")}</p>`,
+      { wide: true, focus: '[aria-pressed="true"]' },
+    );
+  }
+  function enterUniverse(id) {
+    if (id === universe) return closePanel();
+    commit();
+    if (!chooseUniverse(id, storage)) return toast(t("This device could not keep the choice. Storage is blocked."));
+    const u = universeById(id);
+    const veil = document.createElement("div");
+    veil.id = "universeVeil";
+    veil.dataset.to = id;
+    veil.innerHTML = `<div><small>${t("Entering")}</small><b>${esc(u.name)}</b></div>`;
+    document.body.append(veil);
+    sfx("open");
+    const url = new URL(location.href);
+    url.searchParams.delete("universe");
+    setTimeout(() => location.replace(url.href), reducedMotion ? 0 : 650);
+  }
   function wardrobePanel() {
     const can = (id) => sheepIds.indexOf(id) < starters || save.pilot.flock.includes(id);
     const tile = (id) => {
       const l = sheepLooks[id];
       const face = l.art
-        ? `<img class="portrait" src="../assets/fleecefall/sheep/${l.art}.webp" alt="" width="64" height="64" decoding="async">`
+        ? `<img class="portrait" src="${look?.portraits || "../assets/fleecefall/sheep/"}${l.art}.webp" alt="" width="64" height="64" decoding="async">`
         : `<span class="swatch" style="background:${l.wool};--face:${l.face}"></span>`;
       return `<button type="button" data-act="pilot" data-id="${id}" aria-pressed="${save.pilot.sheep === id}" ${can(id) ? "" : "disabled"}>
         ${face}${esc(l.name)}${can(id) ? "" : `<small>${t("Catch in Wild Flock")}</small>`}</button>`;
@@ -1011,7 +1047,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=55c483c9cfc6").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=9b4d0c2890c2").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1025,7 +1061,7 @@ async function start() {
     if (st.status === "synced") refreshHud();
   });
   refreshHud();
-  loadOverrides(new URL("../models.json", import.meta.url).href);
+  loadOverrides(new URL("../models.json", import.meta.url).href, look?.models);
   $("#boot").classList.add("gone");
   setTimeout(() => $("#boot").remove(), 700);
   // K2: time to first play, as the player sees it: the first frame drawn with the controls live.
