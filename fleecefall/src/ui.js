@@ -6,20 +6,31 @@ export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 export const fmt = (n) => Math.round(n).toLocaleString("en-GB");
 export const woolIcon = '<i class="ico wool" aria-hidden="true"></i>';
+// Medal tiers never rely on colour alone (J5): each filled dot carries its
+// letter, and the row reads as a count of filled dots.
 export const medalDots = (tier) =>
-  `<span class="medals" aria-label="${["No medal", "Bronze", "Silver", "Gold"][tier]}">${[1, 2, 3].map((t) => `<i class="${tier >= t ? "t" + t : ""}"></i>`).join("")}</span>`;
+  `<span class="medals" role="img" aria-label="${["No medal", "Bronze", "Silver", "Gold"][tier]}">${[1, 2, 3].map((t) => `<i class="${tier >= t ? "t" + t : ""}">${tier >= t ? "BSG"[t - 1] : ""}</i>`).join("")}</span>`;
 export const tierTag = (tier) =>
   tier ? `<span class="tag ${["", "bronze", "silver", "gold"][tier]}">${["", "Bronze", "Silver", "Gold"][tier]}</span>` : "";
 
 export function toast(html, { big = false, ms = 3200 } = {}) {
+  const box = $("#toasts");
   const t = document.createElement("div");
   t.className = "toast" + (big ? " big" : "");
   t.innerHTML = html;
-  const box = $("#toasts");
+  // The same message twice in a row shows once, for longer.
+  const same = [...box.children].find((c) => c.innerHTML === t.innerHTML && !c.classList.contains("out"));
+  if (same) {
+    clearTimeout(same._out);
+    clearTimeout(same._gone);
+    same._out = setTimeout(() => same.classList.add("out"), ms);
+    same._gone = setTimeout(() => same.remove(), ms + 450);
+    return same;
+  }
   box.append(t);
   while (box.children.length > 3) box.firstElementChild.remove();
-  setTimeout(() => t.classList.add("out"), ms);
-  setTimeout(() => t.remove(), ms + 450);
+  t._out = setTimeout(() => t.classList.add("out"), ms);
+  t._gone = setTimeout(() => t.remove(), ms + 450);
   return t;
 }
 
@@ -100,10 +111,25 @@ export function closePanel(quiet = false) {
 export const panelOpen = () => !!current;
 $("#panelClose")?.addEventListener("click", () => closePanel());
 $("#veil")?.addEventListener("click", () => closePanel());
+// Arrow keys (and a gamepad's D-pad) move between the panel's buttons, so
+// menus work with the keyboard alone (J5). Text fields and sliders keep theirs.
+addEventListener("keydown", (e) => {
+  if (!current || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const f = document.activeElement;
+  if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== "radio" && f.type !== "checkbox") return;
+  const items = $$("#panel button:not([disabled]), #panel a[href], #panel input[type=radio]:checked").filter((el) => el.offsetParent);
+  if (!items.length) return;
+  e.preventDefault();
+  const i = items.indexOf(f);
+  const back = e.key === "ArrowUp" || e.key === "ArrowLeft";
+  const next = i < 0 ? items[back ? items.length - 1 : 0] : items[(i + (back ? -1 : 1) + items.length) % items.length];
+  next.focus();
+  next.scrollIntoView?.({ block: "nearest" });
+});
 // Keep Tab inside the open panel.
 addEventListener("keydown", (e) => {
   if (!current || e.key !== "Tab") return;
-  const items = $$("#panel button:not([disabled]), #panel input, #panel a[href], #panel [tabindex]");
+  const items = $$("#panel button:not([disabled]), #panel input, #panel textarea, #panel a[href], #panel [tabindex]");
   if (!items.length) return;
   const first = items[0], last = items.at(-1);
   if (e.shiftKey && document.activeElement === first) (last.focus(), e.preventDefault());

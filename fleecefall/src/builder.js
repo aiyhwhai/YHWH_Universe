@@ -2,7 +2,7 @@
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
 import { T, make, mat } from "./models.js?v=9afa5df40308";
-import { $, $$, esc, fmt, woolIcon, toast, setWool } from "./ui.js?v=f5776d3118ca";
+import { $, $$, esc, fmt, woolIcon, toast, setWool } from "./ui.js?v=452474b4708d";
 import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=f8cb13a309c3";
 import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=e9a90e15ba6d";
 import { woolBalance } from "../../src/save/schema.js?v=cb2c54483c37";
@@ -74,6 +74,66 @@ export function createBuilder(ctx) {
       thumbs.set(id, "");
     }
     return thumbs.get(id);
+  }
+
+  // F3: a turntable preview of the chosen piece, so it can be seen from every
+  // side before buying. Twelve frames in one strip, stepped by CSS.
+  const spins = new Map();
+  function turntable(id) {
+    if (spins.has(id)) return spins.get(id);
+    let url = "";
+    try {
+      const size = 150, frames = 12;
+      thumbRenderer ??= new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      thumbRenderer.outputColorSpace = T.SRGBColorSpace;
+      thumbRenderer.setSize(size, size);
+      const strip = document.createElement("canvas");
+      strip.width = size * frames;
+      strip.height = size;
+      const g2 = strip.getContext("2d");
+      const s = new T.Scene();
+      s.add(new T.HemisphereLight("#ffffff", "#6b5a8e", 2.2));
+      const l = new T.DirectionalLight("#ffffff", 2);
+      l.position.set(3, 5, 4);
+      s.add(l);
+      const m = make("ff.piece", { piece: id });
+      s.add(m);
+      const box = new T.Box3().setFromObject(m);
+      const big = box.getSize(new T.Vector3()).length();
+      const c = box.getCenter(new T.Vector3());
+      const cam = new T.PerspectiveCamera(30, 1, 0.1, 100);
+      cam.position.set(c.x, c.y + big * 0.55, c.z + big * 1.55);
+      cam.lookAt(c);
+      for (let i = 0; i < frames; i++) {
+        m.rotation.y = (i / frames) * Math.PI * 2;
+        thumbRenderer.render(s, cam);
+        g2.drawImage(thumbRenderer.domElement, i * size, 0);
+      }
+      url = strip.toDataURL();
+    } catch {}
+    thumbRenderer?.setSize(108, 108);
+    spins.set(id, url);
+    return url;
+  }
+  function preview(id) {
+    const box = $("#preview");
+    box.hidden = !id;
+    if (!id) return;
+    const p = pieces[id];
+    const owned = ownedCount(save, id), free = spare(save, id);
+    $("#pvSpin").style.backgroundImage = `url(${turntable(id)})`;
+    $("#pvSpin").setAttribute("aria-label", p.name + ", turning");
+    $("#pvName").textContent = p.name;
+    $("#pvPrice").innerHTML = free ? "Ready to place" : `${woolIcon}${fmt(p.price)}`;
+    $("#pvMeta").textContent = `${Math.round(p.r * 2 * 10) / 10} m wide${p.top ? " · you can stand on it" : ""}${p.bounce ? " · bouncy" : ""}${owned ? ` · you own ${owned}` : ""}`;
+    const next = nextGrowth(save);
+    $("#pvGrow").textContent = free
+      ? "Tap the island to place it."
+      : next === null
+        ? "Tap the island to buy and place it."
+        : p.price >= next
+          ? "Buying this grows your island!"
+          : `Counts toward growing your island (${fmt(next)} Wool to go).`;
   }
 
   function setGhost(id) {
@@ -318,11 +378,13 @@ export function createBuilder(ctx) {
     chosen = id;
     select(null);
     setGhost(id);
+    preview(id);
     $("#buildHint").innerHTML = hint();
     refresh();
   }
   function refresh() {
     tray();
+    preview(chosen);
     $("#buildUndo").disabled = !undo.length;
     const next = nextGrowth(save);
     ctx.setGoal(
@@ -371,6 +433,7 @@ export function createBuilder(ctx) {
     open() {
       active = true;
       $("#builder").hidden = false;
+      document.body.classList.add("building");
       view.yaw = ctx.cam.yaw;
       edge.scale.setScalar(islandRadius(save.island.stage));
       engine.scene.add(edge);
@@ -386,6 +449,7 @@ export function createBuilder(ctx) {
       select(null);
       engine.scene.remove(edge);
       $("#builder").hidden = true;
+      document.body.classList.remove("building");
       ctx.setGoal("");
     },
     key(e) {

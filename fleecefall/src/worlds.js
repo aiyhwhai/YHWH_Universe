@@ -212,8 +212,23 @@ export function buildHome(save, { tutorial = false } = {}) {
       for (const k of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus", "car"]) nodes[k].visible = true;
     },
     parkRocket,
+    // C10: the island swells from its old size to the new one, with a
+    // bounce. The colliders already use the new radius.
+    growFrom(oldR, ms = 1800) {
+      let t = 0;
+      const from = oldR / R;
+      island.scale.set(from, 1, from);
+      const step = (dt) => {
+        t = Math.min(1, t + (dt * 1000) / ms);
+        const e = 1 - Math.pow(1 - t, 3) + Math.sin(t * Math.PI) * 0.06;
+        const k = from + (1 - from) * e;
+        island.scale.set(k, 1, k);
+        if (t >= 1) anim.splice(anim.indexOf(step), 1);
+      };
+      anim.push(step);
+    },
     update(dt, t) {
-      for (const a of anim) a(dt, t);
+      for (const a of [...anim]) a(dt, t);
     },
   };
 }

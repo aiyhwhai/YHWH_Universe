@@ -279,3 +279,29 @@ test("payouts and flagships match the Wool table the server ledger uses", async 
     assert.equal(g.kind === "flagship", flagships.includes(id), id);
   }
 });
+
+test("the common game frame: pause always has Resume, Restart and Leave; results show the island payout", async () => {
+  const { pauseFrame, resultsFrame, islandPayout } = await import("../src/frame.js");
+  const b = (name, key) => `<button data-panel="${key}">${name}</button>`;
+  const bare = pauseFrame("<p>Tips</p>", b);
+  for (const key of ["resume", "retry-game", "leave-game"]) assert.match(bare, new RegExp(`data-panel="${key}"`));
+  const full = pauseFrame(b("Resume", "resume") + b("Restart", "start-x") + b("Leave for Bay", "land-1"), b);
+  assert.equal((full.match(/<button/g) || []).length, 3, "nothing doubled");
+  // A guest with an island: a new bronze on Sky Mail shows its Wool.
+  const save = fresh();
+  const store = new Map([["fleecefall.save", JSON.stringify(save)]]);
+  const old = migrateOdyssey(null, opts) && JSON.parse(readFileSync(new URL("./fixtures/odyssey/fresh.json", import.meta.url)));
+  old.done = [...(old.done || []), "mail"];
+  store.set("odyssey", JSON.stringify(old));
+  const storage = { getItem: (k) => store.get(k) ?? null };
+  const pay = islandPayout(storage, opts.now);
+  assert.ok(pay.medals.length >= 1 && pay.wool > 0, pay);
+  const html = resultsFrame("<p>Summary</p>", { won: true }, pay);
+  assert.match(html, /Bronze medal · Sky Mail/);
+  assert.match(html, /waiting on your island/);
+  assert.match(html, /href="fleecefall\/"/);
+  assert.equal(JSON.parse(store.get("fleecefall.save")).wool.local, save.wool.local, "previewing pays nothing");
+  // No island yet: a plain strip and no island link.
+  assert.equal(islandPayout({ getItem: () => null }), null);
+  assert.doesNotMatch(resultsFrame("", { won: false }, null), /href=/);
+});

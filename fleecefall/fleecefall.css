@@ -713,11 +713,16 @@ h3 {
   vertical-align: middle;
 }
 .medals i {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #ffffff22;
   border: 2px solid #ffffff33;
+  display: grid;
+  place-items: center;
+  font: 900 9px/1 "Nunito", system-ui;
+  font-style: normal;
+  color: var(--ink);
 }
 .medals i.t1 {
   background: var(--bronze);
@@ -1363,4 +1368,113 @@ body.still *::after {
 #panelBody .reasons label {
   font-weight: 600;
   margin: 0;
+}
+
+/* ---- Builder: turntable preview before buying (F3) ------------------------ */
+#preview {
+  position: absolute;
+  right: calc(14px + var(--safe-r));
+  bottom: calc(196px + var(--safe-b));
+  width: 250px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px 10px 8px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: 0 8px 28px #0007;
+  pointer-events: none;
+}
+#pvSpin {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 14px;
+  background: #ffffff12 0 0 / 1200% 100% no-repeat;
+  animation: turntable 2.4s steps(12) infinite;
+}
+@keyframes turntable {
+  to {
+    background-position: 109.0909% 0;
+  }
+}
+.still #pvSpin,
+#pvSpin:hover {
+  animation: none;
+  background-position: 9.0909% 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #pvSpin {
+    animation: none;
+    background-position: 9.0909% 0;
+  }
+}
+.pvText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.pvText b {
+  font: 400 calc(18px * var(--scale)) "Lilita One", system-ui;
+}
+#pvPrice {
+  color: var(--gold);
+  font-weight: 900;
+}
+.pvText small {
+  color: var(--soft);
+  font-size: calc(12px * var(--scale));
+}
+#pvGrow {
+  color: var(--mint) !important;
+}
+body.building #toasts {
+  top: calc(130px + var(--safe-t));
+}
+@media (max-width: 640px), (max-height: 520px) {
+  #preview {
+    left: calc(10px + var(--safe-l));
+    right: auto;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    bottom: calc(226px + var(--safe-b));
+    padding: 6px 10px 6px 6px;
+  }
+  body.building #goal {
+    display: none;
+  }
+  body.building #toasts {
+    top: calc(150px + var(--safe-t));
+  }
+  #pvSpin {
+    width: 64px;
+    height: 64px;
+  }
+  #pvMeta {
+    display: none;
+  }
+}
+
+
+/* ---- Controls (J4) --------------------------------------------------------- */
+.keycap {
+  min-width: 92px;
+  padding: 8px 14px;
+  font-weight: 900;
+  font-family: "Nunito", system-ui;
+  border-bottom: 3px solid #0005 !important;
+}
+.keycap.listening {
+  background: var(--sky) !important;
+  color: var(--ink);
+  animation: pulse 1s ease-in-out infinite;
+}
+.linkish {
+  background: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: var(--sky);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
 }

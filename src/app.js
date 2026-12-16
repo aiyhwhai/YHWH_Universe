@@ -105,6 +105,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=6f63bb0858f8";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -1506,6 +1507,13 @@ function panel(key) {
     title = "RocketSheep";
     body = dashboard(bag, chosen, room, game, best, buddy);
   }
+  // E20: one frame for every game's pause and results screens.
+  if (["solo-pause", "eventpause", "race-pause"].includes(key) && body)
+    body = pauseFrame(body, b);
+  if (key === "finish" && result)
+    body = resultsFrame(body, result, islandPayout(), {
+      fromIsland: !!document.getElementById("fleecefallHome"),
+    });
   dialogs.show(key, title, body);
   if (key === "missions") missionFilters(article);
   if (key === "activity") mountTraining(article, cast[chosen][0]);

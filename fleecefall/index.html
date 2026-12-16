@@ -8,8 +8,8 @@
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
     <link rel="icon" href="../img/mark.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=976dd36717f4" />
-    <link rel="stylesheet" href="fleecefall.css?v=b776e56e3c2f" />
+    <link rel="modulepreload" href="src/main.js?v=6c0d57b06fed" />
+    <link rel="stylesheet" href="fleecefall.css?v=ca3d04c75061" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island"></canvas>
@@ -76,6 +76,15 @@
         <button data-act="move" type="button">Move</button>
         <button data-act="store" type="button">Store <kbd>Del</kbd></button>
       </div>
+      <aside id="preview" hidden aria-live="polite">
+        <div id="pvSpin" role="img"></div>
+        <div class="pvText">
+          <b id="pvName"></b>
+          <span id="pvPrice"></span>
+          <small id="pvMeta"></small>
+          <small id="pvGrow"></small>
+        </div>
+      </aside>
       <div class="tray">
         <div id="cats" role="tablist"></div>
         <div id="items" role="list"></div>
@@ -104,6 +113,6 @@
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=976dd36717f4"></script>
+    <script type="module" src="src/main.js?v=6c0d57b06fed"></script>
   </body>
 </html>

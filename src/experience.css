@@ -739,3 +739,67 @@ dialog:is([data-page="swap-desk"], [data-page="token"]) {
   outline: 3px solid #ffca16;
   outline-offset: 2px;
 }
+
+/* E20: the common game frame around every pause and results screen. */
+.frameStrip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 14px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #ffffff14;
+  border: 1px solid #ffffff22;
+}
+.frameStrip strong,
+.frameStrip small {
+  display: block;
+}
+.frameStrip small {
+  opacity: 0.85;
+}
+.frameMedal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #ffffff26;
+  font-weight: 900;
+  font-size: 13px;
+}
+.frameStrip.t1 .frameMedal {
+  background: #d38a4a;
+  color: #1a0b4a;
+}
+.frameStrip.t2 .frameMedal {
+  background: #d9e1f2;
+  color: #1a0b4a;
+}
+.frameStrip.t3 .frameMedal {
+  background: #ffcc33;
+  color: #1a0b4a;
+  box-shadow: 0 0 14px #ffcc3388;
+}
+.frameBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.frameHome {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: linear-gradient(#ffe06a, #ffb627);
+  color: #1a0b4a;
+  font-weight: 900;
+  text-decoration: none;
+}
+.frameKeys {
+  margin: 10px 0 0;
+  font-size: 12px;
+  opacity: 0.7;
+}

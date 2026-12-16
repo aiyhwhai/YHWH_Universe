@@ -13,6 +13,11 @@ Play it at `fleecefall/` next to the classic game. Serve the repository root wit
 5. **Star map.** The five districts, Candy Kingdom (the shared world), Loomworks and the opt-in WallSheep around the Loom. Each card shows the district's games, your medals and its rank. *Fly there* animates a short flight (about 2 seconds); *Warp* goes straight in. Arrow keys move between islands.
 6. **District hubs.** A themed island per district with a glowing pad for each of its three games, a pad for its other games, a medal board and the rocket home (H). Every pad opens a game card with your medals per event and buttons that start the game.
 7. **Medals and ranks.** Bronze, silver and gold per game. The sum of a district's three best tiers (0 to 9) sets its rank: Bronze at 3, Silver at 6, Gold at 9. Bronze opens a district set piece in the builder and Gold opens a district landmark.
+8. **Shop preview and growth (F3, C10).** Choosing a piece shows it turning on a small card, with its price, size and how far it takes the island toward its next stage, before anything is bought. When the island grows it swells to its new size with a bounce, sparkles run round the new rim and the camera eases out.
+9. **Account and backup (B6, B7).** Signing in happens in the classic game's account panel (Phantom or Google) and Fleecefall picks the session up for that tab. A badge by the Wool count shows *Saved to your account*, *Saving*, *Offline · saved here* or *Not synced*. If a guest game meets a different game on the account, the player chooses: keep everything from both (recommended), continue this device's game, or continue the account's game. Signed-in Wool is the server's balance: rewards wait as claims until the server pays them, and set pieces are bought through the server ledger.
+10. **Flock (G1, G4, G8).** Your friend code (copy, or make a new one), add a friend by code, accept or decline requests, private names for friends, and a switch to turn Flock features off. Each game card has a friends board. Every person has Mute, Block, Report (with a reason and an optional note) and Remove, and a list of who you've blocked or muted.
+11. **Your data (B8).** Wool history, *Download my data* (one JSON file), and *Delete my account* behind the typed phrase, with a warning that Wool on the account, bought Wool included, is lost.
+12. **Controls and accessibility (J3, J4, J5, J9).** Every key but Esc can be rebound in Settings, Controls; choosing a key that another action uses swaps them, and the arrows, Enter and right Shift always work too. Arrow keys move through every menu, and the help page shows the keys as bound. A gamepad plays the game and drives every menu, the star map and the builder (D-pad moves, A chooses, B goes back, Y opens the map, RB builds, Select flies home, Start pauses). Medals carry their letter as well as their colour.
 
 ## How the classic game fits in
 
@@ -34,7 +39,7 @@ Numbers from the F1 draft, all in `fleecefall/src/data.js`:
 | The same, flagship game | 3,000 / 5,000 / 8,000 / 12,000 |
 | First bronze, silver, gold in each game | 5,000 / 10,000 / 20,000 |
 
-A medal pays when it first rises, so syncing twice never pays twice, and the medal and the Wool are written in one save write. Medals carried over by the B2 migration pay nothing (D7 decides their worth). A signed-in player's rewards go to `wool.pending`, never to `wool.local`, as claims in the shape the Live Flock ledger checks ([ledger.md](../save/ledger.md), B5): a `finish` with ref `game/event` and the run's `result`, and the one-off `tutorial`. Each has a fixed id, so a second sync queues nothing. The server adds the first-medal bonus to a finish itself, and Wool tufts are a guest treat it does not pay. Payout figures are read from `src/save/economy.js`, the same table the server uses, and a test keeps the flagship list in step. Spending signed-in Wool in the builder waits until island pieces have catalogue IDs on the server (`item()` in `economy.js`), per the trust rules; Fleecefall doesn't start a cloud session yet.
+A medal pays when it first rises, so syncing twice never pays twice, and the medal and the Wool are written in one save write. Medals carried over by the B2 migration pay nothing (D7 decides their worth). A signed-in player's rewards go to `wool.pending`, never to `wool.local`, as claims in the shape the Live Flock ledger checks ([ledger.md](../save/ledger.md), B5): a `finish` with ref `game/event` and the run's `result`, and the one-off `tutorial`. Each has a fixed id, so a second sync queues nothing. The server adds the first-medal bonus to a finish itself, and Wool tufts are a guest treat it does not pay. Payout figures are read from `src/save/economy.js`, the same table the server uses, and a test keeps the flagship list in step. Signed in, set pieces are bought through the server ledger (`piece/<id>/<n>`), never from local Wool, per the trust rules, and `online.js` sends the queued claims.
 
 ## Decisions taken without Fred (please check)
 
@@ -45,6 +50,11 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 - **Repeat finishes do not pay yet.** The classic save doesn't record every finish, so only new or better medals pay. Per-finish payouts come with the common game frame (E20) or the server-checked results (B5).
 - **Credits and Wool stay apart for now.** Classic credits keep buying parts in the classic garage; Wool buys set pieces. Credits were converted once by the B2 migration and are not converted again, so nothing is counted twice.
 - **Moonpool Snooker** shows as *Being built* and links to the house 8-ball table and the lounge until the snooker thread lands.
+- **Island pieces are sold by the server ledger** as `piece/<id>/<n>`, the nth copy, up to 99 of one piece, at the prices in `islandPieces` in `src/save/catalog.js`. The server doesn't check district ranks for district pieces; the game does, and those pieces are cosmetic.
+- **A signed-in purchase can't be undone** in the builder (the server has no refunds until H3), so Undo stores the piece instead and it stays owned.
+- **Wool tufts are for guests.** The ledger has no tuft reward, and F1's daily goals (F5) take their place for signed-in players.
+- **Fleecefall doesn't sign in by itself.** It reuses the classic account panel and its session for the tab, so there is one sign-in flow to secure. The server address is the one in `src/session.js` (A4 moves it to our own deployment).
+- **Gamepad layout**: A jump, X use, B back, Y star map, RB build, Select home, Start pause, left-stick click or RT run.
 - **Loomworks** appears on the star map with what exists today (the Big Computer and the VivaPath showcase), labelled as still being built, rather than as a dead end.
 
 ## Models
@@ -70,7 +80,7 @@ A pilot entry carries a `rig`, so the player code keeps driving the same parts a
 
 - `body` becomes a group around the whole model, so the walk bob, the airborne lean and the edge backflip move it as before. Pilots without leg joints waddle from foot to foot instead of swinging legs, and the head gives a slow idle nod and looks up while flying.
 - `head` is the GLB node named in `rig.head`, which sits at the neck pivot.
-- `rig.pack` seats the twin-rocket pack (`ff.pack`, the Engineer's own pack, 45 KB) on the pilot's back, and the two jet flames hang from its nozzles. The Engineer already wears his, so his entry lists his nozzle exits (`rig.nozzles`) instead.
+- `rig.pack` seats the twin-rocket pack (`ff.pack`, the Engineer's own pack, 45 KB) on the pilot's back, and the two jet flames hang from its nozzles. The Engineer already wears one, so that entry lists the pack's nozzle exits (`rig.nozzles`) instead.
 - All numbers are in the GLB's own units, before `scale`.
 
 The game lights with a sky and a sun but no environment map, so metal (gold horns, chains, the pack's tanks) gets a small sky-gradient reflection of its own instead of rendering black. The Aureus station's statue and the Golden ram landmark use the real GodSheep cast in gold once its GLB is in. The wardrobe shows each pilot's rendered portrait (`<art>.webp`, about 3 KB each).
@@ -90,6 +100,10 @@ BeetjiceeSheep and the twelve Wild Flock sheep keep the placeholder until their 
 | `ff.piece` | the 34 piece IDs in `fleecefall/src/data.js` | Builder set pieces |
 | `ff.landmark` | `speed`, `sport`, `sky`, `story`, `moonpool` | District hub centrepieces |
 
+## The common game frame (E20)
+
+`src/frame.js` puts every classic game's pause and results screens in one frame. Pause always offers Resume, Restart and Leave (added only where a game's own screen lacks them) and says that Esc or Start resumes. Every results screen leads with the same strip: the medal the run raised, the game, and the Wool it pays on your island, worked out by the same `syncClassic` rules Fleecefall pays with, without changing either save. Signed in, it says the Wool waits for the server. With a Fleecefall island, a *Collect on my island* button goes home. The games' own summaries stay inside the frame, so nothing they show is lost; the rebuilt Fleecefall games will use the same frame directly.
+
 ## Code map
 
 | File | Purpose |
@@ -105,16 +119,20 @@ BeetjiceeSheep and the twelve Wild Flock sheep keep the placeholder until their 
 | `fleecefall/src/player.js` | Sheep movement, jetpack and edge recovery |
 | `fleecefall/src/engine.js`, `input.js`, `models.js`, `ui.js`, `audio.js` | Renderer, controls, models (placeholders and GLB overrides), HTML helpers, sound |
 | `fleecefall/models.json`, `assets/fleecefall/sheep/`, `art/fleecefall/sheep/` | The model map, the Blender pilots and pack with their portraits, and the Blender sources that built them |
+| `fleecefall/src/online.js` | Live Flock session, cloud sync and account calls |
+| `fleecefall/src/social.js` | Sync badge and choice, Flock, safety tools, boards, Wool history, data export and deletion |
 | `src/classic-links.js` | Allowlist for links into the classic game |
+| `src/frame.js` | The common game frame (E20) for pause and results screens |
+| `live-flock/testing/dev-server.mjs` | The real worker on an in-memory database, for browser tests and local play: `node live-flock/testing/dev-server.mjs 8787 2` prints signed-in sessions |
 
 Share links into Fleecefall itself: `?district=speed` (or any district), `?map`, `?build`, `?wardrobe`, `?shelf`, `?opening`.
 
 ## Tests
 
 - `tests/fleecefall.test.mjs` (Node, in Verify): the catalogue and link allowlist, medal sync and payouts, signed-in claims, ranks, builder rules, growth, tufts and repair of the Fleecefall save section.
-- `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer uses his own nozzles; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
-- `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, and the phone layout with touch controls and reduced motion.
+- `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer flies on the nozzles built into the model; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
+- `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, the phone layout with touch controls and reduced motion, keyboard-only menus, key rebinding and a gamepad, and, against a local Live Flock, a synced signed-in game, the grant and a piece paid through the server, a friend request and accept, a private name, mute, report and block, and data export and deletion.
 
 ## Next
 
-The game frame (E20) can report finishes directly instead of through the classic save. The garage (F4) and wardrobe outfits (C7) need their item catalogues. BeetjiceeSheep, the Wild Flock, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the seven pilots did.
+The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Daily and weekly goals, seasonal cups, island visits and the Loomworks client follow once their server work (PR 13) is merged. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. BeetjiceeSheep, the Wild Flock, the island set pieces and the district landmarks drop into `fleecefall/models.json` the same way the seven pilots did.

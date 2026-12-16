@@ -136,6 +136,54 @@ with sync_playwright() as pw:
     page.wait_for_selector('#panel', state='hidden')
     print('Pause menu and wardrobe work')
 
+    # Keyboard only: arrows move through a menu, Enter chooses. Rebinding
+    # jump to K makes K jump; Space still works only after a reset.
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#panel:not([hidden])')
+    page.keyboard.press('ArrowDown')
+    first = page.evaluate('document.activeElement.dataset.act')
+    page.keyboard.press('ArrowDown')
+    assert page.evaluate('document.activeElement.dataset.act') != first, 'arrows move focus'
+    page.click('[data-act="settings"]')
+    page.click('[data-act="controls"]')
+    page.click('[data-act="rebind"][data-action="jump"]')
+    page.keyboard.press('k')
+    page.wait_for_selector('.okNote')
+    assert page.evaluate('fleecefall.save.settings.keys.jump') == 'KeyK'
+    page.click('[data-act="rebind"][data-action="map"]')
+    page.keyboard.press('k')
+    page.wait_for_selector('text=Swapped')
+    assert page.evaluate('[fleecefall.save.settings.keys.map, fleecefall.save.settings.keys.jump]') == ['KeyK', 'KeyM']
+    page.click('[data-act="keys-reset"]')
+    page.click('[data-act="rebind"][data-action="jump"]')
+    page.keyboard.press('k')
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#panel', state='hidden')
+    page.keyboard.down('k')
+    page.wait_for_function('fleecefall.player().y > 0.6')
+    page.keyboard.up('k')
+    page.wait_for_function('fleecefall.player().grounded')
+    # A gamepad: Start pauses, the D-pad moves, B closes.
+    page.evaluate('''() => {
+      const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+      window.__pad = pad;
+      navigator.getGamepads = () => [pad];
+    }''')
+    def tap(i):
+        page.evaluate(f'__pad.buttons[{i}].pressed = true')
+        page.wait_for_timeout(250)
+        page.evaluate(f'__pad.buttons[{i}].pressed = false')
+        page.wait_for_timeout(250)
+    tap(9)
+    page.wait_for_selector('#panel:not([hidden])')
+    tap(13)
+    tap(13)
+    assert page.evaluate('document.activeElement.closest("#panel") !== null')
+    tap(1)
+    page.wait_for_selector('#panel', state='hidden')
+    page.evaluate('navigator.getGamepads = () => []')
+    print('Keyboard-only menus, key rebinding and a gamepad work')
+
     # 4. Edge recovery.
     page.evaluate('fleecefall.teleport(15.5, 1, 0)')
     page.wait_for_function('fleecefall.player().recovering')
