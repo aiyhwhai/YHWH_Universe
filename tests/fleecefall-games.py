@@ -193,7 +193,26 @@ with sync_playwright() as pw:
     assert not errors, errors
     print('finishes ok')
 
-    # 8. Phone layout: touch buttons for a riding game and the frame fits.
+    # 8. My activity (E23): the classic step total for this pilot shows, with
+    # the milestones it has earned; erasing needs a second press.
+    pilot = page.evaluate('fleecefall.save.pilot.sheep')
+    page.evaluate(f'localStorage.setItem("rsStride:{pilot}", "600")')
+    page.evaluate('import("./src/activity.js").then((m) => m.activityPanel({ save: fleecefall.save }))')
+    page.wait_for_selector('#panel [data-walk]')
+    assert page.inner_text('#panel [data-total]') == '600'
+    assert page.locator('#panel [data-goals] .tag').count() == 2, 'two milestones earned at 600 steps'
+    page.click('#panel [data-erase]')
+    assert page.evaluate(f'localStorage.getItem("rsStride:{pilot}")') == '600', 'one press only asks'
+    page.click('#panel [data-erase]')
+    assert page.evaluate(f'localStorage.getItem("rsStride:{pilot}")') is None
+    page.click('#panel [data-walk]')
+    page.wait_for_function('document.querySelector("#panel [data-message]").textContent.length > 0')
+    snap(page, 'activity')
+    page.keyboard.press('Escape')
+    assert not errors, errors
+    print('activity ok')
+
+    # 9. Phone layout: touch buttons for a riding game and the frame fits.
     phone = browser.new_page(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
     errors = watch(phone)
     boot(phone)

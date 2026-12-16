@@ -6,9 +6,9 @@
 // moving beacons in 40 seconds, Ring Rally flies a course of ten rings and
 // needs eight. Here they are flown with the player's own pilot around the
 // real district island, with the same jetpack flight in all four.
-import { buildHub } from "./worlds.js?v=d54485a6524d";
-import { skyTier } from "./play-events.js?v=a321ae7640f0";
-import { t } from "./strings.js?v=4b299a81693f";
+import { buildHub } from "./worlds.js?v=379e0cc8b17f";
+import { skyTier } from "./play-events.js?v=6e9a08385daf";
+import { t } from "./strings.js?v=52ae19179d08";
 
 // [x, z, altitude] as in the classic routes table.
 export const mailStops = [[-23, 2, 15], [-23, -25, 15], [23, -25, 15], [0, 25, 15]];

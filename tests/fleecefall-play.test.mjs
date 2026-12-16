@@ -263,3 +263,14 @@ test("Wild Flock: trails are winnable with bracing, reckless play loses late tra
   const me = { cool: 0, rest: 0, hp: 100, sp: W.power(0) };
   assert.ok([0, 1, 2].includes(duelChoice(me, { sp: W.power(1) }, 1)));
 });
+
+test("My activity: step milestones raise Wild Flock battle stats", async () => {
+  const { pilotStats } = await import("../fleecefall/src/game-wild.js");
+  const { bonuses } = await import("../src/activity.js");
+  const save = { pilot: { flock: [] } };
+  const plain = pilotStats(save);
+  const trained = pilotStats(save, bonuses(5000));
+  assert.equal(trained.Speed, plain.Speed + 2);
+  assert.equal(trained.Life, plain.Life + 1);
+  assert.equal(trained.Accuracy, plain.Accuracy + 1);
+});

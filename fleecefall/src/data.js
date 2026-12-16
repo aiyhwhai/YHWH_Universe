@@ -3,7 +3,7 @@
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
 import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
-import { localise } from "./strings.js?v=4b299a81693f";
+import { localise } from "./strings.js?v=52ae19179d08";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -187,7 +187,7 @@ export const districts = Object.freeze({
       L("Echo Bloom", "event-bloom"),
       L("Nova Bounce", "event-pulse"),
       L("Star Festival coaches", "trials"),
-      L("Step counter", "activity"),
+      Object.assign(L("Step counter", "activity"), { act: "activity" }),
     ],
   },
   sky: {
