@@ -388,6 +388,9 @@ function settings(d) {
     highContrast: bool(d.highContrast, false),
     textScale: int(d.textScale, 80, 200, 100),
     hints: bool(d.hints, true),
+    // J6: show each sound as a caption. K6: keep local diagnostics.
+    captions: bool(d.captions, false),
+    diagnostics: bool(d.diagnostics, false),
     quickTurns: bool(d.quickTurns, false),
     ghosts: bool(d.ghosts, true),
     solo: bool(d.solo, false),

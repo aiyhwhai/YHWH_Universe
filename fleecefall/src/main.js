@@ -1,26 +1,29 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=887e30f2821a";
-import { loadOverrides, dispose } from "./models.js?v=887e30f2821a";
-import { createEngine, particles } from "./engine.js?v=07107a1622a5";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=4dcfa714f3f4";
-import { createPlayer } from "./player.js?v=90309b3d8149";
-import { buildHome, buildHub } from "./worlds.js?v=19b035f3d861";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=6b8e8ab77c2d";
-import { createBuilder } from "./builder.js?v=2e1bec65c195";
-import { createStarMap } from "./starmap.js?v=3966b8df797d";
-import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=cb4b47f8efb3";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=4aae8d86a5f8";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=01e1fa4e7aee";
-import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
-import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
-import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
-import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { sheepLooks } from "./models.js?v=887e30f2821a";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=989cebd1330d";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=d28412b834f8";
+import { T } from "./models.js?v=92cc2e088d34";
+import { loadOverrides, dispose } from "./models.js?v=92cc2e088d34";
+import { createEngine, particles } from "./engine.js?v=921197c5d673";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=4f7d4cd2fe8a";
+import { createPlayer } from "./player.js?v=658c85dba3f6";
+import { buildHome, buildHub } from "./worlds.js?v=c9b99350d045";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=0e4fd7ec717f";
+import { createBuilder } from "./builder.js?v=9240b1601bc8";
+import { createStarMap } from "./starmap.js?v=1819ac5d5a30";
+import { createOnline } from "./online.js?v=b5fd61d5a182";
+import { createSocial } from "./social.js?v=e351f100002b";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=e924a2f75871";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=11525ca0d9b2";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=1354ad6b3f07";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=860ba0f7e943";
+import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
+import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
+import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
+import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=59ec2d3bbf37";
+import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
+import { sheepLooks } from "./models.js?v=92cc2e088d34";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=7f2d2967f1dd";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=a63dce0eb619";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -79,6 +82,7 @@ async function start() {
     fx,
     sfx,
     reducedMotion,
+    phone,
     where: "home",
     world: null,
     cam: { yaw: 0, pitch: 0.32, dist: 8.5 },
@@ -97,6 +101,11 @@ async function start() {
       return false;
     }
   });
+  // H1, H2: the opt-in market district; its market code loads only on arrival.
+  const wallsheep = createWallSheep(ctx);
+  // K6: opt-in diagnostics, kept on this device.
+  const diag = createDiagnostics({ storage, engine, info: () => ({ game: "Fleecefall " + VERSION, graphics: phone ? "phone" : "full", language: language(), place: ctx.where }) });
+  diag.set(settings.diagnostics);
   const player = createPlayer(engine.scene, save.pilot.sheep);
   ctx.player = player;
 
@@ -164,8 +173,9 @@ async function start() {
       engine.scene.remove(ctx.world.group);
       dispose(ctx.world.group);
     }
+    if (ctx.where === "wallsheep" && where !== "wallsheep") wallsheep.stop();
     ctx.where = where;
-    const w = where === "home" ? buildHome(save) : buildHub(where, save);
+    const w = where === "home" ? buildHome(save) : where === "wallsheep" ? buildWallSheep(save, wallsheep) : buildHub(where, save);
     ctx.world = w;
     player.world = w;
     engine.scene.add(w.group);
@@ -178,10 +188,11 @@ async function start() {
       engine.setSky("#0b0630", "#3b1d7a", "#ff9ad8");
       engine.setFog("#2a1a66", 70, 260);
     } else {
-      const d = districts[where];
+      const d = districts[where] || destinations[where];
       engine.setSky("#0b0630", "#2b1a6a", d.color);
       engine.setFog("#25165e", 70, 260);
     }
+    if (where === "wallsheep") wallsheep.start(w);
     setPlace(w.name);
     setGoal("");
     $("#buildBtn").hidden = where !== "home" || !has(save, "tutorial");
@@ -319,6 +330,7 @@ async function start() {
     $("#touch").hidden = true;
     map.show(select);
   }
+  ctx.mapAction = (a) => actions[a]?.();
   ctx.closeMap = () => {
     map.hide();
     $("#hud").hidden = false;
@@ -326,6 +338,8 @@ async function start() {
     snapCamera();
   };
   ctx.arrive = (id, warp) => {
+    // H1: WallSheep opens only for players who chose it.
+    if (id === "wallsheep" && !wallsheepOpen(save)) return openMap("wallsheep");
     map.hide();
     $("#hud").hidden = false;
     $("#touch").hidden = !input.state.touch;
@@ -333,7 +347,8 @@ async function start() {
     if (warp && !reducedMotion) flash();
     sfx("launch");
     const d = districts[id];
-    toast(d ? t("{name} district<small>{title}. Step onto a glowing pad to play.</small>", { name: esc(d.name), title: esc(d.title) }) : t("Home sweet home"), { big: !!d });
+    if (id === "wallsheep") toast(t("WallSheep<small>The market district. Prices to read, venues to visit; no wallet and no trading here.</small>"), { big: true });
+    else toast(d ? t("{name} district<small>{title}. Step onto a glowing pad to play.</small>", { name: esc(d.name), title: esc(d.title) }) : t("Home sweet home"), { big: !!d });
     flag(save, "visited-" + id);
     commit();
   };
@@ -404,6 +419,46 @@ async function start() {
       controlsPanel(t("Keys reset to the defaults."));
     },
     wool: () => woolPanel(),
+    marketRefresh: () => wallsheep.refresh(),
+    wallsheepOn: () => {
+      setWallsheep(save, true);
+      commit();
+      sfx("open");
+      if (map.open) map.refresh();
+      else settingsPanel();
+    },
+    wallsheepOff: () => {
+      setWallsheep(save, false);
+      commit();
+      if (ctx.where === "wallsheep") {
+        closePanel(true);
+        ctx.arrive("home", true);
+      }
+      if (map.open) map.refresh();
+      else if (panelOpen()) settingsPanel();
+      toast(t("WallSheep is hidden. Open it again from the star map or Settings."));
+    },
+    diagnostics: () => diagnosticsPanel(),
+    diagCopy: async () => {
+      try {
+        await navigator.clipboard.writeText(diag.text());
+        toast(t("Report copied."));
+      } catch {
+        toast(t("Copying is blocked here. Use Download instead."));
+      }
+    },
+    diagDownload: () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([diag.text()], { type: "application/json" }));
+      a.download = "fleecefall-diagnostics.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    },
+    diagClear: () => {
+      diag.clear();
+      diagnosticsPanel();
+      toast(t("Saved errors cleared."));
+    },
     opening: () => {
       closePanel(true);
       runOpening(true);
@@ -426,6 +481,8 @@ async function start() {
       const k = b.dataset.key;
       if (k === "contrast") settings.highContrast = !settings.highContrast;
       if (k === "hints") settings.hints = !settings.hints;
+      if (k === "captions") settings.captions = !settings.captions;
+      if (k === "diagnostics") diag.set((settings.diagnostics = !settings.diagnostics));
       if (k === "motion") settings.reducedMotion = settings.reducedMotion === true ? false : true;
       if (k === "sound") settings.audio.sfx = !settings.audio.sfx;
       if (k === "graphics") settings.graphics = { auto: "full", full: "phone", phone: "auto" }[settings.graphics];
@@ -464,6 +521,63 @@ async function start() {
       <p class="note" style="margin-top:12px">Fleecefall ${VERSION} · ${t("save schema {n}", { n: SCHEMA })} · ${handle.durable ? t("saved on this device") : t("not saved: storage is blocked")}${save.origin.from === "odyssey-v1" ? " · " + t("carried over from RocketSheep Odyssey") : ""}</p>`,
     );
   }
+  // K6: the report, readable before anything leaves the device.
+  function diagnosticsPanel() {
+    const r = diag.report();
+    const f = r.frames;
+    const row = (k, v) => `<span>${k}</span><b>${esc(v ?? "—")}</b>`;
+    openPanel(
+      t("Diagnostics report"),
+      `<p>${t("This report stays on this device. Copy or download it to share it with us when you report a problem.")}</p>
+       <div class="events mrows">
+         ${row(t("First picture"), Number.isFinite(r.timing.firstFrameMs) ? t("{n} ms", { n: fmt(r.timing.firstFrameMs) }) : "—")}
+         ${row(t("Ready to play"), Number.isFinite(r.timing.playableMs) ? t("{n} ms", { n: fmt(r.timing.playableMs) }) : "—")}
+         ${row(t("Files and size"), t("{files} files · {kb} KB", { files: r.timing.files, kb: fmt(r.timing.transferKB) }))}
+         ${row(t("Frame time (median · 95%)"), f ? t("{a} ms · {b} ms", { a: f.median, b: f.p95 }) : "—")}
+         ${row(t("Slow frames"), f ? t("{n} of {total}", { n: f.over33, total: f.frames }) : "—")}
+         ${row(t("Graphics"), r.graphics === "phone" ? t("Phone") : t("Full"))}
+         ${row(t("Errors saved"), String(r.errors.length))}
+       </div>
+       <details style="margin-top:10px"><summary>${t("Everything in the report")}</summary><pre class="diag">${esc(diag.text())}</pre></details>
+       <div class="row" style="margin-top:12px"><button class="primary" type="button" data-act="diagCopy">${t("Copy")}</button><button type="button" data-act="diagDownload">${t("Download")}</button><button type="button" data-act="diagClear">${t("Clear errors")}</button><button type="button" data-act="settings">${t("Back")}</button></div>`,
+      { wide: true },
+    );
+  }
+  // J6: sound captions, when Settings turns them on.
+  const cueBox = document.createElement("div");
+  cueBox.id = "cues";
+  cueBox.setAttribute("aria-hidden", "true");
+  document.body.append(cueBox);
+  setCueHandler((name, cue) => {
+    if (!settings.captions) return;
+    const el = document.createElement("span");
+    el.textContent = "♪ " + t(cue.caption);
+    if (cue.warn) el.className = "warn";
+    cueBox.append(el);
+    while (cueBox.children.length > 3) cueBox.firstChild.remove();
+    setTimeout(() => el.remove(), 2300);
+  });
+  // K5: say when the network is gone and when it is back. Play never waits on it.
+  const netChip = document.createElement("div");
+  netChip.id = "netChip";
+  netChip.setAttribute("role", "status");
+  netChip.hidden = true;
+  document.body.append(netChip);
+  let netTimer = 0;
+  function network(online) {
+    clearTimeout(netTimer);
+    netChip.classList.toggle("back", online);
+    netChip.textContent = online
+      ? ctx.online?.hasSession
+        ? t("Back online. Your island is syncing.")
+        : t("Back online.")
+      : t("Offline. Your island keeps playing and saving on this device.");
+    netChip.hidden = false;
+    if (online) netTimer = setTimeout(() => (netChip.hidden = true), 3500);
+  }
+  addEventListener("offline", () => network(false));
+  addEventListener("online", () => network(true));
+  if (navigator.onLine === false) network(false);
   // J9: settings, controls and help live in one panel with three tabs.
   function settingsTabs(on) {
     const tab = (act, label) =>
@@ -495,7 +609,13 @@ async function start() {
        ${toggle("motion", settings.reducedMotion === null ? t("System") : on(settings.reducedMotion), t("Reduced motion"), t("Skips spins, shakes and fly-bys"))}
        ${toggle("contrast", settings.highContrast, t("High contrast"), t("Also follows your device's contrast setting"))}
        ${toggle("hints", settings.hints, t("Hints"))}
+       ${toggle("captions", settings.captions, t("Sound captions"), t("Names each sound on screen, for playing without sound"))}
        <div class="setting"><span>${t("Keyboard controls")}<br><small class="note">${t("Change any key")}</small></span><button type="button" data-act="controls">${t("Controls")}</button></div>
+       <h3 class="section">${t("Places")}</h3>
+       <div class="setting"><span>${t("WallSheep market district")}<br><small class="note">${t("Opt-in. Token prices and outside venues appear only there.")}</small></span><button class="toggle" type="button" data-act="${wallsheepOpen(save) ? "wallsheepOff" : "wallsheepOn"}" aria-pressed="${wallsheepOpen(save)}">${wallsheepOpen(save) ? t("Shown") : t("Hidden")}</button></div>
+       <h3 class="section">${t("Diagnostics")}</h3>
+       ${toggle("diagnostics", settings.diagnostics, t("Local diagnostics"), t("Keeps load times, frame times and errors on this device, to share if you report a problem. Never wallet, chat or account data."))}
+       ${settings.diagnostics ? `<div class="setting"><span>${t("Diagnostics report")}</span><button type="button" data-act="diagnostics">${t("View")}</button></div>` : ""}
        <p class="note" style="margin-top:12px">${t("Settings stay on this device.")}</p>`,
     );
     const bind = (id, fn) => $("#" + id).addEventListener("change", (e) => (fn(+e.target.value), applySettings(), commit()));
@@ -619,17 +739,24 @@ async function start() {
     );
   }
   function garagePanel() {
-    const own = Object.keys(save.garage.vehicles);
+    // F2: every vehicle with its Wool price from the one table the server sells from.
     const list = (type) =>
-      own
-        .filter((k) => (type === "street" ? !["skip", "dart", "manta", "comet", "halo"].includes(k) : ["skip", "dart", "manta", "comet", "halo"].includes(k)))
-        .map((k) => `<span>${esc(vehicleNames[k] || k)}</span><span>${save.garage.active[type] === k ? `<span class="tag gold">${t("Active")}</span>` : ""}</span><span></span>`)
+      vehicleList
+        .filter(([, kind]) => kind === type)
+        .map(([k]) => {
+          const owned = !!save.garage.vehicles[k], price = shopItem("vehicle/" + k)?.price;
+          const tag = save.garage.active[type] === k ? `<span class="tag gold">${t("Active")}</span>` : owned ? `<span class="tag">${t("Owned")}</span>` : "";
+          return `<span>${esc(vehicleNames[k] || k)}</span><span>${tag}</span><span>${freeVehicles[type] === k ? t("Free") : woolIcon + " " + fmt(price)}</span>`;
+        })
         .join("");
+    let build = 0;
+    for (let slot = 0; slot < 6; slot++) for (let rank = 1; rank <= 3; rank++) build += shopItem(`part/merino/${slot}/${rank}`)?.price || 0;
     openPanel(
       t("Garage"),
       `<p>${t("Your vehicles, builds and race records came with you. The workshop, test drives and parts open in the classic garage for now.")}</p>
        <h3>${t("Street cars")}</h3><div class="events">${list("street")}</div>
        <h3>SpaceSheeps</h3><div class="events">${list("orbit")}</div>
+       <p class="note">${t("Prices in Wool, from the draft Wool economy. Parts go up in three ranks; a full six-part build costs {wool} Wool.", { wool: fmt(build) })}</p>
        <div class="row" style="margin-top:14px"><button class="primary" type="button" data-classic="garage">${t("Street workshop")}</button><button type="button" data-classic="spacesheep">${t("Orbit workshop")}</button><button type="button" data-classic="races">${t("Race calendar")}</button></div>`,
     );
   }
@@ -712,7 +839,7 @@ async function start() {
       const d = Math.hypot(p.x - u.x, p.z - u.z);
       if (d < u.r && d < bd) {
         bd = d;
-        best = { text: u.text, run: () => (u.game ? gamePanel(u.game) : u.extras ? extrasPanel() : u.board ? boardPanel() : goHome()) };
+        best = { text: u.text, run: () => (u.run ? u.run() : u.game ? gamePanel(u.game) : u.extras ? extrasPanel() : u.board ? boardPanel() : goHome()) };
       }
     }
     return best;
@@ -835,6 +962,18 @@ async function start() {
   loadOverrides(new URL("../models.json", import.meta.url).href);
   $("#boot").classList.add("gone");
   setTimeout(() => $("#boot").remove(), 700);
+  // K2: time to first play, as the player sees it: the first frame drawn with the controls live.
+  const playable = engine.tick(() => {
+    performance.mark?.("ff-playable");
+    playable();
+  });
+  // K5: keep a copy of the game on this device for poor or no network.
+  if ("serviceWorker" in navigator && isSecureContext && !params.has("nosw"))
+    navigator.serviceWorker
+      .register(new URL("../sw.js?v=1c9af4739bdc", import.meta.url))
+      .then(() => navigator.serviceWorker.ready)
+      .then((r) => r.active?.postMessage({ warm: [location.href.split("?")[0], ...performance.getEntriesByType("resource").map((e) => e.name)] }))
+      .catch(() => {});
   $("#hud").hidden = false;
   $("#touch").hidden = !input.state.touch;
   addEventListener("pointerdown", (e) => {
@@ -864,6 +1003,8 @@ async function start() {
     get language() {
       return language();
     },
+    wallsheep,
+    diagnostics: () => diag,
     player: () => ({ x: player.pos.x, y: player.pos.y, z: player.pos.z, grounded: player.grounded, recovering: !!player.recovering, recoveries: player.recoveries || 0 }),
     builder,
     map,
@@ -888,6 +1029,7 @@ async function start() {
     else if (params.has("wardrobe")) wardrobePanel();
     else if (params.has("shelf")) shelfPanel();
     else if (params.has("settings")) settingsPanel();
+    else if (params.has("wallsheep")) wallsheepOpen(save) ? ctx.arrive("wallsheep", true) : openMap("wallsheep");
     else if (ff(save).visits > 1 && params.get("from") !== "classic") {
       const left = save.wool.server ? 0 : ctx.world.tufts.length;
       if (left) setGoal(left > 1 ? t("<b>{n} Wool tufts</b> grew on your island today.", { n: left }) : t("<b>1 Wool tuft</b> grew on your island today.")), setTimeout(() => setGoal(""), 9000);

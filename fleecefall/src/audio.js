@@ -1,5 +1,6 @@
 // Small synthesised sound effects. Off until the player turns sound on, as in
-// the classic game; every sound also has a visual cue.
+// the classic game; every sound also has a visual cue (J6), listed in `cues`.
+import { N_ } from "./strings.js?v=e924a2f75871";
 let ctx = null, master = null, on = false, volume = 0.8;
 function ensure() {
   if (ctx) return ctx;
@@ -61,7 +62,31 @@ const sounds = {
   crash: () => (noise({ dur: 1.2, gain: 0.7, freq: 500 }), tone(70, { dur: 0.8, type: "square", gain: 0.2, slide: 0.5 })),
   grow: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.07, dur: 0.4, type: "sine", gain: 0.25 })),
 };
+// J6: what a player who cannot hear sees for each sound. `seen` names the
+// picture that already carries the cue; `caption` is also shown as a sound
+// caption when Settings turns captions on. tests/fleecefall.test.mjs checks
+// that every sound has an entry.
+export const cues = Object.freeze({
+  jump: { seen: N_("The sheep leaps") },
+  land: { seen: N_("The sheep lands") },
+  boing: { seen: N_("The sheep bounces high"), caption: N_("Boing") },
+  whoosh: { seen: N_("A rush of motion on screen"), caption: N_("Whoosh") },
+  tuft: { seen: N_("Sparkles and the Wool counter"), caption: N_("Wool tuft picked up") },
+  coin: { seen: N_("The Wool counter counts up"), caption: N_("Wool paid") },
+  medal: { seen: N_("A big medal message"), caption: N_("Medal fanfare") },
+  place: { seen: N_("The piece drops into place"), caption: N_("Piece placed") },
+  deny: { seen: N_("The ghost piece turns red, or a message says why"), caption: N_("Not possible"), warn: true },
+  open: { seen: N_("A panel or card opens") },
+  close: { seen: N_("The panel closes") },
+  launch: { seen: N_("Rocket flame and flight"), caption: N_("Rocket launch") },
+  crash: { seen: N_("Smoke and a camera shake"), caption: N_("Crash") },
+  grow: { seen: N_("A ring of sparkles round the rim"), caption: N_("Island grows") },
+});
+export const soundNames = () => Object.keys(sounds);
+let onCue = null;
+export const setCueHandler = (fn) => (onCue = fn);
 export function sfx(name) {
+  if (cues[name]?.caption) onCue?.(name, cues[name]);
   if (!on || !ensure() || !sounds[name]) return;
   try {
     sounds[name]();

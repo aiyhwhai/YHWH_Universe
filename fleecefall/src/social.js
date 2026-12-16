@@ -2,10 +2,10 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=01e1fa4e7aee";
-import { N_, language } from "./strings.js?v=4aae8d86a5f8";
-import { games, tierNames } from "./data.js?v=989cebd1330d";
-import { sheepLooks } from "./models.js?v=887e30f2821a";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=11525ca0d9b2";
+import { N_, language } from "./strings.js?v=e924a2f75871";
+import { games, tierNames } from "./data.js?v=7f2d2967f1dd";
+import { sheepLooks } from "./models.js?v=92cc2e088d34";
 
 const reasons = [
   ["harassment", N_("Bullying or harassment")],

@@ -1,6 +1,6 @@
 // Renderer, sky, lights and the frame loop. One WebGL 2 context for the whole
 // game; the island, district hubs and the star map are scenes drawn into it.
-import { T, make, ball } from "./models.js?v=887e30f2821a";
+import { T, make, ball } from "./models.js?v=92cc2e088d34";
 
 export function createEngine(canvas, { phone, reducedMotion }) {
   let renderer;
@@ -14,7 +14,9 @@ export function createEngine(canvas, { phone, reducedMotion }) {
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !phone;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  const maxRatio = phone ? 1.5 : 2;
+  // K5 lighter phone mode: no shadows or antialiasing, a lower pixel ratio and
+  // fewer stars. The ratio drops to 1 by itself if frames stay slow.
+  const maxRatio = phone ? 1.25 : 2;
 
   const scene = new T.Scene();
   scene.fog = new T.Fog("#2a1a66", 70, 260);
@@ -23,7 +25,7 @@ export function createEngine(canvas, { phone, reducedMotion }) {
   // Sky: a gradient dome, stars and the Loom far away.
   const sky = skyDome();
   scene.add(sky);
-  const stars = starField(1400, 520);
+  const stars = starField(phone ? 600 : 1400, 520);
   scene.add(stars);
   const loom = make("ff.loom");
   loom.position.set(-160, 70, -300);
@@ -72,12 +74,26 @@ export function createEngine(canvas, { phone, reducedMotion }) {
     frameCamera = camera,
     frames = 0,
     slow = 0;
-  const stats = { fps: 60, frames: 0 };
+  // Frame times for the opt-in diagnostics (K6): the last 600 frames, in ms.
+  const times = new Float32Array(600);
+  const stats = {
+    fps: 60,
+    frames: 0,
+    long: 0,
+    firstFrame: 0,
+    times: () => {
+      const n = Math.min(stats.frames, times.length);
+      return Array.from(times.subarray(0, n));
+    },
+  };
   function frame(now) {
     if (!running) return;
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const raw = now - last;
+    const dt = Math.min(0.05, raw / 1000);
     last = now;
+    times[stats.frames % times.length] = raw;
+    if (raw > 50) stats.long++;
     stats.frames++;
     frames++;
     if (frames === 60) {
@@ -91,6 +107,10 @@ export function createEngine(canvas, { phone, reducedMotion }) {
       stars.rotation.y += dt * 0.003;
     }
     renderer.render(frameScene, frameCamera);
+    if (!stats.firstFrame) {
+      stats.firstFrame = performance.now();
+      performance.mark?.("ff-first-frame");
+    }
     // Drop to the lighter renderer if frames stay slow for two seconds.
     if (dt > 1 / 24) slow++;
     else slow = Math.max(0, slow - 1);

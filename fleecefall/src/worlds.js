@@ -1,11 +1,11 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat } from "./models.js?v=887e30f2821a";
-import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=989cebd1330d";
-import { t as tr } from "./strings.js?v=4aae8d86a5f8";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=d28412b834f8";
+import { T, make, label, ball, cyl, box, mat } from "./models.js?v=92cc2e088d34";
+import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=7f2d2967f1dd";
+import { t as tr } from "./strings.js?v=e924a2f75871";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=a63dce0eb619";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));

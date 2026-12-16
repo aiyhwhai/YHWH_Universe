@@ -1,13 +1,14 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=887e30f2821a";
-import { skyDome, starField, glowSprite } from "./engine.js?v=07107a1622a5";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=01e1fa4e7aee";
-import { localise } from "./strings.js?v=4aae8d86a5f8";
-import { districts, destinations, games, ranks } from "./data.js?v=989cebd1330d";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=d28412b834f8";
-import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
+import { T, make, mat, ball, cone } from "./models.js?v=92cc2e088d34";
+import { skyDome, starField, glowSprite } from "./engine.js?v=921197c5d673";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=11525ca0d9b2";
+import { localise } from "./strings.js?v=e924a2f75871";
+import { districts, destinations, games, ranks } from "./data.js?v=7f2d2967f1dd";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=a63dce0eb619";
+import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
+import { wallsheepOpen } from "./wallsheep.js?v=860ba0f7e943";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -15,7 +16,7 @@ export function createStarMap(ctx) {
   const scene = new T.Scene();
   scene.fog = new T.Fog("#120a3a", 120, 320);
   const camera = new T.PerspectiveCamera(50, 1, 0.1, 1500);
-  scene.add(skyDome(), starField(900, 500));
+  scene.add(skyDome(), starField(ctx.phone ? 400 : 900, 500));
   scene.add(new T.HemisphereLight("#dcd6ff", "#3b1d7a", 1.6));
   const key = new T.DirectionalLight("#ffe6c4", 2.2);
   key.position.set(30, 40, 20);
@@ -37,7 +38,7 @@ export function createStarMap(ctx) {
     const isl = make("ff.island", { radius: r, seed: id.length * 13, grass: d.grass || d.color, rock: d.ground || "#5b4a8a", tuft: d.grass || d.color, dirt: d.ground || "#7a5a4a" });
     g.add(isl);
     // A tiny landmark so each silhouette reads from across the sky.
-    if (kind === "district") {
+    if (kind === "district" || id === "wallsheep") {
       const lm = make("ff.landmark", { district: id });
       lm.scale.setScalar(0.22);
       g.add(lm);
@@ -52,7 +53,7 @@ export function createStarMap(ctx) {
       cone(g, "#ffffff", 1.6, 1, 1, 0.4, 1.6);
     }
     const a = d.angle ?? 0;
-    const rr = kind === "home" ? RING + 14 : RING;
+    const rr = kind === "home" ? RING + 14 : RING + (d.ring || 0);
     g.position.set(Math.cos(a) * rr, (kind === "district" ? 0 : 3) + Math.sin(a * 3) * 2, Math.sin(a) * rr);
     const halo = glowSprite(d.color || "#ffffff", r * 5);
     halo.position.y = -1;
@@ -69,7 +70,7 @@ export function createStarMap(ctx) {
   // Drawn on every show, so a new language reaches the pins too.
   const drawPins = () =>
     (pins.innerHTML = places
-      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.optIn ? tr("Opt-in") : tr("Classic"))}</small></button>`)
+      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
       .join(""));
   drawPins();
   pins.addEventListener("click", (e) => {
@@ -92,10 +93,21 @@ export function createStarMap(ctx) {
         <div class="note">${tr("Rank: <b>{rank}</b>", { rank: ranks[rank].name })} · ${next ? (next.need === 1 ? tr("1 more medal tier for {rank}", { rank: next.name }) : tr("{n} more medal tiers for {rank}", { n: next.need, rank: next.name })) : tr("district mastered")}</div>
         <div class="progress"><i style="width:${(pts / 9) * 100}%"></i></div>
         <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? tr("You are here") : tr("Fly there")}</button><button type="button" data-warp="${p.id}">${tr("Warp")}</button></div>`;
+    } else if (p.d.optIn && !wallsheepOpen(save)) {
+      // H1: the opt-in gate. Nothing about the market loads until the player says yes.
+      const d = p.d;
+      box.innerHTML = `<h3>${esc(d.name)}</h3><p>${esc(d.title)}. ${esc(d.blurb)}</p>
+        <p class="note">${tr("<b>Opt-in.</b> WallSheep shows the public $YHWH token price and links to outside trading sites. It never asks for a wallet, never signs and never trades. You can hide it again at any time.")}</p>
+        <div class="row" style="margin-top:10px"><button class="primary" type="button" data-act-map="wallsheepOn">${tr("Open WallSheep")}</button><button type="button" data-act-map="close">${tr("Not now")}</button></div>`;
+    } else if (p.d.optIn) {
+      const d = p.d;
+      box.innerHTML = `<h3>${esc(d.name)}</h3><p>${esc(d.title)}. ${esc(d.blurb)}</p>
+        <p class="note">${tr("The market hall, the four venue buildings and the closed Buy Wool desk.")}</p>
+        <div class="row" style="margin-top:10px"><button class="primary" type="button" data-go="${p.id}">${ctx.where === p.id ? tr("You are here") : tr("Fly there")}</button><button type="button" data-warp="${p.id}">${tr("Warp")}</button></div>
+        <div class="linkGrid" style="margin-top:10px">${d.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}<button type="button" data-act-map="wallsheepOff">${tr("Hide WallSheep")}</button></div>`;
     } else {
       const d = p.d;
       box.innerHTML = `<h3>${esc(d.name)}</h3><p>${esc(d.title)}. ${esc(d.blurb)}</p>
-        ${d.optIn ? `<p class="note">${tr("<b>Opt-in.</b> Prices, charts and wallets appear only inside WallSheep. Nothing else in the game asks for a wallet.")}</p>` : ""}
         <div class="linkGrid">${d.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(l.label)}</button>`).join("")}</div>
         <p class="note" style="margin-top:10px">${tr("Opens in RocketSheep Odyssey, the classic game. Use <b>My island</b> at the top to come back.")}</p>`;
     }
@@ -105,7 +117,10 @@ export function createStarMap(ctx) {
     const go = e.target.closest("[data-go]")?.dataset.go;
     const warp = e.target.closest("[data-warp]")?.dataset.warp;
     const classic = e.target.closest("[data-classic]")?.dataset.classic;
-    if (classic) ctx.openClassic(classic);
+    const act = e.target.closest("[data-act-map]")?.dataset.actMap;
+    if (act === "close") ctx.closeMap();
+    else if (act) ctx.mapAction(act);
+    else if (classic) ctx.openClassic(classic);
     else if (go) travel(go, false);
     else if (warp) travel(warp, true);
   });
@@ -227,6 +242,11 @@ export function createStarMap(ctx) {
       return true;
     },
     pick,
+    // Redraw pins and the card after an opt-in change.
+    refresh() {
+      drawPins();
+      if (chosen) pick(chosen.id);
+    },
     travel,
     places: () => places.map((p) => p.id),
   };
