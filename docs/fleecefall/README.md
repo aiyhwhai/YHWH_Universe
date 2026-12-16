@@ -97,7 +97,7 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 ## Decisions taken without Fred (please check)
 
 - **Fleecefall lives at `/fleecefall/`.** The classic game stays at the root until Fleecefall matches it, as the design document asks. Switching the root over is one redirect later.
-- **Games open in the classic game.** Rebuilding the fifteen games is section E. Until then every pad and card opens the classic game directly, so nothing from today is out of reach.
+- **Sixteen games play inside Fleecefall** (section E, see [The rebuilt games](#the-rebuilt-games-section-e)); Moonpool Snooker and its two side games still open the classic table. Every rebuilt card keeps links to the classic version of its game.
 - **District rank thresholds** of 3, 6 and 9 medal tiers, and one builder reward at Bronze and one at Gold per district.
 - **Daily tufts** (5 × 500 Wool) give a reason to come home each day and a first purchase inside five minutes, alongside the tutorial grant.
 - **Repeat finishes do not pay yet.** The classic save doesn't record every finish, so only new or better medals pay. Per-finish payouts come with the common game frame (E20) or the server-checked results (B5).
@@ -199,6 +199,41 @@ Every model in `fleecefall/models.json` except the island kit also names a `phon
 
 `src/frame.js` puts every classic game's pause and results screens in one frame. Pause always offers Resume, Restart and Leave (added only where a game's own screen lacks them) and says that Esc or Start resumes. Every results screen leads with the same strip: the medal the run raised, the game, and the Wool it pays on your island, worked out by the same `syncClassic` rules Fleecefall pays with, without changing either save. Signed in, it says the Wool waits for the server. With a Fleecefall island, a *Collect on my island* button goes home. The games' own summaries stay inside the frame, so nothing they show is lost; the rebuilt Fleecefall games will use the same frame directly.
 
+## The rebuilt games (section E)
+
+Every game but Moonpool's plays inside Fleecefall on one frame, `fleecefall/src/play.js`: a game card lists its events by group with your medals and why a locked one is locked, choices the game offers (Fleece Speed's assists and rival pace), a friends board and classic links. A run gets the frame's HUD (title, figures, a bar, calls, hints, a countdown), Esc or Start pauses (Resume, Restart, Leave, the game's keys), touch buttons on a phone and a gamepad. The results card shows the medal, the lines the game reports, its medal targets, the Wool (guest pay, the signed-in claim, or *practice pays no Wool*), a first-medal bonus, a game tier or district rank reached and, when the run opened one, a chapter of the island story. Results go through `finishRun` in `rules.js` as `finish` claims, with the ledger's ceilings.
+
+Rules come from the classic pure modules, so a game plays as it did and its medal ids are the classic ones (`src/save/migrate.js`): a medal won in either game is the same medal.
+
+| Game | Module | Events |
+|---|---|---|
+| Fleece Speed | `game-speed.js`, `speed-assist.js` | Street and Orbit cups (ten events; the Finals open with six tiers from their cup), ten driving-school lessons, free drive (street or orbit) and four routes. Choices: auto gas (on by default with touch), steering help, braking help, rival pace, vehicle for free drive |
+| Cloud Court | `game-court.js` | Quick play, Sky Cup (three rounds in order), Star Tour (four courts after the first Sky Cup round), three drills |
+| Comet Wing | `game-wing.js` | Three routes; best-flight ghost on this device |
+| Lyra's Lantern | `game-lyra.js` | Four chapters in order, solo; seals kept in the save |
+| Rocket Circuit | `game-circuit.js` | Five tracks; Pulse class per track after finishing it in the standard class |
+| Ring Rally | `game-sky.js` | Ten rings round the Speed island; free-flight gates (E24) with a best lap |
+| Sky Mail, Comet Chase | `game-sky.js` | Four stars, seven moving beacons, with an arrow and height cue |
+| Comet Capers | `game-capers.js` | Six chapters in order; Macaron Run (E26, `game-hop.js`) as a bonus run |
+| Wild Flock | `game-wild.js` | Four trails of three wild sheep (caught sheep join the flock and the wardrobe); Flock Duel against a computer rival |
+| Sunbreak Surf, Snowboard Downhill | `game-festival.js` | Course, freestyle and practice on three stages each; Echo Bloom on the Surf card and Nova Bounce on the Snow card (Star Festival, E22) |
+
+Also in Fleecefall: **My activity** (E23, `activity.js`, the Sport district's *Step counter*), the classic pocket step counter with the same on-device total; and the **island story** (E13, `story.js`, the Story district's *Island story*), seven chapters that open by playing.
+
+Medal ladders, where the classic game had none or they needed a Fleecefall version (please check):
+
+- **Cloud Court:** a win is bronze. Quick play (first to five): silver conceding three or fewer, gold one or fewer. Cup and tour (15, 30, 40): silver conceding two or fewer, gold to love.
+- **Lyra's Lantern:** cleared is bronze, half the hearts left silver, all but one gold.
+- **Rocket Circuit:** finishing with shield is bronze, a podium silver, a win gold (the classic ladder).
+- **Ring Rally:** eight rings bronze, ten silver, ten in under 12.5 s gold. **Sky Mail:** all four bronze, under 18 s silver, under 12 s gold. **Comet Chase:** all seven bronze, under 22 s silver, under 15 s gold. An autopilot test checks that flying without boost is silver and with it gold; playtests should tune these (the classic ladders were for a different course).
+- **Comet Capers** and **Macaron Run:** the classic ladders.
+- **Wild Flock trails:** win all three battles bronze, catch one silver, catch all three gold. Star balls are kept in the save (five, two back per finished trail), so gold is a choice. **Flock Duel:** a win bronze, with 40 HP left silver, 70 gold.
+- **Surf and snow:** the classic `medals()`.
+
+Other decisions: lessons, routes, free play, drills, practice runs and the two festival extras are *practice*: they keep their own record in the game's progress and pay no Wool (a lesson would otherwise pay a flagship's finish). Echo Bloom and Nova Bounce have no medal id in the save schema, so they live on the Surf and Snow cards. Lyra's online partner stays in the classic game. Wild Flock battle stats grow one level per sheep caught, plus step bonuses from My activity.
+
+Tests: `tests/fleecefall-play.test.mjs` (payouts and ceilings, catalogue ids against the classic medals, locks, assists finishing races hands-off, jetpack and hop autopilots against their ladders, Wild Flock trail balance, the story) and `tests/fleecefall-games.py` (every card, every kind of event starting, pause, four games to the results card, My activity, the story and the phone layout; its own CI shard).
+
 ## Code map
 
 | File | Purpose |
@@ -220,6 +255,8 @@ Every model in `fleecefall/models.json` except the island kit also names a `phon
 | `fleecefall/src/wallsheep.js` | The WallSheep district, its gate, price board and panels |
 | `fleecefall/src/market.js` | Price feed, states and venue links; loaded only in WallSheep |
 | `fleecefall/src/diagnostics.js` | Opt-in local diagnostics |
+| `fleecefall/src/play.js`, `play-events.js`, `game-*.js` | The rebuilt games: the frame, the event catalogue with locks and medal ladders, and one module per game |
+| `fleecefall/src/activity.js`, `steps.js`, `story.js` | My activity and the island story |
 | `fleecefall/src/together.js` | Goals, season cups, island visits, Loomworks rooms and the age question; loaded on first use |
 | `fleecefall/sw.js` | The offline copy |
 | `src/classic-links.js` | Allowlist for links into the classic game |
@@ -238,4 +275,4 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 
 ## Next
 
-The game frame (E20) can report finishes directly instead of through the classic save, as `finish` claims. Live heats (G6) follow the rebuilt games; Loomworks voice and screen sharing need a TURN server. Room-level mute needs the live relay to read the mute list. The island's underside, the set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket, the pad, the stations and the island kit did.
+Playtests should tune the new medal ladders and Fleece Speed's divisions (E2, T21) and rivals (E3, T22). Live heats (G6) follow the rebuilt games; Loomworks voice and screen sharing need a TURN server. Room-level mute needs the live relay to read the mute list. The garage (F4) and wardrobe outfits (C7) need their item catalogues. The island's underside, the set pieces and the district landmarks drop into `fleecefall/models.json` the same way the pilots, the rocket, the pad, the stations and the island kit did.
