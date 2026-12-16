@@ -4,26 +4,26 @@
 import { T } from "./models.js?v=80a858ba67a5";
 import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
 import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=959c97f1c6f5";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=2e4eb6239c69";
 import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=55b4ffaa5546";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=caa32e991287";
-import { createBuilder } from "./builder.js?v=fa6abf8fe0d4";
-import { createStarMap } from "./starmap.js?v=82677727833c";
+import { buildHome, buildHub } from "./worlds.js?v=1ddcd139434e";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=cda4bdf259d4";
+import { createBuilder } from "./builder.js?v=dbbe006989e4";
+import { createStarMap } from "./starmap.js?v=f07ef9b34242";
 import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=f7d17a4ecb09";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=39b1a30929ef";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=51d7f3031846";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=90cd49b2b4f6";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=90c479b74e14";
+import { createSocial } from "./social.js?v=24859ec72c11";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=45eecc1f6358";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=8d450cd272d3";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=896b5d8a7167";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=eaed7930aeaf";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=5016c153a129";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=05afc6e7b177";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=daea922bc082";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=045d2ad06858";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -412,6 +412,8 @@ async function start() {
 
   // ---- Keys -----------------------------------------------------------------
   function key(e) {
+    // A rebuilt game owns the keys while it runs (E20).
+    if (ctx.playing && ctx.play$) return ctx.play$.key(e);
     if (ctx.onSkip && ["Escape", "Enter", "Space"].includes(e.code || e.key)) {
       ctx.onSkip();
       e.preventDefault();
@@ -825,7 +827,13 @@ async function start() {
        <div class="row"><button class="primary" type="button" data-classic="aureus">${t("Meet Aureus")}</button><button type="button" data-classic="cloudspire">${t("Visit Cloudspire")}</button></div>`,
     );
   }
+  // Section E: games rebuilt inside Fleecefall, loaded on first use.
+  let playing = null;
+  const loadPlay = () => (playing ??= import("./play.js?v=0bd9a95dcced").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  ctx.loadPlay = loadPlay;
+  ctx.refreshHud = () => refreshHud();
   function gamePanel(game) {
+    if (rebuiltGames.includes(game)) return loadPlay().then((P) => P.panel(game));
     const g = games[game], d = districts[ctx.where];
     const events = medalsIn(save, game);
     const tier = gameTier(save, game);
@@ -965,6 +973,10 @@ async function start() {
   engine.tick((dt, now) => {
     input.poll();
     fx.update(dt);
+    if (ctx.playing && ctx.play$) {
+      ctx.play$.update(dt, now);
+      return;
+    }
     ctx.world?.update(dt, now);
     if (opening || map.open) return;
     if (builder.active) {
@@ -1011,7 +1023,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=55c483c9cfc6").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=1baa106da028").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1080,6 +1092,17 @@ async function start() {
       return ctx.world.radius;
     },
     fps: () => engine.stats.fps,
+    // Rebuilt games (section E): start an event, read the run, see the frame.
+    play: {
+      start: (game, event, opts) => loadPlay().then((P) => P.start(game, event, opts)),
+      panel: (game) => loadPlay().then((P) => P.panel(game)),
+      get state() {
+        return ctx.play$?.state ?? null;
+      },
+      leave: () => ctx.play$?.leave(),
+      pause: () => ctx.play$?.pause(),
+      fast: (k) => ctx.play$ && (ctx.play$.timeScale = k),
+    },
     teleport: (x, y, z) => player.place(x, y, z, player.yaw),
     visitHost: () => {
       const h = ctx.where === "visit" && ctx.world.group.getObjectByName("ff.visit.host");

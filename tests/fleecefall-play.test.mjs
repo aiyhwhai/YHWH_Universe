@@ -1,0 +1,169 @@
+// The games rebuilt inside Fleecefall (section E): the common frame's finish
+// claims and guest ceilings (E20), the event catalogue and each game's rules.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { freshSave, normalise, woolBalance, gameTier, medalKey } from "../src/save/schema.js";
+import { payouts, ceilings, finishPay } from "../src/save/economy.js";
+import { migrateOdyssey } from "../src/save/migrate.js";
+import { games, rebuiltGames } from "../fleecefall/src/data.js";
+import { finishRun, ff } from "../fleecefall/src/rules.js";
+import { catalogue, eventOf, locked, options } from "../fleecefall/src/play-events.js";
+
+const opts = { now: 1765843200000, random: () => 0.5 };
+const fresh = () => freshSave(opts);
+const now = opts.now;
+const fixture = (name) => JSON.parse(readFileSync(new URL("./fixtures/odyssey/" + name + ".json", import.meta.url)));
+
+test("E20: a finish records the medal and pays a guest the finish payout and the first-medal bonus", () => {
+  const save = fresh();
+  const r = finishRun(save, "fleece-speed", "first-light", { tier: 2, time: 41000 }, { now, run: "a" });
+  assert.equal(r.tier, 2);
+  assert.equal(r.wool, payouts.flagship[2]);
+  assert.equal(r.bonus, payouts.firstMedal[1] + payouts.firstMedal[2]);
+  assert.equal(woolBalance(save), r.wool + r.bonus);
+  assert.deepEqual(save.medals["fleece-speed/first-light"].tier, 2);
+  assert.equal(save.medals["fleece-speed/first-light"].time, 41000);
+  assert.equal(gameTier(save, "fleece-speed"), 2);
+  // The same tier again pays the finish but no bonus.
+  const again = finishRun(save, "fleece-speed", "first-light", { tier: 2, time: 40000 }, { now, run: "b" });
+  assert.equal(again.bonus, 0);
+  assert.equal(again.wool, payouts.flagship[2]);
+  assert.ok(again.best);
+  assert.equal(save.medals["fleece-speed/first-light"].runs, 2);
+});
+
+test("E20: guests get the server's repeat ceilings: half after five finishes, nothing after thirty, a daily cap", () => {
+  const save = fresh();
+  const paid = [];
+  for (let i = 0; i < 32; i++) paid.push(finishRun(save, "rocket-circuit", "aurora-rush", { tier: 0, time: 30000 }, { now, run: "r" + i }).wool);
+  assert.deepEqual(paid.slice(0, 5), Array(5).fill(payouts.short[0]));
+  assert.deepEqual(paid.slice(5, 30), Array(25).fill(payouts.short[0] / 2));
+  assert.deepEqual(paid.slice(30), [0, 0]);
+  // A new day starts the count again.
+  assert.equal(finishRun(save, "rocket-circuit", "aurora-rush", { tier: 0, time: 30000 }, { now: now + 864e5, run: "n" }).wool, payouts.short[0]);
+  // The daily ceiling across events.
+  const rich = fresh();
+  ff(rich).fin = { day: new Date(now).toISOString().slice(0, 10), n: {}, wool: ceilings.finishWoolPerDay - 100 };
+  ff(rich).fin.day = (() => {
+    const d = new Date(now);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  })();
+  const capped = finishRun(rich, "comet-wing", "marshmallow-mile", { tier: 3, time: 50000 }, { now, run: "x" });
+  assert.equal(capped.wool, 100);
+  assert.ok(capped.capped);
+  // The counters survive a save round trip.
+  const back = normalise(JSON.parse(JSON.stringify(save)));
+  assert.equal(ff(back).fin.n["rocket-circuit/aurora-rush"], 1, "the new day's one finish");
+});
+
+test("E20: a signed-in finish queues one claim per run in the ledger's shape, never local Wool", () => {
+  const save = fresh();
+  save.wool.server = true;
+  const before = save.wool.local;
+  const a = finishRun(save, "cloud-court", "quick-match", { tier: 1, score: 6 }, { now, run: "one" });
+  const b = finishRun(save, "cloud-court", "quick-match", { tier: 1, score: 6 }, { now, run: "two" });
+  assert.equal(save.wool.local, before);
+  assert.equal(save.wool.pending.length, 2, "two runs are two claims");
+  assert.notEqual(save.wool.pending[0].id, save.wool.pending[1].id);
+  for (const c of save.wool.pending) {
+    assert.equal(c.kind, "finish");
+    assert.equal(c.ref, "cloud-court/quick-match");
+    assert.equal(c.amount, finishPay("cloud-court", 1));
+    assert.deepEqual(c.result, { tier: 1, time: null, score: 6 });
+    assert.match(c.id, /^[a-z0-9-]{8,40}$/);
+  }
+  assert.ok(a.server && b.server);
+  // A medal with neither a time nor a score would be refused, so it goes as no medal.
+  const bare = finishRun(save, "cloud-court", "quick-match", { tier: 3 }, { now, run: "three" });
+  assert.equal(bare.tier, 0);
+  // Times under the server's three-second floor are dropped, not sent.
+  finishRun(save, "cloud-court", "quick-match", { tier: 0, time: 1200 }, { now, run: "four" });
+  assert.equal(save.wool.pending.at(-1).result.time, null);
+});
+
+test("E20: practice records nothing and pays nothing", () => {
+  const save = fresh();
+  const r = finishRun(save, "fleece-speed", "school-0", { tier: 3, time: 9000 }, { now, practice: true });
+  assert.equal(r.wool + r.bonus, 0);
+  assert.deepEqual(save.medals, {});
+});
+
+test("section E: every rebuilt event is a valid medal id, and classic medal ids are kept", () => {
+  for (const game of rebuiltGames) {
+    assert.ok(games[game], game);
+    assert.ok(catalogue[game]?.length, game + " has events");
+    const ids = new Set();
+    for (const ev of catalogue[game]) {
+      assert.ok(medalKey(game + "/" + ev.id), game + "/" + ev.id);
+      assert.ok(!ids.has(ev.id), "unique " + ev.id);
+      ids.add(ev.id);
+      assert.equal(eventOf(game, ev.id), ev);
+      if (ev.next) assert.ok(eventOf(game, ev.next), "next of " + ev.id);
+    }
+  }
+  // Every medal the classic save can carry over for a rebuilt game is one of its events.
+  const derived = migrateOdyssey(fixture("veteran"), opts);
+  for (const id of Object.keys(derived.medals)) {
+    const [game, event] = id.split("/");
+    if (rebuiltGames.includes(game)) assert.ok(eventOf(game, event), "classic medal " + id + " has an event here");
+  }
+});
+
+test("E1: a Final opens with six medal tiers from its cup, as in the classic game", () => {
+  const save = fresh();
+  const final = eventOf("fleece-speed", "ram-royale");
+  assert.ok(locked("fleece-speed", final, save));
+  for (const [id, tier] of [["first-light", 3], ["hairpin-run", 2], ["smoke-show", 1]]) save.medals["fleece-speed/" + id] = { tier, time: 30000, score: null, runs: 1, at: now, verified: false };
+  assert.equal(locked("fleece-speed", final, save), "");
+  assert.ok(locked("fleece-speed", eventOf("fleece-speed", "zero-gravity"), save), "the Orbit final has its own stars");
+});
+
+test("E4: every choice on a game card has a default and translatable names", () => {
+  for (const [game, list] of Object.entries(options)) {
+    assert.ok(games[game]);
+    for (const o of list) {
+      assert.equal(typeof o.name, "string");
+      if (o.values) assert.ok(o.values.length >= 2);
+      else assert.equal(typeof o.note, "string");
+    }
+  }
+});
+
+test("E2–E4: with every assist on, a starter car finishes each open cup event, and assists only help", async () => {
+  const { newRun, stepRun, settleRace } = await import("../src/velocity.js");
+  const { speedGarage, assisted, raceOpen } = await import("../fleecefall/src/speed-assist.js");
+  const save = fresh();
+  const g = speedGarage(save, null);
+  const on = { gas: true, steer: true, brake: true };
+  const places = [];
+  for (const i of [0, 1, 3, 5, 6, 7]) {
+    assert.ok(raceOpen(g, i));
+    const run = newRun(g, i, false, {});
+    let t = 0;
+    while (!run.finished && t < 400) {
+      stepRun(run, 1 / 30, assisted(run, { gas: false, brake: false, drift: false, boost: false, lift: 0, turn: 0 }, on));
+      t += 1 / 30;
+    }
+    assert.ok(run.finished, "event " + i + " finishes with assists alone");
+    const r = settleRace(g, run);
+    assert.ok(r.medal >= 1);
+    places.push(run.place);
+  }
+  // Steering help keeps a hands-off car off the walls far better than no help.
+  const plain = newRun(g, 1, false, {});
+  const help = newRun(g, 1, false, {});
+  for (let k = 0; k < 30 * 60; k++) {
+    stepRun(plain, 1 / 30, { gas: true, turn: 0 });
+    stepRun(help, 1 / 30, assisted(help, { gas: true, turn: 0 }, { steer: true, brake: true }));
+  }
+  assert.ok(help.distance > plain.distance, "assisted " + Math.round(help.distance) + " m vs " + Math.round(plain.distance) + " m");
+  assert.ok(places.length === 6);
+});
+
+test("E3: rival pace choices scale the field and Standard is the classic ladder", async () => {
+  const { paces } = await import("../fleecefall/src/speed-assist.js");
+  assert.equal(paces.standard, 1);
+  assert.ok(paces.relaxed < 1 && paces.fierce > 1);
+  assert.deepEqual(options["fleece-speed"].find((o) => o.id === "pace").values.map(([v]) => v).sort(), Object.keys(paces).sort());
+});

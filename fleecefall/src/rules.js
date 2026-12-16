@@ -7,7 +7,9 @@ import {
   spendLocal,
   woolBalance,
   limits,
+  recordRun,
 } from "../../src/save/schema.js?v=59ec2d3bbf37";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=c0f88b98ebac";
 import { sheep, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import {
@@ -21,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=5016c153a129";
+} from "./data.js?v=daea922bc082";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -33,6 +35,9 @@ export function ff(save) {
     tutorialMs: Number.isSafeInteger(s.tutorialMs) ? s.tutorialMs : null,
     visits: Number.isSafeInteger(s.visits) ? s.visits : 0,
     log: Array.isArray(s.log) ? s.log.slice(-12) : [],
+    // Today's finishes of the rebuilt games, for the guest copy of the
+    // server's repeat-payout ceilings: { day, n: { "game/event": count }, wool }.
+    fin: s.fin && typeof s.fin.day === "string" && s.fin.n && typeof s.fin.n === "object" ? { day: s.fin.day, n: s.fin.n, wool: Number.isSafeInteger(s.fin.wool) ? s.fin.wool : 0 } : { day: "", n: {}, wool: 0 },
   };
   return save.fleecefall;
 }
@@ -58,12 +63,14 @@ export function hash(text) {
 // `finish` with the run's result, or the one-off `tutorial`. The server adds
 // the first-medal bonus to a finish itself, and tufts are a guest treat it
 // does not pay, so neither queues a claim of its own.
-export function pay(save, wool, kind, ref, now = Date.now(), result = null) {
+export function pay(save, wool, kind, ref, now = Date.now(), result = null, run = "") {
   if (!Number.isSafeInteger(wool) || wool <= 0) return false;
   if (save.wool.server) {
     if (kind === "first") return true;
     if (kind !== "finish" && kind !== "tutorial") return false;
-    const id = kind.slice(0, 12) + "-" + hash(kind + ":" + ref + ":" + (result?.tier ?? ""));
+    // `run` makes each finish of a rebuilt game its own claim; a medal synced
+    // from the classic game has none, so syncing twice queues it once.
+    const id = kind.slice(0, 12) + "-" + hash(kind + ":" + ref + ":" + (result?.tier ?? "") + (run ? ":" + run : ""));
     if (save.wool.pending.some((c) => c.id === id)) return false;
     const claim = { id, kind, ref: String(ref).slice(0, 80), amount: wool, at: now };
     if (result) claim.result = { tier: result.tier, time: result.time ?? null, score: result.score ?? null };
@@ -169,6 +176,60 @@ export function syncClassic(save, old, now = Date.now()) {
     report.changed = true;
   }
   if (report.wool) report.changed = true;
+  return report;
+}
+
+/**
+ * A finish in a game rebuilt inside Fleecefall (E20). It is recorded as the
+ * medal `game/event` and paid as a `finish` claim for this run, in the shape
+ * the Live Flock ledger checks. Guests are paid here with the same repeat
+ * ceilings the server applies: full pay for the first five finishes of an
+ * event in a day, half to the thirtieth, then nothing, and at most the daily
+ * finish ceiling across all events. The first medal of each tier in a game
+ * pays its bonus once (the server adds it to a signed-in player's claim).
+ * `result` is { tier, time (ms), score }; `run` is a unique id for this run.
+ * Practice (`practice: true`) records nothing and pays nothing.
+ */
+export function finishRun(save, game, event, result, { now = Date.now(), run = String(now), practice = false } = {}) {
+  const id = game + "/" + event;
+  const tier = Math.max(0, Math.min(3, Math.floor(result?.tier || 0)));
+  const time = Number.isFinite(result?.time) && result.time >= 3000 ? Math.round(result.time) : null;
+  const score = Number.isFinite(result?.score) && result.score >= 0 ? Math.floor(result.score) : null;
+  const report = { id, tier, best: false, raised: false, previous: save.medals[id]?.tier || 0, wool: 0, bonus: 0, server: !!save.wool.server, games: [], ranks: [], halved: false, capped: false, practice };
+  if (practice || !games[game]) return report;
+  // The server refuses a medal with neither a time nor a score.
+  const res = { tier: tier && time === null && score === null ? 0 : tier, time, score };
+  report.tier = res.tier;
+  const beforeGame = gameTier(save, game);
+  const beforeRank = Object.fromEntries(Object.keys(districts).map((k) => [k, districtRank(save, k)]));
+  const rec = recordRun(save, id, res, now);
+  if (rec) Object.assign(report, { best: rec.best, raised: rec.raised });
+  // Repeat ceilings, counted on this device for guests and by the server otherwise.
+  const f = ff(save);
+  const day = today(now);
+  if (f.fin.day !== day) f.fin = { day, n: {}, wool: 0 };
+  const n = f.fin.n[id] || 0;
+  f.fin.n[id] = n + 1;
+  let wool = finishPay(game, res.tier);
+  if (!save.wool.server) {
+    if (n >= ceilings.paidFinishes) (wool = 0), (report.capped = true);
+    else if (n >= ceilings.fullFinishes) (wool = Math.floor(wool / 2)), (report.halved = true);
+    const room = Math.max(0, ceilings.finishWoolPerDay - f.fin.wool);
+    if (wool > room) (wool = room), (report.capped = true);
+  }
+  if (wool && pay(save, wool, "finish", id, now, res, run)) {
+    report.wool = wool;
+    if (!save.wool.server) f.fin.wool += wool;
+  }
+  const afterGame = gameTier(save, game);
+  for (let t = beforeGame + 1; t <= afterGame; t++) {
+    report.games.push({ game, tier: t });
+    if (pay(save, economy.firstMedal[t], "first", game + "-" + t, now)) report.bonus += economy.firstMedal[t];
+  }
+  for (const k of Object.keys(districts)) {
+    const r = districtRank(save, k);
+    if (r > beforeRank[k]) report.ranks.push({ district: k, rank: r });
+  }
   return report;
 }
 
