@@ -3,6 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <!-- L2: what this page may load and talk to. connect-src names the Live Flock endpoint in src/session.js
+         and the WallSheep price feed (tests/fleecefall.test.mjs keeps them in step); localhost is for the
+         local test server. GitHub Pages can't send headers, so frame-ancestors can't be set here. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://live-flock.rocketsheep.workers.dev https://live-flock-staging.rocketsheep.workers.dev https://rocketsheep-live-flock.safepesto5.chatgpt.site https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a0b4a" />
     <title>RocketSheep Fleecefall</title>
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
@@ -59,8 +64,8 @@
     <!-- HUD -->
     <div id="hud" hidden>
       <div class="hudLeft">
-        <button id="woolChip" class="chip" type="button" aria-label="Wool" data-t-label="Wool">
-          <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b>
+        <button id="woolChip" class="chip" type="button">
+          <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b><span class="sr"> <span data-t="Wool">Wool</span></span>
           <span id="woolDelta" aria-hidden="true"></span>
         </button>
         <button id="syncChip" class="chip sync" type="button" hidden aria-label="Account and backup" data-t-label="Account and backup">
@@ -75,6 +80,7 @@
         <button id="soundBtn" class="round" type="button" aria-pressed="false" aria-label="Sound" data-t-label="Sound"><i class="ico sound" aria-hidden="true"></i></button>
         <button id="mapBtn" class="round" type="button" aria-label="Star map" data-t-label="Star map"><i class="ico map" aria-hidden="true"></i></button>
         <button id="buildBtn" class="round" type="button" aria-label="Build" data-t-label="Build"><i class="ico build" aria-hidden="true"></i></button>
+        <button id="photoBtn" class="round" type="button" aria-label="Photo mode" data-t-label="Photo mode"><i class="ico camera" aria-hidden="true"></i></button>
         <button id="pauseBtn" class="round" type="button" aria-label="Pause menu" data-t-label="Pause menu"><i class="ico menu" aria-hidden="true"></i></button>
       </div>
       <div id="goal" aria-live="polite"></div>
@@ -118,7 +124,7 @@
       </aside>
       <div class="tray">
         <div id="cats" role="tablist" aria-label="Piece types" data-t-label="Piece types"></div>
-        <div id="items" role="list" aria-label="Set pieces" data-t-label="Set pieces"></div>
+        <div id="items" role="group" aria-label="Set pieces" data-t-label="Set pieces"></div>
       </div>
     </div>
 
@@ -127,11 +133,14 @@
       <div class="mapTop">
         <h2 data-t="Star map">Star map</h2>
         <p data-t="Pick an island. Fly there, or warp straight in.">Pick an island. Fly there, or warp straight in.</p>
-        <button id="mapClose" type="button" aria-label="Close the star map" data-t-label="Close the star map"><span data-t="Close">Close</span> <kbd>Esc</kbd></button>
+        <button id="mapClose" type="button" aria-keyshortcuts="Escape"><span data-t="Close">Close</span> <kbd aria-hidden="true">Esc</kbd></button>
       </div>
       <div id="mapPins" role="group" aria-label="Islands" data-t-label="Islands"></div>
       <aside id="mapCard" aria-live="polite"></aside>
     </div>
+
+    <!-- Photo mode (J10): photo.js fills it on first use -->
+    <div id="photo" hidden></div>
 
     <!-- Panels and the pause menu -->
     <div id="veil" hidden></div>
@@ -140,7 +149,7 @@
         <h2 id="panelTitle"></h2>
         <button id="panelClose" type="button" aria-label="Close" data-t-label="Close">✕</button>
       </header>
-      <div id="panelBody"></div>
+      <div id="panelBody" tabindex="0"></div>
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>

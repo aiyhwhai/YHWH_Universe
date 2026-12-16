@@ -201,9 +201,27 @@ export function createStarMap(ctx) {
       const vis = proj.z < 1 && Math.abs(proj.x) < 1.1 && Math.abs(proj.y) < 1.1 && !flying;
       b.style.display = vis ? "" : "none";
       if (vis) {
-        b.style.left = ((proj.x + 1) / 2) * w + "px";
+        // J5: keep the whole label on screen, even with large text.
+        const half = b.offsetWidth / 2 + 6;
+        b.style.left = Math.min(w - half, Math.max(half, ((proj.x + 1) / 2) * w)) + "px";
         b.style.top = ((1 - proj.y) / 2) * h + "px";
       }
+    }
+    // J5: labels that land on each other (close islands, large text) are
+    // nudged down until every one can be read and tapped on its own.
+    const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
+    shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
+    const boxes = [];
+    for (const b of shown) {
+      let top = parseFloat(b.style.top);
+      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      for (let tries = 0; tries < 8; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (!hit) break;
+        top = hit.y + (hit.h + ht) / 2 + 4;
+      }
+      b.style.top = top + "px";
+      boxes.push({ x: left, y: top, w: wd, h: ht });
     }
   });
 

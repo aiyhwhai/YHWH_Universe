@@ -19,6 +19,7 @@ export const bindable = Object.freeze([
   ["map", N_("Star map"), "KeyM"],
   ["build", N_("Build"), "KeyB"],
   ["home", N_("Fly home"), "KeyH"],
+  ["photo", N_("Photo mode"), "KeyP"],
 ]);
 const second = { forward: "ArrowUp", back: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", use: "Enter", sprint: "ShiftRight" };
 const defaults = Object.fromEntries(bindable.map(([a, , k]) => [a, k]));

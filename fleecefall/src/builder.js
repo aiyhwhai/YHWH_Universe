@@ -37,7 +37,7 @@ export function createBuilder(ctx) {
         const open = pieceOpen(save, id);
         const free = spare(save, id);
         const need = p.rank ? t("{district} {rank}", { district: districts[p.rank[0]].name, rank: ranks[p.rank[1]].name }) : "";
-        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" role="listitem" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'} aria-label="${esc(itemLabel(id, p, open, free, need))}">
+        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'} aria-label="${esc(itemLabel(id, p, open, free, need))}">
           <span class="thumb" style="background-image:url(${thumb(id)})"></span>
           <span>${esc(p.name)}</span>
           ${open ? `<span class="price">${woolIcon}${fmt(p.price)}</span>` : `<span class="own">${t("Needs {rank}", { rank: esc(need) })}</span>`}
@@ -145,6 +145,9 @@ export function createBuilder(ctx) {
         : p.price >= next
           ? t("Buying this grows your island!")
           : t("Counts toward growing your island ({n} Wool to go).", { n: fmt(next) });
+    // J5: sit just above the tray, however tall large text makes it.
+    const tray = $("#builder .tray");
+    if (tray) box.style.bottom = Math.round(tray.getBoundingClientRect().height + 10) + "px";
   }
 
   function setGhost(id) {

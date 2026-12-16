@@ -515,3 +515,43 @@ test("Loomworks: message nonces fit the server's rule, and room text is escaped 
   }
   assert.ok(!/innerHTML[^;]*\$\{m\.text\}/.test(src));
 });
+
+// L2: the page's Content-Security-Policy lets it reach only its own files, the
+// Live Flock endpoint the game uses and the WallSheep price feed. Inline
+// scripts and handlers are refused, so none may be written.
+test("L2: the Content-Security-Policy names the real endpoint and the price feed, and no code uses inline handlers", async () => {
+  const html = readFileSync(new URL("../fleecefall/index.html", import.meta.url), "utf8");
+  const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)?.[1];
+  assert.ok(csp, "the page has a CSP");
+  const rule = (name) => csp.split(";").map((r) => r.trim().split(/\s+/)).find(([n]) => n === name)?.slice(1) || [];
+  assert.deepEqual(rule("script-src"), ["'self'"], "scripts only from the site, none inline");
+  assert.deepEqual(rule("object-src"), ["'none'"]);
+  const { endpoint } = await import("../src/session.js");
+  assert.ok(rule("connect-src").includes(new URL(endpoint).origin), "connect-src allows " + new URL(endpoint).origin);
+  const market = readFileSync(new URL("../fleecefall/src/market.js", import.meta.url), "utf8");
+  for (const host of new Set([...market.matchAll(/https:\/\/(api\.[\w.-]+)/g)].map((m) => m[1])))
+    assert.ok(rule("connect-src").includes("https://" + host), "connect-src allows the feed " + host);
+  const { readdirSync } = await import("node:fs");
+  for (const f of readdirSync(new URL("../fleecefall/src/", import.meta.url)).filter((f) => f.endsWith(".js"))) {
+    const src = readFileSync(new URL("../fleecefall/src/" + f, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /\son[a-z]+="/, f + " writes an inline event handler");
+    assert.doesNotMatch(src, /javascript:/i, f + " writes a javascript: URL");
+  }
+});
+
+// J10: photo mode's filters give the same picture where canvas filters are
+// missing (the colour-matrix fallback), and its files have readable names.
+test("J10: photo filters fall back to colour matrices, and photos get dated names", async () => {
+  const { filterSteps, applySteps, photoName, filters, frames, lenses } = await import("../fleecefall/src/photokit.js");
+  const px = (css, rgb) => Array.from(applySteps(new Uint8ClampedArray([...rgb, 255]), filterSteps(css))).slice(0, 3).map(Math.round);
+  assert.deepEqual(px("grayscale(1)", [255, 0, 0]), [54, 54, 54]);
+  assert.deepEqual(px("brightness(0.5)", [200, 100, 50]), [100, 50, 25]);
+  assert.deepEqual(px("contrast(0)", [10, 200, 90]), [128, 128, 128]);
+  assert.deepEqual(px("", [10, 20, 30]), [10, 20, 30]);
+  for (const [, , css] of filters) for (const step of filterSteps(css)) assert.equal(step.m.length, 9);
+  assert.equal(filters.length, 6);
+  assert.equal(frames.length, 4);
+  assert.equal(lenses.length, 3);
+  assert.equal(photoName("home", new Date(2026, 11, 16, 9, 5)), "fleecefall-home-2026-12-16-0905.png");
+  assert.equal(photoName("Candy Kingdom!", new Date(2026, 0, 2, 23, 59)), "fleecefall-candy-kingdom-2026-01-02-2359.png");
+});

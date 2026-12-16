@@ -62,7 +62,6 @@ export function setWool(n, delta = 0) {
     void $("#woolChip").offsetWidth;
     $("#woolChip").classList.add("pulse");
   }
-  $("#woolChip").setAttribute("aria-label", fmt(n) + " Wool");
 }
 
 let promptAction = null;

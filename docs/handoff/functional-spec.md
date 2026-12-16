@@ -53,6 +53,10 @@ One pause-menu entry, *Settings and help*, with tabs:
 - **Controls.** Every bindable action with its key; choose an action, press a key. A key used elsewhere swaps. *Reset keys*.
 - **How to play.** The keys as currently bound, by device.
 
+## 8b · Photo mode (J10)
+
+**P**, the camera button on the HUD, or *Photo mode* in the pause menu, after the tutorial. The game pauses and the HUD hides; a free camera circles the sheep. Buttons: **Take photo** (P), **Filter** (C: none, golden hour, candy dream, black and white, moonlight, old postcard), **Frame** (G: none, postcard, instant photo, cinema bars, all with the place and date), **Lens** (L: normal, wide, close-up), **Your sheep** shown or hidden (O), **Hide buttons** (H, any key or tap brings them back), **Done** (Esc). Camera: drag, arrows or A/D to circle, W/S to tilt, wheel, pinch, + / − or Z/X to zoom, R/F to raise or lower; right stick on a gamepad, A presses the focused button, B leaves. A photo is a PNG of the frame as drawn, shown first; it is saved only on **Save** (downloads, named `fleecefall-<place>-<date>-<time>.png`) or sent with **Share** where the device can share files. Nothing is uploaded.
+
 ## 9 · Complete controls
 
 ### Keyboard and mouse (play)
@@ -66,6 +70,7 @@ One pause-menu entry, *Settings and help*, with tabs:
 | Star map | M | | yes |
 | Build | B | | yes |
 | Fly home (from a hub) | H | | yes |
+| Photo mode | P | | yes |
 | Pause menu | Esc | | no |
 | Turn the camera | drag on the game view | | no |
 | Zoom | mouse wheel | | no |
