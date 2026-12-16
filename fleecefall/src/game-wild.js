@@ -18,10 +18,11 @@ import { friendlyTeam, resolve } from "../../src/arena.js?v=b54300f69025";
 import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=1a7443568214";
 import { sheep, group } from "./classic-sheep.js?v=2fd9d9915ecb";
 import { skyDome, starField } from "./engine.js?v=9821eacebde9";
+import { stepBonuses } from "./steps.js?v=360c6fc33264";
 import { sheepLooks } from "./models.js?v=cb91206a3c26";
-import { wildTier, duelTier } from "./play-events.js?v=25163ed80ddb";
-import { powers, wildLevels } from "./pilots.js?v=f62c61c0536a";
-import { t, N_ } from "./strings.js?v=98ff7ad4e4f8";
+import { wildTier, duelTier } from "./play-events.js?v=985dd8626567";
+import { powers, wildLevels } from "./pilots.js?v=1de33e6d1d2c";
+import { t, N_ } from "./strings.js?v=9a2f37a8383d";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}
@@ -67,10 +68,17 @@ N_("Broke free! Next throw is certain.");
 N_("Perfect brace · next throw 100%");
 const moveText = { tap: N_("Bop"), power: "", rest: N_("Brace"), catch: N_("Throw") };
 
-/** The pilot's battle stats grow with the flock: one level per sheep caught. */
-export function pilotStats(save) {
+/** The pilot's battle stats grow with the flock (one level per sheep caught)
+ * and with pocket training steps (My activity), as in the classic game. */
+export function pilotStats(save, boost = {}) {
   const level = Math.min(10, 1 + (save.pilot.flock?.length || 0));
-  return { level, Life: 5 + Math.floor(level / 3), Speed: 5 + Math.floor(level / 2), Accuracy: 5 + Math.floor(level / 3), sword: 0 };
+  return {
+    level,
+    Life: 5 + Math.floor(level / 3) + (boost.Life || 0),
+    Speed: 5 + Math.floor(level / 2) + (boost.Speed || 0),
+    Accuracy: 5 + Math.floor(level / 3) + (boost.Accuracy || 0),
+    sword: 0,
+  };
 }
 /** A pilot's catalog index, for the classic battle state. Past the first
  * twenty the classic power table has no entry, so the game sets the power
@@ -138,7 +146,7 @@ export async function create(api, start) {
     if (b && !b.disabled) act(b.dataset.act);
   });
 
-  const stats = pilotStats(api.save);
+  const stats = pilotStats(api.save, stepBonuses(api.pilot));
   const myIndex = pilotIndex(api.pilot);
   let balls = duel ? 0 : Math.max(0, Math.min(ballMax, api.progress().balls ?? ballMax));
   let k = 0;

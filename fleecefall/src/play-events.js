@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=98ff7ad4e4f8";
-import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters } from "../../src/save/migrate.js?v=8160e0ba6f87";
+import { N_ } from "./strings.js?v=9a2f37a8383d";
+import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=8160e0ba6f87";
 
 const list = (rows) => {
   rows.forEach((r, i) => {
@@ -39,6 +39,10 @@ export const groups = Object.freeze({
   free: N_("Free flight"),
   bonus: N_("Bonus run"),
   trails: N_("Wild trails"),
+  course: N_("Course"),
+  freestyle: N_("Freestyle"),
+  practice: N_("Practice"),
+  festival: N_("Star Festival"),
   duel: N_("Duel"),
 });
 
@@ -55,6 +59,20 @@ const wingKinds = [N_("Rookie route"), N_("Pro route"), N_("Ace route")];
 const circuitNames = ["Aurora Rush", "Jupiter Storm", "Comet Slingshot", "Glacier Divide", "Solar Flare"];
 
 const capersNames = ["Orchard Run", "Taffy Tides", "Nightfall Summit", "Opal Crossing", "Prism Pendulum", "Skyglass Finale"];
+
+// Star Festival: the two riding games and the two festival extras.
+const rideNames = { surf: ["First swell", "Coral point", "Sunset barrel"], snow: ["Bunny slope", "Pine chutes", "Diamond ridge"] };
+const festivalNames = { bloom: ["First light", "Singing canopy", "Starlit symphony"], pulse: ["Firefly pool", "Magma dance", "Solar tide"] };
+const rideEvents = (mode) => {
+  const slugs = sportStages.find(([m]) => m === mode)[2];
+  return [
+    ...slugs.map((id, i) => ({ id, name: rideNames[mode][i], kind: N_("Course run"), group: "course", mode, stage: i })),
+    ...slugs.map((id, i) => ({ id: id + "-freestyle", name: rideNames[mode][i], kind: N_("Freestyle: score style points"), group: "freestyle", mode, stage: i, freestyle: true })),
+    { id: mode + "-practice", name: rideNames[mode][0], kind: N_("Practice: no hearts lost"), group: "practice", mode, stage: 0, drill: true, practice: true, next: null },
+  ];
+};
+const festivalEvents = (mode, name) =>
+  festivalNames[mode].map((stageName, i) => ({ id: mode + "-" + i, name: name + " · " + stageName, kind: mode === "bloom" ? N_("Memory song") : N_("Star chase"), group: "festival", mode, stage: i, festival: mode + i, practice: true }));
 
 const lyraNames = ["Sunken Shrine", "Ember Vault", "Glacier Keep", "Eclipse Spire"];
 
@@ -73,6 +91,8 @@ export const catalogue = Object.freeze({
     ...capersChapters.map((id, i) => ({ id, name: capersNames[i], kind: N_("Platform chapter"), group: "chapters", chapter: i })),
     { id: "macaron-run", name: "Macaron Run", kind: N_("Eight macarons, two of them drifting"), group: "bonus", hop: true },
   ]),
+  "sunbreak-surf": list([...rideEvents("surf"), ...festivalEvents("bloom", "Echo Bloom")]),
+  "snowboard-downhill": list([...rideEvents("snow"), ...festivalEvents("pulse", "Nova Bounce")]),
   "wild-flock": list([
     { id: "meadow-trail", name: "Candy Meadow trail", kind: N_("Three wild sheep · levels 1 to 2"), group: "trails", foes: ["bonbon", "sleet", "berry"], tint: "#7ce08a" },
     { id: "island-trail", name: "Four Islands trail", kind: N_("Three wild sheep · level 3"), group: "trails", foes: ["quartz", "kip", "buzz"], tint: "#41daba" },
@@ -123,6 +143,11 @@ export function locked(game, ev, save) {
     const order = ["meadow-trail", "island-trail", "ember-trail", "star-trail", "fernlight-trail", "tidewind-trail"];
     const i = order.indexOf(ev.id);
     if (i > 0 && !tier(order[i - 1])) return N_("Opens when you finish the trail before.");
+  }
+  if (ev.mode && ev.stage > 0 && (game === "sunbreak-surf" || game === "snowboard-downhill")) {
+    if (ev.festival) {
+      if (!(save.progress?.[game]?.festival?.[ev.mode + (ev.stage - 1)] > 0)) return N_("Opens when the stage before is cleared.");
+    } else if (!tier(sportStages.find(([m]) => m === ev.mode)[2][ev.stage - 1] + (ev.freestyle ? "-freestyle" : ""))) return N_("Opens when the stage before is cleared.");
   }
   if (game === "comet-capers" && ev.chapter > 0 && !tier(capersChapters[ev.chapter - 1])) return N_("Opens when the chapter before is cleared.");
   if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens when you finish this track in the standard class.");
