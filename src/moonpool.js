@@ -17,7 +17,7 @@ import {
   frameOf,
   names,
   fresh,
-} from "./pool-table.js?v=c893a9358651";
+} from "./pool-table.js?v=801b080cabe7";
 const markup = `<section class="pool">
 <div class="clubhead"><b>8</b><div>Moonpool Club<small id="tableCode"></small></div></div>
 <div class="poolMode">

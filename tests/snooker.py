@@ -1,14 +1,15 @@
 """Moonpool Snooker: break off against the computer, make a trick shot for a
 medal, run a practice routine, and play an online frame between two friends
 with a spectator watching. The online part runs the Live Flock worker locally
-(node live-flock/scripts/dev-server.mjs) and routes the game's calls to it."""
+(node live-flock/scripts/dev-server.mjs) and routes the game's calls, which
+from localhost go to the staging address (src/environments.js), to it."""
 import os, sys, json, subprocess, time, secrets, urllib.request
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8021/'
 out = Path(os.environ.get("SHOTS", "/tmp/snooker")); out.mkdir(exist_ok=True, parents=True)
-LIVE = 'https://rocketsheep-live-flock.safepesto5.chatgpt.site'
+LIVE = 'https://live-flock-staging.rocketsheep.workers.dev'
 PORT = int(os.environ.get("FLOCK_PORT", "8788"))
 root = Path(__file__).resolve().parent.parent
 

@@ -5,7 +5,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 ## Now: decisions and accounts only Fred can give
 
 1. **Review and merge PR 19** (goals, cups, island visits, Loomworks rooms, age question). PRs 9 to 18 are merged.
-2. **A3: a Cloudflare account** for the Live Flock worker and its D1 databases. It unblocks A4 (client points at our server), A5 (staging), A6/T40 (rollback drill), T06 (real cloud restore), and live testing of everything server side in PRs 9, 10, 12 and 13.
+2. **Review and merge PR 24**: our own Live Flock on Fred's Cloudflare account (A3–A7, T06, T40). Staging and production are deployed and checked; merging switches the public game to the production server. Optional: a `GOOGLE_CLIENT_ID` secret for Google sign-in (deploy/README.md).
 3. **A8: agree the design document**, and with it K1 (the proposed performance budget in `docs/fleecefall/README.md`) and the defaults listed under "Decisions taken without Fred" there.
 4. **H8: exchange scope** (T02, T03): which market tools stay (candles, the Jupiter form, provider journeys). Until then WallSheep reads prices and links out.
 

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { alias, validGuest } from "../src/room.js";
 import { account, verifyPhantom } from "../src/session.js";
+import { environments } from "../src/environments.js";
 
 test("verified callsigns follow the pilot across different guest sessions", () => {
   const pilot = "0".repeat(21) + "ac9";
@@ -43,12 +44,14 @@ function fixture(t) {
     nonce,
     expires,
     message: [
-      "aiyhwhai.github.io wants you to sign in with your Solana account:",
+      // Outside a browser the game uses production (src/environments.js).
+      new URL(environments.production.site).host +
+        " wants you to sign in with your Solana account:",
       publicKey.toString(),
       "",
       "Sign in to RocketSheep Odyssey. This message does not authorize a transaction.",
       "",
-      "URI: https://aiyhwhai.github.io/HWYH/",
+      "URI: " + environments.production.site,
       "Version: 1",
       "Chain ID: mainnet",
       "Nonce: " + nonce,

@@ -2,7 +2,7 @@
 
 This maps what a player goes through in RocketSheep Odyssey, from opening the page to keeping their progress. Each step names the code that drives it and says whether it needs an external service. Paths are under `src/` unless noted. For the full specification see [PROJECT.md](../PROJECT.md).
 
-**One backend.** Everything marked *Live Flock* talks to a single worker at `https://rocketsheep-live-flock.safepesto5.chatgpt.site` (base `/v1`, set in `session.js`). Its source is not yet in this repository, which began as an identical copy of `aiyhwhai/HWYH`. Rebuilding the full experience means rebuilding or redeploying that worker as well.
+**One backend.** Everything marked *Live Flock* talks to a single worker: `https://live-flock.rocketsheep.workers.dev` in production and `https://live-flock-staging.rocketsheep.workers.dev` on staging and localhost (base `/v1`, chosen by the page's address in `src/environments.js`; see `deploy/README.md`). Its source is in `live-flock/`.
 
 ## At a glance
 
