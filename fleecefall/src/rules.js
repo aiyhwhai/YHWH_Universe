@@ -8,10 +8,10 @@ import {
   woolBalance,
   limits,
   recordRun,
-} from "../../src/save/schema.js?v=ccd011f17a76";
-import { finishPay, ceilings } from "../../src/save/economy.js?v=f093d584e477";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=24086260a009";
-import { sheep, starters } from "../../src/save/catalog.js?v=4974f0d71337";
+} from "../../src/save/schema.js?v=2b0d8f419e75";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=ace3894c6080";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=5c5fb839ca42";
+import { wildFlock } from "../../src/save/catalog.js?v=e17e32e146cd";
 import {
   economy,
   games,
@@ -23,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=66216378f485";
+} from "./data.js?v=48fa23aaf631";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -169,7 +169,7 @@ export function syncClassic(save, old, now = Date.now()) {
       report.sheep.push(k);
       report.changed = true;
     }
-  save.pilot.flock = sheep.slice(starters).filter((k) => save.pilot.flock.includes(k));
+  save.pilot.flock = wildFlock.filter((k) => save.pilot.flock.includes(k));
   // The garage merges both ways: a vehicle or part rank bought with Wool here
   // is never lost, and builds tuned in the classic garage come across.
   const garage = JSON.stringify(save.garage);

@@ -13,11 +13,11 @@ import {
   trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
   fuss as fussRules, addFuss, flavourOf, seeded, eventText,
-} from "./lowfold-data.js?v=d9ea09b03450";
-import { label, dispose as release } from "./models.js?v=f2ed5f588d62";
-import { wearOutfit } from "./looks.js?v=68d0bddfaa33";
+} from "./lowfold-data.js?v=d163d2aea3e7";
+import { label, dispose as release } from "./models.js?v=d46dbc5a196b";
+import { wearOutfit } from "./looks.js?v=7de8ab2ac165";
 import { fleet } from "../../src/paddock.js?v=5be989b87c42";
-import { t } from "./strings.js?v=8dfb9ba41a09";
+import { t } from "./strings.js?v=7c2374d5cdbd";
 
 const GRAV = 22;
 const WALK = 5.2, RUN = 9.6, JUMP = 7.6, FUEL = 1;

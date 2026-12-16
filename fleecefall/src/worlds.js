@@ -1,12 +1,12 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=f2ed5f588d62";
-import { decorateRocket } from "./looks.js?v=68d0bddfaa33";
-import { gameTier } from "../../src/save/schema.js?v=ccd011f17a76";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=66216378f485";
-import { t as tr } from "./strings.js?v=8dfb9ba41a09";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=6c8064492733";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=d46dbc5a196b";
+import { decorateRocket } from "./looks.js?v=7de8ab2ac165";
+import { gameTier } from "../../src/save/schema.js?v=2b0d8f419e75";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=48fa23aaf631";
+import { t as tr } from "./strings.js?v=7c2374d5cdbd";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=1cb15924ce45";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -20,7 +20,8 @@ export function pieceCollider(p) {
 export function buildHome(save, { tutorial = false } = {}) {
   const group = new T.Group();
   const R = islandRadius(save.island.stage);
-  const island = make("ff.island", { radius: R, seed: 11, grass: "#8fdc7a", tuft: "#6fca6a", rock: "#7a64a8", dirt: "#a8735a" });
+  // The underside grows a crystal for every growth stage (models.js, underSpots).
+  const island = make("ff.island", { radius: R, seed: 11, grass: "#8fdc7a", tuft: "#6fca6a", rock: "#7a64a8", dirt: "#a8735a", crystal: "#5fd4ff", stage: save.island.stage });
   group.add(island);
   const colliders = [];
   const uses = [];
@@ -317,7 +318,7 @@ export function buildHub(key, save) {
   const d = districts[key];
   const group = new T.Group();
   const R = 17;
-  const island = make("ff.island", { radius: R, seed: 3 + key.length * 7, grass: d.grass, tuft: d.grass, rock: d.ground, dirt: d.ground, stone: d.accent });
+  const island = make("ff.island", { radius: R, seed: 3 + key.length * 7, grass: d.grass, tuft: d.grass, rock: d.ground, dirt: d.ground, stone: d.accent, crystal: d.accent, crystals: 5 });
   group.add(island);
   const colliders = [], uses = [], anim = [];
   const land = make("ff.landmark", { district: key });

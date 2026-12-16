@@ -16,8 +16,8 @@ import {
   outfits,
   gear,
   gearUpgrade,
-} from "./catalog.js?v=4974f0d71337";
-import { WOOL_PER_CREDIT } from "./migrate.js?v=24086260a009";
+} from "./catalog.js?v=e17e32e146cd";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=5c5fb839ca42";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.

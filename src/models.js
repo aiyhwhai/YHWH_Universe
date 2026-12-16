@@ -697,6 +697,11 @@ function relic(arm, slot, k) {
   batch(o);
   return o;
 }
+// Looks this game does not know, in the wild creatures' shape: { wool, color
+// (ornament), eyes, skin, look (an ornament kind) }. Fleecefall fills it
+// with its newer pilots so the games it borrows from here draw each in its own
+// colours; this game never adds to it.
+export const extraLooks = new Map();
 export function sheep(p, style = "god", walking = false) {
   const g = group(p),
     body = group(g),
@@ -709,10 +714,10 @@ export function sheep(p, style = "god", walking = false) {
     coat = style === "coat",
     party = style === "party";
   const shades = god || party || style === "sunny" || style === "club";
-  const skin = creature[style]
-    ? ["orbit", "bat", "flame", "ice"].includes(creature[style].look)
-      ? "#583c67"
-      : "#ffbf95"
+  const w = creature[style] || extraLooks.get(style);
+  const skin = w
+    ? w.skin ||
+      (["orbit", "bat", "flame", "ice"].includes(w.look) ? "#583c67" : "#ffbf95")
     : crazy
       ? "#31314b"
       : coat
@@ -722,7 +727,6 @@ export function sheep(p, style = "god", walking = false) {
           : party
             ? "#fff2dc"
             : "#ffab80";
-  const w = creature[style];
   const cream = w ? dyed(w.wool) : fleece,
     hoof = crazy ? "#191930" : "#481d28";
   const sculpt = available("Crown"),
@@ -813,7 +817,7 @@ export function sheep(p, style = "god", walking = false) {
       } else {
         ring(
           head,
-          w?.color || (lab ? "#44353f" : "#0a94d8"),
+          w?.eyes || w?.color || (lab ? "#44353f" : "#0a94d8"),
           s * 0.366,
           0.097,
           1.096,
@@ -822,7 +826,7 @@ export function sheep(p, style = "god", walking = false) {
         );
         ball(
           eye,
-          w?.color || (lab ? "#282636" : "#21eaff"),
+          w?.eyes || w?.color || (lab ? "#282636" : "#21eaff"),
           0,
           0,
           0,

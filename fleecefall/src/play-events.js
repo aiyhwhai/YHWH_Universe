@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=8dfb9ba41a09";
-import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=24086260a009";
+import { N_ } from "./strings.js?v=7c2374d5cdbd";
+import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=5c5fb839ca42";
 
 const list = (rows) => {
   rows.forEach((r, i) => {
@@ -101,6 +101,8 @@ export const catalogue = Object.freeze({
     { id: "island-trail", name: "Four Islands trail", kind: N_("Three wild sheep · level 3"), group: "trails", foes: ["quartz", "kip", "buzz"], tint: "#41daba" },
     { id: "ember-trail", name: "Ember and Twilight trail", kind: N_("Three wild sheep · level 4"), group: "trails", foes: ["flare", "bat", "lune"], tint: "#ffa16b" },
     { id: "star-trail", name: "Star Harbour trail", kind: N_("Three wild sheep · levels 5 to 6"), group: "trails", foes: ["storm", "coral", "nova"], tint: "#a89afd" },
+    { id: "fernlight-trail", name: "Fernlight Hollow trail", kind: N_("Five wild sheep · levels 6 to 7"), group: "trails", foes: ["sporeling", "bramble", "gloam", "flicker", "crackle"], tint: "#b6e35a" },
+    { id: "tidewind-trail", name: "Tidewind Cove trail", kind: N_("Five wild sheep · levels 7 to 8"), group: "trails", foes: ["puddle", "dune", "nori", "opaline", "cumulus"], tint: "#5ab8ff" },
     { id: "flock-duel", name: "Flock Duel", kind: N_("Both sides choose at once"), group: "duel", duel: true, tint: "#ffd958", next: null },
   ]),
   "lyras-lantern": list(lyraChapters.map((id, i) => ({ id, name: lyraNames[i], kind: N_("Three seals and a guardian"), group: "chapters", chapter: i }))),
@@ -149,7 +151,7 @@ export function locked(game, ev, save) {
   if (game === "lyras-lantern" && ev.chapter > 0 && save.progress?.["lyras-lantern"]?.chapters?.[ev.chapter - 1]?.won !== true) return N_("Opens when the chapter before is cleared.");
   const tier = (id) => save.medals[game + "/" + id]?.tier || 0;
   if (game === "wild-flock" && ev.foes) {
-    const order = ["meadow-trail", "island-trail", "ember-trail", "star-trail"];
+    const order = ["meadow-trail", "island-trail", "ember-trail", "star-trail", "fernlight-trail", "tidewind-trail"];
     const i = order.indexOf(ev.id);
     if (i > 0 && !tier(order[i - 1])) return N_("Opens when you finish the trail before.");
   }
@@ -209,8 +211,8 @@ export function hopTier(score, total, falls) {
   return total < 24 ? 2 : 1;
 }
 
-// Wild Flock trails: win all three battles (a knock-out or a catch) for
-// bronze, catch one for silver, all three for gold. Star balls are scarce
+// Wild Flock trails: win every battle (a knock-out or a catch) for bronze,
+// catch one for silver, all of them for gold. Star balls are scarce
 // (five, and two back per finished trail), so gold is a choice.
 export function wildTier(won, total, caught) {
   if (won < total) return 0;

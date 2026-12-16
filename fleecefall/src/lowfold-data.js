@@ -8,7 +8,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=8dfb9ba41a09";
+import { N_ } from "./strings.js?v=7c2374d5cdbd";
 
 export const BLOCKS = 6;
 export const CELL = 54;

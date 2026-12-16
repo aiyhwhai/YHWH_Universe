@@ -15,7 +15,7 @@ Build list tasks B1 and B2. This is the reference for the one save file behind R
 
 1. **One object, one key.** The whole save is one JSON object under `localStorage["fleecefall.save"]`. A new save is about 1 KB. The budget is 96 KB, enough for a full island of 400 pieces; `serialise` refuses anything larger instead of cutting it short.
 2. **Any input gives a valid save.** `normalise` never throws. A missing or damaged field falls back to its default, and a damaged v2 save never gains Wool, medals or items from the repair. A repaired Wool balance can only go down.
-3. **You can only select what you own.** A sheep must be a starter or in the flock, an outfit item must be in the wardrobe, a vehicle must be in the garage, a rocket part must be owned, and an island piece can be placed at most as many times as it is owned.
+3. **You can only select what you own.** A sheep must be a starter, in the flock, or earned (its rule in `src/save/pilots.js` is met by the rest of the save), an outfit item must be in the wardrobe, a vehicle must be in the garage, a rocket part must be owned, and an island piece can be placed at most as many times as it is owned.
 4. **IDs are permanent, text is not.** Every ID in `catalog.js` is append-only. An ID is lower-case letters, digits and hyphens, up to 40 characters. Display names and translations live elsewhere (J7).
 5. **`schema` only changes for a breaking change.** New features add a new top-level section. An older build keeps sections it does not know untouched (up to 16 sections of 4 KB each), so a release rollback does not lose them. A build that meets a higher `schema` shows the save read-only and never writes over it.
 6. **Settings belong to the device.** `settings` is the only section cloud sync leaves out (`deviceOnly` in `schema.js`), as today's backup does.
@@ -31,9 +31,9 @@ Build list tasks B1 and B2. This is the reference for the one save file behind R
 | `rev` | integer | Rises by one on every successful local write. With `id`, this is what sync compares to spot a stale device |
 | `created`, `updated` | ms since 1970 | First creation and last write |
 | `origin` | `{ from, at }` | `from` is `new` or `odyssey-v1` |
-| `pilot.sheep` | sheep ID | The sheep being played. Default `god` |
+| `pilot.sheep` | sheep ID | The sheep being played, one of the hundred in `catalog.js`. Default `god`. Worked out after the rest of the save, because an earned pilot is kept only while its rule is met |
 | `pilot.buddy` | sheep ID or null | Companion, never the same as `sheep` |
-| `pilot.flock` | sheep IDs | Wild Flock sheep caught so far. The eight starters are always available |
+| `pilot.flock` | sheep IDs | Wild Flock sheep caught so far (the 22 in `catalog.wildFlock`, kept in that order). The eight starters are always available; the 70 other pilots are earned, not stored: `src/save/pilots.js` opens each from a medal tier, a district rank, an island stage or a milestone already in the save |
 | `pilot.outfit` | `{ wool, face, helmet, suit }` | The owned item worn in each slot, null for the sheep's own look |
 | `pilot.wardrobe` | list of `slot/item` | Outfit items owned |
 | `island.stage` | 0 to 9 | Growth stage of the home island |

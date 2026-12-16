@@ -1,4 +1,4 @@
-import { T, group, sheep, ring } from "./models.js?v=d9f1f303d1fb";
+import { T, group, sheep, ring } from "./models.js?v=0f7d92e42103";
 import { piece } from "./atelier.js?v=04dc00b1f09e";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
 import { alias } from "./room.js?v=95fa57c5590d";
