@@ -336,6 +336,8 @@ h3 {
   white-space: nowrap;
   opacity: 0;
   text-shadow: var(--text-shadow);
+  /* It floats over the buttons beside the Wool chip; taps go through to them. */
+  pointer-events: none;
 }
 #woolDelta.minus {
   color: var(--coral);

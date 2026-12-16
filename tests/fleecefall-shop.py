@@ -152,6 +152,8 @@ with sync_playwright() as pw:
     assert not errors, errors
     pt = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
     pt.on('pageerror', lambda e: errors.append(str(e)))
+    # Skipping the tutorial repairs the rocket on screen; a CI runner draws it in software.
+    pt.set_default_timeout(60000)
     pt.goto(ff)
     pt.wait_for_function('window.fleecefall && fleecefall.opening')
     pt.keyboard.press('Escape')
