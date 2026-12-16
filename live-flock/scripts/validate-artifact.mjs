@@ -63,4 +63,12 @@ assert(
   pulled.body.save.garage.vehicles.puff,
   "server-owned items are written into the copy",
 );
-console.log("Bundled ledger, rewards and cloud save answer correctly");
+const friend = await s.signIn();
+const { code } = (await friend.as("me")).body;
+assert.equal((await pilot.as("friend-add", { code })).body.state, "sent");
+assert.equal((await friend.as("friend-accept", { pilot: pilot.pilot })).body.state, "friends");
+const board = await friend.as("board", { ref: "ring-rally/gate-1" });
+assert.equal(board.body.entries[0].pilot, pilot.pilot);
+assert.equal((await pilot.as("export")).body.account.pilot, pilot.pilot);
+assert.equal((await pilot.as("desk")).status, 404, "the Buy Wool desk is off by default");
+console.log("Bundled ledger, rewards, cloud save, friends, boards and export answer correctly");

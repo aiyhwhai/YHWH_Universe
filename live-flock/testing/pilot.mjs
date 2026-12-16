@@ -6,10 +6,11 @@ import { memoryD1 } from "./d1.mjs";
 export const origin = "https://aiyhwhai.github.io";
 
 // `worker` defaults to the source; pass the built bundle to test that instead.
-export function server({ worker = source, ...options } = {}) {
+// `env` adds Worker settings, such as the Buy Wool desk's.
+export function server({ worker = source, env: extra = {}, ...options } = {}) {
   const d1 = memoryD1(options);
   const real = Date.now;
-  const env = { DB: d1.DB };
+  const env = { DB: d1.DB, ...extra };
   // Send one account request. Returns { status, body }.
   async function send(payload) {
     const response = await worker.fetch(
@@ -49,7 +50,7 @@ export function server({ worker = source, ...options } = {}) {
     });
     const as = (op, extra = {}) =>
       send({ op, session: body.session, ...extra });
-    return { ...body, pair, as };
+    return { ...body, pair, key, as };
   }
   return {
     ...d1,
