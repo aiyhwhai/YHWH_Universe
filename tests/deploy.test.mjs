@@ -139,6 +139,7 @@ test("the staging copy hides the server, tests and dotfiles", async () => {
   for (const p of ["/live-flock/worker/index.js", "/deploy/README.md", "/tests/x.py", "/.github/workflows/verify.yml", "/.git/config", "/src/.env", "/a/%2e%2e/b", "/a/..%2fb", "/a%5cb"])
     assert.equal(sourcePath(p), null, p);
   assert.equal(sourcePath("/fleecefall/"), "/fleecefall/index.html");
+  assert.equal(sourcePath("/%E0%A4%A"), null);
   assert.equal((await get("/live-flock/worker/index.js")).status, 404);
   assert.equal((await get("/", {})).status, 503);
   assert.equal((await get("/", { RELEASE: "main" })).status, 503);

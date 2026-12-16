@@ -43,7 +43,12 @@ const types = {
 const hidden = /^\/(live-flock|deploy|tests|\.github|\.git)(\/|$)|\/\.[^/]/;
 
 export function sourcePath(pathname) {
-  let path = decodeURIComponent(pathname);
+  let path;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    return null; // A malformed escape such as "%E0%A4%A".
+  }
   if (path.includes("..") || path.includes("\\") || path.includes("\0")) return null;
   if (hidden.test(path)) return null;
   if (path.endsWith("/")) path += "index.html";
