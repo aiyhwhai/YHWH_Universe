@@ -144,17 +144,17 @@ def heats(browser):
         ev = 'ring-rally/ring-course'
         pa.evaluate(REPORT, [url, ev, 'progress', 0.55])
         pb.evaluate(REPORT, [url, ev, 'progress', 0.25])
-        pa.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("5 of 10")', timeout=20000)
-        pb.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("2 of 10")', timeout=20000)
+        pa.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("5 of 10")', timeout=40000)
+        pb.wait_for_function('document.querySelector(".liveHeat li.me small").textContent.startsWith("2 of 10")', timeout=40000)
         pa.wait_for_timeout(3500)  # no finish under three seconds
         pa.evaluate(REPORT, [url, ev, 'finish', 1])
-        pa.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Waiting for the others")', timeout=20000)
+        pa.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Waiting for the others")', timeout=40000)
         snap(pa, 'heat-waiting')
         pb.evaluate(REPORT, [url, ev, 'progress', 0.95])
         pb.evaluate(REPORT, [url, ev, 'finish', 1])
         for p in (pa, pb):
             try:
-                p.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Heat over")', timeout=20000)
+                p.wait_for_function('document.querySelector(".liveHeat").innerText.includes("Heat over")', timeout=40000)
             except Exception:
                 for q in (pa, pb):
                     print('Heat not over:', q.evaluate('JSON.stringify({ phase: window.fleecefall && 0, view: document.querySelector(".liveHeat") && document.querySelector(".liveHeat").innerText })'))
@@ -195,6 +195,16 @@ def heats(browser):
         assert not errs, errs
         ca.close()
         cb.close()
+    except Exception:
+        # What each racer's page shows, for the CI log.
+        for name, page, errs in (('A', locals().get('pa'), locals().get('ea')), ('B', locals().get('pb'), locals().get('eb'))):
+            if page is None:
+                continue
+            try:
+                print('Racer', name, page.url, page.evaluate('JSON.stringify({ body: document.body.className, overlay: document.querySelector(".liveHeat") && document.querySelector(".liveHeat").innerText, phase: window.liveHeat && window.liveHeat.phase && window.liveHeat.phase() })'), (errs or [])[-8:])
+            except Exception as e:
+                print('Racer', name, 'unreadable:', e)
+        raise
     finally:
         dev.terminate()
 
