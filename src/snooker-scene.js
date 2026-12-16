@@ -775,9 +775,12 @@ export function createScene(canvasEl) {
   function frame(now) {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - (last || now)) / 1000);
+    const raw = (now - (last || now)) / 1000,
+      dt = Math.min(0.05, raw);
     last = now;
-    if (shot) stepReplay(dt);
+    // Replays keep to the clock on a slow device; recorded positions are
+    // interpolated, so a long step skips frames rather than changing play.
+    if (shot) stepReplay(Math.min(0.25, raw));
     // Camera target.
     lamp.visible = view !== "overhead";
     if (view === "overhead") overhead();

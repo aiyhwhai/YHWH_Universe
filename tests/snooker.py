@@ -78,12 +78,12 @@ try:
         assert p.evaluate("()=>moonpoolSnooker.state.game.frame.inHand")
         shot(p, 'Break')
         p.click('#snkShoot')
-        p.wait_for_function("()=>!moonpoolSnooker.state.game.frame.inHand||moonpoolSnooker.state.game.frame.turn===1")
         p.wait_for_timeout(700)
         shot(p, 'Rolling')
-        p.evaluate("()=>moonpoolSnooker.skip()")
+        # Software rendering on CI is slow: skip to the end of each replay.
+        p.wait_for_function("()=>{moonpoolSnooker.skip();return moonpoolSnooker.state.game.frame.strokes>=1}", polling=250)
         # Bonbon answers; play continues until it is our turn or a choice card.
-        wait_mode(p, 'aim', 'card', timeout=120000)
+        p.wait_for_function("()=>{moonpoolSnooker.skip();return ['aim','card'].includes(document.querySelector('.snk').dataset.mode)}", polling=250, timeout=150000)
         reds = p.evaluate("()=>moonpoolSnooker.state.game.frame.balls.slice(1,16).filter(Boolean).length")
         assert reds <= 15
         p.keyboard.press('v')
@@ -103,9 +103,7 @@ try:
         wait_mode(p, 'aim')
         p.evaluate("()=>moonpoolSnooker.setAim({angle:.846,power:.75,side:0,top:0})")
         p.click('#snkShoot')
-        p.wait_for_timeout(600)
-        p.evaluate("()=>moonpoolSnooker.skip()")
-        p.wait_for_selector('#snkCard:not([hidden]) .snkMedal')
+        p.wait_for_function("()=>{moonpoolSnooker.skip();return !!document.querySelector('#snkCard:not([hidden]) .snkMedal')}", polling=250)
         card = p.text_content('#snkCard')
         assert 'Gold' in card and 'Wool' in card, card
         shot(p, 'TrickGold')
@@ -139,8 +137,8 @@ try:
         watcher.wait_for_timeout(900)
         shot(watcher, 'OnlineSpectator')
         for q in (p, friend, watcher):
-            q.wait_for_function("()=>moonpoolSnooker.state.game.frame.strokes>=1", timeout=60000)
-        p.wait_for_timeout(9000)
+            q.wait_for_function("()=>{moonpoolSnooker.skip();return moonpoolSnooker.state.game.frame.strokes>=1}", polling=250, timeout=60000)
+        p.wait_for_timeout(4000)
         assert frame(p) == frame(friend) == frame(watcher), 'the three tables agree after the break'
         shot(friend, 'OnlineAfterBreak')
         print("PASS Moonpool Snooker")

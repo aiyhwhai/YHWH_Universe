@@ -3,7 +3,7 @@
 // the physics in snooker-table.js and the computer in snooker-ai.js; this
 // module turns them into a game: aiming, the scoreboard, commentary, choices
 // after a foul and the results with their Wool and medals.
-import { createScene } from "./snooker-scene.js?v=da36ebcd4ca8";
+import { createScene } from "./snooker-scene.js?v=a98db64eaaed";
 import { sound, isMuted, setMuted } from "./snooker-sound.js?v=53d58215a4e0";
 import {
   newFrame,
