@@ -7,9 +7,9 @@ import { youngestBirth, MIN_AGE } from "./age.js";
 import { allowed } from "./limits.js";
 // Only the bearer of a per-tab, random 256-bit capability can update its digest.
 // Never send that capability to other clients or write it into D1.
-const host = "https://aiyhwhai.github.io";
+// The allowed origin is set per request from the deployment's settings
+// (site.js); every other header is the same for all replies.
 const headers = {
-  "Access-Control-Allow-Origin": host,
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Cache-Control": "no-store",
@@ -555,14 +555,34 @@ async function sync(db, body, now) {
       : undefined,
   });
 }
+// One service page per deployment: what the service does and a link to the
+// game it serves.
+function servicePage(site) {
+  const play = site.url + "?play";
+  return new Response(
+    '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>RocketSheep Odyssey</title><style>body{display:grid;place-items:center;min-height:90vh;background:#160e39;color:#fff;font:1rem system-ui}main{max-width:31rem;padding:2rem}a{color:#7dffed}</style><main><h1>RocketSheep Odyssey</h1><p>This service connects pilots in the same game room. You can show a project role to your room until you withdraw it or leave. Room chat shows for a minute and is kept for fifteen so that players can report abuse. Signed-in players can block, mute and report others. Voice is optional and uses direct connections with an encrypted relay fallback. Choose Solo in the Live Flock menu to disconnect.</p><a href="' +
+      play.replaceAll("&", "&amp;").replaceAll('"', "&quot;") +
+      '">Play RocketSheep Odyssey</a></main>',
+    { headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+}
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
-    if (path === "/exchange" && request.method === "GET") return terminal();
-    if (path === "/" && request.method === "GET")
+    const site = siteOf(env);
+    if (path === "/exchange" && request.method === "GET")
+      return terminal(site.origins);
+    if (path === "/" && request.method === "GET") return servicePage(site);
+    // A health check for deployments and monitors: which release is serving.
+    // It reads nothing from the database and needs no origin.
+    if (path === "/health" && request.method === "GET")
       return new Response(
-        '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>RocketSheep Odyssey</title><style>body{display:grid;place-items:center;min-height:90vh;background:#160e39;color:#fff;font:1rem system-ui}main{max-width:31rem;padding:2rem}a{color:#7dffed}</style><main><h1>RocketSheep Odyssey</h1><p>This service connects pilots in the same game room. You can show a project role to your room until you withdraw it or leave. Room chat shows for a minute and is kept for fifteen so that players can report abuse. Signed-in players can block, mute and report others. Voice is optional and uses direct connections with an encrypted relay fallback. Choose Solo in the Live Flock menu to disconnect.</p><a href="https://aiyhwhai.github.io/HWYH/?play">Play RocketSheep Odyssey</a></main>',
-        { headers: { "Content-Type": "text/html; charset=utf-8" } },
+        JSON.stringify({
+          ok: true,
+          environment: env.ENVIRONMENT || null,
+          release: env.RELEASE || null,
+        }),
+        { headers: { ...headers, "Access-Control-Allow-Origin": "*" } },
       );
     if (
       path !== "/v1" &&
@@ -630,3 +650,57 @@ export default {
     }
   },
 };
+async function handle(request, env, path) {
+  if (request.method === "OPTIONS")
+    return new Response(null, { status: 204, headers });
+  if (request.method !== "POST") return reply({}, 405);
+  if (!/^text\/plain\b/i.test(request.headers.get("Content-Type") || ""))
+    return reply({}, 415);
+  // Account requests carry a whole v2 save for cloud sync (up to 96 KB of
+  // JSON); everything else stays small.
+  const cap = path === "/v1/account" ? 131072 : 26624;
+  if (Number(request.headers.get("Content-Length")) > cap)
+    return reply({}, 413);
+  let payload;
+  try {
+    const reader = request.body.getReader(),
+      buffer = new Uint8Array(cap);
+    let length = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (length + value.length > cap) {
+        await reader.cancel();
+        return reply({}, 413);
+      }
+      buffer.set(value, length);
+      length += value.length;
+    }
+    payload = JSON.parse(
+      new TextDecoder().decode(buffer.subarray(0, length)),
+    );
+    if (!payload || typeof payload !== "object") throw new Error();
+  } catch {
+    return reply({}, 400);
+  }
+  try {
+    if (path === "/v1/screen")
+      return await screenSignal(env.DB, payload, Date.now(), reply);
+    const digest = async (text) =>
+      Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+        ),
+        (v) => v.toString(16).padStart(2, "0"),
+      ).join("");
+    if (path === "/v1/pool")
+      return await tableRoute(env.DB, payload, Date.now(), reply, digest);
+    if (path === "/v1/snooker")
+      return await snookerRoute(env.DB, payload, Date.now(), reply, digest);
+    if (path === "/v1/account")
+      return await account(env, payload, Date.now(), reply);
+    return await sync(env.DB, payload, Date.now());
+  } catch {
+    return reply({ error: "retry" }, 503);
+  }
+}

@@ -34,7 +34,7 @@ with sync_playwright() as pw:
  def board(mode):
     p.wait_for_function("s=>document.querySelector('#tableCode')?.textContent.includes(s)",arg=mode)
  def peer(op,secret,extra={}):
-    return p.evaluate("""async ([room,op,secret,extra])=>{let r=await fetch('https://rocketsheep-live-flock.safepesto5.chatgpt.site/v1/pool',{method:'POST',body:JSON.stringify({room,op,secret,...extra})});if(!r.ok)throw Error(r.status);return await r.json()}""",[code,op,secret,extra])
+    return p.evaluate("""async ([room,op,secret,extra])=>{let r=await fetch('https://live-flock-staging.rocketsheep.workers.dev/v1/pool',{method:'POST',body:JSON.stringify({room,op,secret,...extra})});if(!r.ok)throw Error(r.status);return await r.json()}""",[code,op,secret,extra])
  try:
     # Without a table code the club opens on its hub: snooker and 8-ball.
     go("pool")

@@ -4,10 +4,17 @@ import source from "../worker/index.js";
 import { memoryD1 } from "./d1.mjs";
 
 export const origin = "https://aiyhwhai.github.io";
+const defaultOrigin = origin;
 
 // `worker` defaults to the source; pass the built bundle to test that instead.
-// `env` adds Worker settings, such as the Buy Wool desk's.
-export function server({ worker = source, env: extra = {}, ...options } = {}) {
+// `env` adds Worker settings, such as the Buy Wool desk's. `origin` is the
+// game origin the requests claim (testing/remote.mjs uses a deployment's).
+export function server({
+  worker = source,
+  env: extra = {},
+  origin = defaultOrigin,
+  ...options
+} = {}) {
   const d1 = memoryD1(options);
   const real = Date.now;
   const env = { DB: d1.DB, ...extra };

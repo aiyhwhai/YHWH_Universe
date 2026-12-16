@@ -7,7 +7,7 @@ import {
   account,
   request,
   onAccountChange,
-} from "./session.js?v=7d6b0e6ef51c";
+} from "./session.js?v=76171fd0082f";
 export { endpoint };
 export const hex = (n) =>
   Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) =>

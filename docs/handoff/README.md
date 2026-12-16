@@ -54,7 +54,6 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 | Needs | For | Who |
 |---|---|---|
 | GitHub Actions billing or spending limit | Any CI result on new pushes (refused since about 07:40 UTC) | Fred |
-| A Cloudflare account with Workers and D1 | Deploying Live Flock (A3), then pointing the client at it (A4), staging (A5), the rollback drill (A6), a real cloud-restore test (T06) | Fred |
 | Agreement on the design document | A8, and through it the art style guide and the performance budget (K1) | Fred |
 | Receiving wallet, refund rules, caps; EU legal advice; security review | Buy Wool desk (H3, H4, H6, H5); it stays off until then | Fred, a lawyer, a reviewer |
 | Exchange scope decision | Candles, the Jupiter form and provider journeys (H8, T02, T03, T05) | Fred |
@@ -65,7 +64,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 
 ## Rollback
 
-Nothing is deployed, so today there is nothing to roll back. After a merge:
+The Live Flock server and the staging site roll back in seconds by redeploying the previous Worker version, and the databases restore to a D1 Time Travel bookmark: see [deploy/README.md](../../deploy/README.md#rollback) and the rehearsal in [deploy/drill.md](../../deploy/drill.md). For the game on GitHub Pages, after a merge:
 
 1. **A PR that misbehaves after merge**: on a new branch, `git revert -m 1 <merge commit>`, open a PR, let CI pass, merge. Never force-push main. Pages redeploys main.
 2. **Fleecefall (PR 11)** is additive: the classic game at `/` keeps working with it reverted. Saves are safe both ways: the v2 save format came in PR 6, and fields Fleecefall added (`settings.captions`, `settings.diagnostics`, `settings.language`, the `wallsheep` flag) are dropped harmlessly by older code.
