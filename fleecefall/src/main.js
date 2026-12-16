@@ -4,27 +4,28 @@
 import { T } from "./models.js?v=80a858ba67a5";
 import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
 import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=4101fe380084";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=4f3bf6af1fc4";
 import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=0d28d34a3ff8";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=633c2532fa9a";
-import { createBuilder } from "./builder.js?v=5d31e4bc0a50";
-import { createStarMap } from "./starmap.js?v=f7bafe303042";
+import { buildHome, buildHub } from "./worlds.js?v=2223a78de706";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=602154e2d4a2";
+import { createBuilder } from "./builder.js?v=b643f4b03d98";
+import { createStarMap } from "./starmap.js?v=ceaaaf8c8bce";
 import { createOnline } from "./online.js?v=9d81c8ab7770";
-import { createSocial } from "./social.js?v=220b6ae78f09";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=bd494de83f3f";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=6ec6ac876087";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=73694f3fb729";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=c9ad6f294d98";
+import { createSocial } from "./social.js?v=627119d2e0e7";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=85b5001fb963";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=77d125e616c0";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=ab50feef08ac";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=168ece94ff4f";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
+import { syncPassport } from "./passport.js?v=fb11892cf8ff";
 import { wearOutfit } from "./looks.js?v=23a2cc998468";
 import { item as shopItem } from "../../src/save/economy.js?v=9bcb9406754b";
 import { openSave } from "../../src/save/store.js?v=0756171f135c";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=e243f4da8275";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=d94712c9af2c";
 import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=8236fbdfbe66";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=6ca4f8f4f5c1";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=3c4795fa4825";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=3b748c3c46a3";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -135,6 +136,11 @@ async function start() {
       old = JSON.parse(storage.getItem("odyssey"));
     } catch {}
     const r = syncClassic(save, old);
+    // D7: missions, stamps, eggs, crystals and XP come home too.
+    const d7 = syncPassport(save, old, { raised: r.medals.reduce((n, m) => n + m.to - m.from, 0) });
+    r.passport = d7;
+    r.wool += d7.wool;
+    r.changed ||= d7.changed;
     if (!r.changed) return r;
     commit();
     if (!quiet) celebrate(r);
@@ -147,6 +153,10 @@ async function start() {
       toast(t("{tier} medal · {game}<small>+{wool} Wool. It's on your trophy shelf.</small>", { tier: tierNames[best.tier], game: esc(games[best.game].name), wool: fmt(r.wool) }), { big: true, ms: 5200 });
     } else if (r.wool) toast(t("+{wool} Wool from your last games", { wool: fmt(r.wool) }));
     for (const k of r.ranks) toast(t("{district} district: {rank} rank<small>A new set piece is open in the builder.</small>", { district: districts[k.district].name, rank: ranks[k.rank].name }), { big: true, ms: 5200 });
+    const d7 = r.passport;
+    if (d7?.missions.length || d7?.stamps.length || d7?.eggs || d7?.crystals)
+      toast(t("Passport: {n} new<small>Missions, stamps and finds from the classic game. Open the passport from the pause menu.</small>", { n: d7.missions.length + d7.stamps.length + d7.eggs + d7.crystals }), { big: true, ms: 5200 });
+    for (const l of d7?.levels || []) toast(t("{name} reached level {n}", { name: esc(sheepLooks[l.sheep]?.name || l.sheep), n: l.level }));
     for (const s of r.sheep) toast(t("{name} joined your wardrobe", { name: esc(sheepLooks[s]?.name || s) }));
     if (r.wool) setWool(woolBalance(save), r.wool);
     if (r.medals.length && !has(save, "keep-safe") && !save.wool.server) keepSafe();
@@ -456,6 +466,8 @@ async function start() {
     build: () => openBuilder(),
     home: () => goHome(),
     wardrobe: () => wardrobePanel(),
+    // D7: the passport panel loads on first use.
+    passport: () => import("./passport-panel.js?v=4893f25e99d8").then((m) => m.passportPanel(save, { names: Object.fromEntries(sheepIds.map((k) => [k, sheepLooks[k]?.name || k])) })),
     shelf: () => shelfPanel(),
     garage: () => garagePanel(),
     settings: () => settingsPanel(),
@@ -559,6 +571,7 @@ async function start() {
         ${ctx.where !== "home" ? menuButton("home", t("Fly home"), t("Back to your island · {key}", { key: key("home") })) : ""}
         ${done ? menuButton("wardrobe", t("Wardrobe"), t("Choose your pilot from the cast")) : ""}
         ${menuButton("shelf", t("Trophy shelf"), t("Medals and district ranks"))}
+        ${done ? menuButton("passport", t("Passport"), t("Stamps, missions, eggs, crystals and pilot levels")) : ""}
         ${done ? menuButton("goals", t("Goals"), t("Three a day and one a week, paid in Wool")) : ""}
         ${done ? menuButton("garage", t("Garage"), t("Your vehicles and the race calendar")) : ""}
         ${done ? menuButton("shop", t("Island shop"), t("Rocket parts, outfits, gear, the forge and the garage, for Wool")) : ""}
@@ -1019,7 +1032,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=952fd315e82a").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=b7940d74a522").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1027,7 +1040,7 @@ async function start() {
     };
   ctx.askAge = (then) => loadTogether().then((T) => T.agePanel(then));
   let shop = null;
-  const loadShop = () => (shop ??= import("./shop.js?v=2387d8af67bf").then((m) => m.createShop(ctx)));
+  const loadShop = () => (shop ??= import("./shop.js?v=2f028f302b7c").then((m) => m.createShop(ctx)));
   for (const a of shopActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
@@ -1107,7 +1120,7 @@ async function start() {
     },
   };
 
-  // Share links: ?district=speed, ?map, ?build, ?wardrobe, ?shop=garage, ?shelf, ?opening
+  // Share links: ?district=speed, ?map, ?build, ?wardrobe, ?shop=garage, ?shelf, ?passport, ?opening
   const firstRun = !has(save, "opening");
   if (firstRun || params.has("opening")) await runOpening(!firstRun);
   else if (!has(save, "tutorial")) tutorial = createTutorial(ctx);
@@ -1119,6 +1132,7 @@ async function start() {
     else if (params.has("wardrobe")) wardrobePanel();
     else if (params.has("shop")) actions.shop({ dataset: { tab: ["rocket", "outfits", "gear", "forge", "garage"].includes(params.get("shop")) ? params.get("shop") : "rocket" } });
     else if (params.has("shelf")) shelfPanel();
+    else if (params.has("passport")) actions.passport();
     else if (params.has("settings")) settingsPanel();
     else if (params.has("wallsheep")) wallsheepOpen(save) ? ctx.arrive("wallsheep", true) : openMap("wallsheep");
     else if (ff(save).visits > 1 && params.get("from") !== "classic") {

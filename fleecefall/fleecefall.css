@@ -1953,3 +1953,13 @@ code.mint {
 .shopCard .row { flex-wrap: wrap; gap: 6px; }
 .shopParts { grid-template-columns: 1fr auto auto !important; align-items: center; }
 .shopParts button { min-height: 36px; padding: 4px 10px !important; }
+
+/* ---- Passport (D7) ------------------------------------------------------------- */
+.passportTop { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+.passportTop div { display: grid; justify-items: center; padding: 10px; border-radius: 16px; background: #ffffff14; }
+.passportTop b { font-size: calc(22px * var(--scale)); color: var(--gold); }
+.stamps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.stamp { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #ffffff0d; opacity: 0.6; font-size: calc(13px * var(--scale)); }
+.stamp.on { opacity: 1; background: #ffcc3326; outline: 1px solid #ffcc3388; }
+.stamp b { color: var(--gold); font-size: 1.2em; }
+.stamp small { display: block; opacity: 0.8; }

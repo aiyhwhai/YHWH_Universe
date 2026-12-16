@@ -4,12 +4,12 @@
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
 import { decorateRocket } from "./looks.js?v=23a2cc998468";
 import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=6ec6ac876087";
-import { localise } from "./strings.js?v=bd494de83f3f";
-import { districts, destinations, games, ranks } from "./data.js?v=8236fbdfbe66";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=6ca4f8f4f5c1";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=77d125e616c0";
+import { localise } from "./strings.js?v=85b5001fb963";
+import { districts, destinations, games, ranks } from "./data.js?v=3c4795fa4825";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=3b748c3c46a3";
 import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { wallsheepOpen } from "./wallsheep.js?v=c9ad6f294d98";
+import { wallsheepOpen } from "./wallsheep.js?v=168ece94ff4f";
 
 const RING = 46;
 export function createStarMap(ctx) {

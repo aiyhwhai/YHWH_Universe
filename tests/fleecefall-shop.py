@@ -1,4 +1,4 @@
-"""RocketSheep Fleecefall's island shop (F3, F4, F9, F10): rocket parts, outfits,
+"""RocketSheep Fleecefall's island shop (F3, F4, F9, F10) and passport (D7, T30): rocket parts, outfits,
 gear, the forge and the garage, bought with guest Wool, fitted, shown on the
 rocket and the pilot, and kept after a reload. Serve the repository root, then
 run python tests/fleecefall-shop.py http://localhost:8021/"""
@@ -136,6 +136,40 @@ with sync_playwright() as pw:
     pt.click('[data-act="shop-tab"][data-tab="forge"]')
     assert 'Forja' in pt.inner_text('#panelBody')
     print('The shop speaks European Portuguese')
+
+    # D7 and T30: stamps, missions and eggs from the classic game come home once.
+    old = '{"bag":{"credits":20,"pilots":[{"xp":70}]},"done":["passport-tennis","quest-rescue"]}'
+    pp = browser.new_context(viewport={'width': 1280, 'height': 800}).new_page()
+    pp.on('pageerror', lambda e: errors.append(str(e)))
+    pp.add_init_script("if (!localStorage.odyssey) localStorage.odyssey = '" + old + "'")
+    pp.goto(ff)
+    pp.wait_for_function('window.fleecefall && fleecefall.save')
+    if pp.evaluate('fleecefall.opening'):
+        pp.keyboard.press('Escape')
+        pp.wait_for_function('!fleecefall.opening')
+    base_wool = pp.evaluate('fleecefall.save.wool.local')
+    assert pp.evaluate('fleecefall.save.passport.stamps') == ['tennis'], 'the migrated stamp is the baseline'
+    # Later, in the classic game: a new stamp and a secret egg.
+    pp.evaluate("""() => { const o = JSON.parse(localStorage.odyssey); o.done.push("passport-surf", "egg2"); localStorage.odyssey = JSON.stringify(o); }""")
+    pp.reload()
+    pp.wait_for_function('window.fleecefall && fleecefall.save.passport.stamps.includes("surf")')
+    gained = pp.evaluate('fleecefall.save.wool.local') - base_wool
+    assert gained == 2500 + 3000, gained
+    pp.reload()
+    pp.wait_for_function('window.fleecefall && fleecefall.save')
+    assert pp.evaluate('fleecefall.save.wool.local') - base_wool == gained, 'paid once'
+    if not pp.evaluate('fleecefall.save.flags.includes("tutorial")'):
+        pp.keyboard.press('Escape')
+        pp.click('[data-act="skipTutorial"]')
+        pp.wait_for_function('fleecefall.save.flags.includes("tutorial")')
+    pp.keyboard.press('Escape')
+    pp.click('[data-act="passport"]')
+    pp.wait_for_selector('.passportTop')
+    body = pp.inner_text('#panelBody')
+    assert '1/22' in body and '2/12' in body and 'Starlight rescue' in body and '1/8' in body, body[:400]
+    assert pp.locator('.stamp.on').count() >= 3
+    pp.screenshot(path=os.path.join(shots, 'passport.png')) if shots else None
+    print('Passport: classic stamps, missions and eggs come home once, and the panel shows them')
 
     assert not errors, errors
     browser.close()
