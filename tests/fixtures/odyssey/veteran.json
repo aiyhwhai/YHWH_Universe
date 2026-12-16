@@ -1,0 +1,835 @@
+{
+ "best": {
+  "surf0": 48.25,
+  "starssurf0": 3,
+  "surf1": 61.5,
+  "starssurf1": 1,
+  "stylesurf0": 18450,
+  "starsstylesurf0": 2,
+  "snow0": 39.9,
+  "starssnow0": 2,
+  "wing0": 52.31,
+  "starswing0": 3,
+  "wing1": 71.04,
+  "starswing1": 2,
+  "chapter0": 33.2,
+  "chapter1": 44.75,
+  "chapter2": 58.1,
+  "aurora": 88.4,
+  "aurora-1": 95.2,
+  "pulse-2": 79.66,
+  "mail": 41.5,
+  "dash": 28.25,
+  "race": 14.9,
+  "hop": 22,
+  "bloom0": 30.5,
+  "starsbloom0": 3
+ },
+ "bag": {
+  "garage": {
+   "cars": {
+    "merino": {
+     "id": 0,
+     "paint": "#ff433a",
+     "accent": "#ffe36e",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 7,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "puff": {
+     "id": 1,
+     "paint": "#1ce6b8",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 25,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "curl": {
+     "id": 3,
+     "paint": "#AC69FF",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 42,
+     "look": [
+      2,
+      3,
+      1,
+      0,
+      2,
+      0,
+      2,
+      1,
+      3
+     ],
+     "rank": [
+      3,
+      1,
+      1,
+      0,
+      1,
+      0
+     ],
+     "tune": [
+      -5,
+      5,
+      0,
+      2,
+      -1,
+      3
+     ]
+    },
+    "crown": {
+     "id": 5,
+     "paint": "#f7f5e3",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 1,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "skip": {
+     "id": 6,
+     "paint": "#48cfff",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 3,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "dart": {
+     "id": 7,
+     "paint": "#ffd638",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 11,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "halo": {
+     "id": 10,
+     "paint": "#fcf9f4",
+     "accent": "#e6fcff",
+     "glow": "#37ffee",
+     "metal": "#c0c6d7",
+     "number": 0,
+     "look": [
+      0,
+      1,
+      1,
+      2,
+      0,
+      1,
+      1,
+      0,
+      0
+     ],
+     "rank": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "tune": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "active": [
+    3,
+    10
+   ],
+   "flight": true,
+   "records": [
+    {
+     "medal": 3,
+     "ms": 41230,
+     "points": 0,
+     "runs": 14
+    },
+    {
+     "medal": 2,
+     "ms": 98110,
+     "points": 0,
+     "runs": 6
+    },
+    {
+     "medal": 1,
+     "ms": 0,
+     "points": 3150,
+     "runs": 3
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 2
+    },
+    {
+     "medal": 3,
+     "ms": 37800,
+     "points": 0,
+     "runs": 9
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 0,
+     "ms": 0,
+     "points": 0,
+     "runs": 0
+    },
+    {
+     "medal": 2,
+     "ms": 151900,
+     "points": 0,
+     "runs": 1
+    }
+   ]
+  },
+  "caught": [
+   "bonbon",
+   "quartz",
+   "lune",
+   "nova"
+  ],
+  "balls": 3,
+  "temple": {
+   "won": true,
+   "keys": [
+    1,
+    2,
+    3
+   ],
+   "stages": [
+    {
+     "won": true,
+     "keys": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "won": true,
+     "keys": [
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "won": false,
+     "keys": [
+      2
+     ]
+    },
+    {
+     "won": false,
+     "keys": []
+    }
+   ],
+   "selected": 0
+  },
+  "blades": [
+   0,
+   0,
+   0
+  ],
+  "credits": 1360,
+  "parts": [
+   32,
+   23
+  ],
+  "owned": [
+   0,
+   2,
+   4,
+   7,
+   11
+  ],
+  "ranks": [
+   3,
+   0,
+   1,
+   0,
+   1,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "pilots": [
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 540,
+    "slots": {
+     "Boots": 0,
+     "Suit": 2,
+     "Snowboard": 7,
+     "Tool": 11
+    }
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 7,
+     "wins": [
+      1,
+      2
+     ],
+     "ranks": [
+      1,
+      2,
+      0
+     ]
+    },
+    "xp": 130,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   },
+   {
+    "carry": [
+     0,
+     0
+    ],
+    "academy": {
+     "drill": 0,
+     "wins": [],
+     "ranks": [
+      0,
+      0,
+      0
+     ]
+    },
+    "xp": 0,
+    "slots": {}
+   }
+  ]
+ },
+ "pilot": "quartz",
+ "buddy": 4,
+ "ghost": false,
+ "done": [
+  "star0",
+  "star1",
+  "talk0",
+  "hero",
+  "egg0",
+  "egg3",
+  "port2",
+  "port9",
+  "relic1",
+  "quest-3",
+  "passport-tennis",
+  "passport-surf",
+  "passport-wing",
+  "tennis",
+  "tour1",
+  "tour2",
+  "cup1",
+  "rally",
+  "ace",
+  "surf",
+  "surf0",
+  "surf1",
+  "stylesurf0",
+  "snow",
+  "snow0",
+  "wing",
+  "wing0",
+  "wing1",
+  "goldwing0",
+  "comet",
+  "chapter0",
+  "chapter1",
+  "chapter2",
+  "circuit",
+  "auroraWin",
+  "pulse-2Win",
+  "turbo",
+  "mail",
+  "dash",
+  "race",
+  "perfect",
+  "hop",
+  "bloom",
+  "bloom0",
+  "pulse0"
+ ],
+ "trail": 2,
+ "eco": true,
+ "still": true,
+ "options": {
+  "volume": 35,
+  "sensitivity": 140,
+  "fast": true,
+  "hints": false,
+  "enabled": true
+ }
+}
