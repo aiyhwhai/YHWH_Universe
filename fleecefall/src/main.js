@@ -7,15 +7,15 @@ import { createEngine, particles } from "./engine.js?v=1788c1044f0f";
 import { createInput, bindable, keyName, reserved } from "./input.js?v=959c97f1c6f5";
 import { createPlayer } from "./player.js?v=d6c9944b5488";
 import { buildHome, buildHub } from "./worlds.js?v=4b5402b59d15";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=d31fe8192e84";
-import { createBuilder } from "./builder.js?v=99ca5ff07942";
-import { createStarMap } from "./starmap.js?v=565013f54c59";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=8e6e533f4c81";
+import { createBuilder } from "./builder.js?v=f865d2fce03a";
+import { createStarMap } from "./starmap.js?v=857255844f81";
 import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=936822f48988";
+import { createSocial } from "./social.js?v=101a9495aa91";
 import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=39b1a30929ef";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=51d7f3031846";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=27bbcb0c737c";
 import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=90cd49b2b4f6";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=4c34f51fcc7e";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=a30310d689dd";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
@@ -1013,7 +1013,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=55c483c9cfc6").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=8eefc2c62ad3").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();

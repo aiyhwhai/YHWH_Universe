@@ -54,7 +54,7 @@ export function setWool(n, delta = 0) {
   if (delta) {
     const d = $("#woolDelta");
     d.textContent = (delta > 0 ? "+" : "−") + fmt(Math.abs(delta));
-    d.style.color = delta > 0 ? "" : "#ffb0b0";
+    d.classList.toggle("minus", delta < 0);
     d.classList.remove("show");
     void d.offsetWidth;
     d.classList.add("show");

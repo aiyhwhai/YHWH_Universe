@@ -4,6 +4,8 @@
 
 Build list sections C and D: straight-into-play start with an in-game pause menu (C1), the crash-landing opening (C2), the first-minute tutorial (C3), the home island hub (C4), the free island builder paid in Wool (C5), the launch pad and star map (D1), district travel (D2), district hubs (D3), the shared world on the star map (D4) and district medals (D6). It also covers parts of C6 (Aureus on the island), C7 (wardrobe), C8 (trophy shelf), C9 (the "Keep your island safe" prompt) and C10 (island growth).
 
+The look, the palette, the materials and the interface follow the [style guide](style-guide.md) (A9, I4), which `tests/fleecefall-style.test.mjs` keeps the island HUD and every model to.
+
 Play it at `fleecefall/` next to the classic game. Serve the repository root with `python3 -m http.server 8021` and open http://localhost:8021/fleecefall/. RocketSheep Odyssey at the root is unchanged and stays the default until Fleecefall matches it.
 
 ## What a player sees

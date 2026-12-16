@@ -2,7 +2,7 @@
 // The opening lasts about 13 seconds and can be skipped at any moment; the
 // tutorial teaches move, jump and jetpack with icons, not paragraphs.
 import { T, make } from "./models.js?v=8f71a2c82bae";
-import { $, esc, teach, toast, setGoal, t as tr } from "./ui.js?v=51d7f3031846";
+import { $, esc, teach, toast, setGoal, t as tr } from "./ui.js?v=27bbcb0c737c";
 import { keyName } from "./input.js?v=959c97f1c6f5";
 import { features } from "./data.js?v=5016c153a129";
 

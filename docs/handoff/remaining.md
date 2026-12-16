@@ -19,7 +19,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Then: polish, safety and launch
 
-11. **Section I art**: style guide (A9, I4), island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19).
+11. **Section I art**: island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19). The style guide (A9, I4) is written and applied to the island HUD (`docs/fleecefall/style-guide.md`); the rest of the screens move to its tokens as they are touched.
 12. **Accessibility checklist run** on every screen (J5, T34); photo mode (J10).
 13. **H3–H7 Buy Wool desk** only after H4 legal advice and H6 security review (T04), adults only (L4 in PR 13).
 14. **L2 security review, L3 privacy policy and terms, L5 external playtests, L6 bug bash, L7–L8 content and parity sign-off.**
