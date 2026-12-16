@@ -571,6 +571,7 @@ async function start() {
       t("Paused"),
       `<div class="menuList">
         ${menuButton("resume", t("Resume"), "", true)}
+        ${menuButton("universe", t("Universe"), t("{name}: switch the art style of the whole game", { name: universeById(universe).name }))}
         ${done ? menuButton("map", t("Star map"), t("Fly to the districts, the shared world and more · {key}", { key: key("map") })) : ""}
         ${done && ctx.where === "home" ? menuButton("build", t("Build"), t("Place set pieces bought with Wool · {key}", { key: key("build") })) : ""}
         ${ctx.where !== "home" ? menuButton("home", t("Fly home"), t("Back to your island · {key}", { key: key("home") })) : ""}
@@ -580,7 +581,6 @@ async function start() {
         ${done ? menuButton("goals", t("Goals"), t("Three a day and one a week, paid in Wool")) : ""}
         ${done ? menuButton("garage", t("Garage"), t("Your vehicles and the race calendar")) : ""}
         ${menuButton("wool", t("Wool"), t("Your balance and how to earn more"))}
-        ${menuButton("universe", t("Universe"), t("{name}: switch the art style of the whole game", { name: universeById(universe).name }))}
         ${menuButton("settings", t("Settings and help"), t("Sound, language, controls, accessibility and how to play"))}
         ${tutorial?.active ? menuButton("skipTutorial", t("Skip the tutorial"), t("Fix the rocket and open the island now")) : ""}
         ${menuButton("opening", t("Watch the opening again"))}
