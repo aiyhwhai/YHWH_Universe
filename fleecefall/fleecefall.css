@@ -796,6 +796,21 @@ h3 {
   opacity: 0.45;
   cursor: default;
 }
+.portrait {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid #fff8;
+  object-fit: cover;
+  background: #3b2a8a;
+}
+.pilots button[aria-pressed="true"] .portrait {
+  border-color: var(--gold);
+}
+/* Wild Flock sheep not caught yet show in grey. */
+.pilots button:disabled .portrait {
+  filter: grayscale(1) brightness(0.7) contrast(1.1);
+}
 .swatch {
   width: 42px;
   height: 42px;

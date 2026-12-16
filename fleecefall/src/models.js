@@ -1,10 +1,10 @@
-// Placeholder models for Fleecefall, each behind a stable name.
+// Models for Fleecefall, each behind a stable name.
 //
-// Every model the game shows is made through `make(name, ...)`. Until the
-// Blender packs land (build list I5 to I16) the name builds a clear, chunky
-// placeholder from primitives. When fleecefall/models.json maps the name to a
-// GLB, that file replaces the placeholder in place, at the same position, with
-// no change to game code. docs/fleecefall/models.md lists every name.
+// Every model the game shows is made through `make(name, ...)`. The name builds
+// a clear, chunky placeholder from primitives. When fleecefall/models.json maps
+// the name to a GLB (the Blender pilots are the first), that file replaces the
+// placeholder in place, at the same position, with no change to game code.
+// docs/fleecefall/README.md ("Models") lists every name.
 import * as T from "../../assets/three.module.min.js?v=f7cee3c75334";
 
 const mats = new Map();
@@ -91,28 +91,30 @@ export function label(text, { size = 64, color = "#fff", bg = "#20105bcc", width
 }
 
 // ---- Sheep -------------------------------------------------------------
-// Looks for the twenty pilots: wool, face, horns and one accessory each.
+// Looks for the twenty pilots: wool, face, horns and one accessory each. `art`
+// names the Blender pilot in assets/fleecefall/sheep/ (portrait <art>.webp; the
+// model itself is listed in fleecefall/models.json).
 export const sheepLooks = Object.freeze({
-  god: { name: "GodSheep", wool: "#fffaf0", face: "#3a2d3f", horn: "#ffbf2a", extra: "shades" },
-  party: { name: "Party Sheep", wool: "#ffe6f6", face: "#4a2b45", horn: "#f2c58a", extra: "cap" },
-  crazy: { name: "CrazySheep", wool: "#f4ffe6", face: "#3e3550", horn: "#e9c49b", extra: "oddeyes" },
-  coat: { name: "Cool Sheep", wool: "#f6efe6", face: "#40312b", horn: "#d8b48c", extra: "coat" },
-  astro: { name: "Astronaut", wool: "#f3f6ff", face: "#33304a", horn: "#cfd6e6", extra: "helmet" },
-  lab: { name: "Engineer Sheep", wool: "#f7fbef", face: "#353843", horn: "#d9bf8e", extra: "flightcap" },
-  sunny: { name: "Sunny Sheep", wool: "#fff6cf", face: "#4b3626", horn: "#f0c070", extra: "sunglasses" },
-  club: { name: "BeetjiceeSheep", wool: "#efe9ff", face: "#2d2640", horn: "#c9a7ff", extra: "headphones" },
-  bonbon: { name: "Bonbon", wool: "#ff96c6", face: "#5a2b47", horn: "#ffd0e6" },
-  sleet: { name: "Sleet", wool: "#a4eaff", face: "#24405a", horn: "#e8fbff" },
-  berry: { name: "Berrybud", wool: "#b8ef78", face: "#3a4a22", horn: "#f7a1c4" },
-  quartz: { name: "Quartz", wool: "#d1a5ff", face: "#3b2a5a", horn: "#f1e6ff" },
-  kip: { name: "Kip", wool: "#84eee1", face: "#1f4a46", horn: "#e9fff9" },
-  flare: { name: "Emberhorn", wool: "#ff9861", face: "#4a2415", horn: "#ffd86b" },
-  buzz: { name: "Bumble", wool: "#ffd95b", face: "#3a2c12", horn: "#2a2a2a" },
-  bat: { name: "Velvet", wool: "#9c87de", face: "#251c3f", horn: "#5e4aa0" },
-  lune: { name: "Lunelle", wool: "#dce4ff", face: "#2c3157", horn: "#fff6c9" },
-  storm: { name: "Jolt", wool: "#ffda88", face: "#3e2a13", horn: "#ee5627" },
-  coral: { name: "Coraline", wool: "#ffa2a7", face: "#4b1f2c", horn: "#f84d85" },
-  nova: { name: "Supernova", wool: "#807afa", face: "#1e1b4a", horn: "#42f9fc" },
+  god: { name: "GodSheep", wool: "#fffaf0", face: "#3a2d3f", horn: "#ffbf2a", extra: "shades", art: "god" },
+  party: { name: "Party Sheep", wool: "#ffe6f6", face: "#4a2b45", horn: "#f2c58a", extra: "cap", art: "party" },
+  crazy: { name: "CrazySheep", wool: "#f4ffe6", face: "#3e3550", horn: "#e9c49b", extra: "oddeyes", art: "crazy" },
+  coat: { name: "Cool Sheep", wool: "#f6efe6", face: "#40312b", horn: "#d8b48c", extra: "coat", art: "cool" },
+  astro: { name: "Astronaut", wool: "#f3f6ff", face: "#33304a", horn: "#cfd6e6", extra: "helmet", art: "astro" },
+  lab: { name: "Engineer Sheep", wool: "#f7fbef", face: "#353843", horn: "#d9bf8e", extra: "flightcap", art: "engineer" },
+  sunny: { name: "Sunny Sheep", wool: "#fff6cf", face: "#4b3626", horn: "#f0c070", extra: "sunglasses", art: "sunny" },
+  club: { name: "BeetjiceeSheep", wool: "#efe9ff", face: "#2d2640", horn: "#c9a7ff", extra: "headphones", art: "beetjicee" },
+  bonbon: { name: "Bonbon", wool: "#ff96c6", face: "#5a2b47", horn: "#ffd0e6", art: "bonbon" },
+  sleet: { name: "Sleet", wool: "#a4eaff", face: "#24405a", horn: "#e8fbff", art: "sleet" },
+  berry: { name: "Berrybud", wool: "#b8ef78", face: "#3a4a22", horn: "#f7a1c4", art: "berrybud" },
+  quartz: { name: "Quartz", wool: "#d1a5ff", face: "#3b2a5a", horn: "#f1e6ff", art: "quartz" },
+  kip: { name: "Kip", wool: "#84eee1", face: "#1f4a46", horn: "#e9fff9", art: "kip" },
+  flare: { name: "Emberhorn", wool: "#ff9861", face: "#4a2415", horn: "#ffd86b", art: "emberhorn" },
+  buzz: { name: "Bumble", wool: "#ffd95b", face: "#3a2c12", horn: "#2a2a2a", art: "bumble" },
+  bat: { name: "Velvet", wool: "#9c87de", face: "#251c3f", horn: "#5e4aa0", art: "velvet" },
+  lune: { name: "Lunelle", wool: "#dce4ff", face: "#2c3157", horn: "#fff6c9", art: "lunelle" },
+  storm: { name: "Jolt", wool: "#ffda88", face: "#3e2a13", horn: "#ee5627", art: "jolt" },
+  coral: { name: "Coraline", wool: "#ffa2a7", face: "#4b1f2c", horn: "#f84d85", art: "coraline" },
+  nova: { name: "Supernova", wool: "#807afa", face: "#1e1b4a", horn: "#42f9fc", art: "supernova" },
 });
 
 function sheepModel(o = {}) {
@@ -194,6 +196,70 @@ function sheepModel(o = {}) {
   return root;
 }
 
+// A pilot cast in one material, for statues. It shows the placeholder until
+// that pilot's GLB loads (when models.json lists one), then the real model.
+const statues = new Set();
+function statue(look, color, o = {}, onDress) {
+  const g = new T.Group();
+  const material = mat(color, o);
+  shine(material);
+  g.userData.statue = { key: "ff.sheep." + look, material, onDress, dressed: false };
+  const s = sheepModel({ look });
+  s.traverse((m) => m.isMesh && !m.material.transparent && (m.material = material));
+  s.userData.rig.flames.forEach((f) => (f.visible = false));
+  g.add(s);
+  statues.add(g);
+  dressStatue(g);
+  return g;
+}
+function dressStatue(g) {
+  const st = g.userData.statue;
+  const e = overrides.get(st.key);
+  if (!e) {
+    if (entries.has(st.key)) load(st.key);
+    return;
+  }
+  const c = e.scene.clone(true);
+  c.scale.setScalar(e.scale);
+  c.position.y = e.y;
+  c.traverse((m) => m.isMesh && ((m.material = st.material), (m.castShadow = m.receiveShadow = true)));
+  g.clear();
+  g.add(c);
+  statues.delete(g);
+  st.dressed = true;
+  st.onDress?.(g);
+}
+
+// ---- Twin-rocket pack and jet flames -----------------------------------
+// The pack every pilot GLB wears, in the pilots' own units: the origin is the
+// middle of the face that rests on the wool, and the back is -z. The real pack
+// is the Engineer's (assets/fleecefall/sheep/pack.glb); this shows only if it
+// is missing. Nozzle exits, for the flames:
+const PACK_NOZZLES = Object.freeze([[-0.27, -0.41, -0.15], [0.27, -0.41, -0.15]]);
+function packModel() {
+  const root = new T.Group();
+  box(root, "#5a4bd6", 0, 0, -0.06, 0.6, 0.5, 0.12, { rough: 0.5 });
+  for (const [x, y, z] of PACK_NOZZLES) {
+    cyl(root, "#e9eef8", x, y + 0.33, z, 0.13, 0.56, 1, { metal: 0.3, rough: 0.35 });
+    cone(root, "#ff5a5f", x, y + 0.7, z, 0.13, 0.18);
+    cyl(root, "#3d3570", x, y + 0.03, z, 0.1, 0.06, 0.8);
+  }
+  return root;
+}
+// A jet flame hanging from a nozzle exit. Its origin is the nozzle, so scaling
+// y (the player's flicker) stretches it downwards.
+function flame() {
+  const f = new T.Group();
+  const outer = cone(f, "#ff9a2e", 0, -0.27, 0, 0.11, 0.54, { glow: "#ff7a00", glowI: 1.6, opacity: 0.78 });
+  const core = cone(f, "#fff4cf", 0, -0.16, 0, 0.055, 0.32, { glow: "#ffe08a", glowI: 2.6 });
+  for (const c of [outer, core]) {
+    c.rotation.x = Math.PI;
+    c.castShadow = c.receiveShadow = false;
+  }
+  f.visible = false;
+  return f;
+}
+
 // ---- Rocket ------------------------------------------------------------
 function rocketModel(o = {}) {
   const root = new T.Group();
@@ -231,15 +297,8 @@ function islandModel(o = {}) {
   const root = new T.Group();
   const grass = o.grass || "#7fd07a";
   const rock = o.rock || "#6b5a8e";
-  // Top: a lathe profile with a soft rim.
-  const pts = [];
-  pts.push(new T.Vector2(0, 0));
-  for (let i = 0; i <= 8; i++) {
-    const a = (i / 8) * (Math.PI / 2);
-    pts.push(new T.Vector2(R - 0.6 + Math.sin(a) * 0.6, -0.6 + Math.cos(a) * 0.6));
-  }
-  pts.push(new T.Vector2(R, -1.2));
-  const top = new T.Mesh(new T.LatheGeometry(pts.reverse(), 72), mat(grass, { rough: 0.95 }));
+  // Top: a meadow with soft lighter and darker patches and a rounded rim.
+  const top = new T.Mesh(groundTop(R, grass, o.seed || 7), kitMat("ground", "#ffffff"));
   top.receiveShadow = true;
   top.name = "ground";
   root.add(top);
@@ -296,13 +355,233 @@ function islandModel(o = {}) {
   }
   tufts.receiveShadow = true;
   root.add(tufts);
+  const stand = [tufts];
   const stones = Math.round(R * 2.2);
   for (let i = 0; i < stones; i++) {
     const a = (i / stones) * Math.PI * 2 + rnd() * 0.2;
     const s = 0.25 + rnd() * 0.35;
-    ball(root, o.stone || "#b9a7d8", Math.cos(a) * (R - 0.35), -0.05, Math.sin(a) * (R - 0.35), s, s * 0.6, s, { flat: true });
+    stand.push(ball(root, o.stone || "#b9a7d8", Math.cos(a) * (R - 0.35), -0.05, Math.sin(a) * (R - 0.35), s, s * 0.6, s, { flat: true }));
+  }
+  // Big islands wear the Blender island kit once it loads; the tufts and edge
+  // stones above stand in until then. The star map's little islands keep them.
+  root.userData.kit = { o, R, seed: o.seed || 7, clear: [], stand, meshes: [], dressed: false };
+  if (R >= 8) {
+    islands.add(root);
+    dressIsland(root);
   }
   return root;
+}
+
+// The island's grass top: rings out to the rim, then the rim's rounded edge
+// down to the dirt band. Colour lives in the vertices: the island's grass with
+// soft, seeded lighter and darker patches, a touch darker over the edge.
+function groundTop(R, grass, seed) {
+  const inner = R - 0.6;
+  const prof = [];
+  const rings = Math.max(6, Math.round(inner / 0.85));
+  for (let i = 0; i <= rings; i++) prof.push([(inner * i) / rings, 0]);
+  for (let i = 1; i <= 8; i++) {
+    const a = (i / 8) * (Math.PI / 2);
+    prof.push([inner + Math.sin(a) * 0.6, -0.6 + Math.cos(a) * 0.6]);
+  }
+  prof.push([R, -1.2]);
+  const seg = 96;
+  const pos = new Float32Array(prof.length * seg * 3);
+  const col = new Float32Array(prof.length * seg * 3);
+  const hsl = new T.Color(grass).getHSL({});
+  let s = (seed * 131 + 7) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const ph = [rnd(), rnd(), rnd(), rnd()].map((x) => x * Math.PI * 2);
+  const c = new T.Color();
+  let p = 0;
+  for (const [r, y] of prof)
+    for (let k = 0; k < seg; k++) {
+      const a = (k / seg) * Math.PI * 2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const n = 0.5 * Math.sin(x * 0.45 + ph[0]) * Math.sin(z * 0.4 + ph[1]) + 0.3 * Math.sin(x * 1.1 + z * 0.8 + ph[2]) + 0.2 * Math.sin(z * 1.6 - x * 0.7 + ph[3]);
+      const edge = Math.max(0, (r - inner) / 0.6);
+      c.setHSL(hsl.h + n * 0.025, Math.min(1, hsl.s * (1 + n * 0.16)), Math.min(1, hsl.l * (1 + n * 0.2 - edge * 0.15)));
+      pos.set([x, y, z], p * 3);
+      col.set([c.r, c.g, c.b], p * 3);
+      p++;
+    }
+  const idx = [];
+  for (let j = 0; j < prof.length - 1; j++)
+    for (let k = 0; k < seg; k++) {
+      const a = j * seg + k, b = j * seg + ((k + 1) % seg), out = a + seg, outB = b + seg;
+      if (j > 0) idx.push(a, b, out);
+      idx.push(b, outB, out);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(pos, 3));
+  g.setAttribute("color", new T.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---- Island kit --------------------------------------------------------
+// Blender's grass clumps, daisies, blossoms, glowing moonbells, toadstools and
+// faceted stones (assets/fleecefall/island/kit.glb, "ff.island.kit" in
+// models.json), scattered over every big island once the kit has loaded. The
+// grass and stones are white in the kit and take each island's own tuft and
+// stone colours; the flowers keep theirs. The layout is seeded, so an island
+// looks the same each visit, and the spots clearIsland names stay bare.
+const KIT = "ff.island.kit";
+const islands = new Set();
+const kitMats = new Map();
+function kitMat(kind, color) {
+  const key = kind + color;
+  if (!kitMats.has(key)) {
+    const m = new T.MeshStandardMaterial({ color, vertexColors: true, roughness: kind === "stone" ? 0.85 : 0.92, side: kind === "grass" ? T.DoubleSide : T.FrontSide });
+    kept.add(m);
+    kitMats.set(key, m);
+  }
+  return kitMats.get(key);
+}
+// The kit's pieces by name ("Clump_0", "Daisy" ...), each a list of
+// [geometry, material, matrix] parts, one per material the piece uses.
+const kitParts = new WeakMap();
+function kitPieces(scene) {
+  if (!kitParts.has(scene)) {
+    const parts = {};
+    scene.updateMatrixWorld(true);
+    for (const node of scene.getObjectByName("Kit_Root")?.children || []) {
+      const list = [];
+      node.traverse((m) => m.isMesh && list.push([m.geometry, m.material, m.matrixWorld.clone()]));
+      parts[node.name.replace(/^Kit_/, "")] = list;
+    }
+    kitParts.set(scene, parts);
+  }
+  return kitParts.get(scene);
+}
+// Where everything grows on an island of radius R: meadow patches of grass,
+// a fringe of tall grass along the rim, little beds of one kind of flower,
+// stones round the edge with the odd toadstool in their shade, and a few
+// stones out in the meadow. Every spot is drawn whatever is cleared later, so
+// clearing a spot never moves the others.
+export function kitSpots(R, seed) {
+  let s = (seed * 7919 + 13) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const inner = R - 0.6;
+  const groundY = (r) => (r <= inner ? 0 : -0.6 + Math.sqrt(Math.max(0, 0.36 - (r - inner) ** 2)));
+  const spots = [];
+  const put = (piece, x, z, scale, tilt = 0) =>
+    spots.push({ piece, x, z, y: groundY(Math.hypot(x, z)), scale, yaw: rnd() * Math.PI * 2, tilt: (rnd() - 0.5) * tilt, lean: rnd() * Math.PI * 2 });
+  const patches = Array.from({ length: Math.round(R * 0.9) }, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (inner - 1);
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  });
+  const n = Math.round(R * R);
+  for (let i = 0; i < n; i++) {
+    let x, z;
+    if (rnd() < 0.75) {
+      const [px, pz] = patches[Math.floor(rnd() * patches.length)];
+      const a = rnd() * Math.PI * 2, d = rnd() * rnd() * 2.6;
+      [x, z] = [px + Math.cos(a) * d, pz + Math.sin(a) * d];
+    } else {
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (inner - 0.4);
+      [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+    }
+    const kind = rnd() < 0.55 ? "Clump_0" : "Clump_1";
+    const scale = 0.95 + rnd() * 0.6;
+    if (Math.hypot(x, z) < inner - 0.3) put(kind, x, z, scale, 0.25);
+  }
+  const fringe = Math.round(R * 2.4);
+  for (let i = 0; i < fringe; i++) {
+    const a = (i / fringe) * Math.PI * 2 + rnd() * 0.15, d = inner - 0.15 + rnd() * 0.3;
+    put("Clump_2", Math.cos(a) * d, Math.sin(a) * d, 1.0 + rnd() * 0.6, 0.35);
+  }
+  // Beds take turns, so every island has each kind of flower.
+  const kinds = ["Daisy", "Blossom", "Moonbell", "Daisy", "Blossom"];
+  const beds = Math.round(R * 0.8);
+  const first = Math.floor(rnd() * kinds.length);
+  for (let b = 0; b < beds; b++) {
+    const kind = kinds[(first + b) % kinds.length];
+    const a = rnd() * Math.PI * 2, d = 1.5 + Math.sqrt(rnd()) * (inner - 2.5);
+    const [cx, cz] = [Math.cos(a) * d, Math.sin(a) * d];
+    const m = 4 + Math.floor(rnd() * 3);
+    for (let i = 0; i < m; i++) {
+      const aa = rnd() * Math.PI * 2, dd = 0.25 + rnd() * 0.7;
+      put(kind, cx + Math.cos(aa) * dd, cz + Math.sin(aa) * dd, 1.15 + rnd() * 0.45, 0.3);
+    }
+  }
+  const stones = Math.round(R * 2.2);
+  const shade = Math.floor(rnd() * 6);
+  for (let i = 0; i < stones; i++) {
+    const a = (i / stones) * Math.PI * 2 + rnd() * 0.2, d = R - 0.35;
+    put("Stone_" + Math.floor(rnd() * 3), Math.cos(a) * d, Math.sin(a) * d, 0.8 + rnd() * 1.0);
+    if (i % 6 === shade) {
+      const aa = a + (rnd() - 0.5) * 0.08, dd = d - 0.6 - rnd() * 0.3;
+      put("Shroom", Math.cos(aa) * dd, Math.sin(aa) * dd, 1.1 + rnd() * 0.5, 0.1);
+    }
+  }
+  for (let i = 0, k = Math.round(R * 0.5); i < k; i++) {
+    const a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * (inner - 3);
+    put("Stone_" + Math.floor(rnd() * 3), Math.cos(a) * d, Math.sin(a) * d, 0.45 + rnd() * 0.45);
+  }
+  return spots;
+}
+function dressIsland(root) {
+  const k = root.userData.kit;
+  if (!overrides.has(KIT)) {
+    if (entries.has(KIT)) load(KIT);
+    return;
+  }
+  islands.delete(root);
+  for (const p of k.stand) {
+    root.remove(p);
+    if (p.isInstancedMesh) {
+      p.geometry.dispose();
+      p.dispose();
+    }
+  }
+  k.stand = [];
+  k.dressed = true;
+  scatterKit(root);
+}
+function scatterKit(root) {
+  const k = root.userData.kit;
+  for (const m of k.meshes) {
+    root.remove(m);
+    m.dispose();
+  }
+  k.meshes = [];
+  const parts = kitPieces(overrides.get(KIT).scene);
+  const bare = (x, z) => k.clear.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
+  const byPiece = new Map();
+  for (const s of (k.spots ??= kitSpots(k.R, k.seed))) {
+    if (!parts[s.piece] || bare(s.x, s.z)) continue;
+    if (!byPiece.has(s.piece)) byPiece.set(s.piece, []);
+    byPiece.get(s.piece).push(s);
+  }
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), at = new T.Vector3(), size = new T.Vector3();
+  for (const [piece, list] of byPiece) {
+    const kind = piece.startsWith("Clump") ? "grass" : piece.startsWith("Stone") ? "stone" : null;
+    for (const [geometry, material, rel] of parts[piece]) {
+      const m = kind ? kitMat(kind, kind === "grass" ? k.o.tuft || "#5fbf62" : k.o.stone || "#b9a7d8") : material;
+      const im = new T.InstancedMesh(geometry, m, list.length);
+      list.forEach((s, i) => {
+        e.set(Math.cos(s.lean) * s.tilt, s.yaw, Math.sin(s.lean) * s.tilt);
+        m4.compose(at.set(s.x, s.y, s.z), q.setFromEuler(e), size.setScalar(s.scale));
+        im.setMatrixAt(i, m4.multiply(rel));
+      });
+      im.name = "kit " + piece;
+      im.receiveShadow = true;
+      im.castShadow = kind === "stone";
+      root.add(im);
+      k.meshes.push(im);
+    }
+  }
+}
+/** Keep spots of an island bare of the kit's grass, flowers and stones: a list
+ * of [x, z, radius] in the island's own space (what stands on the ground). */
+export function clearIsland(group, zones) {
+  const root = group.userData.kit ? group : group.children.find((c) => c.userData.kit);
+  if (!root) return;
+  const k = root.userData.kit;
+  k.clear = zones.filter((z) => z[2] > 0);
+  if (k.dressed) scatterKit(root);
 }
 
 // ---- Stations on the home island ---------------------------------------
@@ -378,15 +657,13 @@ function benchModel() {
 function aureusModel() {
   const root = new T.Group();
   cyl(root, "#efe6c9", 0, 0.4, 0, 1.1, 0.8, 0.9, { rough: 0.5 }, 8);
-  const s = sheepModel({ look: "god" });
+  // The halo rides over the head; the real GodSheep's head sits further back.
+  let halo;
+  const s = statue("god", "#ffc23a", { metal: 0.75, rough: 0.28 }, () => halo && (halo.position.z = 0.2));
   s.scale.setScalar(1.2);
   s.position.y = 0.8;
-  s.traverse((o) => {
-    if (o.isMesh && !o.material.transparent) o.material = mat("#ffc23a", { metal: 0.75, rough: 0.28 });
-  });
-  s.userData.rig.flames.forEach((f) => (f.visible = false));
   root.add(s);
-  const halo = torus(root, "#fff1a8", 0, 2.85, 0.6, 0.38, 0.06, { glow: "#ffd24a", glowI: 1.2 });
+  halo = torus(root, "#fff1a8", 0, 2.85, s.userData.statue.dressed ? 0.2 : 0.6, 0.38, 0.06, { glow: "#ffd24a", glowI: 1.2 });
   halo.rotation.x = Math.PI / 2;
   root.userData.rig = { halo, statue: s };
   return root;
@@ -600,11 +877,9 @@ const pieceMakers = {
   },
   "golden-ram"(r) {
     cyl(r, "#efe6c9", 0, 0.6, 0, 1.3, 1.2, 0.9, {}, 8);
-    const s = sheepModel({ look: "god" });
+    const s = statue("god", "#ffc23a", { metal: 0.8, rough: 0.25 });
     s.scale.setScalar(1.8);
     s.position.y = 1.2;
-    s.traverse((o) => o.isMesh && (o.material = mat("#ffc23a", { metal: 0.8, rough: 0.25 })));
-    s.userData.rig.flames.forEach((f) => (f.visible = false));
     r.add(s);
   },
   observatory(r) {
@@ -809,61 +1084,211 @@ const builders = {
   "ff.loom": loomModel,
   "ff.piece": pieceModel,
   "ff.landmark": landmarkModel,
+  "ff.pack": packModel,
   "ff.venue": venueModel,
 };
 // The stable names, with the option that picks a variant (for example
 // ff.piece.pine or ff.landmark.speed). A GLB for a variant overrides only it.
 export const modelNames = Object.freeze(Object.keys(builders));
 
-// Overrides from fleecefall/models.json map a model name to a url, scale and y offset.
+// Overrides from fleecefall/models.json map a model name to a GLB:
+//   { "url": "...", "scale": 1, "y": 0, "lazy": false, "rig": {...} }
+// Entries load when the map is read, or, with "lazy": true, the first time
+// something shows that model (the twenty pilots must not all download at boot).
+// A pilot entry has a "rig": the head node's name, and either "pack" (where the
+// twin-rocket pack sits on its back) or "nozzles" (its own jet exits), all in
+// the GLB's units before "scale". Any other model's "rig" names the GLB nodes
+// that take over the placeholder's moving parts (the rocket's "flame", the
+// pad's twelve "lights"), and "paint" names the material tinted with the
+// colour the model was made with (the player's rocket paint).
+const entries = new Map();
 const overrides = new Map();
+const loading = new Map();
 const pending = new Set();
+// The placeholder inside each made group, which a GLB swap replaces.
+const standIns = new WeakSet();
+// Geometry and materials that belong to a loaded GLB, shared by every copy.
+const kept = new WeakSet();
 let loader;
+let base = typeof location === "undefined" ? "file:///" : location.href;
 export async function loadOverrides(url) {
   try {
-    const res = await fetch(url, { cache: "no-cache" });
+    base = new URL(url, base).href;
+    const res = await fetch(base, { cache: "no-cache" });
     if (!res.ok) return 0;
     const list = await res.json();
-    const entries = Object.entries(list || {}).filter(([k, v]) => /^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string");
-    if (!entries.length) return 0;
-    const { GLTFLoader } = await import("../vendor/GLTFLoader.js?v=671ecf68a9a2");
-    loader ??= new GLTFLoader();
-    await Promise.all(
-      entries.map(async ([name, v]) => {
-        try {
-          const gltf = await loader.loadAsync(new URL(v.url, new URL(url, location.href)).href);
-          overrides.set(name, { scene: gltf.scene, scale: +v.scale || 1, y: +v.y || 0 });
-        } catch (e) {
-          console.warn("Fleecefall model kept as placeholder", name, e);
-        }
-      }),
-    );
-    // Swap any placeholder already in the world.
-    for (const g of pending) swap(g);
+    for (const [k, v] of Object.entries(list || {}))
+      if (/^ff\.[a-z.-]+$/.test(k) && v && typeof v.url === "string") entries.set(k, v);
+    if (!entries.size) return 0;
+    const wanted = new Set([...entries].filter(([, v]) => !v.lazy).map(([k]) => k));
+    for (const g of pending) {
+      const k = entryFor(g.userData.model);
+      if (k) wanted.add(k);
+    }
+    for (const g of statues) if (entries.has(g.userData.statue.key)) wanted.add(g.userData.statue.key);
+    if (islands.size && entries.has(KIT)) wanted.add(KIT);
+    await Promise.all([...wanted].map(load));
     return overrides.size;
   } catch {
     return 0;
   }
+}
+function load(name) {
+  if (!loading.has(name))
+    loading.set(
+      name,
+      (async () => {
+        try {
+          const { GLTFLoader } = await import("../vendor/GLTFLoader.js?v=671ecf68a9a2");
+          loader ??= new GLTFLoader();
+          const gltf = await loader.loadAsync(new URL(entries.get(name).url, base).href);
+          provideModel(name, entries.get(name), gltf.scene);
+        } catch (e) {
+          console.warn("Fleecefall model kept as placeholder", name, e);
+        }
+      })(),
+    );
+  return loading.get(name);
+}
+// The game lights with a sky and a sun but no environment map, so metal (gold
+// horns, chains, the pack's tanks) would render nearly black. Metals get a small
+// sky-gradient cube of their own to reflect; three.js prefilters it.
+let skyCube;
+function metalSky() {
+  if (skyCube !== undefined) return skyCube;
+  if (typeof document === "undefined") return (skyCube = null);
+  const faces = [];
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g = c.getContext("2d");
+    if (i === 2 || i === 3) g.fillStyle = i === 2 ? "#fff3fb" : "#3f2f6e";
+    else {
+      const v = g.createLinearGradient(0, 0, 0, 32);
+      v.addColorStop(0, "#e4dcff");
+      v.addColorStop(0.5, "#ffd2ea");
+      v.addColorStop(1, "#5b4590");
+      g.fillStyle = v;
+    }
+    g.fillRect(0, 0, 32, 32);
+    faces.push(c);
+  }
+  skyCube = new T.CubeTexture(faces);
+  skyCube.colorSpace = T.SRGBColorSpace;
+  skyCube.needsUpdate = true;
+  return skyCube;
+}
+function shine(m) {
+  if (m.metalness > 0.5 && !m.envMap && metalSky()) {
+    m.envMap = metalSky();
+    m.needsUpdate = true;
+  }
+}
+/** Use a loaded GLB scene for a model name, and dress every copy already in
+ * the world. loadOverrides calls this; tests call it with a parsed GLB. */
+export function provideModel(name, entry, scene) {
+  if (!entries.has(name)) entries.set(name, entry);
+  scene.traverse((m) => {
+    if (!m.isMesh) return;
+    kept.add(m.geometry);
+    for (const x of [].concat(m.material)) kept.add(x), shine(x);
+  });
+  overrides.set(name, { ...entry, scene, scale: +entry.scale || 1, y: +entry.y || 0 });
+  for (const g of [...pending]) if (entryFor(g.userData.model) === name) swap(g);
+  for (const g of [...statues]) if (g.userData.statue.key === name) dressStatue(g);
+  if (name === KIT) for (const g of [...islands]) dressIsland(g);
+}
+// The entry that dresses a model: its variant's own, else its base name's.
+function entryFor(model) {
+  if (entries.has(model)) return model;
+  const k = model.split(".").slice(0, 2).join(".");
+  return entries.has(k) ? k : null;
 }
 function variantName(name, o) {
   const v = o.piece || o.district || o.look;
   return v ? name + "." + v : name;
 }
 function swap(group) {
-  const key = group.userData.model;
-  const o = overrides.get(key) || overrides.get(key.split(".").slice(0, 2).join("."));
+  const o = overrides.get(entryFor(group.userData.model));
   if (!o) return;
   const clone = o.scene.clone(true);
-  clone.scale.multiplyScalar(o.scale);
-  clone.position.y += o.y;
   clone.traverse((m) => m.isMesh && ((m.castShadow = true), (m.receiveShadow = true)));
-  group.clear();
-  group.add(clone);
+  const rig = group.userData.rig;
+  // Only the placeholder goes: what the game has hung on the model since (the
+  // trophy shelf's medals) stays.
+  for (const c of [...group.children]) if (standIns.has(c)) group.remove(c);
+  if (o.rig && rig?.body) dressPilot(group, rig, clone, o);
+  else {
+    clone.scale.multiplyScalar(o.scale);
+    clone.position.y += o.y;
+    group.add(clone);
+    if (o.rig && rig) dressParts(rig, clone, o.rig);
+  }
+  if (o.paint && group.userData.paint) paintCopy(clone, o.paint, group.userData.paint);
   group.userData.placeholder = false;
   pending.delete(group);
 }
+// The GLB's own nodes take over the placeholder's moving parts in the same rig
+// object, keeping what the game already set: a flame lit before the model
+// arrived stays lit, and a part that cast no shadow still casts none.
+function dressParts(rig, clone, map) {
+  for (const [part, names] of Object.entries(map)) {
+    const nodes = [].concat(names).map((n) => clone.getObjectByName(n));
+    if (!nodes.length || nodes.some((n) => !n)) continue;
+    const was = rig[part];
+    if (was && !Array.isArray(was) && !Array.isArray(names)) {
+      nodes[0].visible = was.visible;
+      if (was.castShadow === false) nodes[0].traverse((m) => (m.castShadow = false));
+    }
+    rig[part] = Array.isArray(names) ? nodes : nodes[0];
+  }
+}
+// Each painted copy gets its own material, so two rockets can wear two paints.
+function paintCopy(clone, name, color) {
+  const made = new Map();
+  const tint = (m) => {
+    if (m.name !== name) return m;
+    if (!made.has(m)) {
+      const c = m.clone();
+      c.color.set(color);
+      made.set(m, c);
+    }
+    return made.get(m);
+  };
+  clone.traverse((o) => o.isMesh && (o.material = Array.isArray(o.material) ? o.material.map(tint) : tint(o.material)));
+}
+// A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
+// flip, the head, and jet flames under the pack. The rig object is updated in
+// place, so code holding it keeps working.
+function dressPilot(group, rig, clone, o) {
+  const body = new T.Group();
+  body.name = "body";
+  const fit = new T.Group();
+  fit.scale.setScalar(o.scale);
+  fit.position.y = o.y;
+  fit.add(clone);
+  body.add(fit);
+  group.add(body);
+  let nozzles = o.rig.nozzles || [];
+  let pack = null;
+  if (o.rig.pack) {
+    const at = o.rig.pack;
+    pack = make("ff.pack");
+    pack.position.set(at[0], at[1], at[2]);
+    fit.add(pack);
+    nozzles = (entries.get("ff.pack")?.nozzles || PACK_NOZZLES).map((n) => [n[0] + at[0], n[1] + at[1], n[2] + at[2]]);
+  }
+  const flames = nozzles.map((n) => {
+    const f = flame();
+    f.position.set(n[0], n[1], n[2]);
+    fit.add(f);
+    return f;
+  });
+  Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+}
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
- * moving parts of the placeholder; a GLB override replaces the whole group. */
+ * moving parts; a GLB override replaces the placeholder in place, and a pilot
+ * keeps a working rig (see dressPilot). */
 export function make(name, o = {}) {
   const build = builders[name];
   if (!build) throw Error("Unknown model " + name);
@@ -871,11 +1296,17 @@ export function make(name, o = {}) {
   group.name = variantName(name, o);
   group.userData.model = group.name;
   group.userData.placeholder = true;
+  if (o.paint) group.userData.paint = o.paint;
   const inner = build(o);
+  standIns.add(inner);
   group.add(inner);
   group.userData.rig = inner.userData.rig || {};
-  if (overrides.has(group.name) || overrides.has(name)) swap(group);
-  else if (!["ff.island", "ff.medal"].includes(name)) pending.add(group);
+  const k = entryFor(group.name);
+  if (k && overrides.has(k)) swap(group);
+  else {
+    if (k || !["ff.island", "ff.medal"].includes(name)) pending.add(group);
+    if (k) load(k);
+  }
   return group;
 }
 // Free a world that is no longer shown. Shared geometries and materials stay
@@ -885,10 +1316,14 @@ export function dispose(group) {
   const sharedMats = new Set(mats.values());
   group.traverse((o) => {
     pending.delete(o);
-    if (o.geometry && !shared.has(o.geometry)) o.geometry.dispose();
+    statues.delete(o);
+    islands.delete(o);
+    // An instanced mesh's own per-copy buffer goes too (the island kit's).
+    if (o.isInstancedMesh) o.dispose();
+    if (o.geometry && !shared.has(o.geometry) && !kept.has(o.geometry)) o.geometry.dispose();
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) {
-      if (sharedMats.has(m)) continue;
+      if (sharedMats.has(m) || kept.has(m)) continue;
       m.map?.dispose();
       m.dispose();
     }

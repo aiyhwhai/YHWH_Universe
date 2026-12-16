@@ -1,11 +1,11 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat } from "./models.js?v=92cc2e088d34";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=80a858ba67a5";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=7f2d2967f1dd";
-import { t as tr } from "./strings.js?v=e924a2f75871";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=a63dce0eb619";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=5bd20edb2315";
+import { t as tr } from "./strings.js?v=2b15eadcd383";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=eb1b7b50535f";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -75,7 +75,7 @@ export function buildHome(save, { tutorial = false } = {}) {
   // Labels float over each station, small and readable.
   for (const key of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus"]) {
     const l = label(stations[key].name, { size: 48, width: 1.2 });
-    const h = { pad: 6.6, garage: 4.3, shelf: 4.6, wardrobe: 4.1, bench: 3.4, aureus: 3.6 }[key];
+    const h = { pad: 6.6, garage: 5.0, shelf: 4.6, wardrobe: 4.1, bench: 3.4, aureus: 3.6 }[key];
     l.position.set(S[key].x, h, S[key].z);
     l.visible = repaired;
     l.userData.stationLabel = true;
@@ -122,6 +122,7 @@ export function buildHome(save, { tutorial = false } = {}) {
   anim.push((dt, t) => (sk.position.y = skyrock.top + Math.sin(t * 1.1) * 0.06));
 
   // Placed set pieces.
+  let built = false;
   const pieceNodes = new Map();
   for (const p of save.island.pieces) addPiece(p);
   function addPiece(p) {
@@ -132,6 +133,7 @@ export function buildHome(save, { tutorial = false } = {}) {
     group.add(m);
     pieceNodes.set(p.id, m);
     colliders.push(pieceCollider(p));
+    keepBare();
     return m;
   }
   function removePiece(uid) {
@@ -140,6 +142,13 @@ export function buildHome(save, { tutorial = false } = {}) {
     pieceNodes.delete(uid);
     const i = colliders.findIndex((c) => c.uid === uid);
     if (i > -1) colliders.splice(i, 1);
+    keepBare();
+  }
+  // The island kit's grass, flowers and stones keep off whatever stands on the
+  // ground: the stations and the car (even before the tutorial shows them), the
+  // crashed or parked rocket, the ledge and every placed piece.
+  function keepBare() {
+    if (built) clearIsland(island, [...colliders, ...later].filter((c) => !c.float).map((c) => [c.x, c.z, c.r + 0.35]));
   }
   function refreshPiece(p) {
     removePiece(p.id);
@@ -183,6 +192,8 @@ export function buildHome(save, { tutorial = false } = {}) {
   });
   let repairedState = repaired;
   const repairedNow = () => repairedState;
+  built = true;
+  keepBare();
 
   return {
     kind: "home",
@@ -211,6 +222,8 @@ export function buildHome(save, { tutorial = false } = {}) {
       group.children.forEach((c) => c.userData.stationLabel && (c.visible = true));
       colliders.push(...later.splice(0));
       for (const k of ["pad", "garage", "shelf", "wardrobe", "bench", "aureus", "car"]) nodes[k].visible = true;
+      // The crash site grows over; the rocket stands on the pad now.
+      keepBare();
     },
     parkRocket,
     // C10: the island swells from its old size to the new one, with a
@@ -376,6 +389,8 @@ export function buildHub(key, save) {
   group.add(rocket);
   colliders.push({ x: hx, z: hz, r: 2.6, top: 0.28 }, { x: hx, z: hz, r: 1.1 });
   uses.push({ x: hx, z: hz, r: 3.4, home: true, text: tr("Fly home") });
+  // Bare ground under the landmark, the game pads, the board and the rocket pad.
+  clearIsland(island, [[0, -7, Math.max(2.2, landR + 0.6)], ...colliders.map((c) => [c.x, c.z, c.r + 0.35]), ...uses.map((u) => [u.x, u.z, Math.min(u.r, 2.2)])]);
   const hl = label(tr("Rocket home"), { size: 48, width: 1.1 });
   hl.position.set(hx, 6.6, hz);
   group.add(hl);
