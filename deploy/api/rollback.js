@@ -15,7 +15,7 @@ async () => {
   await cloudflare.request({
     method: "POST",
     path: `${api}/deployments`,
-    body: { strategy: "percentage", versions: [{ version_id: previous.id, percentage: 100 }], annotations: { "workers/message": "Rollback", "workers/triggered_by": "rollback" } },
+    body: { strategy: "percentage", versions: [{ version_id: previous.id, percentage: 100 }], annotations: { "workers/message": "Rollback" } },
   });
   const tag = (v) => v.annotations?.["workers/tag"] ?? null;
   return { script, from: { id: current, tag: tag(versions[index]) }, to: { id: previous.id, tag: tag(previous) } };
