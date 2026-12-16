@@ -1,4 +1,6 @@
 import { balanceGate, permitted } from "./gate.js";
+import { wool, woolOps } from "./ledger.js";
+import { cloud, cloudOps } from "./cloud.js";
 // The site bundle includes this module alongside the Worker entry point.
 // Challenges are consumed by a conditional DELETE, so even concurrent
 // confirmations of the same proof can only create one session.
@@ -267,6 +269,9 @@ export async function account(env, body, now, reply) {
     return reply({ allowed: true, intent: body.intent, patch: body.patch });
   }
   if (op === "who") return reply(profile);
+  // Wool ledger, rewards and carry-over (B4, B5, B7) and cloud saves (B6).
+  if (woolOps.includes(op)) return wool(db, profile, body, now, reply);
+  if (cloudOps.includes(op)) return cloud(db, profile, body, now, reply);
   if (op === "attach" && hexString(body.guestToken, 64)) {
     const id = (await digest(body.guestToken)).slice(0, 24);
     await db.batch([
