@@ -12,7 +12,7 @@ concurrency:
 jobs:
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # Private-repo runners have 2 vCPUs and render WebGL in software, so
     # suites run one at a time inside each shard. Shards are balanced by
     # measured duration and run on separate runners.
@@ -28,6 +28,9 @@ jobs:
           # Fleecefall draws the Blender pilots, rocket and pad in software
           # (nine minutes or more here), so it gets a runner of its own.
           - fleecefall
+          # J5/T34: the accessibility checklist on every Fleecefall screen.
+          - fleecefall-a11y
+          - fleecefall-a11y-large
     env:
       SUITES: ${{ matrix.suites }}
     steps:
@@ -56,7 +59,7 @@ jobs:
           mkdir -p logs shots
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
-            if SHOTS=shots/{} timeout 900 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
+            if SHOTS=shots/{} timeout 1500 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else
               echo "FAIL {} $(( $(date +%s)-start ))s"; tail -60 logs/{}.log; touch logs/{}.failed

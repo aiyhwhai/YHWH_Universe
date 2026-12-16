@@ -57,6 +57,7 @@ button {
 }
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 3px solid var(--gold);
   outline-offset: 2px;
@@ -596,8 +597,8 @@ h3 {
   font-size: calc(26px * var(--scale));
 }
 #panelClose {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
 }
 #panelBody {
@@ -1936,4 +1937,234 @@ code.mint {
 #loomCode {
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* J10: photo mode */
+.ico.camera {
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8.5 4h7l1.6 2.4H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.4a2 2 0 0 1 2-2h2.9zM12 17.2a4.4 4.4 0 1 0 0-8.8 4.4 4.4 0 0 0 0 8.8zm0-2.1a2.3 2.3 0 1 1 0-4.6 2.3 2.3 0 0 1 0 4.6z'/%3E%3C/svg%3E");
+}
+#photo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+#photo > * {
+  pointer-events: auto;
+}
+#photo .photoMask,
+#photo .photoGuide {
+  pointer-events: none;
+}
+.photoTop {
+  position: absolute;
+  top: calc(12px + var(--safe-t));
+  left: calc(12px + var(--safe-l));
+  right: calc(12px + var(--safe-r));
+  display: flex;
+  gap: 4px 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 8px 16px;
+  border-radius: 18px;
+  background: #160b40cc;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+}
+.photoTop h2 {
+  margin: 0;
+  font: 400 calc(20px * var(--scale)) "Lilita One", system-ui;
+}
+.photoTop p {
+  margin: 0;
+  color: var(--soft);
+  font-size: calc(13px * var(--scale));
+}
+.photoBar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + var(--safe-b));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 24px;
+  background: #160b40d9;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+}
+.photoBar button {
+  border: 0;
+  border-radius: 16px;
+  background: #ffffff1c;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 6px 14px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+}
+.photoBar button:hover {
+  background: #ffffff30;
+}
+.photoBar button small {
+  color: var(--soft);
+  font-size: 0.78em;
+  font-weight: 700;
+}
+.photoBar .shutter {
+  flex-direction: row;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 8px 22px;
+}
+.photoBar kbd {
+  font-size: 0.75em;
+}
+.photoGuide i {
+  position: absolute;
+  inset: 0;
+  border: solid #ffffff2e;
+  border-width: 0 1px;
+  left: 33.33%;
+  right: 33.33%;
+}
+.photoGuide i + i {
+  border-width: 1px 0;
+  left: 0;
+  right: 0;
+  top: 33.33%;
+  bottom: 33.33%;
+}
+.photoGuide {
+  position: absolute;
+  inset: 0;
+}
+#photo.bare .photoTop,
+#photo.bare .photoBar,
+#photo.bare .photoGuide {
+  display: none;
+}
+.photoMask {
+  position: absolute;
+  inset: 0;
+}
+.photoMask.cinema {
+  box-shadow: inset 0 11vh 0 #000, inset 0 -11vh 0 #000;
+}
+.photoMask.postcard {
+  box-shadow: inset 0 0 0 2.5vmin #fff6e6;
+}
+.photoMask.polaroid {
+  box-shadow: inset 0 0 0 3vmin #fbf8f1, inset 0 -15vmin 0 #fbf8f1;
+}
+#photo.flash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: photoFlash 0.45s ease-out forwards;
+}
+@keyframes photoFlash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.photoShot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px 18px 18px;
+  border-radius: 24px;
+  background: var(--panel, #1c0f52);
+  box-shadow: 0 20px 60px #000a;
+}
+.photoShot h2 {
+  margin: 0 0 10px;
+  font: 400 calc(22px * var(--scale)) "Lilita One", system-ui;
+}
+.photoShot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 56dvh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #0006;
+}
+.photoShot .row button {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff1c;
+}
+body.photoMode #toasts {
+  top: auto;
+  bottom: calc(110px + var(--safe-b));
+}
+#photoStatus {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(96px + var(--safe-b));
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #160b40e6;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+#photoStatus:empty,
+#photo.bare #photoStatus {
+  display: none;
+}
+#photo.shot .photoTop,
+#photo.shot .photoBar,
+#photo.shot .photoGuide,
+#photo.shot #photoStatus {
+  visibility: hidden;
+}
+/* J5: the panel body takes focus so a keyboard can scroll long panels. */
+#panelBody:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0 0 22px 22px;
+}
+/* J5: large text on a narrow screen. The round HUD buttons stack down the
+   right edge so the Wool and medal chips keep the top row, and every touch
+   target is at least 44 px. */
+@media (max-width: 720px), (max-height: 520px) {
+  .round,
+  #panelClose {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  body.bigText .hudRight {
+    flex-direction: column;
+  }
+  body.bigText .hudLeft {
+    max-width: calc(100vw - 80px - var(--safe-l) - var(--safe-r));
+    flex-wrap: wrap;
+  }
+}
+/* Star map pins never leave the screen: the label shrinks to fit instead. */
+.pin {
+  max-width: 44vw;
+  white-space: normal;
+  text-align: center;
 }

@@ -2,10 +2,13 @@
 // choice (B6, B7), the Flock with friend codes, requests and private names
 // (G1), safety tools (G8), friend boards (G4), Wool history and account data
 // export and deletion (B8). Guests see what signing in adds and a way to do it.
-import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=51d7f3031846";
-import { N_, language } from "./strings.js?v=39b1a30929ef";
-import { games, tierNames } from "./data.js?v=5016c153a129";
+import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=f71685be39a7";
+import { N_, language } from "./strings.js?v=7f84819b94c3";
+import { games, tierNames } from "./data.js?v=eb295eb4ed03";
 import { sheepLooks } from "./models.js?v=80a858ba67a5";
+// Numbers from the server are shown as whole numbers only (L2: defence in
+// depth, since t() fills slots without escaping).
+const num = (n) => (Number.isFinite(+n) ? Math.max(0, Math.trunc(+n)) : 0);
 
 const reasons = [
   ["harassment", N_("Bullying or harassment")],
@@ -182,7 +185,7 @@ export function createSocial(ctx) {
       <h3>${t("Friends")} <small>${friends.length}</small></h3>
       ${friends.length ? `<ul class="people">${friends
         .map((f) => `<li>${look(f.look?.sheep)}<span class="who"><b>${esc(f.label || f.code || t("Friend"))}</b>
-            <small>${f.away ? t("Away") : t("Island stage {stage}", { stage: (f.look?.island ?? 0) + 1 }) + " · " + (f.medals === 1 ? t("1 medal") : t("{n} medals", { n: f.medals })) + " · " + t("{n} gold", { n: f.gold })}${muted(f.pilot) ? " · " + t("muted") : ""}</small></span>
+            <small>${f.away ? t("Away") : t("Island stage {stage}", { stage: num(f.look?.island) + 1 }) + " · " + (num(f.medals) === 1 ? t("1 medal") : t("{n} medals", { n: num(f.medals) })) + " · " + t("{n} gold", { n: num(f.gold) })}${muted(f.pilot) ? " · " + t("muted") : ""}</small></span>
             ${f.away ? "" : `<button type="button" data-act="island-visit" data-pilot="${esc(f.pilot)}">${t("Visit")}</button>`}<button type="button" data-act="person" data-pilot="${esc(f.pilot)}">${t("Options")}</button></li>`)
         .join("")}</ul>` : `<p class="note">${t("No friends yet. Share your code, or add theirs above. Friends show up on boards for every game.")}</p>`}
       ${sent.length ? `<h3>${t("Sent")}</h3><ul class="people">${sent
@@ -264,7 +267,7 @@ export function createSocial(ctx) {
       <ol class="board">${e
         .map((x) => `<li class="${x.you ? "you" : ""}"><span class="rank">${x.rank}</span><span class="who">${x.you ? t("You") : esc(x.name || t("Friend"))}</span>
           <span class="medal t${x.tier}" title="${tierNames[x.tier]}">${tierNames[x.tier]}</span>
-          <span class="stat">${r.body.by === "medals" ? t("{n} gold", { n: x.gold }) + " · " + (x.medals === 1 ? t("1 medal") : t("{n} medals", { n: x.medals })) : r.body.by === "time" ? fmtTime(x.time) : fmt(x.score ?? 0)}</span></li>`)
+          <span class="stat">${r.body.by === "medals" ? t("{n} gold", { n: num(x.gold) }) + " · " + (num(x.medals) === 1 ? t("1 medal") : t("{n} medals", { n: num(x.medals) })) : r.body.by === "time" ? fmtTime(x.time) : fmt(x.score ?? 0)}</span></li>`)
         .join("")}</ol>
       <p class="note">${t("Medals the server confirmed. Friendly, not ranked: replay checks come later.")}</p>
       <div class="row"><button type="button" data-act="flock">${t("Flock")}</button></div>`;

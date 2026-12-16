@@ -138,6 +138,11 @@ export function createEngine(canvas, { phone, reducedMotion }) {
     resize,
     tick: (fn) => (tickers.add(fn), () => tickers.delete(fn)),
     // Draw another scene (the star map) instead of the world.
+    // J10: draw the current frame now, so photo mode can copy it before the
+    // browser clears the drawing buffer.
+    renderNow() {
+      renderer.render(frameScene, frameCamera);
+    },
     show(s = scene, c = camera) {
       frameScene = s;
       frameCamera = c;

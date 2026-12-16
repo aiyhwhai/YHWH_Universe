@@ -4,6 +4,7 @@ import { tableRoute } from "./pool.js";
 import { snookerRoute } from "./snooker-room.js";
 import { account } from "./accounts.js";
 import { youngestBirth, MIN_AGE } from "./age.js";
+import { allowed } from "./limits.js";
 // Only the bearer of a per-tab, random 256-bit capability can update its digest.
 // Never send that capability to other clients or write it into D1.
 const host = "https://aiyhwhai.github.io";
@@ -618,8 +619,11 @@ export default {
         return await tableRoute(env.DB, payload, Date.now(), reply, digest);
       if (path === "/v1/snooker")
         return await snookerRoute(env.DB, payload, Date.now(), reply, digest);
-      if (path === "/v1/account")
+      if (path === "/v1/account") {
+        if (!(await allowed(env, request, payload.op)))
+          return reply({ error: "busy" }, 429);
         return await account(env, payload, Date.now(), reply);
+      }
       return await sync(env.DB, payload, Date.now());
     } catch {
       return reply({ error: "retry" }, 503);

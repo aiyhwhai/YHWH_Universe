@@ -4,7 +4,7 @@
 // but Esc can be rebound (J4); the arrows, Enter and right Shift always work
 // as a second key, so a bad binding can't lock a player out.
 
-import { N_, t } from "./strings.js?v=39b1a30929ef";
+import { N_, t } from "./strings.js?v=7f84819b94c3";
 
 // [action, label, default key]. Saved bindings live in save.settings.keys.
 // Labels are English here and translated where they are shown.
@@ -19,6 +19,7 @@ export const bindable = Object.freeze([
   ["map", N_("Star map"), "KeyM"],
   ["build", N_("Build"), "KeyB"],
   ["home", N_("Fly home"), "KeyH"],
+  ["photo", N_("Photo mode"), "KeyP"],
 ]);
 const second = { forward: "ArrowUp", back: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", use: "Enter", sprint: "ShiftRight" };
 const defaults = Object.fromEntries(bindable.map(([a, , k]) => [a, k]));
