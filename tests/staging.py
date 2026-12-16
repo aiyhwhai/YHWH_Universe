@@ -118,6 +118,24 @@ def device(browser, wallet=None):
     return ctx, page, errors
 
 
+def wait(page, expr, timeout=90000):
+    """page.wait_for_function without eval: the game's CSP (script-src 'self')
+    blocks the string predicates Playwright polls with, and the suite keeps
+    the CSP on so that it proves the policy lets the game reach its server."""
+    import time
+    end = time.monotonic() + timeout / 1000
+    while True:
+        try:
+            if page.evaluate(expr):
+                return
+        except Exception as e:
+            if 'Execution context was destroyed' not in str(e) and 'navigat' not in str(e).lower():
+                raise
+        if time.monotonic() > end:
+            raise TimeoutError(f'{timeout} ms waiting for {expr}')
+        page.wait_for_timeout(250)
+
+
 def snap(page, name):
     page.wait_for_timeout(400)
     page.screenshot(path=str(out / (name + '.png')))
@@ -128,7 +146,7 @@ def sign_in(page):
     page.goto(game + '?account', wait_until='domcontentloaded')
     page.wait_for_selector('dialog[open] [data-user="phantom"]')
     page.click('[data-user="phantom"]')
-    page.wait_for_function('sessionStorage.getItem("rsPilotSession")?.length === 64', timeout=60000)
+    wait(page, 'sessionStorage.getItem("rsPilotSession")?.length === 64', timeout=60000)
     page.wait_for_selector('dialog[open] [data-user="logout"]')
     signed = page.evaluate('window.__signed')
     host = site.split('/')[2]
@@ -139,20 +157,20 @@ def sign_in(page):
 def finish_tutorial(page):
     for x, y, z, step in [(-3.8, 0, 2.8, 'jump'), (3.6, 1.1, 3.6, 'jet'), (-1.6, 4.1, 6.0, 'repair')]:
         page.evaluate(f'fleecefall.teleport({x},{y},{z})')
-        page.wait_for_function(f'fleecefall.tutorial === "{step}"')
+        wait(page, f'fleecefall.tutorial === "{step}"')
     page.evaluate('fleecefall.teleport(0.8,0,1.6)')
     page.wait_for_selector('#prompt:not([hidden])')
     page.keyboard.press('e')
-    page.wait_for_function('fleecefall.save.flags.includes("tutorial")')
+    wait(page, 'fleecefall.save.flags.includes("tutorial")')
 
 
 def fleecefall(page):
     page.goto(ff, wait_until='domcontentloaded')
-    page.wait_for_function('window.fleecefall !== undefined')
-    page.wait_for_function('fleecefall.opening !== undefined')
+    wait(page, 'window.fleecefall !== undefined')
+    wait(page, 'fleecefall.opening !== undefined')
     if page.evaluate('fleecefall.opening'):
         page.keyboard.press('Escape')
-        page.wait_for_function('!fleecefall.opening')
+        wait(page, '!fleecefall.opening')
 
 
 with sync_playwright() as pw:
@@ -188,18 +206,18 @@ with sync_playwright() as pw:
         # ledger are the server's.
         fleecefall(page)
         finish_tutorial(page)
-        page.wait_for_function('fleecefall.online.state.status === "synced"', timeout=60000)
-        page.wait_for_function('fleecefall.save.wool.server && fleecefall.save.wool.server.balance === 10000 && !fleecefall.save.wool.pending.length', timeout=60000)
+        wait(page, 'fleecefall.online.state.status === "synced"', timeout=60000)
+        wait(page, 'fleecefall.save.wool.server && fleecefall.save.wool.server.balance === 10000 && !fleecefall.save.wool.pending.length', timeout=60000)
         page.keyboard.press('b')
         page.wait_for_selector('#builder:not([hidden])')
         page.click('[data-piece="puff-bush"]')
         assert page.evaluate('fleecefall.builder.placeAt(3, -3)')
-        page.wait_for_function('fleecefall.save.wool.server.balance === 7500')
+        wait(page, 'fleecefall.save.wool.server.balance === 7500')
         page.click('#buildDone')
         page.wait_for_selector('#builder', state='hidden')
-        page.wait_for_function('fleecefall.online.state.status === "synced"', timeout=60000)
+        wait(page, 'fleecefall.online.state.status === "synced"', timeout=60000)
         page.evaluate('fleecefall.online.cloud.flush()')
-        page.wait_for_function('fleecefall.online.state.status === "synced"', timeout=60000)
+        wait(page, 'fleecefall.online.state.status === "synced"', timeout=60000)
         save_id = page.evaluate('fleecefall.save.id')
         snap(page, '2-fleecefall-synced')
         print('Fleecefall: welcome Wool from the server, a set piece bought through the ledger, synced')
@@ -209,11 +227,11 @@ with sync_playwright() as pw:
         ctx2, page2, errors2 = device(browser, wallet)
         sign_in(page2)
         fleecefall(page2)
-        page2.wait_for_function('["synced", "choose"].includes(fleecefall.online.state.status)', timeout=60000)
+        wait(page2, '["synced", "choose"].includes(fleecefall.online.state.status)', timeout=60000)
         if page2.evaluate('fleecefall.online.state.status') == 'choose':
             page2.evaluate('fleecefall.online.choose("cloud")')
-            page2.wait_for_function('fleecefall.online.state.status === "synced"', timeout=60000)
-        page2.wait_for_function('fleecefall.save.island.owned["puff-bush"] === 1', timeout=60000)
+            wait(page2, 'fleecefall.online.state.status === "synced"', timeout=60000)
+        wait(page2, 'fleecefall.save.island.owned["puff-bush"] === 1', timeout=60000)
         assert page2.evaluate('fleecefall.save.id') == save_id
         assert page2.evaluate('fleecefall.save.flags.includes("tutorial")')
         assert page2.evaluate('fleecefall.save.wool.server.balance') == 7500
@@ -239,8 +257,8 @@ with sync_playwright() as pw:
         ctx3.add_init_script("""new MutationObserver(() => { if (document.body?.textContent.includes("newer version of the game")) window.__sawNewer = true; })
             .observe(document, { subtree: true, childList: true, characterData: true });""")
         page3.goto(ff, wait_until='domcontentloaded')
-        page3.wait_for_function('window.fleecefall !== undefined', timeout=180000)
-        page3.wait_for_function('window.__sawNewer === true', timeout=30000)
+        wait(page3, 'window.fleecefall !== undefined', timeout=180000)
+        wait(page3, 'window.__sawNewer === true', timeout=30000)
         page3.evaluate('fleecefall.teleport(-3.8,0,2.8)')
         page3.wait_for_timeout(2500)
         page3.evaluate('dispatchEvent(new Event("pagehide"))')
