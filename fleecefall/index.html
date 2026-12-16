@@ -6,46 +6,46 @@
     <!-- L2: what this page may load and talk to. connect-src names the Live Flock endpoint in src/session.js
          and the WallSheep price feed (tests/fleecefall.test.mjs keeps them in step); localhost is for the
          local test server. GitHub Pages can't send headers, so frame-ancestors can't be set here. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://live-flock.rocketsheep.workers.dev https://live-flock-staging.rocketsheep.workers.dev https://rocketsheep-live-flock.safepesto5.chatgpt.site https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob: https://live-flock.rocketsheep.workers.dev https://live-flock-staging.rocketsheep.workers.dev https://api.dexscreener.com http://localhost:* http://127.0.0.1:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a0b4a" />
     <title>RocketSheep Fleecefall</title>
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
     <link rel="icon" href="icon.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=60e3d4ebcd61" />
+    <link rel="modulepreload" href="src/main.js?v=b18d659ab5ce" />
     <!-- K2: every module main.js loads, fetched in parallel instead of one level at a time. tests/fleecefall.test.mjs keeps this list in step. -->
-    <link rel="modulepreload" href="src/models.js?v=80a858ba67a5" />
-    <link rel="modulepreload" href="src/engine.js?v=f45a9d87b866" />
-    <link rel="modulepreload" href="src/input.js?v=570c2f6ebac4" />
-    <link rel="modulepreload" href="src/strings.js?v=4be739c7a3ec" />
-    <link rel="modulepreload" href="src/strings/pt-PT.js?v=db86b7f27ad9" />
+    <link rel="modulepreload" href="src/models.js?v=8f71a2c82bae" />
+    <link rel="modulepreload" href="src/engine.js?v=97a785d0acb8" />
+    <link rel="modulepreload" href="src/input.js?v=07c9907bce70" />
+    <link rel="modulepreload" href="src/strings.js?v=cb73d9cee082" />
+    <link rel="modulepreload" href="src/strings/pt-PT.js?v=9415333be123" />
     <link rel="modulepreload" href="src/strings/pt-PT-games.js?v=ac9495c9e878" />
-    <link rel="modulepreload" href="src/player.js?v=0f283638f015" />
-    <link rel="modulepreload" href="src/worlds.js?v=762b43ff4732" />
+    <link rel="modulepreload" href="src/player.js?v=d6c9944b5488" />
+    <link rel="modulepreload" href="src/worlds.js?v=8c70d000db69" />
     <link rel="modulepreload" href="../src/save/schema.js?v=59ec2d3bbf37" />
     <link rel="modulepreload" href="../src/environments.js?v=376f5e4958c3" />
     <link rel="modulepreload" href="../src/save/catalog.js?v=2ed1dd4c5271" />
-    <link rel="modulepreload" href="src/data.js?v=3a17df65cc9c" />
+    <link rel="modulepreload" href="src/data.js?v=f81426849653" />
     <link rel="modulepreload" href="../src/save/economy.js?v=59bfeed4e48b" />
     <link rel="modulepreload" href="../src/save/migrate.js?v=c0f88b98ebac" />
-    <link rel="modulepreload" href="src/rules.js?v=4854322f67c3" />
-    <link rel="modulepreload" href="src/intro.js?v=fd2c9b45661d" />
-    <link rel="modulepreload" href="src/ui.js?v=26e1932871cd" />
-    <link rel="modulepreload" href="src/builder.js?v=6f95ec04355b" />
-    <link rel="modulepreload" href="src/starmap.js?v=49b73949d1fd" />
-    <link rel="modulepreload" href="src/wallsheep.js?v=81dc8132e31c" />
-    <link rel="modulepreload" href="src/online.js?v=2c53d408ee64" />
+    <link rel="modulepreload" href="src/rules.js?v=d0f2df389b69" />
+    <link rel="modulepreload" href="src/intro.js?v=4b2ec7e2b77b" />
+    <link rel="modulepreload" href="src/ui.js?v=147fa0bd55e4" />
+    <link rel="modulepreload" href="src/builder.js?v=6943e0583363" />
+    <link rel="modulepreload" href="src/starmap.js?v=c5ef0e827e0a" />
+    <link rel="modulepreload" href="src/wallsheep.js?v=2e7f75a77710" />
+    <link rel="modulepreload" href="src/online.js?v=bde18ec2411e" />
     <link rel="modulepreload" href="../src/save/cloud.js?v=1e212f6dc4cf" />
     <link rel="modulepreload" href="../src/save/merge.js?v=16dcce5753db" />
     <link rel="modulepreload" href="../src/save/items.js?v=2630b544cf2c" />
-    <link rel="modulepreload" href="../src/session.js?v=7d6b0e6ef51c" />
-    <link rel="modulepreload" href="src/social.js?v=86dbb44b0265" />
-    <link rel="modulepreload" href="src/audio.js?v=c1367bf93dfa" />
+    <link rel="modulepreload" href="../src/session.js?v=76171fd0082f" />
+    <link rel="modulepreload" href="src/social.js?v=b8305a27a1ae" />
+    <link rel="modulepreload" href="src/audio.js?v=6991344637c1" />
     <link rel="modulepreload" href="src/diagnostics.js?v=ff4e6ceedb20" />
     <link rel="modulepreload" href="../src/save/store.js?v=0756171f135c" />
     <link rel="preload" href="../assets/display.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="fleecefall.css?v=1d193a37e995" />
+    <link rel="stylesheet" href="fleecefall.css?v=42a96c792d0d" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
@@ -154,6 +154,6 @@
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=60e3d4ebcd61"></script>
+    <script type="module" src="src/main.js?v=b18d659ab5ce"></script>
   </body>
 </html>
