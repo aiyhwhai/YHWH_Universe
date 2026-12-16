@@ -17,7 +17,7 @@ import {
   trails,
   aureusLook,
   languages,
-} from "./catalog.js";
+} from "./catalog.js?v=2ed1dd4c5271";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for
@@ -388,6 +388,9 @@ function settings(d) {
     highContrast: bool(d.highContrast, false),
     textScale: int(d.textScale, 80, 200, 100),
     hints: bool(d.hints, true),
+    // J6: show each sound as a caption. K6: keep local diagnostics.
+    captions: bool(d.captions, false),
+    diagnostics: bool(d.diagnostics, false),
     quickTurns: bool(d.quickTurns, false),
     ghosts: bool(d.ghosts, true),
     solo: bool(d.solo, false),

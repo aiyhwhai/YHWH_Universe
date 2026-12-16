@@ -505,7 +505,11 @@ test("merging keeps the best of both copies and each device's own parts", () => 
     { kept: true },
     "sections from newer builds survive",
   );
-  assert.deepEqual(ownedItems(m).sort(), ["part/merino/2/3", "vehicle/halo"]);
+  assert.deepEqual(ownedItems(m).sort(), [
+    "part/merino/2/3",
+    "piece/arch/3",
+    "vehicle/halo",
+  ]);
   assert.equal(
     JSON.stringify(normalise(m)),
     JSON.stringify(m),

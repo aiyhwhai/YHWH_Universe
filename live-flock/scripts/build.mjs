@@ -40,7 +40,9 @@ function load(file, trail = []) {
       throw Error(
         `${relative(root, file)}: only relative imports can be bundled (${spec})`,
       );
-    const target = resolve(dirname(file), spec);
+    // The game's cache-busting suffix (?v=hash, tests/versions.test.mjs)
+    // names the same file on disk.
+    const target = resolve(dirname(file), spec.replace(/\?.*$/, ""));
     deps.push(target);
     const fields = names
       .split(",")

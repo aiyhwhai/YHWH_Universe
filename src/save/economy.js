@@ -7,8 +7,8 @@
 // Figures follow the draft Wool economy (F1) in the game design document. They
 // are a first proposal to tune in the economy playtest (F7); change them here
 // and the ledger follows. docs/save/ledger.md lists every default chosen.
-import { games, vehicles, freeVehicles } from "./catalog.js";
-import { WOOL_PER_CREDIT } from "./migrate.js";
+import { games, vehicles, freeVehicles, islandPieces } from "./catalog.js?v=2ed1dd4c5271";
+import { WOOL_PER_CREDIT } from "./migrate.js?v=c0f88b98ebac";
 
 export const DAY = 864e5;
 // Whole days since 1970 on the server clock (UTC). Clients never decide the day.
@@ -135,8 +135,24 @@ export function item(id) {
       price: partCredits[slot] * [1, 2, 4][rank - 1] * WOOL_PER_CREDIT,
     };
   }
+  if (kind === "piece" && b !== undefined && c === undefined) {
+    // The nth copy of an island set piece; a player may own several.
+    const n = Number(b);
+    if (!Object.hasOwn(islandPieces, a) || !/^[1-9][0-9]?$/.test(b))
+      return null;
+    return {
+      id,
+      kind,
+      key: `piece/${a}`,
+      count: n,
+      max: maxPieces,
+      price: islandPieces[a],
+    };
+  }
   return null;
 }
+// Copies of one island piece a player can own (the save keeps up to 999).
+export const maxPieces = 99;
 
 // What a finish of `game` at `tier` pays before ceilings, and nothing for practice.
 export function finishPay(game, tier) {

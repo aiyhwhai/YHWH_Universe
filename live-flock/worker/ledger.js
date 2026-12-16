@@ -199,7 +199,11 @@ async function spend(s, pilot, body, now, reply) {
       if (head.revision !== body.revision) return fail("stale", 409);
       const has = (key) => owned.find((r) => r.item === key)?.count ?? 0;
       const current = has(entry.key);
-      if (entry.kind === "part") {
+      if (entry.kind === "piece") {
+        // Island pieces are bought one copy at a time, in order.
+        if (current !== entry.count - 1)
+          return fail(current >= entry.count ? "owned" : "count", 409);
+      } else if (entry.kind === "part") {
         const free = Object.values(freeVehicles).includes(entry.vehicle);
         if (!free && !has("vehicle/" + entry.vehicle))
           return fail("vehicle", 409);

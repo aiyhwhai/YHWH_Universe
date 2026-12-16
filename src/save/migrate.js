@@ -4,7 +4,7 @@
 // Self-contained on purpose: the old modules are being rebuilt, so every legacy
 // ID this needs is frozen here. tests/save-migrate.test.mjs checks these
 // tables against the old modules for as long as those exist.
-import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js";
+import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js?v=59ec2d3bbf37";
 import {
   sheep,
   starters,
@@ -12,7 +12,7 @@ import {
   freeVehicles,
   trails,
   aureusLook,
-} from "./catalog.js";
+} from "./catalog.js?v=2ed1dd4c5271";
 
 // Fred's decision of 16 December 2026: 1 old candy credit becomes 1,000 Wool,
 // and zero stays zero. Vehicle and part prices are rescaled by the same factor

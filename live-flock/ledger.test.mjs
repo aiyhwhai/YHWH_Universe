@@ -11,6 +11,7 @@ import {
   weeklyGoals,
 } from "../src/save/goals.js";
 import { WOOL_PER_CREDIT } from "../src/save/migrate.js";
+import { islandPieces } from "../src/save/catalog.js";
 import { fleet, parts } from "../src/paddock.js";
 
 const id = (n) => "op-" + String(n).padStart(8, "0");
@@ -195,6 +196,28 @@ test("vehicle parts are bought rank by rank, only for owned vehicles", async () 
     { item: "part/merino/1", count: 3, source: "bought" },
   ]);
   assert.equal((await p.as("wool")).body.balance, 130000);
+  audit(s.sql);
+});
+
+test("island pieces are bought one copy at a time at the catalogue price", async () => {
+  const s = server();
+  const p = await funded(s, 20000);
+  let rev = 1;
+  const buy = async (it) => {
+    const r = await p.as("spend", { id: fresh(), item: it, revision: rev });
+    if (r.status === 200) rev = r.body.revision;
+    return r;
+  };
+  assert.equal((await buy("piece/puff-bush/2")).body.error, "count");
+  assert.equal((await buy("piece/puff-bush/1")).body.spent, islandPieces["puff-bush"]);
+  assert.equal((await buy("piece/puff-bush/1")).body.error, "owned");
+  assert.equal((await buy("piece/puff-bush/2")).body.spent, islandPieces["puff-bush"]);
+  assert.equal((await buy("piece/observatory/1")).body.error, "funds");
+  for (const bad of ["piece/nope/1", "piece/puff-bush/0", "piece/puff-bush/100", "piece/puff-bush"])
+    assert.equal(item(bad), null, bad);
+  const owned = (await p.as("wool")).body.items;
+  assert.deepEqual(owned, [{ item: "piece/puff-bush", count: 2, source: "bought" }]);
+  assert.equal((await p.as("wool")).body.balance, 20000 - 2 * islandPieces["puff-bush"]);
   audit(s.sql);
 });
 
