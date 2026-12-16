@@ -1,0 +1,95 @@
+/* The Real Sheep interface: a quiet camera overlay. Inter for everything
+   (it re-points the game's own font names), dark frosted glass panels with
+   hairline borders, small radii, white primary buttons and no candy
+   gradients. Loaded only in this universe. */
+@font-face {
+  font-family: "Lilita One";
+  src: url("../../../assets/fleecefall/universes/fonts/real.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("../../../assets/fleecefall/universes/fonts/real.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+html[data-universe="real-sheep"] {
+  --ink: #101418;
+  --night: #161b21;
+  --panel: #12161bd9;
+  --line: #ffffff26;
+  --text: #f2f4f6;
+  --soft: #b9c1ca;
+  --gold: #e8c26a;
+  --pink: #e59bb0;
+  --mint: #9ad3b0;
+  --sky: #9cc8ec;
+}
+[data-universe="real-sheep"] body {
+  background: #161b21;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+[data-universe="real-sheep"] h2,
+[data-universe="real-sheep"] h3 {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+[data-universe="real-sheep"] .chip,
+[data-universe="real-sheep"] .round,
+[data-universe="real-sheep"] .ghost,
+[data-universe="real-sheep"] #panel button,
+[data-universe="real-sheep"] #builder button,
+[data-universe="real-sheep"] #starmap button {
+  background: #0d1014a6;
+  border: 1px solid #ffffff2e;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px #0006;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+[data-universe="real-sheep"] .round {
+  border-radius: 50%;
+}
+[data-universe="real-sheep"] .chip:hover,
+[data-universe="real-sheep"] .round:hover,
+[data-universe="real-sheep"] #panel button:hover,
+[data-universe="real-sheep"] #builder button:hover,
+[data-universe="real-sheep"] #starmap button:hover {
+  background: #262c34c0;
+}
+[data-universe="real-sheep"] .primary {
+  background: #f2f4f6 !important;
+  color: #101418 !important;
+  font-weight: 650;
+  border-radius: 10px !important;
+}
+[data-universe="real-sheep"] #panel {
+  border-radius: 14px;
+  backdrop-filter: blur(20px) saturate(1.2);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+}
+[data-universe="real-sheep"] .toast {
+  background: #12161be6;
+  border-radius: 10px;
+  font-weight: 600;
+}
+[data-universe="real-sheep"] .toast.big {
+  background: #12161be6;
+  border: 1px solid #e8c26a88;
+  color: #e8c26a;
+}
+[data-universe="real-sheep"] .placeName {
+  background: none;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  font-size: calc(13px * var(--scale));
+}
+[data-universe="real-sheep"] .lesson {
+  background: #0d1014b3;
+  border-radius: 10px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}

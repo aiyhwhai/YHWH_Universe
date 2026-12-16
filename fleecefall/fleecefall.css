@@ -2021,6 +2021,86 @@ code.mint {
   letter-spacing: 0.08em;
 }
 
+/* Universes: the switcher's cards and the veil shown while switching. */
+.universes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.universeCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px !important;
+  border-radius: 18px !important;
+  text-align: left;
+  border: 2px solid transparent;
+}
+.universeCard img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #0b0630;
+}
+.universeCard b {
+  display: block;
+  font-family: "Lilita One", "Nunito", system-ui, sans-serif;
+  font-size: calc(19px * var(--scale));
+  font-weight: 400;
+}
+.universeCard small {
+  display: block;
+  color: var(--soft);
+}
+.universeCard[aria-pressed="true"] {
+  border-color: var(--gold);
+}
+#universeVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: #0b0630;
+  color: #fff8ec;
+  text-align: center;
+  animation: veilIn 0.6s ease-out both;
+}
+#universeVeil small {
+  display: block;
+  font-size: calc(15px * var(--scale));
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+#universeVeil b {
+  display: block;
+  font-family: "Lilita One", "Nunito", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: calc(46px * var(--scale));
+}
+#universeVeil[data-to="cartoonsheep"] {
+  background: radial-gradient(circle at 50% 40%, #8fc2ff, #3f6dff);
+}
+#universeVeil[data-to="hand-of-yhwh"] {
+  background: #f1e6cc;
+  color: #2a2546;
+}
+#universeVeil[data-to="real-sheep"] {
+  background: radial-gradient(circle at 50% 30%, #f6d6a6, #3a4a5c 70%);
+}
+@keyframes veilIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #universeVeil {
+    animation: none;
+  }
+}
 /* ---- Island shop (F3, F4, F9, F10) ---------------------------------------- */
 .shopTabs { flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .shopTabs button { flex: 1 1 auto; min-height: 44px; }
