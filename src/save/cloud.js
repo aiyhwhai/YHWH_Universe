@@ -315,14 +315,20 @@ export function createCloud({
 
   async function claims() {
     const save = handle.save;
-    while (save.wool.pending.length) {
-      const batch = save.wool.pending.slice(0, 50);
+    // Claims before `from` were sent this time and wait on the server.
+    let from = 0;
+    while (from < save.wool.pending.length) {
+      const batch = save.wool.pending.slice(from, from + 50);
       const { status, body } = await call("claim", { claims: batch });
       if (status !== 200) throw new Error("claim");
-      const answered = new Set();
+      const answered = new Set(),
+        waiting = new Set();
       for (const r of body.results) {
         if (!r?.id) continue;
         answered.add(r.id);
+        // A goal or focus block the server does not show done yet stays
+        // queued, and is sent again at the next sync.
+        if (r.status === "not-done") waiting.add(r.id);
         // A confirmed medal is verified up to the tier the server holds.
         const m = r.medal && save.medals[r.medal.medal];
         if (m && m.tier > 0 && m.tier <= r.medal.tier) m.verified = true;
@@ -330,8 +336,13 @@ export function createCloud({
       // Malformed claims come back as "invalid" without an id match; drop the
       // batch's unanswered entries only if the server answered none of them.
       save.wool.pending = save.wool.pending.filter(
-        (c, i) => !(i < batch.length && (answered.has(c.id) || !answered.size)),
+        (c, i) =>
+          i < from ||
+          i >= from + batch.length ||
+          waiting.has(c.id) ||
+          !(answered.has(c.id) || !answered.size),
       );
+      from += batch.filter((c) => waiting.has(c.id)).length;
       serverWool(body);
       write(now());
       set({});

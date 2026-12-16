@@ -1,21 +1,21 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=80a858ba67a5";
-import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
-import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=896400b17cd6";
-import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=d31f8a8201a2";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=b963a5f294fd";
-import { createBuilder } from "./builder.js?v=23247a547984";
-import { createStarMap } from "./starmap.js?v=7984a17b9612";
-import { createOnline } from "./online.js?v=b5fd61d5a182";
-import { createSocial } from "./social.js?v=a5a17b0257a9";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=2b15eadcd383";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=9cf3bb813b09";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=8ab4d376e327";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=874f844fb657";
+import { T } from "./models.js?v=92cc2e088d34";
+import { loadOverrides, dispose } from "./models.js?v=92cc2e088d34";
+import { createEngine, particles } from "./engine.js?v=921197c5d673";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=4f7d4cd2fe8a";
+import { createPlayer } from "./player.js?v=658c85dba3f6";
+import { buildHome, buildHub } from "./worlds.js?v=c9b99350d045";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=0e4fd7ec717f";
+import { createBuilder } from "./builder.js?v=9240b1601bc8";
+import { createStarMap } from "./starmap.js?v=1819ac5d5a30";
+import { createOnline } from "./online.js?v=2c53d408ee64";
+import { createSocial } from "./social.js?v=4fb981875c61";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=e924a2f75871";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=11525ca0d9b2";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=1354ad6b3f07";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=860ba0f7e943";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";

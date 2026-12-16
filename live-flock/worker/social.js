@@ -83,7 +83,7 @@ export async function profileOf(s, pilot, now) {
   for (let i = 0; i < 5; i++) {
     const [[row]] = await s.run([
       s.q(
-        "SELECT code,social,adult,created FROM pilot_profiles WHERE pilot=?",
+        "SELECT code,social,adult,birth,created FROM pilot_profiles WHERE pilot=?",
         pilot,
       ),
     ]);
@@ -368,9 +368,76 @@ async function friendList(s, me) {
   });
 }
 
+// Chat lines a report can quote: room chat (`chat`, the shared world) or
+// Loomworks room text (`loom`), by their numbers, from one sender.
+const lines = (v) =>
+  Array.isArray(v) &&
+  v.length > 0 &&
+  v.length <= 10 &&
+  v.every((n) => Number.isSafeInteger(n) && n > 0);
+
+// The sender and text of chat lines the reporter could see: room chat from
+// the room their game is in, kept 15 minutes, or text of a Loomworks room
+// they still belong to, from someone not blocked either way. null unless all lines exist and share one sender.
+async function quoted(s, me, body, now) {
+  const [rows] = await s.run([
+    body.chat
+      ? s.q(
+          `SELECT c.n, c.sent AS at, c.message AS text, c.sender AS guest,
+             (SELECT pilot FROM pilot_sessions WHERE guest=c.sender AND expires>?3) AS pilot
+           FROM chatter c
+           WHERE c.n IN (SELECT value FROM json_each(?1)) AND c.sent>?4
+             AND c.lobby IN (SELECT f.lobby FROM flock f JOIN pilot_sessions ps ON ps.guest=f.id
+               WHERE ps.pilot=?2 AND ps.expires>?3)`,
+          JSON.stringify(body.chat),
+          me,
+          now,
+          now - 15 * 60000,
+        )
+      : s.q(
+          `SELECT m.n, m.at, m.text, NULL AS guest, m.pilot FROM loom_messages m
+           WHERE m.n IN (SELECT value FROM json_each(?1))
+             AND EXISTS(SELECT 1 FROM loom_members x WHERE x.room=m.room AND x.pilot=?2 AND x.role<>'banned')
+             AND NOT EXISTS(SELECT 1 FROM pilot_shields WHERE (owner=?2 AND target=m.pilot AND kind='block') OR (owner=m.pilot AND target=?2 AND kind='block'))`,
+          JSON.stringify(body.loom),
+          me,
+        ),
+  ]);
+  const want = new Set(body.chat ?? body.loom);
+  if (rows.length !== want.size) return null;
+  const who = new Set(rows.map((r) => r.pilot ?? "guest:" + r.guest));
+  if (who.size !== 1) return null;
+  return {
+    target: [...who][0],
+    evidence: rows
+      .sort((a, b) => a.n - b.n)
+      .map((r) => ({ at: r.at, text: r.text })),
+  };
+}
+
 async function report(s, me, body, now, reply) {
+  // A report about chat names its lines; the server finds who wrote them.
+  let evidence = null;
+  if (body.chat !== undefined || body.loom !== undefined) {
+    if (
+      (body.chat !== undefined) === (body.loom !== undefined) ||
+      !lines(body.chat ?? body.loom)
+    )
+      return reply({ error: "report" }, 400);
+    const found = await quoted(s, me, body, now);
+    if (
+      !found ||
+      found.target === me ||
+      (body.pilot && body.pilot !== found.target)
+    )
+      return reply({ error: "not-found" }, 404);
+    evidence = found.evidence;
+    body = { ...body, pilot: found.target };
+  }
+  const guest =
+    typeof body.pilot === "string" && body.pilot.startsWith("guest:");
   if (
-    !callsign(body.pilot) ||
+    !(callsign(body.pilot) || (guest && evidence)) ||
     body.pilot === me ||
     !reasons.includes(body.reason) ||
     !place(body.place) ||
@@ -379,7 +446,9 @@ async function report(s, me, body, now, reply) {
   )
     return reply({ error: "report" }, 400);
   const [[known], [today]] = await s.run([
-    s.q("SELECT pilot FROM pilots WHERE pilot=?", body.pilot),
+    guest
+      ? s.q("SELECT ? AS pilot", body.pilot)
+      : s.q("SELECT pilot FROM pilots WHERE pilot=?", body.pilot),
     s.q(
       "SELECT COUNT(*) AS n FROM pilot_reports WHERE reporter=? AND at>?",
       me,
@@ -395,7 +464,14 @@ async function report(s, me, body, now, reply) {
   // The same report twice (same person, reason and place) is kept once.
   await s.run([
     s.q(
-      "INSERT OR IGNORE INTO pilot_reports(id,reporter,target,reason,place,note,at) VALUES(?,?,?,?,?,?,?)",
+      // The same report again adds any newly quoted lines and reopens it.
+      `INSERT INTO pilot_reports(id,reporter,target,reason,place,note,at,evidence) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)
+       ON CONFLICT(reporter,target,reason,place) DO UPDATE SET
+         evidence=(SELECT json_group_array(json(value)) FROM (
+           SELECT value FROM json_each(COALESCE(pilot_reports.evidence,'[]'))
+           UNION ALL SELECT value FROM json_each(excluded.evidence))),
+         note=COALESCE(excluded.note,pilot_reports.note), at=excluded.at, status='open'
+       WHERE excluded.evidence IS NOT NULL`,
       id,
       me,
       body.pilot,
@@ -403,16 +479,26 @@ async function report(s, me, body, now, reply) {
       body.place,
       body.note?.trim() || null,
       now,
+      evidence && JSON.stringify(evidence),
     ),
-    // Reporting someone also mutes them for the reporter.
-    s.q(
-      "INSERT OR IGNORE INTO pilot_shields(owner,target,kind,at) VALUES(?,?,'mute',?)",
-      me,
-      body.pilot,
-      now,
-    ),
+    // Reporting a pilot also mutes them for the reporter. A guest who never
+    // signed in has no account to mute; the game hides them for the session.
+    ...(guest
+      ? []
+      : [
+          s.q(
+            "INSERT OR IGNORE INTO pilot_shields(owner,target,kind,at) VALUES(?,?,'mute',?)",
+            me,
+            body.pilot,
+            now,
+          ),
+        ]),
   ]);
-  return reply({ reported: true, muted: body.pilot });
+  return reply({
+    reported: true,
+    muted: guest ? null : body.pilot,
+    ...(evidence ? { quoted: evidence.length } : {}),
+  });
 }
 
 // G4: a board among the player and their friends, from server-confirmed
