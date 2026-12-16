@@ -152,10 +152,10 @@ with sync_playwright() as pw:
     try:
         # 0. Which release is serving.
         if not relay:
-            with urllib.request.urlopen(game + '__release') as r:
-                site = json.load(r)
-            with urllib.request.urlopen(flock + '/health') as r:
-                server = json.load(r)
+            # Cloudflare refuses urllib's default user agent.
+            get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'fleecefall-staging-check/1'})))
+            site = get(game + '__release')
+            server = get(flock + '/health')
             print('Staging site', site, 'server', server)
             if release:
                 assert site['release'] == release, site
