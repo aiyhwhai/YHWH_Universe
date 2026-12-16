@@ -1,6 +1,10 @@
 import { balanceGate, permitted } from "./gate.js";
+import { address } from "./solana.js";
 import { wool, woolOps } from "./ledger.js";
 import { cloud, cloudOps } from "./cloud.js";
+import { social, socialOps } from "./social.js";
+import { accountData, dataOps } from "./data.js";
+import { desk, deskOps } from "./desk.js";
 // The site bundle includes this module alongside the Worker entry point.
 // Challenges are consumed by a conditional DELETE, so even concurrent
 // confirmations of the same proof can only create one session.
@@ -18,16 +22,6 @@ const hexString = (s, n) =>
   typeof s === "string" && s.length === n && /^[a-f0-9]+$/.test(s);
 const unpack = (hex) =>
   Uint8Array.from(hex.match(/../g), (v) => parseInt(v, 16));
-function address(key) {
-  const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-  let value = BigInt("0x" + key),
-    output = "";
-  while (value > 0n) {
-    output = alphabet[Number(value % 58n)] + output;
-    value /= 58n;
-  }
-  return "1".repeat(key.match(/^(00)*/)[0].length / 2) + output;
-}
 function signInMessage(key, nonce, issued) {
   return [
     "aiyhwhai.github.io wants you to sign in with your Solana account:",
@@ -272,6 +266,11 @@ export async function account(env, body, now, reply) {
   // Wool ledger, rewards and carry-over (B4, B5, B7) and cloud saves (B6).
   if (woolOps.includes(op)) return wool(db, profile, body, now, reply);
   if (cloudOps.includes(op)) return cloud(db, profile, body, now, reply);
+  // Friends, safety tools and boards (G1, G8, G4), account data (B8) and the
+  // Buy Wool desk (H5, H7, off unless configured).
+  if (socialOps.includes(op)) return social(db, profile, body, now, reply);
+  if (dataOps.includes(op)) return accountData(db, profile, body, now, reply);
+  if (deskOps.includes(op)) return desk(env, profile, body, now, reply);
   if (op === "attach" && hexString(body.guestToken, 64)) {
     const id = (await digest(body.guestToken)).slice(0, 24);
     await db.batch([
