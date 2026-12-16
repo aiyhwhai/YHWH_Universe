@@ -466,8 +466,11 @@ export function kitSpots(R, seed) {
   const inner = R - 0.6;
   const groundY = (r) => (r <= inner ? 0 : -0.6 + Math.sqrt(Math.max(0, 0.36 - (r - inner) ** 2)));
   const spots = [];
-  const put = (piece, x, z, scale, tilt = 0) =>
-    spots.push({ piece, x, z, y: groundY(Math.hypot(x, z)), scale, yaw: rnd() * Math.PI * 2, tilt: (rnd() - 0.5) * tilt, lean: rnd() * Math.PI * 2 });
+  const put = (piece, x, z, scale, tilt = 0) => {
+    const s = { piece, x, z, y: groundY(Math.hypot(x, z)), scale, yaw: rnd() * Math.PI * 2, tilt: (rnd() - 0.5) * tilt, lean: rnd() * Math.PI * 2 };
+    spots.push(s);
+    return s;
+  };
   const patches = Array.from({ length: Math.round(R * 0.9) }, () => {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (inner - 1);
     return [Math.cos(a) * d, Math.sin(a) * d];
@@ -485,7 +488,10 @@ export function kitSpots(R, seed) {
     }
     const kind = rnd() < 0.55 ? "Clump_0" : "Clump_1";
     const scale = 0.95 + rnd() * 0.6;
-    if (Math.hypot(x, z) < inner - 0.3) put(kind, x, z, scale, 0.25);
+    // Every other meadow clump is spare: phone mode leaves it out. The rim's
+    // fringe, the flowers and the stones always grow, so the island keeps its
+    // outline and colours.
+    if (Math.hypot(x, z) < inner - 0.3) put(kind, x, z, scale, 0.25).spare = i % 2 === 1;
   }
   const fringe = Math.round(R * 2.4);
   for (let i = 0; i < fringe; i++) {
@@ -551,7 +557,7 @@ function scatterKit(root) {
   const bare = (x, z) => k.clear.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
   const byPiece = new Map();
   for (const s of (k.spots ??= kitSpots(k.R, k.seed))) {
-    if (!parts[s.piece] || bare(s.x, s.z)) continue;
+    if (!parts[s.piece] || bare(s.x, s.z) || (s.spare && detail === "phone")) continue;
     if (!byPiece.has(s.piece)) byPiece.set(s.piece, []);
     byPiece.get(s.piece).push(s);
   }
@@ -1101,9 +1107,18 @@ export const modelNames = Object.freeze(Object.keys(builders));
 // that take over the placeholder's moving parts (the rocket's "flame", the
 // pad's twelve "lights"), and "paint" names the material tinted with the
 // colour the model was made with (the player's rocket paint).
+// An entry may also name a "phone" GLB: the same model with fewer triangles
+// (art/fleecefall/phone.mjs), loaded instead in phone mode (K3).
 const entries = new Map();
 const overrides = new Map();
 const loading = new Map();
+let detail = "full";
+/** Phone mode (K3): load each model's phone GLB where models.json lists one,
+ * and grow half the meadow grass on the islands. Call before models load. */
+export function setDetail(d) {
+  detail = d === "phone" ? "phone" : "full";
+}
+export const modelDetail = () => detail;
 const pending = new Set();
 // The placeholder inside each made group, which a GLB swap replaces.
 const standIns = new WeakSet();
@@ -1149,7 +1164,8 @@ function load(name) {
         try {
           const { GLTFLoader } = await import("../vendor/GLTFLoader.js?v=671ecf68a9a2");
           loader ??= new GLTFLoader();
-          const gltf = await loader.loadAsync(new URL(entries.get(name).url, base).href);
+          const e = entries.get(name);
+          const gltf = await loader.loadAsync(new URL(detail === "phone" && e.phone ? e.phone : e.url, base).href);
           provideModel(name, entries.get(name), gltf.scene);
         } catch (e) {
           console.warn("Fleecefall model kept as placeholder", name, e);

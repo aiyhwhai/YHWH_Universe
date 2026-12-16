@@ -1,7 +1,7 @@
 import { T, group, sheep, ring } from "./models.js?v=d9f1f303d1fb";
 import { piece } from "./atelier.js?v=04dc00b1f09e";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
-import { alias } from "./room.js?v=a663037fcb32";
+import { alias } from "./room.js?v=95fa57c5590d";
 import {
   events,
   reading,

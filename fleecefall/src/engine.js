@@ -1,6 +1,6 @@
 // Renderer, sky, lights and the frame loop. One WebGL 2 context for the whole
 // game; the island, district hubs and the star map are scenes drawn into it.
-import { T, make, ball } from "./models.js?v=73f2e41f59f6";
+import { T, make, ball } from "./models.js?v=f2ed5f588d62";
 
 export function createEngine(canvas, { phone, reducedMotion, look = null }) {
   let renderer;
@@ -144,6 +144,11 @@ export function createEngine(canvas, { phone, reducedMotion, look = null }) {
     resize,
     tick: (fn) => (tickers.add(fn), () => tickers.delete(fn)),
     // Draw another scene (the star map) instead of the world.
+    // J10: draw the current frame now, so photo mode can copy it before the
+    // browser clears the drawing buffer.
+    renderNow() {
+      renderer.render(frameScene, frameCamera);
+    },
     show(s = scene, c = camera) {
       frameScene = s;
       frameCamera = c;

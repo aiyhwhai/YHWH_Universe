@@ -1,4 +1,4 @@
-import { endpoint } from "./session.js?v=7d6b0e6ef51c";
+import { endpoint } from "./session.js?v=76171fd0082f";
 import { rack, simulate } from "./billiards.js?v=aba7b153f181";
 // A table is shared by the 3D screen and the match view. Never put a seat key in an invitation.
 const hex = () =>

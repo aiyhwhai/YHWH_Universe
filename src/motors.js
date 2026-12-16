@@ -56,7 +56,7 @@ import {
   sparkline,
   MAX_BUILDS,
 } from "./speed-garage.js?v=eb2f160238b7";
-import { alias } from "./room.js?v=a663037fcb32";
+import { alias } from "./room.js?v=95fa57c5590d";
 import { sameHeat, compareHeats, line } from "./heats.js?v=6219b7901173";
 const button = (key, title, on = false, disabled = false, extra = "") =>
   `<button data-pit="${key}" ${on ? 'aria-pressed="true"' : ""} ${disabled ? "disabled" : ""} ${extra}>${title}</button>`;

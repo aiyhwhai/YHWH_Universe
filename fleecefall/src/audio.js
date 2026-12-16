@@ -1,6 +1,6 @@
 // Small synthesised sound effects. Off until the player turns sound on, as in
 // the classic game; every sound also has a visual cue (J6), listed in `cues`.
-import { N_ } from "./strings.js?v=2c1ee84ebd5c";
+import { N_ } from "./strings.js?v=6513b9a84fa9";
 let ctx = null, master = null, on = false, volume = 0.8;
 function ensure() {
   if (ctx) return ctx;
@@ -60,7 +60,15 @@ const sounds = {
   close: () => tone(620, { dur: 0.1, type: "sine", gain: 0.2, slide: 0.7 }),
   launch: () => (noise({ dur: 1.6, gain: 0.5, freq: 900 }), tone(90, { dur: 1.4, type: "sawtooth", gain: 0.15, slide: 3 })),
   crash: () => (noise({ dur: 1.2, gain: 0.7, freq: 500 }), tone(70, { dur: 0.8, type: "square", gain: 0.2, slide: 0.5 })),
+  shutter: () => (noise({ dur: 0.07, gain: 0.35, freq: 3200 }), noise({ at: 0.09, dur: 0.06, gain: 0.25, freq: 2200 })),
   grow: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.07, dur: 0.4, type: "sine", gain: 0.25 })),
+  // The rebuilt games (section E).
+  tick: () => tone(660, { dur: 0.12, type: "square", gain: 0.14 }),
+  go: () => tone(1320, { dur: 0.35, type: "square", gain: 0.16 }),
+  gate: () => [880, 1175].forEach((f, i) => tone(f, { at: i * 0.05, dur: 0.16, type: "triangle", gain: 0.28 })),
+  hit: () => (noise({ dur: 0.06, gain: 0.4, freq: 2400 }), tone(300, { dur: 0.08, type: "triangle", gain: 0.3 })),
+  miss: () => tone(240, { dur: 0.3, type: "sine", gain: 0.25, slide: 0.6 }),
+  win: () => [523, 784, 1047, 1568].forEach((f, i) => tone(f, { at: i * 0.11, dur: 0.4, type: "triangle", gain: 0.3 })),
 };
 // J6: what a player who cannot hear sees for each sound. `seen` names the
 // picture that already carries the cue; `caption` is also shown as a sound
@@ -80,7 +88,14 @@ export const cues = Object.freeze({
   close: { seen: N_("The panel closes") },
   launch: { seen: N_("Rocket flame and flight"), caption: N_("Rocket launch") },
   crash: { seen: N_("Smoke and a camera shake"), caption: N_("Crash") },
+  shutter: { seen: N_("A white flash, then the photo appears"), caption: N_("Camera shutter") },
   grow: { seen: N_("A ring of sparkles round the rim"), caption: N_("Island grows") },
+  tick: { seen: N_("The countdown number"), caption: N_("Countdown beep") },
+  go: { seen: N_("Go! on screen"), caption: N_("Start signal") },
+  gate: { seen: N_("The gate or ring flashes and the counter goes up"), caption: N_("Gate passed") },
+  hit: { seen: N_("The ball changes direction"), caption: N_("Ball struck") },
+  miss: { seen: N_("A message says what was missed"), caption: N_("Missed"), warn: true },
+  win: { seen: N_("A big message and confetti"), caption: N_("Victory fanfare") },
 });
 export const soundNames = () => Object.keys(sounds);
 let onCue = null;

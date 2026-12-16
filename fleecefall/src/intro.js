@@ -1,10 +1,10 @@
 // The crash-landing opening (C2) and the first-minute tutorial (C3).
 // The opening lasts about 13 seconds and can be skipped at any moment; the
 // tutorial teaches move, jump and jetpack with icons, not paragraphs.
-import { T, make } from "./models.js?v=73f2e41f59f6";
-import { $, esc, teach, toast, setGoal, t as tr } from "./ui.js?v=b9971ce2e906";
-import { keyName } from "./input.js?v=0a781f160b87";
-import { features } from "./data.js?v=8324aecc2c23";
+import { T, make } from "./models.js?v=f2ed5f588d62";
+import { $, esc, teach, toast, setGoal, t as tr } from "./ui.js?v=1f63ab4f24c6";
+import { keyName } from "./input.js?v=6a49d25a29fa";
+import { features } from "./data.js?v=cc78b6789fd9";
 
 const bez = (a, b, c, d, t) => {
   const u = 1 - t;

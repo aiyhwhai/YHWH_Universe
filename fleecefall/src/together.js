@@ -7,9 +7,9 @@
 // Trust rules: goals and cups come from the server's own records. The game
 // shows the same goals offline from src/save/goals.js, but only the server
 // says a goal is done, and only a claim the server accepts pays Wool.
-import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=b9971ce2e906";
-import { N_, language } from "./strings.js?v=2c1ee84ebd5c";
-import { games, districts } from "./data.js?v=8324aecc2c23";
+import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=1f63ab4f24c6";
+import { N_, language } from "./strings.js?v=6513b9a84fa9";
+import { games, districts } from "./data.js?v=cc78b6789fd9";
 import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=4b40a3aa0d36";
 import { DAY, payouts } from "../../src/save/economy.js?v=59bfeed4e48b";
 
@@ -59,7 +59,7 @@ const clock = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
-const bar = (have, need) => `<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${have}"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>`;
+const bar = (have, need, label = "") => `<div class="progress" role="progressbar" aria-label="${esc(label || t("Progress"))}" aria-valuemin="0" aria-valuemax="${need}" aria-valuenow="${have}"><i style="width:${Math.min(100, (have / need) * 100)}%"></i></div>`;
 const tier = (n) => ([0, 1, 2, 3].includes(n) ? n : 0);
 const num = (n) => (Number.isFinite(+n) ? Math.max(0, Math.trunc(+n)) : 0);
 
@@ -168,7 +168,7 @@ export function createTogether(ctx) {
             ? `<button class="primary" type="button" data-act="goal-claim" data-kind="${kind}" data-goal="${esc(g.id)}">${t("Claim {n}", { n: fmt(pay) })}</button>`
             : `<span class="tag">${woolIcon} ${fmt(pay)}</span>`;
     return `<li class="goal${g.done ? " done" : ""}${g.claimed ? " claimed" : ""}" data-goal="${esc(g.id)}">
-      <span class="what"><b>${esc(goalName(g.id))}</b>${live ? `<small>${t("{have} of {need}", { have: num(g.progress), need: num(g.need) })}</small>${bar(num(g.progress), num(g.need) || 1)}` : ""}</span>${state}</li>`;
+      <span class="what"><b>${esc(goalName(g.id))}</b>${live ? `<small>${t("{have} of {need}", { have: num(g.progress), need: num(g.need) })}</small>${bar(num(g.progress), num(g.need) || 1, goalName(g.id))}` : ""}</span>${state}</li>`;
   }
   async function goalsPanel(note = "") {
     const now = Date.now();
@@ -391,7 +391,7 @@ export function createTogether(ctx) {
     if (atEnd || fresh.some((m) => m.pilot === myPilot)) log.scrollTop = log.scrollHeight;
     const members = Array.isArray(s.members) ? s.members : [];
     $("#loomMembers").innerHTML = members
-      .map((m) => `<li><span class="dot ${m.here ? "on" : ""}" aria-label="${m.here ? t("here now") : t("away")}"></span><span class="who"><b>${esc(nameOf(m.pilot))}</b><small>${m.role === "owner" ? t("Owner") : t("Member")}${m.muted ? " · " + t("muted") : ""}</small></span>
+      .map((m) => `<li><span class="dot ${m.here ? "on" : ""}" role="img" aria-label="${m.here ? t("here now") : t("away")}"></span><span class="who"><b>${esc(nameOf(m.pilot))}</b><small>${m.role === "owner" ? t("Owner") : t("Member")}${m.muted ? " · " + t("muted") : ""}</small></span>
         ${m.pilot !== myPilot ? `<button type="button" data-act="person" data-pilot="${esc(m.pilot)}" aria-label="${esc(t("Safety options"))}">⋯</button>${owner ? `<button type="button" data-act="loom-kick" data-pilot="${esc(m.pilot)}">${t("Remove")}</button>` : ""}` : ""}</li>`)
       .join("");
     const pins = Array.isArray(s.pins) ? s.pins : [];
@@ -421,7 +421,7 @@ export function createTogether(ctx) {
       const starting = f.starts > now;
       const share = f.mine === null || f.mine === undefined ? null : num(f.mine);
       html = `<div class="focusClock${starting ? " soon" : ""}"><b>${clock((starting ? f.starts : f.ends) - now)}</b><small>${starting ? t("starts in") : t("{n}-minute block · {k} taking part", { n: num(f.minutes), k: num(f.taking) })}</small></div>
-        ${share === null ? `<button class="primary" type="button" data-act="loom-focus-join">${t("Join the focus block")}</button>` : `${bar(share, num(f.minutes) || 25)}<p class="note">${t("{n} of {total} minutes counted. Keep this room open; time away isn't counted.", { n: share, total: num(f.minutes) })}</p>`}`;
+        ${share === null ? `<button class="primary" type="button" data-act="loom-focus-join">${t("Join the focus block")}</button>` : `${bar(share, num(f.minutes) || 25, t("Focus block"))}<p class="note">${t("{n} of {total} minutes counted. Keep this room open; time away isn't counted.", { n: share, total: num(f.minutes) })}</p>`}`;
     } else {
       const ended = f && f.mine !== null && f.mine !== undefined;
       const claimed = ended && (room.claimed?.has(f.block) || waiting("focus", f.block));
@@ -458,8 +458,9 @@ export function createTogether(ctx) {
     "loom-code": () => roomAct("loom-code", {}, (b) => (room.code = b.code, toast(t("New code: {code}. The old one stopped working.", { code: esc(b.code) })))),
     "loom-kick": (b) => roomAct("loom-kick", { pilot: b.dataset.pilot }, () => toast(t("Removed. They can't join this room again."))),
     "loom-leave": async (b) => {
-      // A second press confirms, so a stray tap never leaves a room.
-      if (Date.now() - leaving > 4000) {
+      // A second press confirms, so a stray tap never leaves a room. The
+      // button says so for ten seconds, long enough on a slow device.
+      if (Date.now() - leaving > 10000) {
         leaving = Date.now();
         b.textContent = t("Press again to leave");
         return;
