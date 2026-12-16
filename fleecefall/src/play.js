@@ -13,7 +13,7 @@
 //   { update(dt, now), dispose(), help: [[keys, what]...], pad: [buttons],
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
-import { T, make } from "./models.js?v=8f71a2c82bae";
+import { T, make } from "./models.js?v=08efab9ea86f";
 import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=147fa0bd55e4";
 import { N_ } from "./strings.js?v=cb73d9cee082";
 import { sfx } from "./audio.js?v=6991344637c1";
@@ -25,15 +25,15 @@ import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
   "fleece-speed": () => import("./game-speed.js?v=1fb98cc0b6e7"),
-  "cloud-court": () => import("./game-court.js?v=466d4e5b9a12"),
-  "comet-wing": () => import("./game-wing.js?v=e79ff58655e9"),
+  "cloud-court": () => import("./game-court.js?v=77e174a30d5e"),
+  "comet-wing": () => import("./game-wing.js?v=8d7bf9a7cad0"),
   "lyras-lantern": () => import("./game-lyra.js?v=0e23f0dbf568"),
-  "wild-flock": () => import("./game-wild.js?v=5171f6d6204b"),
-  "comet-capers": () => import("./game-capers.js?v=4fc0da5b7a36"),
-  "rocket-circuit": () => import("./game-circuit.js?v=cf8d5a5f6f46"),
-  "ring-rally": () => import("./game-sky.js?v=82e91ec22b56"),
-  "sky-mail": () => import("./game-sky.js?v=82e91ec22b56"),
-  "comet-chase": () => import("./game-sky.js?v=82e91ec22b56"),
+  "wild-flock": () => import("./game-wild.js?v=382df533ca04"),
+  "comet-capers": () => import("./game-capers.js?v=216bbfb2ffe6"),
+  "rocket-circuit": () => import("./game-circuit.js?v=84aa19e8b1a5"),
+  "ring-rally": () => import("./game-sky.js?v=f2d77cefe76b"),
+  "sky-mail": () => import("./game-sky.js?v=f2d77cefe76b"),
+  "comet-chase": () => import("./game-sky.js?v=f2d77cefe76b"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 

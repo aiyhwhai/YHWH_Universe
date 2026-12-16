@@ -14,8 +14,8 @@ import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, 
 import { friendlyTeam, resolve } from "../../src/arena.js?v=67fc712f171d";
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
-import { sheepLooks } from "./models.js?v=8f71a2c82bae";
+import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
+import { sheepLooks } from "./models.js?v=08efab9ea86f";
 import { wildTier, duelTier } from "./play-events.js?v=2c363df259cb";
 import { t, N_ } from "./strings.js?v=cb73d9cee082";
 

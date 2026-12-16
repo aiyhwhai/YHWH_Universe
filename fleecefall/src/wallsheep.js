@@ -7,7 +7,7 @@
 // when the player arrives, never at start-up. Nothing here asks for a wallet,
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=8f71a2c82bae";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=08efab9ea86f";
 import { esc, fmt, t as tr, openPanel } from "./ui.js?v=147fa0bd55e4";
 import { N_, language } from "./strings.js?v=cb73d9cee082";
 import { has, flag } from "./rules.js?v=d0f2df389b69";
@@ -93,7 +93,7 @@ export function ago(at, now = Date.now()) {
 export function buildWallSheep(save, desk) {
   const group = new T.Group();
   const R = 17;
-  const island = make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff" });
+  const island = make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff", crystal: "#ffcc33", crystals: 5 });
   group.add(island);
   const colliders = [], uses = [], anim = [];
   // Plaza paving.

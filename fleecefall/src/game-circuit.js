@@ -9,7 +9,7 @@ import { startRace, raceStep } from "../../src/aurora.js?v=002f5155c71d";
 import { raceView } from "../../src/race-view.js?v=4993f58f2548";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
 import { circuitTier } from "./play-events.js?v=2c363df259cb";
 import { t } from "./strings.js?v=cb73d9cee082";
 

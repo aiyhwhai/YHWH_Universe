@@ -333,13 +333,18 @@ function islandModel(o = {}) {
   u.position.y = -2.25 - R * 0.525;
   root.add(u);
   // Floating crumbs under the rim.
+  const crumbs = [];
   for (let i = 0; i < 6; i++) {
     const a = rnd() * Math.PI * 2, d = R * (0.7 + rnd() * 0.5);
     const r = 0.5 + rnd() * 0.9;
     const crumb = cone(root, rock, Math.cos(a) * d, -4 - rnd() * 5, Math.sin(a) * d, r, r * 1.8, { flat: true }, 6);
     crumb.rotation.x = Math.PI;
-    crumb.userData.bob = rnd() * 6;
+    crumbs.push(crumb);
   }
+  // The cone and its crumbs stand in until Blender's underside loads (below).
+  root.userData.under = { o, R, seed: o.seed || 7, cone: u, stand: [u, ...crumbs], group: null };
+  undersides.add(root);
+  dressUnder(root);
   // Grass tufts and edge stones, instanced.
   const tuftG = new T.ConeGeometry(0.09, 0.4, 4);
   tuftG.translate(0, 0.2, 0);
@@ -589,6 +594,135 @@ export function clearIsland(group, zones) {
   k.clear = zones.filter((z) => z[2] > 0);
   if (k.dressed) scatterKit(root);
 }
+
+// ---- Island underside --------------------------------------------------
+// Blender's rock under every island (assets/fleecefall/island/under.glb,
+// "ff.island.under" in models.json): five strata stepping inwards, three
+// hanging spires, roots spilling over the rim, little floating crumbs (two
+// kinds wear grass caps) and twelve sockets where crystal clusters grow. It is
+// modelled for an island of radius 1, so each island scales it by its own
+// radius. The rock, roots and caps are white-based and take the island's rock,
+// dirt and grass colours; the crystals glow in its crystal colour. The noisy
+// cone and its cone crumbs stand in until it loads.
+//
+// Growth shows underneath too: on the home island (o.stage, 0 to 9) every stage
+// sets one more crystal, a little bigger each time, and floats one more crumb,
+// and the fully grown island gets a heart crystal under its tip. Other islands
+// take o.crystals (default 3).
+const UNDER = "ff.island.under";
+const undersides = new Set();
+const underMats = new Map();
+function underMat(kind, color) {
+  const key = kind + color;
+  if (!underMats.has(key)) {
+    const m =
+      kind === "crystal"
+        ? new T.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.2, emissive: color, emissiveIntensity: 0.8 })
+        : new T.MeshStandardMaterial({ color, vertexColors: true, roughness: kind === "rock" ? 0.85 : 0.92 });
+    kept.add(m);
+    underMats.set(key, m);
+  }
+  return underMats.get(key);
+}
+// The underside's pieces by name ("Rock", "Roots", "Crystal", "Crumb_0" ...),
+// each a list of [geometry, matrix, tint] parts, and its sockets' matrices.
+const underParts = new WeakMap();
+function underPieces(scene) {
+  if (!underParts.has(scene)) {
+    const parts = { sockets: [] };
+    scene.updateMatrixWorld(true);
+    for (const node of scene.getObjectByName("Under_Root")?.children || []) {
+      const name = node.name.replace(/^Under_/, "");
+      const socket = /^Socket_(\d+)$/.exec(name);
+      if (socket) {
+        parts.sockets[+socket[1]] = node.matrixWorld.clone();
+        continue;
+      }
+      const list = [];
+      const tint = name === "Roots" ? "dirt" : name === "Crystal" ? "crystal" : "rock";
+      node.traverse((m) => m.isMesh && list.push([m.geometry, m.matrixWorld.clone(), /Cap$/.test(m.name) ? "grass" : tint]));
+      parts[name] = list;
+    }
+    underParts.set(scene, parts);
+  }
+  return underParts.get(scene);
+}
+// About how far out the rock reaches at a depth y below the rim (radius 1), so
+// crumbs float clear of it.
+const underReach = (y) => 0.97 * (1 - Math.min(1, -y / 1.05) ** 1.25);
+/** Where an island's underside crystals and crumbs go: crystals fill sockets in
+ * order (the last socket, under the tip, is the heart's), crumbs are seeded. */
+export function underSpots(R, seed, { stage = null, crystals = 3 } = {}) {
+  let s = (seed * 4111 + 29) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const grown = stage !== null;
+  const n = Math.min(11, grown ? stage : crystals);
+  const size = grown ? 0.9 + 0.04 * stage : 1;
+  const gems = Array.from({ length: n }, (_, i) => ({ socket: i, scale: size }));
+  if (grown && stage >= 9) gems.push({ socket: 11, scale: 2.4 });
+  const crumbs = [];
+  for (let i = 0, m = 6 + (grown ? stage : 0); i < m; i++) {
+    const y = -(0.12 + rnd() * 0.55);
+    const a = rnd() * Math.PI * 2;
+    const d = underReach(y) + 0.16 + rnd() * 0.42;
+    // Every other crumb is spare: phone mode leaves it out.
+    crumbs.push({ piece: "Crumb_" + (i % 3), x: Math.cos(a) * d, y, z: Math.sin(a) * d, yaw: rnd() * Math.PI * 2, scale: 1.3 + rnd() * 0.9, spare: i % 2 === 1 });
+  }
+  return { gems, crumbs };
+}
+function dressUnder(root) {
+  const u = root.userData.under;
+  if (!overrides.has(UNDER)) {
+    if (entries.has(UNDER)) load(UNDER);
+    return;
+  }
+  undersides.delete(root);
+  for (const p of u.stand) root.remove(p);
+  u.cone.geometry.dispose();
+  u.cone.material.dispose();
+  u.stand = [];
+  const { o, R } = u;
+  const parts = underPieces(overrides.get(UNDER).scene);
+  const colour = { rock: o.rock || "#6b5a8e", dirt: o.dirt || "#9a6b4f", grass: o.tuft || o.grass || "#5fbf62", crystal: o.crystal || "#5fd4ff" };
+  const g = new T.Group();
+  g.name = "underside";
+  g.position.y = -2.25;
+  g.scale.setScalar(R);
+  for (const [geometry, rel, tint] of [...(parts.Rock || []), ...(parts.Roots || [])]) {
+    const m = new T.Mesh(geometry, underMat(tint, colour[tint]));
+    m.applyMatrix4(rel);
+    g.add(m);
+  }
+  const spots = underSpots(R, u.seed, { stage: o.stage ?? null, crystals: o.crystals ?? 3 });
+  const m4 = new T.Matrix4(), grow = new T.Matrix4(), q = new T.Quaternion(), at = new T.Vector3(), size = new T.Vector3();
+  const gems = spots.gems.filter((c) => parts.sockets[c.socket]);
+  if (gems.length)
+    for (const [geometry, rel, tint] of parts.Crystal || []) {
+      const im = new T.InstancedMesh(geometry, underMat(tint, colour[tint]), gems.length);
+      gems.forEach((c, i) => im.setMatrixAt(i, m4.copy(parts.sockets[c.socket]).multiply(grow.makeScale(c.scale, c.scale, c.scale)).multiply(rel)));
+      im.name = "underside crystals";
+      g.add(im);
+    }
+  const byPiece = new Map();
+  for (const c of spots.crumbs) {
+    if (!parts[c.piece] || (c.spare && detail === "phone")) continue;
+    if (!byPiece.has(c.piece)) byPiece.set(c.piece, []);
+    byPiece.get(c.piece).push(c);
+  }
+  for (const [piece, list] of byPiece)
+    for (const [geometry, rel, tint] of parts[piece]) {
+      const im = new T.InstancedMesh(geometry, underMat(tint, colour[tint]), list.length);
+      list.forEach((c, i) => {
+        m4.compose(at.set(c.x, c.y, c.z), q.setFromAxisAngle(UP, c.yaw), size.setScalar(c.scale));
+        im.setMatrixAt(i, m4.multiply(rel));
+      });
+      im.name = "underside " + piece;
+      g.add(im);
+    }
+  root.add(g);
+  u.group = g;
+}
+const UP = new T.Vector3(0, 1, 0);
 
 // ---- Stations on the home island ---------------------------------------
 function padModel() {
@@ -1142,6 +1276,7 @@ export async function loadOverrides(url) {
     }
     for (const g of statues) if (entries.has(g.userData.statue.key)) wanted.add(g.userData.statue.key);
     if (islands.size && entries.has(KIT)) wanted.add(KIT);
+    if (undersides.size && entries.has(UNDER)) wanted.add(UNDER);
     await Promise.all([...wanted].map(load));
     return overrides.size;
   } catch {
@@ -1213,6 +1348,7 @@ export function provideModel(name, entry, scene) {
   for (const g of [...pending]) if (entryFor(g.userData.model) === name) swap(g);
   for (const g of [...statues]) if (g.userData.statue.key === name) dressStatue(g);
   if (name === KIT) for (const g of [...islands]) dressIsland(g);
+  if (name === UNDER) for (const g of [...undersides]) dressUnder(g);
 }
 // The entry that dresses a model: its variant's own, else its base name's.
 function entryFor(model) {
@@ -1334,6 +1470,7 @@ export function dispose(group) {
     pending.delete(o);
     statues.delete(o);
     islands.delete(o);
+    undersides.delete(o);
     // An instanced mesh's own per-copy buffer goes too (the island kit's).
     if (o.isInstancedMesh) o.dispose();
     if (o.geometry && !shared.has(o.geometry) && !kept.has(o.geometry)) o.geometry.dispose();

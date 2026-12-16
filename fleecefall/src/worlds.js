@@ -1,7 +1,7 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=8f71a2c82bae";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=08efab9ea86f";
 import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=f81426849653";
 import { t as tr } from "./strings.js?v=cb73d9cee082";
@@ -19,7 +19,8 @@ export function pieceCollider(p) {
 export function buildHome(save, { tutorial = false } = {}) {
   const group = new T.Group();
   const R = islandRadius(save.island.stage);
-  const island = make("ff.island", { radius: R, seed: 11, grass: "#8fdc7a", tuft: "#6fca6a", rock: "#7a64a8", dirt: "#a8735a" });
+  // The underside grows a crystal for every growth stage (models.js, underSpots).
+  const island = make("ff.island", { radius: R, seed: 11, grass: "#8fdc7a", tuft: "#6fca6a", rock: "#7a64a8", dirt: "#a8735a", crystal: "#5fd4ff", stage: save.island.stage });
   group.add(island);
   const colliders = [];
   const uses = [];
@@ -315,7 +316,7 @@ export function buildHub(key, save) {
   const d = districts[key];
   const group = new T.Group();
   const R = 17;
-  const island = make("ff.island", { radius: R, seed: 3 + key.length * 7, grass: d.grass, tuft: d.grass, rock: d.ground, dirt: d.ground, stone: d.accent });
+  const island = make("ff.island", { radius: R, seed: 3 + key.length * 7, grass: d.grass, tuft: d.grass, rock: d.ground, dirt: d.ground, stone: d.accent, crystal: d.accent, crystals: 5 });
   group.add(island);
   const colliders = [], uses = [], anim = [];
   const land = make("ff.landmark", { district: key });

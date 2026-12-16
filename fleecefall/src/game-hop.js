@@ -7,7 +7,7 @@
 import { tracks } from "../../src/skyways.js?v=7a6e4fad8998";
 import { groundMove, pads, padX, hopCue } from "../../src/motion.js?v=621b9916d678";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=97a785d0acb8";
+import { skyDome, starField } from "./engine.js?v=8ce437efd0b3";
 import { hopTier } from "./play-events.js?v=2c363df259cb";
 import { t } from "./strings.js?v=cb73d9cee082";
 

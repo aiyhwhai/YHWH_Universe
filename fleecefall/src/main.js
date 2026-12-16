@@ -1,27 +1,27 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=8f71a2c82bae";
-import { loadOverrides, dispose } from "./models.js?v=8f71a2c82bae";
-import { createEngine, particles } from "./engine.js?v=97a785d0acb8";
+import { T } from "./models.js?v=08efab9ea86f";
+import { loadOverrides, dispose } from "./models.js?v=08efab9ea86f";
+import { createEngine, particles } from "./engine.js?v=8ce437efd0b3";
 import { createInput, bindable, keyName, reserved } from "./input.js?v=07c9907bce70";
-import { createPlayer } from "./player.js?v=d6c9944b5488";
-import { buildHome, buildHub } from "./worlds.js?v=8c70d000db69";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=4b2ec7e2b77b";
-import { createBuilder } from "./builder.js?v=6943e0583363";
-import { createStarMap } from "./starmap.js?v=c5ef0e827e0a";
+import { createPlayer } from "./player.js?v=0b424a539a36";
+import { buildHome, buildHub } from "./worlds.js?v=16589a5c109b";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=cf01af99aee1";
+import { createBuilder } from "./builder.js?v=9a4ce7025aa8";
+import { createStarMap } from "./starmap.js?v=88b46e088de6";
 import { createOnline } from "./online.js?v=bde18ec2411e";
-import { createSocial } from "./social.js?v=b8305a27a1ae";
+import { createSocial } from "./social.js?v=00a9f407cffa";
 import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=cb73d9cee082";
 import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=147fa0bd55e4";
 import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=6991344637c1";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=2e7f75a77710";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=a843689ff4ff";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { sheepLooks, make } from "./models.js?v=8f71a2c82bae";
+import { sheepLooks, make } from "./models.js?v=08efab9ea86f";
 import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=f81426849653";
 import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=d0f2df389b69";
 
@@ -843,7 +843,7 @@ async function start() {
   }
   // Section E: games rebuilt inside Fleecefall, loaded on first use.
   let playing = null;
-  const loadPlay = () => (playing ??= import("./play.js?v=259950c06256").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  const loadPlay = () => (playing ??= import("./play.js?v=f62f5503a0aa").then((m) => (ctx.play$ = m.createPlay(ctx))));
   ctx.loadPlay = loadPlay;
   ctx.refreshHud = () => refreshHud();
   function gamePanel(game) {
@@ -1053,7 +1053,7 @@ async function start() {
     if (opening || builder.active || !has(save, "tutorial")) return;
     closePanel(true);
     if (map.open) ctx.closeMap();
-    photoLoad ??= import("./photo.js?v=830e8dce1862").then((m) => (photo = m.createPhoto(ctx)));
+    photoLoad ??= import("./photo.js?v=3ed0cac53559").then((m) => (photo = m.createPhoto(ctx)));
     return photoLoad.then((p) => p.open());
   }
   ctx.afterPhoto = () => (snapCamera(), (promptKey = null));

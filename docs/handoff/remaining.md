@@ -19,7 +19,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Then: polish, safety and launch
 
-11. **Section I art**: island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19). The style guide (A9, I4) is written and applied to the island HUD (`docs/fleecefall/style-guide.md`); the rest of the screens move to its tokens as they are touched.
+11. **Section I art**: island and WallSheep kits (I7–I15), animation (I6), sign-off (I17, T13–T20), sound (I20, T37), music (I19). The style guide (A9, I4) is written and applied to the island HUD (`docs/fleecefall/style-guide.md`); the rest of the screens move to its tokens as they are touched. The island kit and the underside are in (I7): every island now floats on Blender rock with roots, crumbs and crystals, and the home island grows one crystal per stage underneath. Next in I7 are the builder's set pieces as Blender models (34 exist as code, the target is 40 or more).
 12. **Accessibility checklist run** on every screen (J5, T34); photo mode (J10).
 13. **H3–H7 Buy Wool desk** only after H4 legal advice and H6 security review (T04), adults only (L4 in PR 13).
 14. **L3 lawyer review** of the drafts in `docs/legal/` (PR 23), **L5 external playtests**, a **people's L6 bug bash** using `tests/fleecefall-bugbash.py` as its starting list, **L7–L8 content and parity sign-off**. The L2 review is in PR 23 ([security-review.md](security-review.md)); its follow-ups (S1 endpoint, S2/S7 rate limits, S6 headers) go with A3–A5.

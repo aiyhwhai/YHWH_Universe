@@ -7,7 +7,8 @@ colour against a deep night sky, strong rim light, colour from materials and
 gradients with no textures, and silhouettes that read from across the sky.
 
 The rules are written from the look the game ships today: the twenty pilots,
-the pack, the rocket, the launch pad, the four stations and the island kit.
+the pack, the rocket, the launch pad, the four stations, the island kit and the
+island underside.
 The island HUD is the first screen built entirely from it. Fred's sign-off on
 the look (I3) can still change a rule; when it does, change the token or the
 board here and the tests follow.
@@ -44,6 +45,14 @@ and icon sheets below are stale.
 - **Readable silhouettes.** Every island has a skyline that reads from across
   the sky: Speed's volcano, Sport's stadium bowl, Sky's rings, Story's tower,
   Moonpool's hollow moon, WallSheep's four towers.
+- **Islands float on stepped rock.** Every island hangs over the same Blender
+  underside, scaled to its radius: strata that step inwards like a stack of
+  plates, each with a lit lip and a shadowed underside, roots over the rim,
+  floating crumbs, and crystals in the island's own colour. Never a noisy
+  cone. Its spires, crystals and crumbs end in rounded tips like everything
+  else, and the home island shows its growth underneath, one crystal a stage.
+
+![The island underside before and after, in the game's own engine](style/island-underside.jpg)
 
 ## Materials
 
