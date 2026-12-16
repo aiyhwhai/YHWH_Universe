@@ -157,9 +157,20 @@ with sync_playwright() as pw:
     medal = page.evaluate('fleecefall.save.medals["wild-flock/meadow-trail"]')
     assert flock and medal and medal['tier'] >= 2, (flock, medal)
     assert page.evaluate('fleecefall.save.progress["wild-flock"].balls') >= 0
+    assert page.locator('#panel .storyNew').count() >= 1, 'befriending a sheep tells a chapter of the island story'
     snap(page, 'results-wild-flock')
     assert not page.is_disabled('[data-play="next"]'), 'the next trail opens'
     page.click('[data-play="leave"]')
+
+    # The island story panel tells the chapters reached and how to reach the rest.
+    page.evaluate('fleecefall.story()')
+    page.wait_for_selector('#panel .storyChapter')
+    assert page.locator('#panel .storyChapter:not(.locked)').count() >= 2, 'the landing and the wild flock'
+    assert page.locator('#panel .storyChapter.locked [data-act=game]').count() >= 1
+    snap(page, 'story')
+    page.click('#panel .storyChapter.locked [data-act=game]')
+    page.wait_for_selector('#panel [data-play-start]')
+    page.keyboard.press('Escape')
 
     # 6. A Comet Capers chapter run straight ahead ends on the results card.
     start(page, 'comet-capers', 'orchard-run')

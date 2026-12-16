@@ -6,7 +6,7 @@
 // classic game are product names and stay in English. The game speaks to the
 // player as "tu", as Portuguese games usually do, with Portugal's spelling and
 // words: ecrã, telemóvel, comando, rato, transferir.
-import games from "./pt-PT-games.js?v=571233469b13";
+import games from "./pt-PT-games.js?v=c47d72e80cc1";
 
 export default Object.freeze({
   // The rebuilt games (section E) keep their lines in pt-PT-games.js.

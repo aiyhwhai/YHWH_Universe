@@ -8,8 +8,8 @@ import { tracks } from "../../src/skyways.js?v=7a6e4fad8998";
 import { groundMove, pads, padX, hopCue } from "../../src/motion.js?v=621b9916d678";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
 import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
-import { hopTier } from "./play-events.js?v=6e9a08385daf";
-import { t } from "./strings.js?v=52ae19179d08";
+import { hopTier } from "./play-events.js?v=65ee925e8806";
+import { t } from "./strings.js?v=4048d0c93eb7";
 
 const fresh = () => ({ vx: 0, vz: 0, vy: 0, ground: true, grace: 0, buffer: 0, flare: 0, steps: 0, impact: 0, spring: false, packReady: true });
 

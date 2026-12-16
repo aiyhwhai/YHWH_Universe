@@ -11,8 +11,8 @@ import { courts } from "../../src/galaxy.js?v=d8a9d0622d9e";
 import { court, courtCue } from "../../src/court.js?v=e92bc8c8da2d";
 import { sheep } from "../../src/models.js?v=d9f1f303d1fb";
 import { skyDome, starField } from "./engine.js?v=1788c1044f0f";
-import { courtTier } from "./play-events.js?v=6e9a08385daf";
-import { t } from "./strings.js?v=52ae19179d08";
+import { courtTier } from "./play-events.js?v=65ee925e8806";
+import { t } from "./strings.js?v=4048d0c93eb7";
 
 const pilots = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 
