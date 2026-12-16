@@ -8,6 +8,7 @@ The pictures in `docs/fleecefall/style-guide.md` and where they come from.
 | `style/silhouettes.jpg` | `lineup.html`, the pilots' own GLBs in three.js |
 | `style/palette.svg`, `style/icons.svg` | `node tests/fleecefall-style.test.mjs --write`, from the CSS and the game data |
 | `style/hud-anatomy.jpg`, `style/hud-before-after.jpg` | Screenshots of the island HUD with a veteran's save, labelled in the same fonts |
+| `style/island-underside.jpg` | Screenshots of one island at radius 13 in the game's own engine (the cone from the code before `ff.island.under`, then a new and a fully grown home island), labelled in the same fonts |
 
 ## The Blender boards
 

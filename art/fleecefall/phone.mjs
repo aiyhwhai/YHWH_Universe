@@ -89,7 +89,9 @@ async function phone(src, out) {
     compactPrimitive(p);
   }
   // The same last step as quantize.mjs: 10-bit normals, 8-bit colours, positions untouched.
-  await doc.transform(quantize({ pattern: /^(NORMAL|COLOR_0)$/, quantizeNormal: 10, quantizeColor: 8 }), dedup(), prune());
+  // Empty nodes stay: a game GLB keeps only the ones the game reads (the
+  // underside's crystal sockets).
+  await doc.transform(quantize({ pattern: /^(NORMAL|COLOR_0)$/, quantizeNormal: 10, quantizeColor: 8 }), dedup(), prune({ keepLeaves: true }));
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.getRoot().getAsset().generator = "RocketSheep Fleecefall phone version (glTF Transform + meshoptimizer)";
   await io.write(out, doc);

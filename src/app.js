@@ -8,7 +8,7 @@ import {
   leaveClub,
 } from "./club.js?v=d64f96015773";
 import { playPool, moonpoolHub } from "./moonpool.js?v=0f3d4faaea10";
-import { playSnooker } from "./snooker-view.js?v=0db963863841";
+import { playSnooker } from "./snooker-view.js?v=adc925d21370";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=6f2de796915b";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=941b8dfad8f8";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -425,16 +425,16 @@ if (heatId) liveHeat(heatId);
 async function liveHeat(id) {
   const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
     await Promise.all([
-      import("../fleecefall/src/live-heat.js?v=7e8ec31f8ea5"),
+      import("../fleecefall/src/live-heat.js?v=3f4a891db960"),
       import("./activity-feed.js?v=0f44afd7fdc8"),
-      import("./live-heats.js?v=410479487e3f"),
-      import("./save/cloud.js?v=d34808c9daea"),
-      import("../fleecefall/src/online.js?v=eaee09d06c33"),
+      import("./live-heats.js?v=3c0bd9137319"),
+      import("./save/cloud.js?v=a73a65e57543"),
+      import("../fleecefall/src/online.js?v=43c70c469695"),
     ]);
   try {
     const lang = JSON.parse(localStorage.getItem("fleecefall.save"))?.settings
       ?.language;
-    if (lang) (await import("../fleecefall/src/strings.js?v=ec22aa107e2e")).setLanguage(lang);
+    if (lang) (await import("../fleecefall/src/strings.js?v=d66d29518505")).setLanguage(lang);
   } catch {}
   const send = httpSend(ff.server() + "/account");
   const session = sessionStorage.getItem("rsPilotSession") || "";
@@ -1738,7 +1738,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=64eb149c7c02");
+    const { start } = await import("./game.js?v=712f518af918");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;

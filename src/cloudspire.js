@@ -9,10 +9,10 @@ import {
   star,
   box,
   sheep,
-} from "./models.js?v=d9f1f303d1fb";
+} from "./models.js?v=0f7d92e42103";
 import { piece, summonAureus } from "./atelier.js?v=04dc00b1f09e";
 import { cloud, colonnade } from "./cloud-travel.js?v=29609b389777";
-import { waterfall } from "./atmosphere.js?v=e96ff4b3ce39";
+import { waterfall } from "./atmosphere.js?v=2deabbcc5f87";
 
 const gold = "#f6af35",
   ivory = "#fff1d2",

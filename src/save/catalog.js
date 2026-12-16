@@ -25,8 +25,39 @@ export const sheep = Object.freeze([
   "storm",
   "coral",
   "nova",
+  // Eighty more from the 2026 gallery (numbers 21 to 100). The ten in the
+  // Wild Flock group are caught like the first twelve; the others are earned
+  // by playing (src/save/pilots.js).
+  // Original collection.
+  "rocket", "aureus", "candy", "goldgod", "frost",
+  "bubble", "pepper", "cotton", "streak", "mochi",
+  "blaze", "rally", "wallsheep", "lyra", "cinder",
+  "rimewing", "weaver", "kumo", "flint", "pip",
+  // Island sports.
+  "mare", "toru", "slush", "solstice", "topspin",
+  "clementine", "mint", "rose", "skippa", "gale",
+  // Racing & workshop.
+  "axle", "vinyl", "drift", "piston", "vesper",
+  "wooldart", "manta", "halo", "rivet", "tachyon",
+  // Wild Flock.
+  "sporeling", "puddle", "bramble", "gloam", "dune",
+  "nori", "opaline", "cumulus", "crackle", "flicker",
+  // Heroes & adventurers.
+  "kiri", "tsubaki", "sumi", "ryoku", "lotus",
+  "orion", "fernwick", "iona", "morel", "zephyr",
+  // Candy & music.
+  "taffy", "sorbet", "mac", "truffle", "boba",
+  "pogo", "tempo", "riff", "aria", "tambor",
+  // Islanders & cosmic legends.
+  "postie", "brine", "azulejo", "kepler", "orbit",
+  "urze", "bram", "saffron", "onyx", "astral",
 ]);
 export const starters = 8;
+// The Wild Flock: wild sheep caught in Wild Flock, then worn as pilots.
+export const wildFlock = Object.freeze([
+  "bonbon", "sleet", "berry", "quartz", "kip", "flare", "buzz", "bat", "lune", "storm", "coral", "nova",
+  "sporeling", "puddle", "bramble", "gloam", "dune", "nori", "opaline", "cumulus", "crackle", "flicker",
+]);
 
 // key, class. Street cars and orbit ships keep separate active slots.
 export const vehicles = Object.freeze([

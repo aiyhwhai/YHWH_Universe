@@ -6,7 +6,7 @@ import {
   tickCandy,
 } from "./candy-race.js?v=359421ba2426";
 // The mesh, handling, minimap and AI all sample the same arc-length course.
-import { T } from "./models.js?v=d9f1f303d1fb";
+import { T } from "./models.js?v=0f7d92e42103";
 import { clamp, ease } from "./motion.js?v=621b9916d678";
 const original = [
   [0, 20, 90],
@@ -33,8 +33,8 @@ const original = [
   [-45, 32, 134],
   [-11, 25, 136],
 ];
-export const width = 8.5,
-  laps = 2;
+export const width = 8.5;
+export const laps = 2;
 const maps = new Map();
 export function raceCourse(id = 0) {
   if (maps.has(id)) return maps.get(id);

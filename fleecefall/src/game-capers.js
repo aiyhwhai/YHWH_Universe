@@ -4,17 +4,17 @@
 // plays exactly as it did; Fleecefall adds the frame's HUD, pause, touch and
 // gamepad controls, the medal ladder and the finish claim.
 import { adventure, capersStep, chapters } from "../../src/capers.js?v=3b8a0a09c258";
-import { capersView } from "../../src/capers-view.js?v=b5a3a9fe9003";
-import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=e949e7e6704a";
-import { capersTier } from "./play-events.js?v=e22c88f5b6f7";
-import { t, N_ } from "./strings.js?v=ec22aa107e2e";
+import { capersView } from "../../src/capers-view.js?v=f101e47f2bd9";
+import { sheep, group } from "./classic-sheep.js?v=0b6e12aa5f24";
+import { skyDome, starField } from "./engine.js?v=280a94fc448b";
+import { capersTier } from "./play-events.js?v=791c04e547b3";
+import { t, N_ } from "./strings.js?v=d66d29518505";
 
 const cues = { flag: N_("Checkpoint!"), shield: N_("Star shield!"), respawn: N_("Back in action") };
 const sounds = { jump: "tick", pack: "go", spring: "go", flag: "win", spark: "gate", shield: "win", bounce: "hit", respawn: "miss", block: "hit" };
 
 export async function create(api, start) {
-  if (start.hop) return (await import("./game-hop.js?v=6204d36b91c8")).create(api, start);
+  if (start.hop) return (await import("./game-hop.js?v=18ce5232eebf")).create(api, start);
   const { T, control } = api;
   const level = chapters[start.chapter];
   const scene = new T.Scene();

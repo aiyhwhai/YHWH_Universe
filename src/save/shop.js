@@ -6,16 +6,16 @@
 // lives on the server, so `buy` answers { why: "ledger" } and the caller sends
 // the item ID to the ledger instead (trust rules, invariant 1: a request never
 // carries a price). Nothing here moves Wool or items to another player (B9).
-import { item } from "./economy.js?v=9bcb9406754b";
-import { grantItem } from "./items.js?v=44a988464583";
-import { spendLocal, woolBalance } from "./schema.js?v=e243f4da8275";
+import { item } from "./economy.js?v=a5be6c676814";
+import { grantItem } from "./items.js?v=671b45f5859d";
+import { spendLocal, woolBalance } from "./schema.js?v=5b166a92115c";
 import {
   freeVehicles,
   vehicles,
   rocketParts,
   outfits,
   gear,
-} from "./catalog.js?v=d94712c9af2c";
+} from "./catalog.js?v=1a7443568214";
 
 const free = Object.values(freeVehicles);
 
