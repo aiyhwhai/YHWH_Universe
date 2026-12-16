@@ -103,8 +103,9 @@ def forward(route):
 
 
 def device(browser, wallet=None):
-    # Fleecefall sends a Content-Security-Policy; the test's string waits need eval.
-    ctx = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 760})
+    # The game's Content-Security-Policy stays on: wait() polls without eval,
+    # so this run also proves the policy lets the game reach its server.
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 760})
     ctx.add_init_script(WALLET)
     if wallet:
         ctx.add_init_script('sessionStorage.setItem("testWallet", %s)' % json.dumps(wallet))
