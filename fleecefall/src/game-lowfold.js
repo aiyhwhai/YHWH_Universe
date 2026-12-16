@@ -14,8 +14,8 @@ import {
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
   fuss as fussRules, addFuss, flavourOf, seeded, eventText,
 } from "./lowfold-data.js?v=fd8e0ac1d1c9";
-import { label, dispose as release } from "./models.js?v=17f3460b0a0e";
-import { wearOutfit } from "./looks.js?v=2b4ecd2416df";
+import { label, dispose as release } from "./models.js?v=13bc43a1b412";
+import { wearOutfit } from "./looks.js?v=e813cb9fcb27";
 import { fleet } from "../../src/paddock.js?v=5be989b87c42";
 import { t } from "./strings.js?v=7017b3cfd037";
 
