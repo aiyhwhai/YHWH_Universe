@@ -23,3 +23,44 @@ assert.equal(
 );
 
 console.log("Artifact is valid ESM and exports default.fetch");
+
+// Run a signed-in pilot through the ledger and cloud save against the bundle
+// itself, so a bundling mistake cannot pass on the strength of the sources.
+const { server } = await import("../testing/pilot.mjs");
+const s = server({ worker: workerModule.default });
+const pilot = await s.signIn();
+const carry = await pilot.as("carry", {
+  save: "s-0123456789abcdef",
+  rev: 1,
+  wool: 40000,
+  items: [],
+});
+assert.equal(carry.body.balance, 40000);
+const buy = await pilot.as("spend", {
+  id: "smoke-buy-1",
+  item: "vehicle/puff",
+  revision: 1,
+});
+assert.deepEqual([buy.status, buy.body.balance], [200, 10000]);
+const paid = await pilot.as("claim", {
+  claims: [
+    {
+      id: "smoke-run-1",
+      kind: "finish",
+      ref: "ring-rally/gate-1",
+      result: { tier: 1, time: 90000 },
+    },
+  ],
+});
+assert.equal(paid.body.balance, 10000 + 1500 + 5000);
+const { freshSave } = await import("../../src/save/schema.js");
+const save = freshSave();
+const pushed = await pilot.as("push", { save, base: 0 });
+assert.equal(pushed.body.version, 1);
+const pulled = await pilot.as("pull");
+assert.equal(pulled.body.save.id, save.id);
+assert(
+  pulled.body.save.garage.vehicles.puff,
+  "server-owned items are written into the copy",
+);
+console.log("Bundled ledger, rewards and cloud save answer correctly");

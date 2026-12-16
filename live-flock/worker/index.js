@@ -530,17 +530,20 @@ export default {
     if (request.method !== "POST") return reply({}, 405);
     if (!/^text\/plain\b/i.test(request.headers.get("Content-Type") || ""))
       return reply({}, 415);
-    if (Number(request.headers.get("Content-Length")) > 26624)
+    // Account requests carry a whole v2 save for cloud sync (up to 96 KB of
+    // JSON); everything else stays small.
+    const cap = path === "/v1/account" ? 131072 : 26624;
+    if (Number(request.headers.get("Content-Length")) > cap)
       return reply({}, 413);
     let payload;
     try {
       const reader = request.body.getReader(),
-        buffer = new Uint8Array(26624);
+        buffer = new Uint8Array(cap);
       let length = 0;
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        if (length + value.length > 26624) {
+        if (length + value.length > cap) {
           await reader.cancel();
           return reply({}, 413);
         }
