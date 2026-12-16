@@ -9,7 +9,7 @@ import {
   ball,
   star,
   sheep,
-} from "./models.js?v=d9f1f303d1fb";
+} from "./models.js?v=0f7d92e42103";
 import { piece } from "./atelier.js?v=04dc00b1f09e";
 import {
   vehicle,
@@ -18,7 +18,7 @@ import {
   stamp,
   dispose,
   own,
-} from "./motor-model.js?v=8a3654b15a8b";
+} from "./motor-model.js?v=8e275e302cb5";
 import { buildSpec, bound } from "./paddock.js?v=5be989b87c42";
 import { openSide, roadTrips } from "./velocity.js?v=a6789f72ad38";
 const coal = "#10142a",

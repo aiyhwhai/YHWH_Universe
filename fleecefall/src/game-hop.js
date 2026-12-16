@@ -4,12 +4,12 @@
 // src/motion.js), and the hop uses the classic ground movement, so jumps
 // feel as they did. A fall costs three seconds and returns you to the gold
 // checkpoint macaron.
-import { tracks } from "../../src/skyways.js?v=7a6e4fad8998";
+import { tracks } from "../../src/skyways.js?v=9490e56266bb";
 import { groundMove, pads, padX, hopCue } from "../../src/motion.js?v=621b9916d678";
-import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=e949e7e6704a";
-import { hopTier } from "./play-events.js?v=d1cc8e0ab7a4";
-import { t } from "./strings.js?v=e831750a5dd0";
+import { sheep, group } from "./classic-sheep.js?v=0b6e12aa5f24";
+import { skyDome, starField } from "./engine.js?v=280a94fc448b";
+import { hopTier } from "./play-events.js?v=f59c8d326e93";
+import { t } from "./strings.js?v=9ce6dbd189b2";
 
 const fresh = () => ({ vx: 0, vz: 0, vy: 0, ground: true, grace: 0, buffer: 0, flare: 0, steps: 0, impact: 0, spring: false, packReady: true });
 

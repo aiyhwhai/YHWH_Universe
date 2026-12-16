@@ -6,10 +6,10 @@
 // medal: one for clearing, two for every gate, three for every gate inside par.
 // The best flight of each route is kept on this device and flown as a ghost.
 import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68db5bf9b1f2";
-import { wingView } from "../../src/starwing-view.js?v=6df317bd0943";
-import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
-import { skyDome, starField } from "./engine.js?v=e949e7e6704a";
-import { t } from "./strings.js?v=e831750a5dd0";
+import { wingView } from "../../src/starwing-view.js?v=42e607582150";
+import { sheep, group } from "./classic-sheep.js?v=0b6e12aa5f24";
+import { skyDome, starField } from "./engine.js?v=280a94fc448b";
+import { t } from "./strings.js?v=9ce6dbd189b2";
 
 export async function create(api, start) {
   const { T, control } = api;

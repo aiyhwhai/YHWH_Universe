@@ -1,16 +1,16 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=f2ed5f588d62";
-import { decorateRocket } from "./looks.js?v=68d0bddfaa33";
-import { search } from "./finder.js?v=3039e47a27a4";
-import { skyDome, starField, glowSprite } from "./engine.js?v=e949e7e6704a";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=91a89bf671eb";
-import { localise } from "./strings.js?v=e831750a5dd0";
-import { districts, destinations, games, ranks } from "./data.js?v=619a996c8f72";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=fb1adbb0ff1f";
-import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { wallsheepOpen } from "./wallsheep.js?v=677cff31297e";
+import { T, make, mat, ball, cone } from "./models.js?v=d46dbc5a196b";
+import { decorateRocket } from "./looks.js?v=7de8ab2ac165";
+import { search } from "./finder.js?v=74dd197d503d";
+import { skyDome, starField, glowSprite } from "./engine.js?v=280a94fc448b";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=0a953ebcdbf6";
+import { localise } from "./strings.js?v=9ce6dbd189b2";
+import { districts, destinations, games, ranks } from "./data.js?v=b93cf7fb530e";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=e968430f28cd";
+import { gameTier } from "../../src/save/schema.js?v=5b166a92115c";
+import { wallsheepOpen } from "./wallsheep.js?v=c3f802511717";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -37,7 +37,9 @@ export function createStarMap(ctx) {
   const add = (id, d, kind) => {
     const g = new T.Group();
     const r = kind === "home" ? 4 : 3.2;
-    const isl = make("ff.island", { radius: r, seed: id.length * 13, grass: d.grass || d.color, rock: d.ground || "#5b4a8a", tuft: d.grass || d.color, dirt: d.ground || "#7a5a4a" });
+    // The home island shows its growth underneath here too.
+    const grown = kind === "home" ? { stage: save.island.stage, crystal: "#5fd4ff" } : { crystal: d.accent || d.color };
+    const isl = make("ff.island", { radius: r, seed: id.length * 13, grass: d.grass || d.color, rock: d.ground || "#5b4a8a", tuft: d.grass || d.color, dirt: d.ground || "#7a5a4a", ...grown });
     g.add(isl);
     // A tiny landmark so each silhouette reads from across the sky.
     if (kind === "district" || id === "wallsheep") {

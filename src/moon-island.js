@@ -10,7 +10,7 @@ import {
   footprints,
   sheep,
   star,
-} from "./models.js?v=d9f1f303d1fb";
+} from "./models.js?v=0f7d92e42103";
 import { loadClub, piece } from "./atelier.js?v=04dc00b1f09e";
 import { makeBoard, colorOf } from "./baize.js?v=18827000b8e9";
 import { channel, boardTitle } from "./pool-table.js?v=801b080cabe7";

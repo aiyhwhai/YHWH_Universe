@@ -9,7 +9,7 @@ const describe = [
 ];
 import { cast, places, region } from "./rules.js?v=b2eb0fcd8fb8";
 import { createRoom, alias, hex } from "./room.js?v=95fa57c5590d";
-import { greetings, visitors } from "./visitors.js?v=a9bdc4e41355";
+import { greetings, visitors } from "./visitors.js?v=8e5029596063";
 import { friendly, packet } from "./friendly.js?v=49012eca0e0a";
 
 const nearest = (p) =>

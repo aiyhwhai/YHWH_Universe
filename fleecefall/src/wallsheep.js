@@ -7,10 +7,10 @@
 // when the player arrives, never at start-up. Nothing here asks for a wallet,
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=f2ed5f588d62";
-import { esc, fmt, t as tr, openPanel } from "./ui.js?v=91a89bf671eb";
-import { N_, language } from "./strings.js?v=e831750a5dd0";
-import { has, flag } from "./rules.js?v=fb1adbb0ff1f";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=d46dbc5a196b";
+import { esc, fmt, t as tr, openPanel } from "./ui.js?v=0a953ebcdbf6";
+import { N_, language } from "./strings.js?v=9ce6dbd189b2";
+import { has, flag } from "./rules.js?v=e968430f28cd";
 
 export const OPT_IN = "wallsheep";
 export const wallsheepOpen = (save) => has(save, OPT_IN);
@@ -93,7 +93,7 @@ export function ago(at, now = Date.now()) {
 export function buildWallSheep(save, desk) {
   const group = new T.Group();
   const R = 17;
-  const island = make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff" });
+  const island = make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff", crystal: "#ffcc33", crystals: 5 });
   group.add(island);
   const colliders = [], uses = [], anim = [];
   // Plaza paving.
