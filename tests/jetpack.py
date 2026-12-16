@@ -18,8 +18,8 @@ with sync_playwright() as pw:
     def click(selector):
         page.locator(selector).first.click()
 
-    def check(expression):
-        page.wait_for_function(expression, polling=100)
+    def check(expression, timeout=None):
+        page.wait_for_function(expression, polling=100, timeout=timeout)
 
     def shot(name):
         page.wait_for_timeout(900)
@@ -48,11 +48,15 @@ with sync_playwright() as pw:
     page.set_viewport_size(dict(width=390, height=844))
     check("document.querySelector('#score').innerText.includes('Serve')")
     shot('TennisMobile')
-    # Sunny takes the middle pair of serves automatically.
+    # Sunny takes the middle pair of serves automatically. These waits cover
+    # points played out in game time, and the game clamps each frame to
+    # 0.118 s, so below about 8 fps (software WebGL on a 2 vCPU runner) a
+    # point can outlast the default 60 s. Allow two minutes per point.
+    point_ms = 120000
     for point in (1, 4):
-        check(f"document.querySelector('#score').innerText.includes('0 – {point} · Serve')")
+        check(f"document.querySelector('#score').innerText.includes('0 – {point} · Serve')", point_ms * point)
         page.locator('#jump').tap()
-    check("document.querySelector('dialog').open")
+    check("document.querySelector('dialog').open", point_ms)
     assert 'Sunny wins!' in page.locator('article').inner_text()
     print('Five points and touch serve passed')
     click('[data-panel="play-tennis"]')

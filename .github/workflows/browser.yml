@@ -47,7 +47,7 @@ jobs:
             if SHOTS=shots/{} timeout 600 python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else
-              echo "FAIL {} $(( $(date +%s)-start ))s"; tail -25 logs/{}.log; touch logs/{}.failed
+              echo "FAIL {} $(( $(date +%s)-start ))s"; tail -60 logs/{}.log; touch logs/{}.failed
             fi'
           if ls logs/*.failed >/dev/null 2>&1; then echo "::error::Failed: $(ls logs/*.failed | xargs -n1 basename | sed 's/.failed//' | xargs)"; exit 1; fi
       - name: Keep logs and screenshots
