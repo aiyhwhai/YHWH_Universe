@@ -4,14 +4,15 @@ export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-export const fmt = (n) => Math.round(n).toLocaleString("en-GB");
+import { t as tr, fmt } from "./strings.js?v=07ceabbadb97";
+export { fmt, tr as t };
 export const woolIcon = '<i class="ico wool" aria-hidden="true"></i>';
 // Medal tiers never rely on colour alone (J5): each filled dot carries its
 // letter, and the row reads as a count of filled dots.
 export const medalDots = (tier) =>
-  `<span class="medals" role="img" aria-label="${["No medal", "Bronze", "Silver", "Gold"][tier]}">${[1, 2, 3].map((t) => `<i class="${tier >= t ? "t" + t : ""}">${tier >= t ? "BSG"[t - 1] : ""}</i>`).join("")}</span>`;
+  `<span class="medals" role="img" aria-label="${tr(["No medal", "Bronze", "Silver", "Gold"][tier])}">${[1, 2, 3].map((t) => `<i class="${tier >= t ? "t" + t : ""}">${tier >= t ? tr("BSG")[t - 1] : ""}</i>`).join("")}</span>`;
 export const tierTag = (tier) =>
-  tier ? `<span class="tag ${["", "bronze", "silver", "gold"][tier]}">${["", "Bronze", "Silver", "Gold"][tier]}</span>` : "";
+  tier ? `<span class="tag ${["", "bronze", "silver", "gold"][tier]}">${tr(["", "Bronze", "Silver", "Gold"][tier])}</span>` : "";
 
 export function toast(html, { big = false, ms = 3200 } = {}) {
   const box = $("#toasts");

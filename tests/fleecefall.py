@@ -52,7 +52,7 @@ def finish_tutorial(page):
         page.wait_for_function(f'fleecefall.tutorial === "{step}"')
     page.evaluate('fleecefall.teleport(0.8,0,1.6)')
     page.wait_for_selector('#prompt:not([hidden])')
-    assert 'Fix your rocket' in page.inner_text('#prompt')
+    assert any(w in page.inner_text('#prompt') for w in ('Fix your rocket', 'Arranja o teu foguetão'))
     page.keyboard.press('e')
     page.wait_for_function('fleecefall.save.flags.includes("tutorial")')
 
@@ -115,14 +115,37 @@ with sync_playwright() as pw:
     assert page.evaluate('fleecefall.builder.placeAt(-2, -3)')
     assert not page.evaluate('fleecefall.builder.placeAt(-2.2, -3)'), 'no overlapping pieces'
     assert not page.evaluate('fleecefall.builder.placeAt(0, -8)'), 'not on the rocket pad'
+    # Without a mouse (J5): the arrows move the ghost, R turns it, Space places.
+    page.click('[data-cat="nature"]')
+    page.click('[data-piece="puff-bush"]')
+    n = state(page)['pieces']
+    assert page.evaluate('fleecefall.builder.state().chosen') == 'puff-bush'
+    for k in ['ArrowLeft', 'ArrowUp', 'ArrowUp']:
+        page.keyboard.press(k)
+    page.keyboard.press('r')
+    assert page.evaluate('fleecefall.builder.state().rot') == 45
+    assert page.locator('#pvRotate').is_visible(), 'a Rotate button for touch'
+    page.click('#pvRotate')
+    assert page.evaluate('fleecefall.builder.state().rot') == 90
+    page.keyboard.press('Space')
+    page.wait_for_function(f'fleecefall.save.island.pieces.length === {n + 1}')
+    assert page.evaluate('fleecefall.save.island.pieces.at(-1).rot') == 90
+    if page.evaluate('fleecefall.builder.state().chosen'):  # still affordable, still chosen
+        page.keyboard.press('Escape')
+    page.keyboard.press('ArrowRight')
+    assert page.evaluate('fleecefall.builder.state().selected') is not None, 'arrows step through placed pieces'
+    page.keyboard.press('Delete')
+    page.wait_for_function(f'fleecefall.save.island.pieces.length === {n}')
+    page.keyboard.press('Control+z')
+    page.wait_for_function(f'fleecefall.save.island.pieces.length === {n + 1}')
     snap(page, 'builder')
     page.click('#buildDone')
     page.wait_for_selector('#builder', state='hidden')
     page.reload()
     page.wait_for_function('window.fleecefall && !fleecefall.opening')
     s = state(page)
-    assert s['pieces'] == 2 and s['tutorial'] is None, s
-    print('Builder buys, places, refunds on undo and keeps the island after a reload')
+    assert s['pieces'] == 3 and s['tutorial'] is None, s
+    print('Builder buys, places, refunds on undo, builds by keyboard and keeps the island after a reload')
 
     # 3. Pause menu, settings and wardrobe.
     page.keyboard.press('Escape')
@@ -276,6 +299,18 @@ with sync_playwright() as pw:
     box = page.locator('#jumpBtn').bounding_box()
     assert box['width'] >= 64, 'thumb-sized buttons'
     finish_tutorial(page)
+    # The builder on a phone: tap a piece, turn it with the Rotate button, tap to place.
+    page.tap('#buildBtn')
+    page.wait_for_selector('#builder:not([hidden])')
+    page.tap('[data-piece="puff-bush"]')
+    assert page.locator('#pvRotate').is_visible()
+    pv = page.locator('#pvRotate').bounding_box()
+    assert pv['width'] >= 44 and pv['height'] >= 44, 'a thumb-sized Rotate button'
+    page.tap('#pvRotate')
+    assert page.evaluate('fleecefall.builder.state().rot') == 45
+    snap(page, 'phone-builder')
+    page.tap('#buildDone')
+    page.wait_for_selector('#builder', state='hidden')
     page.tap('#mapBtn')
     page.wait_for_selector('#starmap:not([hidden])')
     page.click('#mapCard [data-warp]')
@@ -397,5 +432,45 @@ with sync_playwright() as pw:
         ctx2.close()
     finally:
         dev.kill()
+
+    # 11. Languages (J7, J8): a Portuguese browser gets European Portuguese from
+    # the first caption; the setting switches at once and sticks.
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720}, locale='pt-PT')
+    page = ctx.new_page()
+    errors = watch(page)
+    boot(page)
+    page.wait_for_function('fleecefall.opening')
+    assert page.evaluate('document.documentElement.lang') == 'pt-PT'
+    page.wait_for_function('document.querySelector("#caption").textContent.includes("Fleece") || document.querySelector("#caption").textContent.includes("Velo")')
+    assert 'Velo' in page.inner_text('#caption'), page.inner_text('#caption')
+    assert page.inner_text('#skip').startswith('Saltar')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!fleecefall.opening')
+    page.wait_for_function('document.querySelector("#teach").textContent.includes("Anda")')
+    finish_tutorial(page)
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#panel:not([hidden])')
+    assert page.inner_text('#panelTitle') == 'Em pausa'
+    page.click('[data-act="settings"]')
+    assert page.inner_text('#panelTitle') == 'Definições'
+    snap(page, 'settings-pt')
+    page.click('[data-act="help"]')
+    assert page.inner_text('#panelTitle') == 'Como jogar'
+    page.click('[data-act="settings"]')
+    page.select_option('#lang', 'en')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Settings"')
+    assert page.evaluate('[fleecefall.language, fleecefall.save.settings.language, document.documentElement.lang]') == ['en', 'en', 'en']
+    assert page.get_attribute('#pauseBtn', 'aria-label') == 'Pause menu'
+    page.reload()
+    page.wait_for_function('window.fleecefall && !fleecefall.opening')
+    assert page.evaluate('fleecefall.language') == 'en', 'the choice beats the browser language'
+    page.keyboard.press('Escape')
+    page.click('[data-act="settings"]')
+    page.select_option('#lang', '')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Definições"')
+    assert page.evaluate('fleecefall.save.settings.language') is None
+    print('European Portuguese from the first caption; the language setting switches at once and sticks')
+    assert not errors, errors
+    ctx.close()
     browser.close()
 print('Fleecefall passed')

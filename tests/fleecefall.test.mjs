@@ -305,3 +305,41 @@ test("the common game frame: pause always has Resume, Restart and Leave; results
   assert.equal(islandPayout({ getItem: () => null }), null);
   assert.doesNotMatch(resultsFrame("", { won: false }, null), /href=/);
 });
+
+// ---- Display text and languages (J7, J8) -------------------------------------------
+test("every piece of display text has a European Portuguese translation with the same slots and tags", async () => {
+  const { englishStrings } = await import("./fleecefall-strings.mjs");
+  const all = await englishStrings();
+  const pt = (await import("../fleecefall/src/strings/pt-PT.js")).default;
+  assert.ok(all.size > 400, "the string scan found the game's text");
+  const missing = [...all.keys()].filter((k) => !(k in pt));
+  assert.deepEqual(missing, [], "strings with no pt-PT line");
+  const unused = Object.keys(pt).filter((k) => !all.has(k));
+  assert.deepEqual(unused, [], "pt-PT lines no code uses");
+  const shape = (s) => [...(s.match(/\{\w+\}|<\/?\w+>/g) || [])].sort().join(" ");
+  for (const [en, tr] of Object.entries(pt)) {
+    assert.equal(shape(tr), shape(en), `slots and tags differ in: ${en}`);
+    assert.ok(tr.trim(), `empty translation for: ${en}`);
+  }
+});
+
+test("t() translates, fills slots and falls back to English", async () => {
+  // The same module instance data.js uses: its import carries a ?v= hash.
+  const spec = readFileSync(new URL("../fleecefall/src/data.js", import.meta.url), "utf8").match(/"\.\/(strings\.js[^"]*)"/)[1];
+  const s = await import("../fleecefall/src/" + spec);
+  assert.equal(s.setLanguage("pt-PT"), "pt-PT");
+  assert.equal(s.t("Paused"), "Em pausa");
+  assert.equal(s.t("{n} medals", { n: 4 }), "4 medalhas");
+  assert.equal(s.t("A string nobody translated"), "A string nobody translated");
+  assert.equal(pieces["puff-bush"].name, "Arbusto fofo", "data tables read in the current language");
+  assert.equal(ranks[2].name, "Prata");
+  assert.equal(s.setLanguage("klingon"), "en", "an unknown language falls back to English");
+  assert.equal(pieces["puff-bush"].name, "Puff bush");
+  assert.equal(s.t("{a} and {b}", { a: 1 }), "1 and {b}", "a missing slot stays visible");
+  assert.equal(s.detectLanguage(["pt-BR", "en"]), "pt-PT");
+  assert.equal(s.detectLanguage(["fr", "en-GB"]), "en");
+  assert.equal(s.detectLanguage(["de"]), "en");
+  // The save keeps the choice; anything else reads as "follow the device".
+  assert.equal(normalise({ settings: { language: "pt-PT" } }).settings.language, "pt-PT");
+  assert.equal(normalise({ settings: { language: "xx" } }).settings.language, null);
+});

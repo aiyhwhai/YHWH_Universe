@@ -2,11 +2,11 @@
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
 import { T, make, mat } from "./models.js?v=9e32bec94d3c";
-import { $, $$, esc, fmt, woolIcon, toast, setWool } from "./ui.js?v=452474b4708d";
-import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=f8cb13a309c3";
-import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=e9a90e15ba6d";
+import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=691f34f6fb66";
+import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=db8383080bd1";
+import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=ff57a9f6cdcc";
 import { woolBalance } from "../../src/save/schema.js?v=cb2c54483c37";
-import { islandRadius } from "./data.js?v=f8cb13a309c3";
+import { islandRadius } from "./data.js?v=db8383080bd1";
 
 export function createBuilder(ctx) {
   const { engine, save } = ctx;
@@ -36,15 +36,21 @@ export function createBuilder(ctx) {
       .map(([id, p]) => {
         const open = pieceOpen(save, id);
         const free = spare(save, id);
-        const need = p.rank ? `${districts[p.rank[0]].name} ${ranks[p.rank[1]].name}` : "";
-        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" role="listitem" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'}>
+        const need = p.rank ? t("{district} {rank}", { district: districts[p.rank[0]].name, rank: ranks[p.rank[1]].name }) : "";
+        return `<button class="item${open ? "" : " locked"}${!free && wool < p.price ? " poor" : ""}" type="button" role="listitem" data-piece="${id}" aria-pressed="${chosen === id}" ${open ? "" : 'aria-disabled="true"'} aria-label="${esc(itemLabel(id, p, open, free, need))}">
           <span class="thumb" style="background-image:url(${thumb(id)})"></span>
           <span>${esc(p.name)}</span>
-          ${open ? `<span class="price">${woolIcon}${fmt(p.price)}</span>` : `<span class="own">Needs ${esc(need)}</span>`}
-          <span class="own">${free ? free + " ready to place" : ownedCount(save, id) ? "All placed" : "&nbsp;"}</span>
+          ${open ? `<span class="price">${woolIcon}${fmt(p.price)}</span>` : `<span class="own">${t("Needs {rank}", { rank: esc(need) })}</span>`}
+          <span class="own">${free ? t("{n} ready to place", { n: free }) : ownedCount(save, id) ? t("All placed") : "&nbsp;"}</span>
         </button>`;
       })
       .join("");
+  }
+  // J5: a tray button reads as one sentence to a screen reader.
+  function itemLabel(id, p, open, free, need) {
+    if (!open) return t("{name}, locked. Needs {rank}.", { name: p.name, rank: need });
+    if (free) return t("{name}, {n} ready to place", { name: p.name, n: free });
+    return t("{name}, {price} Wool", { name: p.name, price: fmt(p.price) });
   }
   // Small rendered thumbnails, made once per piece.
   const thumbs = new Map();
@@ -122,18 +128,23 @@ export function createBuilder(ctx) {
     const p = pieces[id];
     const owned = ownedCount(save, id), free = spare(save, id);
     $("#pvSpin").style.backgroundImage = `url(${turntable(id)})`;
-    $("#pvSpin").setAttribute("aria-label", p.name + ", turning");
+    $("#pvSpin").setAttribute("aria-label", t("{name}, turning", { name: p.name }));
     $("#pvName").textContent = p.name;
-    $("#pvPrice").innerHTML = free ? "Ready to place" : `${woolIcon}${fmt(p.price)}`;
-    $("#pvMeta").textContent = `${Math.round(p.r * 2 * 10) / 10} m wide${p.top ? " · you can stand on it" : ""}${p.bounce ? " · bouncy" : ""}${owned ? ` · you own ${owned}` : ""}`;
+    $("#pvPrice").innerHTML = free ? t("Ready to place") : `${woolIcon}${fmt(p.price)}`;
+    $("#pvMeta").textContent = [
+      t("{n} m wide", { n: Math.round(p.r * 2 * 10) / 10 }),
+      p.top ? t("you can stand on it") : "",
+      p.bounce ? t("bouncy") : "",
+      owned ? t("you own {n}", { n: owned }) : "",
+    ].filter(Boolean).join(" · ");
     const next = nextGrowth(save);
     $("#pvGrow").textContent = free
-      ? "Tap the island to place it."
+      ? t("Tap the island to place it.")
       : next === null
-        ? "Tap the island to buy and place it."
+        ? t("Tap the island to buy and place it.")
         : p.price >= next
-          ? "Buying this grows your island!"
-          : `Counts toward growing your island (${fmt(next)} Wool to go).`;
+          ? t("Buying this grows your island!")
+          : t("Counts toward growing your island ({n} Wool to go).", { n: fmt(next) });
   }
 
   function setGhost(id) {
@@ -177,12 +188,40 @@ export function createBuilder(ctx) {
     if (!ghost || !id) return;
     const p = pointer(e);
     if (!p) return (ghost.visible = false);
-    const x = e.shiftKey ? p.x : snap(p.x), z = e.shiftKey ? p.z : snap(p.z);
+    aim(id, e.shiftKey ? p.x : snap(p.x), e.shiftKey ? p.z : snap(p.z));
+  }
+  function aim(id, x, z) {
     ghost.position.set(x, 0, z);
     ghost.rotation.y = (rot * Math.PI) / 180;
     ghost.visible = true;
     ghostOk = canPlace(save, id, x, z, moving) && (moving || spare(save, id) > 0 || canSpend(save, pieces[id].price));
     ring.material.color.set(ghostOk ? "#7cf0c2" : "#ff6a6a");
+  }
+  // J5 and J4: keyboard and gamepad building. The arrows (or the walk keys)
+  // move the ghost half a metre at a time, as seen from the camera, and Space
+  // or Enter places it. With nothing chosen they step through placed pieces.
+  function nudge(dx, dz) {
+    const id = moving ? save.island.pieces.find((p) => p.id === moving)?.piece : chosen;
+    if (!ghost || !id) return false;
+    const R = islandRadius(save.island.stage);
+    let x = ghost.visible ? ghost.position.x : 2, z = ghost.visible ? ghost.position.z : 2;
+    // Screen right and screen up, on the ground, from the builder camera.
+    const c = Math.cos(view.yaw), s = Math.sin(view.yaw);
+    x += (dx * c - dz * s) * 0.5;
+    z += (-dx * s - dz * c) * 0.5;
+    const d = Math.hypot(x, z);
+    if (d > R - 0.5) (x *= (R - 0.5) / d), (z *= (R - 0.5) / d);
+    aim(id, snap(x), snap(z));
+    $("#buildHint").textContent = ghostOk ? t("Space or Enter places it here.") : t("Not here: that spot is taken or off the island.");
+    return true;
+  }
+  function stepSelection(dir) {
+    const list = save.island.pieces;
+    if (!list.length) return;
+    const i = list.findIndex((q) => q.id === selected);
+    const next = list[(i + dir + list.length) % list.length];
+    select(next.id);
+    $("#buildHint").textContent = t("{name} selected. R rotates, Del stores, M moves.", { name: pieces[next.piece].name });
   }
   let down = null;
   function onDown(e) {
@@ -194,6 +233,7 @@ export function createBuilder(ctx) {
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
     down = null;
     if (moved > 8) return; // a drag turned the camera
+    if (performance.now() - (ctx.input?.state.pinchAt || 0) < 350) return; // the end of a pinch
     hover(e);
     if (moving) return finishMove();
     if (chosen) return placeHere(e);
@@ -207,8 +247,10 @@ export function createBuilder(ctx) {
       ctx.sfx("deny");
       if (!spare(save, id) && !canSpend(save, pieces[id].price)) {
         const need = pieces[id].price - woolBalance(save);
-        toast(`You need ${fmt(need)} more Wool.<small>Play games in the districts${save.wool.server ? "" : ", or collect today's tufts"}.</small>`);
-      } else toast("That spot is taken. Try a clear patch of grass.");
+        toast(save.wool.server
+          ? t("You need {n} more Wool.<small>Play games in the districts.</small>", { n: fmt(need) })
+          : t("You need {n} more Wool.<small>Play games in the districts, or collect today's tufts.</small>", { n: fmt(need) }));
+      } else toast(t("That spot is taken. Try a clear patch of grass."));
       return;
     }
     let bought = false;
@@ -231,7 +273,7 @@ export function createBuilder(ctx) {
   async function buyOnline(id, item, at) {
     if (buying || !ctx.online) return;
     buying = true;
-    $("#buildHint").textContent = "Buying " + pieces[id].name + "…";
+    $("#buildHint").textContent = t("Buying {name}…", { name: pieces[id].name });
     const before = woolBalance(save);
     const r = await ctx.online.spend(item);
     buying = false;
@@ -239,13 +281,13 @@ export function createBuilder(ctx) {
     if (!r.ok) {
       ctx.sfx("deny");
       const why = {
-        funds: "Not enough Wool on your account for that.",
-        stale: "Your Wool changed on another device. Check the new balance and try again.",
-        offline: "You're offline. Buying with account Wool needs a connection.",
-        "signed-out": "Your sign-in ended. Sign in again from the pause menu to buy.",
-        owned: "Your account already has that copy. Refreshing your island.",
-      }[r.reason] || "The shop couldn't finish that. Nothing was charged.";
-      toast(why);
+        funds: () => t("Not enough Wool on your account for that."),
+        stale: () => t("Your Wool changed on another device. Check the new balance and try again."),
+        offline: () => t("You're offline. Buying with account Wool needs a connection."),
+        "signed-out": () => t("Your sign-in ended. Sign in again from the pause menu to buy."),
+        owned: () => t("Your account already has that copy. Refreshing your island."),
+      }[r.reason];
+      toast(why ? why() : t("The shop couldn't finish that. Nothing was charged."));
       return refresh();
     }
     setWool(woolBalance(save), woolBalance(save) - before);
@@ -286,7 +328,8 @@ export function createBuilder(ctx) {
     rot = p.rot;
     setGhost(p.piece);
     world().pieceNodes.get(p.id).visible = false;
-    $("#buildHint").textContent = "Tap a new spot for the " + pieces[p.piece].name + ".";
+    $("#buildHint").textContent = t("Tap a new spot for the {name}.", { name: pieces[p.piece].name });
+    $("#pvRotate").hidden = false;
   }
   function finishMove() {
     const p = save.island.pieces.find((q) => q.id === moving);
@@ -309,7 +352,8 @@ export function createBuilder(ctx) {
     }
     moving = null;
     setGhost(chosen);
-    $("#buildHint").textContent = hint();
+    $("#buildHint").innerHTML = hint();
+    $("#pvRotate").hidden = !chosen;
   }
   function rotate() {
     rot = (rot + 45) % 360;
@@ -334,7 +378,7 @@ export function createBuilder(ctx) {
     ctx.commit();
     select(null);
     refresh();
-    toast(pieces[p.piece].name + " stored.<small>It stays yours. Place it again from the tray.</small>");
+    toast(t("{name} stored.<small>It stays yours. Place it again from the tray.</small>", { name: pieces[p.piece].name }));
   }
   function undoLast() {
     const a = undo.pop();
@@ -372,14 +416,17 @@ export function createBuilder(ctx) {
   }
   const hint = () =>
     chosen
-      ? `Tap the island to place. <kbd>R</kbd> rotates.`
-      : "Pick a piece, or tap one on the island to move or store it.";
+      ? ctx.input?.state.touch
+        ? t("Tap the island to place. <b>Rotate</b> turns it.")
+        : t("Click the island to place, or use the arrows and Space. <kbd>R</kbd> rotates.")
+      : t("Pick a piece, or tap one on the island to move or store it.");
   function choose(id) {
     chosen = id;
     select(null);
     setGhost(id);
     preview(id);
     $("#buildHint").innerHTML = hint();
+    $("#pvRotate").hidden = !id;
     refresh();
   }
   function refresh() {
@@ -389,8 +436,8 @@ export function createBuilder(ctx) {
     const next = nextGrowth(save);
     ctx.setGoal(
       next === null
-        ? `<b>Island fully grown.</b> Stage ${save.island.stage + 1} of ${growth.length}.`
-        : `<b>Island stage ${save.island.stage + 1}.</b> Add ${fmt(next)} Wool of pieces to grow it.`,
+        ? t("<b>Island fully grown.</b> Stage {stage} of {stages}.", { stage: save.island.stage + 1, stages: growth.length })
+        : t("<b>Island stage {stage}.</b> Add {n} Wool of pieces to grow it.", { stage: save.island.stage + 1, n: fmt(next) }),
     );
   }
 
@@ -407,7 +454,7 @@ export function createBuilder(ctx) {
     const id = b.dataset.piece;
     if (!pieceOpen(save, id)) {
       const p = pieces[id];
-      toast(`Earn ${ranks[p.rank[1]].name} rank in the ${districts[p.rank[0]].name} district to open this.`);
+      toast(t("Earn {rank} rank in the {district} district to open this.", { rank: ranks[p.rank[1]].name, district: districts[p.rank[0]].name }));
       return ctx.sfx("deny");
     }
     choose(chosen === id ? null : id);
@@ -419,6 +466,7 @@ export function createBuilder(ctx) {
     if (a === "move") startMove();
     if (a === "store") storeSelected();
   });
+  $("#pvRotate").addEventListener("click", () => (rotate(), ctx.sfx("open")));
   $("#buildUndo").addEventListener("click", undoLast);
   $("#buildDone").addEventListener("click", () => ctx.closeBuilder());
   const canvas = engine.renderer.domElement;
@@ -462,9 +510,24 @@ export function createBuilder(ctx) {
       }
       if (e.code === "KeyR") (rotate(), e.preventDefault());
       if ((e.code === "Delete" || e.code === "Backspace") && selected) storeSelected();
-      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") undoLast();
+      if ((e.ctrlKey || e.metaKey) && e.code === "KeyZ") return (undoLast(), true);
       if (e.code === "KeyQ") view.yaw -= 0.3;
       if (e.code === "KeyE") view.yaw += 0.3;
+      if (e.code === "KeyM" && selected && !moving) startMove();
+      const inp = ctx.input;
+      const is = (a, code) => e.code === code || inp?.is(e.code, a);
+      const dir = is("left", "ArrowLeft") ? [-1, 0] : is("right", "ArrowRight") ? [1, 0] : is("forward", "ArrowUp") ? [0, 1] : is("back", "ArrowDown") ? [0, -1] : null;
+      if (dir) {
+        e.preventDefault?.();
+        if (chosen || moving) nudge(dir[0], dir[1]);
+        else if (dir[0]) stepSelection(dir[0]);
+        return true;
+      }
+      if ((e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter") && (chosen || moving) && ghost?.visible) {
+        e.preventDefault?.();
+        if (moving) finishMove();
+        else placeHere();
+      }
       return true;
     },
     // The builder camera looks down on the island and turns with a drag.

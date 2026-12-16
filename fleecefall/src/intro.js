@@ -2,8 +2,9 @@
 // The opening lasts about 13 seconds and can be skipped at any moment; the
 // tutorial teaches move, jump and jetpack with icons, not paragraphs.
 import { T, make } from "./models.js?v=9e32bec94d3c";
-import { $, teach, toast, setGoal } from "./ui.js?v=452474b4708d";
-import { features } from "./data.js?v=f8cb13a309c3";
+import { $, esc, teach, toast, setGoal, t as tr } from "./ui.js?v=691f34f6fb66";
+import { keyName } from "./input.js?v=8d8876aac6d6";
+import { features } from "./data.js?v=db8383080bd1";
 
 const bez = (a, b, c, d, t) => {
   const u = 1 - t;
@@ -27,9 +28,9 @@ export function playOpening(ctx) {
     $("#cinema").hidden = false;
     const cap = $("#caption");
     const lines = [
-      [0.2, "Far out in the Fleece Belt…"],
-      [4.2, "…one small rocket ran out of luck."],
-      [9.6, "Welcome home, pilot."],
+      [0.2, tr("Far out in the Fleece Belt…")],
+      [4.2, tr("…one small rocket ran out of luck.")],
+      [9.6, tr("Welcome home, pilot.")],
     ];
     let t = 0, done = false, crashedYet = false, popped = false, shake = 0;
     const camStart = new T.Vector3();
@@ -118,15 +119,16 @@ export function playOpening(ctx) {
 }
 
 // Tutorial steps. Each names its target and how it is taught on each device.
+// Keyboard lessons show the player's own keys (J4); k(action) is one keycap.
 const steps = [
   {
     id: "move",
     target: () => features.tufts[0],
     near: 1.4,
     lesson: {
-      keyboard: '<span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Walk to the Wool',
-      touch: "Drag on the left to walk",
-      gamepad: "<kbd>L</kbd> Walk to the Wool",
+      keyboard: (k) => `<span class="keys">${k("forward")}${k("left")}${k("back")}${k("right")}</span> ${tr("Walk to the Wool")}`,
+      touch: () => tr("Drag on the left to walk"),
+      gamepad: () => `<kbd>L</kbd> ${tr("Walk to the Wool")}`,
     },
   },
   {
@@ -134,9 +136,9 @@ const steps = [
     target: () => features.tufts[1],
     near: 1.5,
     lesson: {
-      keyboard: "<kbd>Space</kbd> Jump onto the rock",
-      touch: "<kbd>Jump</kbd> Jump onto the rock",
-      gamepad: "<kbd>A</kbd> Jump onto the rock",
+      keyboard: (k) => `${k("jump")} ${tr("Jump onto the rock")}`,
+      touch: () => `<kbd>${tr("Jump")}</kbd> ${tr("Jump onto the rock")}`,
+      gamepad: () => `<kbd>A</kbd> ${tr("Jump onto the rock")}`,
     },
   },
   {
@@ -144,9 +146,9 @@ const steps = [
     target: () => features.tufts[2],
     near: 1.6,
     lesson: {
-      keyboard: "Jump, then hold <kbd>Space</kbd> to fly",
-      touch: "Jump, then hold <kbd>Jump</kbd> to fly",
-      gamepad: "Jump, then hold <kbd>A</kbd> to fly",
+      keyboard: (k) => tr("Jump, then hold {key} to fly", { key: k("jump") }),
+      touch: () => tr("Jump, then hold {key} to fly", { key: `<kbd>${tr("Jump")}</kbd>` }),
+      gamepad: () => tr("Jump, then hold {key} to fly", { key: "<kbd>A</kbd>" }),
     },
   },
   {
@@ -155,9 +157,9 @@ const steps = [
     near: 3.2,
     use: true,
     lesson: {
-      keyboard: "<kbd>E</kbd> Fix your rocket",
-      touch: "<kbd>Use</kbd> Fix your rocket",
-      gamepad: "<kbd>X</kbd> Fix your rocket",
+      keyboard: (k) => `${k("use")} ${tr("Fix your rocket")}`,
+      touch: () => `<kbd>${tr("Use")}</kbd> ${tr("Fix your rocket")}`,
+      gamepad: () => `<kbd>X</kbd> ${tr("Fix your rocket")}`,
     },
   },
 ];
@@ -204,11 +206,12 @@ export function createTutorial(ctx) {
       ring.scale.setScalar(1 + Math.sin(t * 4) * 0.12);
       col.material.opacity = 0.14 + Math.sin(t * 3) * 0.05;
       const dev = ctx.input.state.lastDevice === "touch" || ctx.input.state.touch ? "touch" : ctx.input.state.lastDevice;
-      const lessons = steps.map((x, k) => ({ html: x.lesson[dev] || x.lesson.keyboard, done: k < i })).slice(Math.max(0, i - 1), i + 1);
+      const key = (a) => `<kbd>${esc(keyName(ctx.input.bound(a)))}</kbd>`;
+      const lessons = steps.map((x, n) => ({ html: (x.lesson[dev] || x.lesson.keyboard)(key), done: n < i })).slice(Math.max(0, i - 1), i + 1);
       teach(lessons);
       if (!shown.has(i)) {
         shown.add(i);
-        setGoal(["<b>Grab the Wool tuft.</b>", "<b>Hop up the rock.</b>", "<b>Fly to the floating rock.</b>", "<b>Your rocket is in bits.</b> Walk up and fix it."][i]);
+        setGoal([tr("<b>Grab the Wool tuft.</b>"), tr("<b>Hop up the rock.</b>"), tr("<b>Fly to the floating rock.</b>"), tr("<b>Your rocket is in bits.</b> Walk up and fix it.")][i]);
       }
       if (s.use) return;
       const tg = s.target();
@@ -281,5 +284,5 @@ export function popStations(ctx) {
       if (k2 >= 1) stop();
     });
   });
-  toast("Your island is coming together.<small>Garage, trophy shelf, wardrobe and builder's bench are open.</small>", { big: true, ms: 4200 });
+  toast(tr("Your island is coming together.<small>Garage, trophy shelf, wardrobe and builder's bench are open.</small>"), { big: true, ms: 4200 });
 }

@@ -3,8 +3,9 @@
 // a per-frame update. Placeholder models come from models.js by stable name.
 import { T, make, label, ball, cyl, box, mat } from "./models.js?v=9e32bec94d3c";
 import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=f8cb13a309c3";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=e9a90e15ba6d";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=db8383080bd1";
+import { t as tr } from "./strings.js?v=07ceabbadb97";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=ff57a9f6cdcc";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
@@ -185,7 +186,7 @@ export function buildHome(save, { tutorial = false } = {}) {
 
   return {
     kind: "home",
-    name: "Home island",
+    name: tr("Home island"),
     group,
     radius: R,
     colliders,
@@ -328,7 +329,7 @@ export function buildHub(key, save) {
     medal.scale.setScalar(1.6);
     group.add(medal);
     pads.push({ game, x, z, k, medal });
-    uses.push({ x, z, r: 1.7, game, text: "Play " + games[game].name });
+    uses.push({ x, z, r: 1.7, game, text: tr("Play {game}", { game: games[game].name }) });
     anim.push((dt, t) => {
       k.userData.rig.ring && (k.userData.rig.ring.rotation.z += dt * 0.8);
       k.userData.rig.ring2 && (k.userData.rig.ring2.rotation.z -= dt * 1.1);
@@ -340,10 +341,10 @@ export function buildHub(key, save) {
   const more = make("ff.kiosk", { color: d.accent });
   more.position.set(-12.5, 0, -5);
   group.add(more);
-  const ml = label("More in " + d.name, { size: 48, width: 1.1 });
+  const ml = label(tr("More in {district}", { district: d.name }), { size: 48, width: 1.1 });
   ml.position.set(-12.5, 4.3, -5);
   group.add(ml);
-  uses.push({ x: -12.5, z: -5, r: 1.7, extras: true, text: "More " + d.name + " games" });
+  uses.push({ x: -12.5, z: -5, r: 1.7, extras: true, text: tr("More {district} games", { district: d.name }) });
   // Medal board.
   const board = new T.Group();
   board.position.set(12, 0, -5);
@@ -351,7 +352,7 @@ export function buildHub(key, save) {
   box(board, "#2d2850", 0, 1.6, 0, 3.2, 2.4, 0.2);
   for (const x of [-1.4, 1.4]) cyl(board, "#2d2850", x, 0.4, 0, 0.1, 0.8);
   const rank = districtRank(save, key);
-  const title = label(d.name + " · " + ["Rookie", "Bronze", "Silver", "Gold"][rank], { size: 44, width: 0.9, bg: d.color, color: "#1a0b4a" });
+  const title = label(d.name + " · " + ranks[rank].name, { size: 44, width: 0.9, bg: d.color, color: "#1a0b4a" });
   title.position.set(0, 2.55, 0.2);
   board.add(title);
   d.games.forEach((game, i) => {
@@ -362,7 +363,7 @@ export function buildHub(key, save) {
   });
   group.add(board);
   colliders.push({ x: 12, z: -5, r: 1.6 });
-  uses.push({ x: 12, z: -5, r: 2.6, board: true, text: "District medals" });
+  uses.push({ x: 12, z: -5, r: 2.6, board: true, text: tr("District medals") });
 
   // Rocket home, beside the landing spot.
   const hx = -7.5, hz = 10;
@@ -374,8 +375,8 @@ export function buildHub(key, save) {
   rocket.position.set(hx, 0.28, hz);
   group.add(rocket);
   colliders.push({ x: hx, z: hz, r: 2.6, top: 0.28 }, { x: hx, z: hz, r: 1.1 });
-  uses.push({ x: hx, z: hz, r: 3.4, home: true, text: "Fly home" });
-  const hl = label("Rocket home", { size: 48, width: 1.1 });
+  uses.push({ x: hx, z: hz, r: 3.4, home: true, text: tr("Fly home") });
+  const hl = label(tr("Rocket home"), { size: 48, width: 1.1 });
   hl.position.set(hx, 6.6, hz);
   group.add(hl);
   anim.push((dt, t) => padM.userData.rig.lights?.forEach((l, i) => (l.visible = Math.sin(t * 4 - i * 0.6) > -0.2)));

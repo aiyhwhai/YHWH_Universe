@@ -8,14 +8,14 @@
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
     <link rel="icon" href="../img/mark.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=406da87b30ec" />
-    <link rel="stylesheet" href="fleecefall.css?v=ca3d04c75061" />
+    <link rel="modulepreload" href="src/main.js?v=7f544eb5e632" />
+    <link rel="stylesheet" href="fleecefall.css?v=8b19edb95c6e" />
   </head>
   <body>
-    <canvas id="view" aria-label="Your home island"></canvas>
+    <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
     <div id="boot" role="status">
       <div class="bootMark" aria-hidden="true"></div>
-      <p>Spinning up the Fleece Belt…</p>
+      <p data-t="Spinning up the Fleece Belt…">Spinning up the Fleece Belt…</p>
     </div>
 
     <!-- Opening -->
@@ -23,29 +23,29 @@
       <div class="bar top"></div>
       <div class="bar bottom"></div>
       <p id="caption" aria-live="polite"></p>
-      <button id="skip" type="button">Skip <kbd>Esc</kbd></button>
+      <button id="skip" type="button"><span data-t="Skip">Skip</span> <kbd>Esc</kbd></button>
     </div>
 
     <!-- HUD -->
     <div id="hud" hidden>
       <div class="hudLeft">
-        <button id="woolChip" class="chip" type="button" aria-label="Wool">
+        <button id="woolChip" class="chip" type="button" aria-label="Wool" data-t-label="Wool">
           <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b>
           <span id="woolDelta" aria-hidden="true"></span>
         </button>
-        <button id="syncChip" class="chip sync" type="button" hidden aria-label="Account and backup">
+        <button id="syncChip" class="chip sync" type="button" hidden aria-label="Account and backup" data-t-label="Account and backup">
           <i class="ico sync" aria-hidden="true"></i><span id="syncText"></span>
         </button>
-        <button id="medalChip" class="chip" type="button" aria-label="Medals">
+        <button id="medalChip" class="chip" type="button" aria-label="Medals" data-t-label="Medals">
           <i class="ico medal" aria-hidden="true"></i><b id="medalCount">0</b>
         </button>
         <span id="place" class="placeName"></span>
       </div>
       <div class="hudRight">
-        <button id="soundBtn" class="round" type="button" aria-pressed="false" aria-label="Sound"><i class="ico sound" aria-hidden="true"></i></button>
-        <button id="mapBtn" class="round" type="button" aria-label="Star map (M)"><i class="ico map" aria-hidden="true"></i></button>
-        <button id="buildBtn" class="round" type="button" aria-label="Build (B)"><i class="ico build" aria-hidden="true"></i></button>
-        <button id="pauseBtn" class="round" type="button" aria-label="Pause menu (Esc)"><i class="ico menu" aria-hidden="true"></i></button>
+        <button id="soundBtn" class="round" type="button" aria-pressed="false" aria-label="Sound" data-t-label="Sound"><i class="ico sound" aria-hidden="true"></i></button>
+        <button id="mapBtn" class="round" type="button" aria-label="Star map" data-t-label="Star map"><i class="ico map" aria-hidden="true"></i></button>
+        <button id="buildBtn" class="round" type="button" aria-label="Build" data-t-label="Build"><i class="ico build" aria-hidden="true"></i></button>
+        <button id="pauseBtn" class="round" type="button" aria-label="Pause menu" data-t-label="Pause menu"><i class="ico menu" aria-hidden="true"></i></button>
       </div>
       <div id="goal" aria-live="polite"></div>
       <button id="prompt" type="button" hidden></button>
@@ -59,46 +59,47 @@
       <div id="stickZone"></div>
       <div id="lookZone"></div>
       <div id="stick"><i></i></div>
-      <button id="jumpBtn" type="button" aria-label="Jump, hold for jetpack">Jump</button>
-      <button id="useBtn" type="button" aria-label="Use">Use</button>
+      <button id="jumpBtn" type="button" aria-label="Jump, hold for jetpack" data-t-label="Jump, hold for jetpack"><span data-t="Jump">Jump</span></button>
+      <button id="useBtn" type="button" aria-label="Use" data-t-label="Use"><span data-t="Use">Use</span></button>
     </div>
 
     <!-- Builder -->
     <div id="builder" hidden>
       <div class="buildTop">
-        <button id="buildDone" class="primary" type="button">Done</button>
-        <span id="buildHint">Pick a piece, then tap the island to place it.</span>
-        <button id="buildUndo" type="button" disabled>Undo</button>
+        <button id="buildDone" class="primary" type="button" data-t="Done">Done</button>
+        <span id="buildHint" role="status">Pick a piece, then tap the island to place it.</span>
+        <button id="buildUndo" type="button" disabled data-t="Undo">Undo</button>
       </div>
       <div id="selection" hidden>
         <b id="selName"></b>
-        <button data-act="rotate" type="button">Rotate <kbd>R</kbd></button>
-        <button data-act="move" type="button">Move</button>
-        <button data-act="store" type="button">Store <kbd>Del</kbd></button>
+        <button data-act="rotate" type="button"><span data-t="Rotate">Rotate</span> <kbd>R</kbd></button>
+        <button data-act="move" type="button"><span data-t="Move">Move</span> <kbd>M</kbd></button>
+        <button data-act="store" type="button"><span data-t="Store">Store</span> <kbd>Del</kbd></button>
       </div>
-      <aside id="preview" hidden aria-live="polite">
+      <aside id="preview" hidden>
         <div id="pvSpin" role="img"></div>
-        <div class="pvText">
+        <div class="pvText" aria-live="polite">
           <b id="pvName"></b>
           <span id="pvPrice"></span>
           <small id="pvMeta"></small>
           <small id="pvGrow"></small>
         </div>
+        <button id="pvRotate" type="button" hidden><i class="ico rotate" aria-hidden="true"></i><span data-t="Rotate">Rotate</span></button>
       </aside>
       <div class="tray">
-        <div id="cats" role="tablist"></div>
-        <div id="items" role="list"></div>
+        <div id="cats" role="tablist" aria-label="Piece types" data-t-label="Piece types"></div>
+        <div id="items" role="list" aria-label="Set pieces" data-t-label="Set pieces"></div>
       </div>
     </div>
 
     <!-- Star map -->
     <div id="starmap" hidden>
       <div class="mapTop">
-        <h2>Star map</h2>
-        <p>Pick an island. Fly there, or warp straight in.</p>
-        <button id="mapClose" type="button" aria-label="Close the star map">Close <kbd>Esc</kbd></button>
+        <h2 data-t="Star map">Star map</h2>
+        <p data-t="Pick an island. Fly there, or warp straight in.">Pick an island. Fly there, or warp straight in.</p>
+        <button id="mapClose" type="button" aria-label="Close the star map" data-t-label="Close the star map"><span data-t="Close">Close</span> <kbd>Esc</kbd></button>
       </div>
-      <div id="mapPins"></div>
+      <div id="mapPins" role="group" aria-label="Islands" data-t-label="Islands"></div>
       <aside id="mapCard" aria-live="polite"></aside>
     </div>
 
@@ -107,12 +108,12 @@
     <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
       <header>
         <h2 id="panelTitle"></h2>
-        <button id="panelClose" type="button" aria-label="Close">✕</button>
+        <button id="panelClose" type="button" aria-label="Close" data-t-label="Close">✕</button>
       </header>
       <div id="panelBody"></div>
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=406da87b30ec"></script>
+    <script type="module" src="src/main.js?v=7f544eb5e632"></script>
   </body>
 </html>

@@ -19,6 +19,20 @@ Play it at `fleecefall/` next to the classic game. Serve the repository root wit
 11. **Your data (B8).** Wool history, *Download my data* (one JSON file), and *Delete my account* behind the typed phrase, with a warning that Wool on the account, bought Wool included, is lost.
 12. **Controls and accessibility (J3, J4, J5, J9).** Every key but Esc can be rebound in Settings, Controls; choosing a key that another action uses swaps them, and the arrows, Enter and right Shift always work too. Arrow keys move through every menu, and the help page shows the keys as bound. A gamepad plays the game and drives every menu, the star map and the builder (D-pad moves, A chooses, B goes back, Y opens the map, RB builds, Select flies home, Start pauses). Medals carry their letter as well as their colour.
 
+13. **One place for settings and help (J9).** The pause menu has one *Settings and help* entry with three tabs: Settings (language, sound, camera and graphics, accessibility), Controls (rebinding) and How to play.
+14. **Phones (J2).** Every screen works by touch: the stick and look zones in play, pinch to zoom in play and in the builder, a *Rotate* button for the piece you are placing, drag to spin the star map and pinch to zoom it, and thumb-sized buttons (44 px or more) everywhere.
+15. **Building without a mouse (J5).** With a piece chosen, the arrow keys (or the walk keys, or the D-pad) move it half a metre at a time as seen from the camera, R or Y turns it and Space, Enter or X places it. With nothing chosen, left and right step through the pieces on the island, and R, M and Del rotate, move and store the selected one. Tray buttons read as one sentence to a screen reader ("Puff bush, 2,500 Wool"), the builder hint is a live status, and the device's "more contrast" setting turns on high contrast.
+16. **Languages (J7, J8).** All display text runs through `t()` in `fleecefall/src/strings.js`, with English as the key. European Portuguese is complete in `fleecefall/src/strings/pt-PT.js`. A Portuguese browser gets it from the first caption of the opening; Settings has a Language choice (*Same as this device*, English, Português) that applies at once, signs and all, and is saved with the other settings. Numbers follow the language too.
+
+## Languages (J7, J8)
+
+- **English is the key.** Code writes `t("Your island grew!")` where the text is used, so it reads naturally and a missing translation falls back to English. Slots such as `{n}` are filled after translating, so a sentence can reorder them. Plurals are separate sentences (`1 medal` and `{n} medals`).
+- **Tables** (games, districts, pieces, ranks, key names, server errors) keep their English and translate when read: data tables through `localise()`, message tables marked with `N_()`.
+- **Kept in English:** game names, sheep and character names, and place names from the classic game (Fleece Speed, Wild Flock, Cloudspire, Bounce Bay), which are product names. District names and set pieces are translated. *Wool* is *Lã* and the Flock is the *Rebanho*.
+- **Register:** the game speaks to the player as *tu*, with Portugal's spelling and words (ecrã, telemóvel, comando, rato, transferir). Any Portuguese browser, Brazilian included, gets the European Portuguese text, which reads better than English for them; a Brazilian dictionary can be added beside it.
+- **The checks.** `node tests/fleecefall-strings.mjs pt-PT` lists any string the Portuguese file lacks. `tests/fleecefall.test.mjs` fails on a missing line, an unused line, or a translation whose slots or tags differ from the English. The classic game stays in English.
+- **Adding a language** is a new file in `fleecefall/src/strings/`, one line in `languages` in `strings.js`, and its code in `languages` in `src/save/catalog.js` so the save keeps the choice.
+
 ## How the classic game fits in
 
 Every game still plays in RocketSheep Odyssey with its classic rules until its rebuild lands in section E. Fleecefall opens it with a share link, `../?open=<key>&from=fleecefall`, and the classic game shows a **My island** button that brings the player back.
@@ -55,6 +69,8 @@ A medal pays when it first rises, so syncing twice never pays twice, and the med
 - **Wool tufts are for guests.** The ledger has no tuft reward, and F1's daily goals (F5) take their place for signed-in players.
 - **Fleecefall doesn't sign in by itself.** It reuses the classic account panel and its session for the tab, so there is one sign-in flow to secure. The server address is the one in `src/session.js` (A4 moves it to our own deployment).
 - **Gamepad layout**: A jump, X use, B back, Y star map, RB build, Select home, Start pause, left-stick click or RT run.
+- **European Portuguese is the second language**, for any Portuguese browser, with the player addressed as *tu*. Game, character and classic place names stay in English.
+- **Settings, Controls and How to play are tabs of one panel**, reached from one pause-menu entry.
 - **Loomworks** appears on the star map with what exists today (the Big Computer and the VivaPath showcase), labelled as still being built, rather than as a dead end.
 
 ## Models
@@ -121,6 +137,7 @@ The twelve Wild Flock sheep keep the placeholder until their art lands.
 | `fleecefall/models.json`, `assets/fleecefall/sheep/`, `art/fleecefall/sheep/` | The model map, the Blender pilots and pack with their portraits, and the Blender sources that built them |
 | `fleecefall/src/online.js` | Live Flock session, cloud sync and account calls |
 | `fleecefall/src/social.js` | Sync badge and choice, Flock, safety tools, boards, Wool history, data export and deletion |
+| `fleecefall/src/strings.js`, `strings/pt-PT.js` | `t()`, the language choice, page text, and the European Portuguese dictionary |
 | `src/classic-links.js` | Allowlist for links into the classic game |
 | `src/frame.js` | The common game frame (E20) for pause and results screens |
 | `live-flock/testing/dev-server.mjs` | The real worker on an in-memory database, for browser tests and local play: `node live-flock/testing/dev-server.mjs 8787 2` prints signed-in sessions |
@@ -131,7 +148,8 @@ Share links into Fleecefall itself: `?district=speed` (or any district), `?map`,
 
 - `tests/fleecefall.test.mjs` (Node, in Verify): the catalogue and link allowlist, medal sync and payouts, signed-in claims, ranks, builder rules, growth, tufts and repair of the Fleecefall save section.
 - `tests/fleecefall-models.test.mjs` (Node, in Verify): every file `fleecefall/models.json` lists exists, is a glTF binary at its current `?v=` version, uses only extensions the game reads, and stays inside its triangle and size budget; pilots download only when worn; a pilot made before its GLB arrives is dressed in place with the same rig object, standing on the ground at about the old height, with flames under the pack; the Engineer flies on the nozzles built into the model; the statue is the real GodSheep in gold; freeing a world keeps shared GLB data. Run it with `--write` after replacing a GLB to refresh the versions.
-- `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, the phone layout with touch controls and reduced motion, keyboard-only menus, key rebinding and a gamepad, and, against a local Live Flock, a synced signed-in game, the grant and a piece paid through the server, a friend request and accept, a private name, mute, report and block, and data export and deletion.
+- `tests/fleecefall.py` (Playwright, in Browser suites): opening and skip, keyboard walking and jumping, the tutorial and grant, builder purchase, undo refund and reload, pause menu and wardrobe, edge recovery, star map flight to a hub and home, a game opening in the classic game with the My island link, a classic clear coming home as a medal paid once, a veteran save carrying over, the phone layout with touch controls and reduced motion, keyboard-only menus, key rebinding and a gamepad, and, against a local Live Flock, a synced signed-in game, the grant and a piece paid through the server, a friend request and accept, a private name, mute, report and block, and data export and deletion. It also builds by keyboard (arrows, R and Space), uses the touch Rotate button on a phone, and plays a Portuguese browser in European Portuguese, switching languages from Settings.
+- `tests/fleecefall-strings.mjs` lists every display string, for the translation test.
 
 ## Next
 
