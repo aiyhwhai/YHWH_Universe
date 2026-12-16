@@ -1,8 +1,10 @@
-// Fleecefall's Blender pilots. Every file fleecefall/models.json lists exists,
-// is a glTF binary the game's own loader reads, matches its cache-busting
-// version, stays inside its triangle and size budget, loads only when a model
-// needs it, and dresses a rig the player code can still drive: a body to bob
-// and flip, a head, and jet flames under the twin-rocket pack.
+// Fleecefall's Blender models: the twenty pilots, the twin-rocket pack, the
+// player's rocket and the launch pad. Every file fleecefall/models.json lists
+// exists, is a glTF binary the game's own loader reads, matches its
+// cache-busting version, stays inside its triangle and size budget, loads only
+// when a model needs it, and dresses a rig the game code can still drive: a
+// body to bob and flip, a head and jet flames for a pilot, the launch flame
+// and paint for the rocket, and the running deck lights for the pad.
 // Run node tests/fleecefall-models.test.mjs --write after replacing a GLB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +18,11 @@ const sheepDir = new URL("assets/fleecefall/sheep/", root);
 const write = process.argv.includes("--write");
 
 // Budgets per file: pilots stay phone friendly, the pack is tiny.
-const budget = { pilot: { tris: 16500, bytes: 720 * 1024 }, pack: { tris: 3000, bytes: 80 * 1024 } };
+const budget = {
+  pilot: { tris: 16500, bytes: 720 * 1024 },
+  pack: { tris: 3000, bytes: 80 * 1024 },
+  prop: { tris: 14000, bytes: 320 * 1024 },
+};
 const allowedExtensions = new Set(["KHR_mesh_quantization", "KHR_materials_emissive_strength"]);
 
 const fileOf = (url) => new URL(url, mapUrl);
@@ -36,16 +42,16 @@ function readGlb(path) {
   return { json, tris, bytes: b.length };
 }
 
-test("models.json lists real, current, in-budget GLBs for the pilots and the pack", async () => {
+test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket and the pad", async () => {
   const { modelNames, sheepLooks } = await import("../fleecefall/src/models.js");
   const text = readFileSync(mapUrl, "utf8");
   const map = JSON.parse(text);
   let next = text;
-  assert.ok(Object.keys(map).length >= 21, "the twenty pilots and the pack");
+  assert.ok(Object.keys(map).length >= 23, "the twenty pilots, the pack, the rocket and the pad");
   for (const [name, entry] of Object.entries(map)) {
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");
-    assert.ok(modelNames.includes(base), name + " overrides a model the game makes");
+    assert.ok(modelNames.includes(name) || modelNames.includes(base), name + " overrides a model the game makes");
     const path = pathOf(entry.url);
     assert.ok(existsSync(path), name + " points at " + entry.url);
     const v = new URL(entry.url, mapUrl).searchParams.get("v");
@@ -55,7 +61,7 @@ test("models.json lists real, current, in-budget GLBs for the pilots and the pac
       else assert.fail(`${name} is at ?v=${v} but the file is ${want}; run node tests/fleecefall-models.test.mjs --write`);
     }
     const glb = readGlb(path);
-    const kind = name === "ff.pack" ? "pack" : "pilot";
+    const kind = name === "ff.pack" ? "pack" : name.startsWith("ff.sheep.") ? "pilot" : "prop";
     assert.ok(glb.tris <= budget[kind].tris, `${name} has ${glb.tris} triangles`);
     assert.ok(glb.bytes <= budget[kind].bytes, `${name} is ${glb.bytes} bytes`);
     for (const e of glb.json.extensionsUsed || []) assert.ok(allowedExtensions.has(e), `${name} uses ${e}`);
@@ -63,6 +69,14 @@ test("models.json lists real, current, in-budget GLBs for the pilots and the pac
     assert.equal((glb.json.images || []).length, 0, name + " carries its colour in vertices, not textures");
     if (kind === "pack") {
       assert.equal(entry.nozzles.length, 2);
+      continue;
+    }
+    const nodes = (glb.json.nodes || []).map((n) => n.name);
+    if (kind === "prop") {
+      // A prop names the GLB nodes that take over its moving parts, and its paint.
+      for (const [part, names] of Object.entries(entry.rig || {}))
+        for (const n of [].concat(names)) assert.ok(nodes.includes(n), `${name} has ${n} for its ${part}`);
+      if (entry.paint) assert.ok(glb.json.materials.some((m) => m.name === entry.paint), name + " has its paint material");
       continue;
     }
     // A pilot: a known look, lazy, a head node, and either a pack seat or its own nozzles.
@@ -73,7 +87,6 @@ test("models.json lists real, current, in-budget GLBs for the pilots and the pac
     const stem = path.split(/[\\/]/).pop().replace(/\.glb$/, "");
     assert.equal(sheepLooks[look].art, stem, name + " look names its art");
     assert.ok(existsSync(new URL(stem + ".webp", sheepDir)), name + " has a wardrobe portrait");
-    const nodes = (glb.json.nodes || []).map((n) => n.name);
     assert.ok(nodes.includes(entry.rig.head), `${name} has its head node ${entry.rig.head}`);
     const points = entry.rig.pack ? [entry.rig.pack] : entry.rig.nozzles;
     assert.ok(points?.length, name + " has a pack seat or nozzles");
@@ -147,11 +160,65 @@ test("pilots load only when shown, and dress in place with a working rig", async
   assert.equal(lab.userData.rig.flames.length, 2);
   assert.equal(lab.userData.rig.head?.name, "Engineer_Head");
 
-  // A pilot without Blender art keeps its placeholder and legs.
+  // A Wild Flock pilot shows its placeholder until its own GLB arrives.
   const bonbon = make("ff.sheep", { look: "bonbon" });
   assert.ok(bonbon.userData.placeholder);
   assert.equal(bonbon.userData.rig.legs.length, 4);
-  assert.ok(!fetched.some((f) => /bonbon|club/.test(f)));
+  await until(() => !bonbon.userData.placeholder, "Bonbon dressed");
+  assert.equal(bonbon.userData.rig.head?.name, "Bonbon_Head");
+  assert.ok(fetched.includes("assets/fleecefall/sheep/bonbon.glb"));
+  assert.ok(!fetched.some((f) => /beetjicee|supernova|rocket|pad\.glb/.test(f)), "models nobody shows stay on the server");
+});
+
+test("the Blender rocket keeps its launch flame and the player's paint, and the pad runs its own lights", async () => {
+  const { make, T } = await import("../fleecefall/src/models.js");
+  const red = make("ff.rocket", { paint: "#ff3366" });
+  const plain = make("ff.rocket", { paint: "#f6f7ed" });
+  assert.ok(red.userData.placeholder);
+  const rig = red.userData.rig;
+  rig.flame.visible = true; // lit before the model arrives, as in the crash landing
+  await until(() => !red.userData.placeholder && !plain.userData.placeholder, "rockets dressed");
+  assert.equal(red.userData.rig, rig, "the rig object the game holds is kept");
+  assert.equal(rig.flame.name, "Rocket_Flame", "the model's own flame");
+  assert.equal(rig.flame.visible, true, "a flame lit before the swap stays lit");
+  assert.equal(plain.userData.rig.flame.visible, false, "a parked rocket's flame is off");
+  let inside = false;
+  for (let p = rig.flame; p; p = p.parent) inside ||= p === red;
+  assert.ok(inside, "the flame belongs to the rocket");
+  rig.flame.traverse((m) => m.isMesh && assert.equal(m.castShadow, false, "flames cast no shadow"));
+  const paints = (g) => {
+    const s = new Set();
+    g.traverse((o) => o.isMesh && [].concat(o.material).forEach((m) => m.name === "FFH GLB paint" && s.add(m)));
+    return [...s];
+  };
+  assert.equal(paints(red).length, 1);
+  assert.equal(paints(red)[0].color.getHexString(), "ff3366", "the player's paint");
+  assert.equal(paints(plain)[0].color.getHexString(), "f6f7ed");
+  assert.notEqual(paints(red)[0], paints(plain)[0], "each rocket wears its own paint");
+  // Standing on its feet, about the placeholder's height, centred on the pad.
+  red.updateMatrixWorld(true);
+  const body = new T.Box3().setFromObject(red.getObjectByName("Rocket_Body"));
+  assert.ok(Math.abs(body.min.y) < 0.05, "feet on the deck: " + body.min.y);
+  assert.ok(body.max.y > 4.8 && body.max.y < 5.6, "height " + body.max.y);
+  assert.ok(Math.abs(body.min.x + body.max.x) < 0.1, "centred");
+  const flame = new T.Box3().setFromObject(rig.flame);
+  assert.ok(flame.min.y < -1 && flame.max.y < 0.8, "the flame hangs under the nozzle");
+
+  const pad = make("ff.station.pad");
+  await until(() => !pad.userData.placeholder, "pad dressed");
+  const lights = pad.userData.rig.lights;
+  assert.equal(lights.length, 12);
+  assert.ok(lights.every((l) => l.isMesh && l.name.startsWith("Pad_Light_")), "the model's own lights");
+  lights[0].material = lights[1].material; // the island swaps materials to run them
+  lights[2].visible = false; // and district pads blink them
+  pad.updateMatrixWorld(true);
+  const deck = new T.Box3().setFromObject(pad.getObjectByName("Pad_Body"));
+  assert.ok(Math.abs(deck.max.x - 2.65) < 0.05 && Math.abs(deck.min.y) < 0.02, "the deck matches its collider");
+  for (const l of lights) {
+    const p = l.getWorldPosition(new T.Vector3());
+    const b = new T.Box3().setFromObject(l).getCenter(new T.Vector3());
+    assert.ok(Math.hypot(b.x, b.z) > 2.3 && Math.hypot(b.x, b.z) < 2.6 && b.y > 0.25, "a light on the rim " + b.toArray() + p.toArray());
+  }
 });
 
 test("the Aureus statue is the real GodSheep cast in gold, and freeing a world keeps shared GLB data", async () => {

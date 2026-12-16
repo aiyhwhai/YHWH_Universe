@@ -1,4 +1,6 @@
 {
+  "ff.rocket": {"url": "../assets/fleecefall/island/rocket.glb?v=1c39d8bf9920", "scale": 1, "y": 0, "lazy": true, "paint": "FFH GLB paint", "rig": {"flame": "Rocket_Flame"}},
+  "ff.station.pad": {"url": "../assets/fleecefall/island/pad.glb?v=b799005c03b2", "scale": 1, "y": 0, "lazy": true, "rig": {"lights": ["Pad_Light_0", "Pad_Light_1", "Pad_Light_2", "Pad_Light_3", "Pad_Light_4", "Pad_Light_5", "Pad_Light_6", "Pad_Light_7", "Pad_Light_8", "Pad_Light_9", "Pad_Light_10", "Pad_Light_11"]}},
   "ff.pack": {"url": "../assets/fleecefall/sheep/pack.glb?v=630f463d0ec8", "lazy": true, "nozzles": [[-0.27, -0.41, -0.15], [0.27, -0.41, -0.15]]},
   "ff.sheep.god": {"url": "../assets/fleecefall/sheep/god.glb?v=7560fa1e2e22", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "God_Head", "pack": [0, 1.18, -0.5]}},
   "ff.sheep.party": {"url": "../assets/fleecefall/sheep/party.glb?v=d045a4f7fecf", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Party_Head", "pack": [0, 1.18, -0.49]}},

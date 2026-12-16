@@ -1,8 +1,8 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=63e3270b3e20";
-import { skyDome, starField, glowSprite } from "./engine.js?v=94d2c08eb01b";
+import { T, make, mat, ball, cone } from "./models.js?v=8020ede1b6f6";
+import { skyDome, starField, glowSprite } from "./engine.js?v=579487263277";
 import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=5b0e159a5bc9";
 import { localise } from "./strings.js?v=8f51704281e6";
 import { districts, destinations, games, ranks } from "./data.js?v=8a43173a44e1";

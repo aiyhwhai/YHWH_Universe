@@ -833,7 +833,10 @@ export const modelNames = Object.freeze(Object.keys(builders));
 // something shows that model (the twenty pilots must not all download at boot).
 // A pilot entry has a "rig": the head node's name, and either "pack" (where the
 // twin-rocket pack sits on its back) or "nozzles" (its own jet exits), all in
-// the GLB's units before "scale".
+// the GLB's units before "scale". Any other model's "rig" names the GLB nodes
+// that take over the placeholder's moving parts (the rocket's "flame", the
+// pad's twelve "lights"), and "paint" names the material tinted with the
+// colour the model was made with (the player's rocket paint).
 const entries = new Map();
 const overrides = new Map();
 const loading = new Map();
@@ -949,9 +952,40 @@ function swap(group) {
     clone.scale.multiplyScalar(o.scale);
     clone.position.y += o.y;
     group.add(clone);
+    if (o.rig && rig) dressParts(rig, clone, o.rig);
   }
+  if (o.paint && group.userData.paint) paintCopy(clone, o.paint, group.userData.paint);
   group.userData.placeholder = false;
   pending.delete(group);
+}
+// The GLB's own nodes take over the placeholder's moving parts in the same rig
+// object, keeping what the game already set: a flame lit before the model
+// arrived stays lit, and a part that cast no shadow still casts none.
+function dressParts(rig, clone, map) {
+  for (const [part, names] of Object.entries(map)) {
+    const nodes = [].concat(names).map((n) => clone.getObjectByName(n));
+    if (!nodes.length || nodes.some((n) => !n)) continue;
+    const was = rig[part];
+    if (was && !Array.isArray(was) && !Array.isArray(names)) {
+      nodes[0].visible = was.visible;
+      if (was.castShadow === false) nodes[0].traverse((m) => (m.castShadow = false));
+    }
+    rig[part] = Array.isArray(names) ? nodes : nodes[0];
+  }
+}
+// Each painted copy gets its own material, so two rockets can wear two paints.
+function paintCopy(clone, name, color) {
+  const made = new Map();
+  const tint = (m) => {
+    if (m.name !== name) return m;
+    if (!made.has(m)) {
+      const c = m.clone();
+      c.color.set(color);
+      made.set(m, c);
+    }
+    return made.get(m);
+  };
+  clone.traverse((o) => o.isMesh && (o.material = Array.isArray(o.material) ? o.material.map(tint) : tint(o.material)));
 }
 // A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
 // flip, the head, and jet flames under the pack. The rig object is updated in
@@ -992,6 +1026,7 @@ export function make(name, o = {}) {
   group.name = variantName(name, o);
   group.userData.model = group.name;
   group.userData.placeholder = true;
+  if (o.paint) group.userData.paint = o.paint;
   const inner = build(o);
   group.add(inner);
   group.userData.rig = inner.userData.rig || {};

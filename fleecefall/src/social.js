@@ -5,7 +5,7 @@
 import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=5b0e159a5bc9";
 import { N_, language } from "./strings.js?v=8f51704281e6";
 import { games, tierNames } from "./data.js?v=8a43173a44e1";
-import { sheepLooks } from "./models.js?v=63e3270b3e20";
+import { sheepLooks } from "./models.js?v=8020ede1b6f6";
 
 const reasons = [
   ["harassment", N_("Bullying or harassment")],

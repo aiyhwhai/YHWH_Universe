@@ -1,24 +1,24 @@
 // RocketSheep Fleecefall: straight into play. No title screen: the first visit
 // opens with the crash landing and the tutorial, a returning player lands on
 // their island. Everything else lives in the pause menu (Esc).
-import { T } from "./models.js?v=63e3270b3e20";
-import { loadOverrides, dispose } from "./models.js?v=63e3270b3e20";
-import { createEngine, particles } from "./engine.js?v=94d2c08eb01b";
+import { T } from "./models.js?v=8020ede1b6f6";
+import { loadOverrides, dispose } from "./models.js?v=8020ede1b6f6";
+import { createEngine, particles } from "./engine.js?v=579487263277";
 import { createInput, bindable, keyName, reserved } from "./input.js?v=aed0ad355578";
-import { createPlayer } from "./player.js?v=4d204b81e2a4";
-import { buildHome, buildHub } from "./worlds.js?v=8249ecc03809";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=2dfdf041f02a";
-import { createBuilder } from "./builder.js?v=cab78499f283";
-import { createStarMap } from "./starmap.js?v=04d0892d6420";
+import { createPlayer } from "./player.js?v=e9b2ecca19cc";
+import { buildHome, buildHub } from "./worlds.js?v=2276bf8c0df0";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=a289236dfd42";
+import { createBuilder } from "./builder.js?v=fceccef4cd8c";
+import { createStarMap } from "./starmap.js?v=f1188781486d";
 import { createOnline } from "./online.js?v=cb213cadd752";
-import { createSocial } from "./social.js?v=a1b3babd2185";
+import { createSocial } from "./social.js?v=0e2a7b47932e";
 import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=8f51704281e6";
 import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=5b0e159a5bc9";
 import { sfx, setSound, soundOn } from "./audio.js?v=64e918c07eba";
 import { openSave } from "../../src/save/store.js?v=744dc2c5e904";
 import { woolBalance, gameTier, SCHEMA } from "../../src/save/schema.js?v=cb2c54483c37";
 import { sheep as sheepIds, starters } from "../../src/save/catalog.js?v=2ed1dd4c5271";
-import { sheepLooks } from "./models.js?v=63e3270b3e20";
+import { sheepLooks } from "./models.js?v=8020ede1b6f6";
 import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius } from "./data.js?v=8a43173a44e1";
 import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=9e50e83558f1";
 
