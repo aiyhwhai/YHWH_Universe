@@ -11,7 +11,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Next: the core loop
 
-6. **Live heats (G6)** in the rebuilt games, and **Loomworks voice and screen sharing** (the server relays both; needs a TURN server choice). Goals, cups, visits, rooms and the age question are in PR 19.
+6. **Live heats (G6) and Loomworks voice and screen sharing (G11)** are in PR 26 (with the CI fix). Left for Fred: confirm the TURN choice (draft: Cloudflare Realtime TURN, [voice.md](../server/voice.md)) and set `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` on the Worker; until then calls use STUN only. Rebuilt games join heats by reporting progress through the activity feed (`src/activity-feed.js`) and registering a starter; the classic games already do.
 7. **E1–E5, E9–E13, E21–E26: rebuild the games** in Fleecefall, flagships first (Fleece Speed, Cloud Court, Comet Wing, Lyra's Lantern), each reporting results as `finish` claims through the common frame (E20).
 8. **F4, F9, F10: catalogue ids and Wool prices** for rocket parts, outfits and gear, then move the classic garage off credits; **F7** economy playtest.
 9. **D7: missions, passport, eggs, crystals and XP** in Fleecefall (T30); **D5** search by activity and guided flight (T32 audit).

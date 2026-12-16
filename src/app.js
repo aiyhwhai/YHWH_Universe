@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=98ad5b20c5bd";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=19c452a3f862";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
@@ -414,6 +414,59 @@ if (params.get("from") === "fleecefall") {
   home.textContent = "My island";
   home.setAttribute("aria-label", "Back to my island in RocketSheep Fleecefall");
   document.body.append(home);
+}
+// G6: a live heat whose event plays here (index.html?heat=<id>). The race
+// runs in fleecefall/src/live-heat.js; the classic game only has to start the
+// event's trial when the server's countdown says so. Loaded only for heats.
+const heatId = /^[a-f0-9]{24}$/.test(params.get("heat") || "")
+  ? params.get("heat")
+  : null;
+if (heatId) liveHeat(heatId);
+async function liveHeat(id) {
+  const [{ runHeat }, feed, { heatEvents, trialFor }, { httpSend }, ff] =
+    await Promise.all([
+      import("../fleecefall/src/live-heat.js?v=9211b7acd797"),
+      import("./activity-feed.js?v=8b46f44b8dae"),
+      import("./live-heats.js?v=26dd22a3720f"),
+      import("./save/cloud.js?v=1e212f6dc4cf"),
+      import("../fleecefall/src/online.js?v=2c53d408ee64"),
+    ]);
+  try {
+    const lang = JSON.parse(localStorage.getItem("fleecefall.save"))?.settings
+      ?.language;
+    if (lang) (await import("../fleecefall/src/strings.js?v=403206a1b476")).setLanguage(lang);
+  } catch {}
+  const send = httpSend(ff.server() + "/account");
+  const session = sessionStorage.getItem("rsPilotSession") || "";
+  const call = async (op, extra = {}) => {
+    if (!/^[0-9a-f]{64}$/.test(session))
+      return { status: 401, body: { error: "signed-out" } };
+    try {
+      return await send({ op, ...extra, session });
+    } catch {
+      return { status: 0, body: { error: "offline" } };
+    }
+  };
+  // Start an event's trial once the game is ready (it may still be loading).
+  const play = (event) => {
+    const args = trialFor(event);
+    if (!args) return;
+    if (!game || loading) return setTimeout(() => play(event), 100);
+    modal.close();
+    room = 0;
+    status();
+    $("#intro").hidden = $("footer").hidden = true;
+    $("#game").hidden = false;
+    game.trial(...args);
+  };
+  for (const g of new Set(heatEvents.map((e) => e.event.split("/")[0])))
+    feed.registerStarter(g, play);
+  window.liveHeat = runHeat({
+    heat: id,
+    call,
+    home:
+      params.get("from") === "fleecefall" ? "fleecefall/" : null,
+  });
 }
 function retry(safe) {
   const url = new URL(location.href);
@@ -1685,7 +1738,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 async function boot() {
   let stage = "files";
   try {
-    const { start } = await import("./game.js?v=fc776171550c");
+    const { start } = await import("./game.js?v=b8c2074a3512");
     stage = "context";
     const { gl, lightweight } = graphics(canvas, eco || lightMode);
     lightMode = lightweight;
@@ -1727,6 +1780,7 @@ async function boot() {
   loading = false;
   if (pending !== undefined) visit(...pending);
   else if (params.has("open") && !modal.open) openShared(params.get("open"));
+  else if (heatId && !modal.open) visit(0);
   else if (params.has("speed") && !modal.open)
     panel(
       params.get("speed") === "island"

@@ -10,6 +10,7 @@ import { islands, islandOps } from "./islands.js";
 import { goals, goalOps } from "./goals.js";
 import { loom, loomOps } from "./loom.js";
 import { heats, heatOps } from "./heats.js";
+import { loomIce, iceOps } from "./turn.js";
 // The site bundle includes this module alongside the Worker entry point.
 // Challenges are consumed by a conditional DELETE, so even concurrent
 // confirmations of the same proof can only create one session.
@@ -285,6 +286,8 @@ export async function account(env, body, now, reply) {
   if (goalOps.includes(op)) return goals(db, profile, body, now, reply);
   // Loomworks rooms.
   if (loomOps.includes(op)) return loom(db, profile, body, now, reply);
+  // ICE servers (STUN, and TURN credentials) for Loomworks calls (G11).
+  if (iceOps.includes(op)) return loomIce(env, profile, body, now, reply);
   // Live heats on the server's clock (G6).
   if (heatOps.includes(op)) return heats(db, profile, body, now, reply);
   if (op === "attach" && hexString(body.guestToken, 64)) {

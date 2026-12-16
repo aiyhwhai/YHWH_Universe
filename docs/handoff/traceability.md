@@ -23,8 +23,8 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R13 | Provide throttle, braking, drift, nitro, draft, pads and rivals | E2, E3 | Improved in PR 12 | Classic velocity.js; PR 12 grip, wheelspin, drift angle, slipstream and crash changes (docs/speed.md there). E2/E3 playtests (T21, T22) not started. |
 | R14 | Provide clear desktop and mobile controls | E4, J2, J3 | Partial | Classic layouts kept. Fleecefall touch, gamepad and rebinding (PR 11, fleecefall.py §3, §9). Driving school E4 (T23) not started. |
 | R15 | Record personal bests and single settlements | B5, G3 | Partial | Classic (speed.py). Server-checked finishes pay once (PR 9). Ghost replays G3 (T24) not started. |
-| R16 | Allow multiplayer racing | G6 | Partial | Classic (speed-live.py). Server-stamped live heats in PR 13 (rooms.test.mjs); no client yet. |
-| R17 | Cover every game with direct shared simulation | B3, G6, G7, G12 | Partial | Trust rules merged (PR 6). Live heats and 2/6/12-player simulation in PR 13. Online snooker in PR 12. Per-activity modes written in the design doc; most not built. |
+| R16 | Allow multiplayer racing | G6 | In review | Classic (speed-live.py). Live heats on the server's clock (PR 13, merged) with the client in PR 26: host or join by code from any game card with a course, shared countdown, live standings, result (live-heats.test.mjs against the real worker; tests/live_together.py with two browsers). |
+| R17 | Cover every game with direct shared simulation | B3, G6, G7, G12 | Partial | Trust rules merged (PR 6). Live heats and 2/6/12-player simulation merged (PR 13); heats client in PR 26, raceable in 28 events through the activity feed. Online snooker in PR 12. Per-activity modes written in the design doc; most not built. |
 | R18 | Construct a dedicated exchange island and named towers | H1, I14 | In review | Classic exchange island kept. Fleecefall WallSheep district with hall, four venue buildings and desk (PR 11, fleecefall.py §12). Final art I14 not started. |
 | R19 | Use the exact Solana token | H1 | In review | fleecefall/src/market.js bestPool drops wrong chain, wrong mint, zero liquidity (fleecefall.test.mjs, PR 11); mint checked against src/rules.js. |
 | R20 | Show actual market data | H1 | In review | Price, 24h/1h change, liquidity, volume, market cap, buys/sells and age (PR 11). Tested against a stubbed feed only: api.dexscreener.com is outside this sandbox's network allowlist. |
@@ -63,8 +63,8 @@ The brief's backlog lists these by priority; they are in number order here.
 | T06 | P0 | Validate cloud restore with a test account | R40 | B6 | Partial | Two-profile sync, stale device and undo covered in save-cloud.test.mjs (PR 9) and fleecefall.py §10 against a local worker; a real test account needs A3. |
 | T07 | P0 | Add staged browser regression jobs for the critical path | R37 | A7 | Started | CI on PR 11 runs 26 browser suites in four shards plus Node and worker tests; fleecefall.py covers old save, payout, phone, offline (PR 11). |
 | T08 | P0 | Define which scores and rewards must be authoritative | R17 | B3 | Done | docs/save/trust-rules.md (PR 6). |
-| T09 | P1 | Create a versioned race service after T08 | R17 | G6 | In review | Server-stamped heats with replay log in PR 13. |
-| T10 | P1 | Stabilise live finishes and reconnects | R16 | G6 | In review | Silent racer drop and idempotent retries in PR 13. |
+| T09 | P1 | Create a versioned race service after T08 | R17 | G6 | In review | Server-stamped heats with replay log merged (PR 13); client in PR 26 (live-heats.test.mjs races two pilots through the real worker on a virtual clock). |
+| T10 | P1 | Stabilise live finishes and reconnects | R16 | G6 | In review | Silent racer drop and idempotent retries merged (PR 13). Client queue in PR 26: checkpoints in order, spaced, a lost reply resent and counted once, a reload mid-race resumes from the server's count. |
 | T11 | P1 | Test larger rooms and sync visible builds | R17 | G7 | In review | rooms.test.mjs at 2, 6 and 12 players with latency and loss in PR 13. |
 | T12 | P1 | Map shared rules to every mode | R17 | G12 | Started | Modes written in the design doc (G12). |
 | T13 | P1 | Sign off the entire mesh inventory | R35 | I17 | Not started | Build list I17: [Not started] |
@@ -137,7 +137,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | D5 | Fold old navigation into the star map | T32 | Started | PR 11: every classic place and panel has a door (test). Search by activity and guided flight not built. |
 | D6 | District medals |  | In review | PR 11 |
 | D7 | Carry over missions, passport, eggs and XP | T30 | Not started |  |
-| D8 | Loomworks district |  | Started | Rooms in PR 19; desks and project shelf to build |
+| D8 | Loomworks district |  | Started | Rooms in PR 19; voice and view-only screen sharing in PR 26; desks and project shelf to build |
 | D9 | Guides |  | Not started |  |
 | D10 | Collectables and power cans |  | Not started |  |
 | D11 | Watch together and radio |  | Not started |  |
@@ -161,7 +161,7 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | E17 | Moonpool: computer opponent |  | In review | PR 12 |
 | E18 | Moonpool: practice and trick shots |  | In review | PR 12 |
 | E19 | Moonpool: our own online 8-ball |  | In review | PR 12 |
-| E20 | Common game frame |  | In review | PR 11 |
+| E20 | Common game frame |  | In review | PR 11; the activity feed (src/activity-feed.js) in PR 26: games report start, progress, finish and leave, and live heats follow any game that does |
 | E21 | Speed: free drive and point-to-point | T25 | Not started |  |
 | E22 | Sport: Star Festival | T31 | Not started |  |
 | E23 | Sport: Activity |  | Not started |  |
@@ -185,12 +185,12 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | G3 | Ghost replays | T24 | Not started |  |
 | G4 | Friend leaderboards |  | Started | Server side merged, PR 10 |
 | G5 | Online snooker |  | In review | PR 12 |
-| G6 | Live heats | T09, T10 | Started | Server side, PR 13 |
+| G6 | Live heats | T09, T10 | In review | Server PR 13 (merged); client in PR 26: src/live-heats.js, fleecefall/src/live-heat.js; tests/live-heats.test.mjs, tests/live_together.py |
 | G7 | Larger rooms | T11 | In review | PR 13 |
 | G8 | Safety tools | T35 | Started | Server side, PR 10, PR 13 |
 | G9 | Common chat |  | Started | Server side, PR 13 |
 | G10 | Invited rooms |  | Started | Server side, PR 13 |
-| G11 | Loomworks coworking |  | In review | Server PR 13, client PR 19 (text and focus; voice and screen to come) |
+| G11 | Loomworks coworking |  | In review | Server PR 13, rooms PR 19 (merged); voice and view-only screen sharing in PR 26 with TURN credentials from the Worker (docs/server/voice.md; live-flock/turn.test.mjs, tests/live_together.py) |
 | G12 | Play together in every activity | T12 | Started | Modes written in the design doc |
 | H1 | WallSheep district |  | In review | PR 11: opt-in WallSheep district (wallsheep.js); tests/fleecefall.py §12 |
 | H2 | Lazy-load token code |  | In review | PR 11: market.js loaded by import() only; tests/fleecefall.test.mjs "H2: market code is not part of the game's start-up" |

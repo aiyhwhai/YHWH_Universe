@@ -38,7 +38,7 @@ Merge order that avoids trouble: 15 first (it unblocks flaky CI for the others),
 ## What is incomplete
 
 - **Games are not rebuilt yet.** Every pad opens the classic game (section E). PR 12 upgrades Moonpool, tennis, surf, snowboard and Speed inside the classic game.
-- **Client for PR 13's server work** (goals, cups, visits, Loomworks rooms, live heats): not built. A branch for it is waiting on Fred's answer on the decision card about stacking on PR 13.
+- **Client for PR 13's server work**: goals, cups, visits and Loomworks rooms are merged (PR 19); live heats and Loomworks voice and view-only screen sharing are in PR 26. Calls need a TURN relay configured for players behind strict networks (docs/server/voice.md).
 - **Economy** (F2, F4, F7–F10): set pieces, vehicles and parts are priced in Wool; rocket parts, outfits and gear have no catalogue ids or prices yet, and the classic garage still spends credits. The economy playtest has not been run.
 - **Art** (section I): placeholders behind stable model names everywhere except the pilots, rocket and pad in PR 14. Final islands, WallSheep art, sign-off and sound effects are not started.
 - **Shared world in Fleecefall** (D4, D9–D12): reached through the classic game; collectables, guides, watch-together and ship flight are not rebuilt.
