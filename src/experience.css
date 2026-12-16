@@ -718,3 +718,24 @@ dialog:is([data-page="swap-desk"], [data-page="token"]) {
     font-size: 13px;
   }
 }
+/* Return link shown when RocketSheep Fleecefall opened the classic game. */
+#fleecefallHome {
+  position: fixed;
+  left: max(10px, env(safe-area-inset-left));
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 8px 16px 8px 34px;
+  border-radius: 999px;
+  background: #fff8ec
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2320105b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 11l9-7 9 7'/%3E%3Cpath d='M5 10v10h14V10'/%3E%3C/svg%3E")
+    12px 50% / 16px no-repeat;
+  color: #20105b;
+  font: 800 14px/1 system-ui, sans-serif;
+  text-decoration: none;
+  box-shadow: 0 4px 16px #0006;
+}
+#fleecefallHome:focus-visible {
+  outline: 3px solid #ffca16;
+  outline-offset: 2px;
+}

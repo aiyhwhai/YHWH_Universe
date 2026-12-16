@@ -1,0 +1,284 @@
+// Fleecefall game rules on top of save schema v2: medals and Wool payouts,
+// district ranks, the island builder, island growth and daily Wool tufts.
+// Pure functions over a save object; the caller writes the save afterwards.
+import {
+  gameTier,
+  earnLocal,
+  spendLocal,
+  woolBalance,
+  limits,
+} from "../../src/save/schema.js?v=60120acfc7f3";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=197744b206e3";
+import { sheep, starters } from "../../src/save/catalog.js?v=d732861da27c";
+import {
+  economy,
+  games,
+  districts,
+  ranks,
+  pieces,
+  growth,
+  islandRadius,
+  stations,
+  stationRadius,
+  features,
+} from "./data.js?v=fdef11ea8874";
+
+// Fleecefall's own section of the save. Schema v2 keeps unknown sections
+// untouched (up to 4 KB each), so older builds never lose it.
+export function ff(save) {
+  const s = save.fleecefall && typeof save.fleecefall === "object" ? save.fleecefall : {};
+  save.fleecefall = {
+    tufts: s.tufts && typeof s.tufts.day === "string" ? s.tufts : { day: "", got: [] },
+    nextId: Number.isSafeInteger(s.nextId) && s.nextId > 0 ? s.nextId : 1,
+    tutorialMs: Number.isSafeInteger(s.tutorialMs) ? s.tutorialMs : null,
+    visits: Number.isSafeInteger(s.visits) ? s.visits : 0,
+    log: Array.isArray(s.log) ? s.log.slice(-12) : [],
+  };
+  return save.fleecefall;
+}
+
+export const has = (save, flag) => save.flags.includes(flag);
+export function flag(save, id) {
+  if (!save.flags.includes(id) && save.flags.length < limits.flags) save.flags.push(id);
+}
+
+// A short stable hash, so each reward has a fixed claim id the server can
+// credit once (FNV-1a, two rounds for 16 hex digits).
+export function hash(text) {
+  let a = 0x811c9dc5,
+    b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    b = Math.imul(b ^ text.charCodeAt(i), 0x85ebca6b) >>> 0;
+  }
+  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+}
+// Pay Wool. Guests earn locally; a signed-in player's reward queues as a
+// pending claim for the server ledger (docs/save/trust-rules.md, invariant 6).
+export function pay(save, wool, kind, ref, now = Date.now()) {
+  if (!Number.isSafeInteger(wool) || wool <= 0) return false;
+  if (save.wool.server) {
+    const id = kind.slice(0, 12) + "-" + hash(kind + ":" + ref);
+    if (save.wool.pending.some((c) => c.id === id)) return false;
+    save.wool.pending.push({ id, kind, ref: String(ref).slice(0, 80), amount: wool, at: now });
+    if (save.wool.pending.length > limits.pending) save.wool.pending.shift();
+    return true;
+  }
+  return earnLocal(save, wool);
+}
+// Spend Wool from the local balance. Server Wool is spent through the ledger
+// (B4), which is not open yet, so a signed-in player cannot spend here.
+export const canSpend = (save, wool) => !save.wool.server && woolBalance(save) >= wool;
+export const spend = (save, wool) => !save.wool.server && spendLocal(save, wool);
+
+// District rank from the best medal of each of its three games.
+export function districtPoints(save, key) {
+  return districts[key].games.reduce((n, g) => n + gameTier(save, g), 0);
+}
+export function districtRank(save, key) {
+  const pts = districtPoints(save, key);
+  let r = 0;
+  ranks.forEach((rank, i) => pts >= rank.points && (r = i));
+  return r;
+}
+export function nextRank(save, key) {
+  const r = districtRank(save, key);
+  return ranks[r + 1] ? { ...ranks[r + 1], need: ranks[r + 1].points - districtPoints(save, key) } : null;
+}
+export const medalsIn = (save, game) =>
+  Object.entries(save.medals)
+    .filter(([id]) => id.startsWith(game + "/"))
+    .map(([id, m]) => ({ event: id.slice(game.length + 1), ...m }));
+
+const districtOf = (game) => Object.keys(districts).find((k) => districts[k].games.includes(game));
+
+/**
+ * Bring results from the classic game into the save: medals, caught sheep and
+ * the garage, which still lives there. Each medal that rises pays the finish
+ * payout for its new tier, and each game that reaches a new tier pays the
+ * first-time medal bonus. Nothing is paid for results that were already in the
+ * save, so syncing twice never pays twice.
+ */
+export function syncClassic(save, old, now = Date.now()) {
+  const report = { medals: [], games: [], ranks: [], wool: 0, sheep: [], changed: false };
+  if (!isOdyssey(old)) return report;
+  let derived;
+  try {
+    derived = migrateOdyssey(old, { now });
+  } catch {
+    return report;
+  }
+  const beforeGame = Object.fromEntries(Object.keys(games).map((g) => [g, gameTier(save, g)]));
+  const beforeRank = Object.fromEntries(Object.keys(districts).map((k) => [k, districtRank(save, k)]));
+  for (const [id, m] of Object.entries(derived.medals)) {
+    const cur = save.medals[id];
+    if (!cur && Object.keys(save.medals).length >= limits.medals) continue;
+    const next = cur ? { ...cur } : { tier: 0, time: null, score: null, runs: 0, at: 0, verified: false };
+    let changed = false;
+    if (m.tier > next.tier) {
+      report.medals.push({ id, from: next.tier, to: m.tier });
+      next.tier = m.tier;
+      next.at = now;
+      next.verified = false;
+      changed = true;
+    }
+    if (m.time && (!next.time || m.time < next.time)) (next.time = m.time), (changed = true);
+    if (m.score !== null && (next.score === null || m.score > next.score)) (next.score = m.score), (changed = true);
+    if (m.runs > next.runs) (next.runs = m.runs), (changed = true);
+    if (changed || !cur) {
+      save.medals[id] = next;
+      report.changed = true;
+    }
+  }
+  for (const { id, from, to } of report.medals) {
+    const game = id.split("/")[0];
+    const table = games[game]?.kind === "flagship" ? economy.flagshipFinish : economy.shortFinish;
+    const wool = table[to] - (from ? table[from] : 0);
+    if (pay(save, wool, "medal", id + "-" + to, now)) report.wool += wool;
+  }
+  for (const game of Object.keys(games)) {
+    const after = gameTier(save, game);
+    for (let t = beforeGame[game] + 1; t <= after; t++) {
+      if (pay(save, economy.firstMedal[t], "first", game + "-" + t, now)) report.wool += economy.firstMedal[t];
+      report.games.push({ game, tier: t });
+    }
+  }
+  for (const k of Object.keys(districts)) {
+    const r = districtRank(save, k);
+    if (r > beforeRank[k]) report.ranks.push({ district: k, rank: r });
+  }
+  // Wild Flock catches join the wardrobe, and the garage mirrors the classic one.
+  for (const k of derived.pilot.flock)
+    if (!save.pilot.flock.includes(k)) {
+      save.pilot.flock.push(k);
+      report.sheep.push(k);
+      report.changed = true;
+    }
+  save.pilot.flock = sheep.slice(starters).filter((k) => save.pilot.flock.includes(k));
+  const garage = JSON.stringify(derived.garage);
+  if (garage !== JSON.stringify(save.garage)) {
+    save.garage = derived.garage;
+    report.changed = true;
+  }
+  if (report.wool) report.changed = true;
+  return report;
+}
+
+// Island growth. The value of everything owned decides the stage, which only rises.
+export function islandValue(save) {
+  return Object.entries(save.island.owned).reduce((n, [id, c]) => n + (pieces[id]?.price || 0) * c, 0);
+}
+export function growIsland(save) {
+  const value = islandValue(save);
+  let stage = save.island.stage;
+  while (stage + 1 < growth.length && value >= growth[stage + 1]) stage++;
+  const grew = stage > save.island.stage;
+  save.island.stage = stage;
+  return grew;
+}
+export const nextGrowth = (save) =>
+  growth[save.island.stage + 1] === undefined ? null : growth[save.island.stage + 1] - islandValue(save);
+
+// Builder rules.
+export function pieceOpen(save, id) {
+  const p = pieces[id];
+  if (!p) return false;
+  return !p.rank || districtRank(save, p.rank[0]) >= p.rank[1];
+}
+export const ownedCount = (save, id) => save.island.owned[id] || 0;
+export const placedCount = (save, id) => save.island.pieces.filter((p) => p.piece === id).length;
+export const spare = (save, id) => ownedCount(save, id) - placedCount(save, id);
+
+export function buy(save, id) {
+  const p = pieces[id];
+  if (!p || !pieceOpen(save, id) || ownedCount(save, id) >= 999) return { ok: false, why: "locked" };
+  if (Object.keys(save.island.owned).length >= limits.pieceKinds && !save.island.owned[id]) return { ok: false, why: "full" };
+  if (save.wool.server) return { ok: false, why: "ledger" };
+  if (!spend(save, p.price)) return { ok: false, why: "wool", need: p.price - woolBalance(save) };
+  save.island.owned[id] = ownedCount(save, id) + 1;
+  return { ok: true, grew: growIsland(save) };
+}
+
+// Where a piece may stand: on the island, clear of the stations and of every
+// other piece except `ignore` (the one being moved).
+export function stationSpots() {
+  const R = stationRadius;
+  const spots = Object.entries(stations).map(([key, s]) => ({
+    key,
+    x: Math.cos(s.angle) * R * s.at,
+    z: Math.sin(s.angle) * R * s.at,
+    r: s.r,
+  }));
+  // The car parked in front of the garage.
+  const g = spots.find((s) => s.key === "garage");
+  const d = Math.hypot(g.x, g.z);
+  spots.push({ key: "car", x: g.x - (g.x / d) * 3.2, z: g.z - (g.z / d) * 3.2, r: 1.2 });
+  spots.push({ key: "ledge", ...features.ledge }, { key: "skyrock", ...features.skyrock });
+  features.tufts.forEach((t, i) => spots.push({ key: "tuft" + i, x: t.x, z: t.z, r: 0.5 }));
+  return spots;
+}
+export function canPlace(save, id, x, z, ignore = null) {
+  const p = pieces[id];
+  if (!p || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+  const R = islandRadius(save.island.stage);
+  if (Math.hypot(x, z) > R - p.r - 0.6) return false;
+  for (const s of stationSpots()) if (Math.hypot(x - s.x, z - s.z) < s.r + p.r) return false;
+  for (const q of save.island.pieces) {
+    if (q.id === ignore) continue;
+    const other = pieces[q.piece];
+    if (other && Math.hypot(x - q.x, z - q.z) < (other.r + p.r) * 0.82) return false;
+  }
+  return true;
+}
+const round = (v) => Math.round(v * 100) / 100;
+export function place(save, id, x, z, rot = 0) {
+  if (spare(save, id) < 1 || save.island.pieces.length >= limits.pieces || !canPlace(save, id, x, z)) return null;
+  const f = ff(save);
+  while (save.island.pieces.some((p) => p.id === f.nextId)) f.nextId++;
+  const piece = { id: f.nextId++, piece: id, x: round(x), y: 0, z: round(z), rot: ((Math.round(rot) % 360) + 360) % 360 };
+  save.island.pieces.push(piece);
+  return piece;
+}
+export function move(save, uid, x, z, rot) {
+  const p = save.island.pieces.find((q) => q.id === uid);
+  if (!p || !canPlace(save, p.piece, x, z, uid)) return false;
+  p.x = round(x);
+  p.z = round(z);
+  if (rot !== undefined) p.rot = ((Math.round(rot) % 360) + 360) % 360;
+  return true;
+}
+// Put a placed piece back in storage. It stays owned and can be placed again.
+export function store(save, uid) {
+  const i = save.island.pieces.findIndex((q) => q.id === uid);
+  if (i < 0) return null;
+  return save.island.pieces.splice(i, 1)[0];
+}
+
+// Daily Wool tufts: five fixed spots per day, in local calendar days.
+export const today = (now = Date.now()) => {
+  const d = new Date(now);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+export function tuftsLeft(save, now = Date.now()) {
+  const t = ff(save).tufts;
+  const got = t.day === today(now) ? t.got : [];
+  return Array.from({ length: economy.tuftsPerDay }, (_, i) => i).filter((i) => !got.includes(i));
+}
+export function takeTuft(save, i, now = Date.now()) {
+  const f = ff(save);
+  if (!Number.isInteger(i) || i < 0 || i >= economy.tuftsPerDay) return false;
+  if (f.tufts.day !== today(now)) f.tufts = { day: today(now), got: [] };
+  if (f.tufts.got.includes(i)) return false;
+  f.tufts.got.push(i);
+  return pay(save, economy.tuftValue, "tuft", today(now) + "-" + i, now);
+}
+
+// One-time tutorial grant.
+export function finishTutorial(save, ms, now = Date.now()) {
+  if (has(save, "tutorial")) return 0;
+  flag(save, "tutorial");
+  ff(save).tutorialMs = Math.max(0, Math.round(ms));
+  return pay(save, economy.tutorialGrant, "grant", "tutorial", now) ? economy.tutorialGrant : 0;
+}
+
+export { districtOf };

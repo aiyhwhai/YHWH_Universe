@@ -23,7 +23,7 @@ jobs:
           node-version: '22'
       - name: Check JavaScript and release assets
         run: |
-          for module in src/*.js; do node --check "$module"; done
+          for module in src/*.js src/save/*.js fleecefall/src/*.js; do node --check "$module"; done
           node --test tests/*.test.mjs
       - name: Test and build the Live Flock worker
         working-directory: live-flock

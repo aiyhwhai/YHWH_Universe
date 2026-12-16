@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#1a0b4a" />
+    <title>RocketSheep Fleecefall</title>
+    <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
+    <link rel="icon" href="../img/mark.png" />
+    <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
+    <link rel="modulepreload" href="src/main.js?v=99489607ad71" />
+    <link rel="stylesheet" href="fleecefall.css?v=6d1a51242dea" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Your home island"></canvas>
+    <div id="boot" role="status">
+      <div class="bootMark" aria-hidden="true"></div>
+      <p>Spinning up the Fleece Belt…</p>
+    </div>
+
+    <!-- Opening -->
+    <div id="cinema" hidden>
+      <div class="bar top"></div>
+      <div class="bar bottom"></div>
+      <p id="caption" aria-live="polite"></p>
+      <button id="skip" type="button">Skip <kbd>Esc</kbd></button>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" hidden>
+      <div class="hudLeft">
+        <button id="woolChip" class="chip" type="button" aria-label="Wool">
+          <i class="ico wool" aria-hidden="true"></i><b id="wool">0</b>
+          <span id="woolDelta" aria-hidden="true"></span>
+        </button>
+        <button id="medalChip" class="chip" type="button" aria-label="Medals">
+          <i class="ico medal" aria-hidden="true"></i><b id="medalCount">0</b>
+        </button>
+        <span id="place" class="placeName"></span>
+      </div>
+      <div class="hudRight">
+        <button id="soundBtn" class="round" type="button" aria-pressed="false" aria-label="Sound"><i class="ico sound" aria-hidden="true"></i></button>
+        <button id="mapBtn" class="round" type="button" aria-label="Star map (M)"><i class="ico map" aria-hidden="true"></i></button>
+        <button id="buildBtn" class="round" type="button" aria-label="Build (B)"><i class="ico build" aria-hidden="true"></i></button>
+        <button id="pauseBtn" class="round" type="button" aria-label="Pause menu (Esc)"><i class="ico menu" aria-hidden="true"></i></button>
+      </div>
+      <div id="goal" aria-live="polite"></div>
+      <button id="prompt" type="button" hidden></button>
+      <div id="teach" aria-live="polite"></div>
+      <div id="toasts" aria-live="polite"></div>
+      <div id="fuel" aria-hidden="true"><i></i></div>
+    </div>
+
+    <!-- Touch -->
+    <div id="touch" hidden>
+      <div id="stickZone"></div>
+      <div id="lookZone"></div>
+      <div id="stick"><i></i></div>
+      <button id="jumpBtn" type="button" aria-label="Jump, hold for jetpack">Jump</button>
+      <button id="useBtn" type="button" aria-label="Use">Use</button>
+    </div>
+
+    <!-- Builder -->
+    <div id="builder" hidden>
+      <div class="buildTop">
+        <button id="buildDone" class="primary" type="button">Done</button>
+        <span id="buildHint">Pick a piece, then tap the island to place it.</span>
+        <button id="buildUndo" type="button" disabled>Undo</button>
+      </div>
+      <div id="selection" hidden>
+        <b id="selName"></b>
+        <button data-act="rotate" type="button">Rotate <kbd>R</kbd></button>
+        <button data-act="move" type="button">Move</button>
+        <button data-act="store" type="button">Store <kbd>Del</kbd></button>
+      </div>
+      <div class="tray">
+        <div id="cats" role="tablist"></div>
+        <div id="items" role="list"></div>
+      </div>
+    </div>
+
+    <!-- Star map -->
+    <div id="starmap" hidden>
+      <div class="mapTop">
+        <h2>Star map</h2>
+        <p>Pick an island. Fly there, or warp straight in.</p>
+        <button id="mapClose" type="button" aria-label="Close the star map">Close <kbd>Esc</kbd></button>
+      </div>
+      <div id="mapPins"></div>
+      <aside id="mapCard" aria-live="polite"></aside>
+    </div>
+
+    <!-- Panels and the pause menu -->
+    <div id="veil" hidden></div>
+    <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+      <header>
+        <h2 id="panelTitle"></h2>
+        <button id="panelClose" type="button" aria-label="Close">✕</button>
+      </header>
+      <div id="panelBody"></div>
+    </section>
+
+    <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
+    <script type="module" src="src/main.js?v=99489607ad71"></script>
+  </body>
+</html>
