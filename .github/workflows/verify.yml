@@ -18,6 +18,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history, so tests/arseus.test.mjs can hold the decree log
+          # against main (append-only: no earlier version is ever erased).
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
