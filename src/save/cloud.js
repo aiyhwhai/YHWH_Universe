@@ -14,7 +14,7 @@
 // Signed out, everything stays local, as for any guest. Signed in, the save is
 // pushed a moment after each change, rewards wait in `wool.pending` until the
 // server confirms them (also across reloads and offline spells), and Wool is
-// spent only through the server. docs/save/sync.md describes every state.
+// spent only through the server. docs/save/ledger.md describes every state.
 import { normalise, earnLocal } from "./schema.js";
 import {
   mergeSaves,
@@ -178,8 +178,10 @@ export function createCloud({
   }
 
   // Adopt a merged or downloaded copy as this device's game.
+  // Nothing about the sync advances unless the copy is really stored.
   function adopt(next) {
-    handle.replace(next, now());
+    if (!handle.replace(next, now()))
+      throw new Error(handle.stale ? "stale-tab" : "storage");
   }
 
   function backoff() {
@@ -239,8 +241,10 @@ export function createCloud({
     for (let round = 0; round < 3; round++) {
       if (handle.stale) throw new Error("stale-tab");
       const sentRev = handle.save.rev;
+      // What is sent is what becomes agreed, not later edits made meanwhile.
+      const sent = cloudCopy(handle.save);
       const { status, body } = await call("push", {
-        save: cloudCopy(handle.save),
+        save: sent,
         base: meta.version ?? 0,
         device: meta.device,
         replace,
@@ -248,14 +252,20 @@ export function createCloud({
       if (status === 200) {
         meta.version = body.version;
         saveMeta();
-        agreed(handle.save);
+        agreed(sent);
         serverWool(body.wool);
         if (handle.save.rev === sentRev) dirty = false;
         return true;
       }
       if (status === 409 && body.error === "stale") {
+        const cloud = fromCloud(body);
+        if (cloud.save && cloud.save.id !== handle.save.id) {
+          // A different game arrived meanwhile: never merge two games unasked.
+          offerChoice(cloud);
+          return false;
+        }
         // Another device wrote first: take its copy, keep both sets of progress.
-        await reconcile(fromCloud(body));
+        await reconcile(cloud);
         continue;
       }
       if (status === 409 && body.error === "other-game") {
@@ -273,6 +283,8 @@ export function createCloud({
       meta.version = 0;
       return;
     }
+    // Two different games are only ever combined by the player's choice.
+    if (cloud.save.id !== handle.save.id) throw new Error("other-game");
     const local = dirty;
     // Without local changes the cloud's choices simply win.
     const merged = mergeSaves(handle.save, cloud.save, {

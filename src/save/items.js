@@ -42,11 +42,9 @@ export function grantItem(save, id) {
   if (kind !== "part" || !Number.isInteger(s) || s < 0 || s >= vehicleParts)
     return false;
   if (!Number.isInteger(r) || r < 1 || r > 3) return false;
-  // A part needs its vehicle; the server only sells parts for owned ones.
-  if (!garage[key]) {
-    if (!free.includes(key)) garage[key] = vehicleSpec(null);
-    else return false;
-  }
+  // A part needs its vehicle; the server only sells or carries parts for
+  // vehicles that are owned, and a part never brings a vehicle with it.
+  if (!garage[key]) return false;
   if (garage[key].rank[s] >= r) return false;
   garage[key].rank[s] = r;
   return true;

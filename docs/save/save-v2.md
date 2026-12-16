@@ -49,7 +49,7 @@ Build list tasks B1 and B2. This is the reference for the one save file behind R
 | `garage.flight` | boolean | Fly the orbit ship instead of the jetpack in free flight |
 | `wool.local` | integer | Wool earned on this device that the server does not hold. Never bought Wool. A new game starts at 0 |
 | `wool.server` | `{ balance, revision, at }` or null | The last balance the server reported. A display copy only |
-| `wool.pending` | list of `{ id, kind, ref, amount, at }` | Rewards earned while signed in that the server has not confirmed yet. Up to 200, each with a unique `id` so it can be credited once. `amount` is only what the game expects to show; the server pays from its own table |
+| `wool.pending` | list of `{ id, kind, ref, amount, at, result? }` | Rewards earned while signed in that the server has not confirmed yet. Up to 200, each with a unique `id` so it can be credited once. `amount` is only what the game expects to show; the server pays from its own table. A finish claim also carries the run's `result { tier, time, score }`, which the server checks |
 | `medals` | `{ "game/event": medal }` | One entry per event played |
 | medal | `{ tier, time, score, runs, at, verified }` | `tier` 0 none, 1 bronze, 2 silver, 3 gold. `time` is the best in ms, `score` the best points, either can be null. `runs` counts finishes and `at` is when the tier last rose. `verified` is true only after the server confirmed it |
 | `progress` | `{ gameId: object }` | Per-game state that is not a medal, for example Lyra's keys per chapter |
@@ -97,8 +97,7 @@ The rate is `WOOL_PER_CREDIT` in `migrate.js`. The economy draft multiplies toda
 
 ## Notes for the next tasks
 
-- **B6 cloud sync.** The server's `save` op accepts only the old shape today and the worker caps a request at 26 KB. Sync needs a v2 op and a larger cap for it. Send the save without `settings`.
-- **B4 ledger.** `wool.server` and `wool.pending` are the client half of the ledger. See the trust rules for the contract.
+- **B4 to B7** are built: see [ledger.md](ledger.md). `src/save/cloud.js` syncs this save, `merge.js` combines two copies without losing progress, and `handle.replace()` in `store.js` adopts a merged copy.
 - **C5 and F3.** Buying a piece adds to `island.owned`; placing adds to `island.pieces`. Piece IDs need a catalogue before the shop opens.
 - **F1 and F2.** A new game starts with 0 Wool (`STARTER_WOOL` in `schema.js`), because the economy draft pays a grant for finishing the tutorial instead of a starting balance. Change the constant if the agreed economy says otherwise.
 - **D6.** The first-time medal bonus is per game and tier. Compare `gameTier` before and after `recordRun` to know which bonuses a run has just earned.

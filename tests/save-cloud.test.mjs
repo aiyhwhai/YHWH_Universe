@@ -33,9 +33,15 @@ function device(srv, name) {
   const storage = new Memory();
   const handle = openSave(storage, { random });
   const timers = [];
-  const net = { up: true, loseReplies: false };
+  const net = { up: true, loseReplies: false, during: null };
   const send = async (payload) => {
     if (!net.up) throw new Error("offline");
+    // Something the player does while this request is on its way.
+    if (net.during) {
+      const fn = net.during;
+      net.during = null;
+      fn(payload);
+    }
     const reply = await srv.send(payload);
     if (net.loseReplies) throw new Error("lost");
     return reply;
@@ -489,4 +495,117 @@ test("replace() adopts a copy as the newest game and keeps the handle", () => {
   assert(save.rev > 1);
   assert.equal(JSON.parse(storage.getItem(KEY)).pilot.sheep, "club");
   assert.equal(h.write(), true, "writing continues normally");
+});
+
+test("a part never brings its paid vehicle with it", async () => {
+  const srv = server();
+  const pilot = await srv.signIn();
+  const r = await pilot.as("carry", {
+    save: "s-00000000000000c1",
+    rev: 0,
+    wool: 0,
+    items: ["part/crown/0/1", "part/merino/0/1"],
+  });
+  assert.deepEqual(r.body.items, ["part/merino/0/1"]);
+  assert.deepEqual(r.body.kept, ["part/crown/0/1"]);
+  const save = freshSave({ random });
+  await pilot.as("push", { save, base: 0 });
+  const pulled = (await pilot.as("pull")).body.save;
+  assert.equal(pulled.garage.vehicles.crown, undefined);
+  assert.equal(pulled.garage.vehicles.merino.rank[0], 1);
+  assert.equal(grantItem(pulled, "part/crown/0/1"), false);
+});
+
+test("replace() refuses to write over a later game from another tab", () => {
+  const storage = new Memory();
+  const a = openSave(storage, { random });
+  a.write();
+  const b = openSave(storage, { random });
+  b.save.pilot.sheep = "party";
+  b.write();
+  const merged = structuredClone(a.save);
+  merged.pilot.sheep = "lab";
+  assert.equal(a.replace(merged), false);
+  assert.equal(a.stale, true);
+  assert.equal(JSON.parse(storage.getItem(KEY)).pilot.sheep, "party");
+});
+
+test("when the merged copy cannot be stored, nothing is uploaded over the cloud", async () => {
+  const srv = server();
+  const a = device(srv, "laptop"),
+    b = device(srv, "phone");
+  playAsGuest(a);
+  const pilot = await srv.signIn();
+  await a.cloud.signIn(pilot.session);
+  await b.cloud.signIn(pilot.session);
+  recordRun(b.save, "sky-mail/route-9", { tier: 3, time: 100000 });
+  b.handle.write();
+  await b.tick();
+  const version = srv.sql.prepare("SELECT version FROM pilot_saves").get().version;
+  // The laptop's storage is full when it tries to store the merge.
+  a.save.pilot.sheep = "lab";
+  a.handle.write();
+  const set = a.storage.setItem.bind(a.storage);
+  a.storage.setItem = (k, v) => {
+    if (k === KEY) throw new Error("quota");
+    set(k, v);
+  };
+  await a.tick();
+  assert.equal(a.cloud.state.status, "error");
+  assert.equal(srv.sql.prepare("SELECT version FROM pilot_saves").get().version, version);
+  // Storage is back: the merge goes through and both changes survive.
+  a.storage.setItem = set;
+  await a.cloud.flush();
+  await b.cloud.flush();
+  assert.equal(b.save.medals["sky-mail/route-9"].tier, 3);
+  assert.equal(b.save.pilot.sheep, "lab");
+});
+
+test("choosing this device's game never merges into a game that arrived meanwhile", async () => {
+  const srv = server();
+  const home = device(srv, "home");
+  playAsGuest(home);
+  const pilot = await srv.signIn();
+  await home.cloud.signIn(pilot.session);
+  const work = device(srv, "work");
+  recordRun(work.save, "snooker/house-1", { tier: 1, score: 40 });
+  work.handle.write();
+  await work.cloud.signIn(pilot.session);
+  assert.equal(work.cloud.state.status, "choose");
+  // While the question is open, home plays on.
+  recordRun(home.save, "ring-rally/gate-7", { tier: 1, time: 90000 });
+  home.handle.write();
+  await home.tick();
+  const state = await work.cloud.choose("device");
+  assert.equal(state.status, "choose", "asked again with the newer game");
+  assert.notEqual(work.save.id, home.save.id);
+  assert.equal(state.choice.cloud.medals, 3);
+});
+
+test("an edit made while an upload is on its way is not lost to a later merge", async () => {
+  const srv = server();
+  const a = device(srv, "laptop"),
+    b = device(srv, "phone");
+  playAsGuest(a);
+  const pilot = await srv.signIn();
+  await a.cloud.signIn(pilot.session);
+  await b.cloud.signIn(pilot.session);
+  a.save.pilot.sheep = "party";
+  a.handle.write();
+  a.net.during = (payload) => {
+    if (payload.op !== "push") return;
+    a.save.pilot.sheep = "astro";
+    a.handle.write();
+  };
+  await a.tick();
+  // The phone takes the pushed copy and changes something else.
+  await b.cloud.flush();
+  recordRun(b.save, "comet-chase/loop", { tier: 1, time: 90000 });
+  b.handle.write();
+  await b.tick();
+  await a.tick();
+  await b.cloud.flush();
+  assert.equal(a.save.pilot.sheep, "astro");
+  assert.equal(b.save.pilot.sheep, "astro");
+  assert.equal(a.save.medals["comet-chase/loop"].tier, 1);
 });

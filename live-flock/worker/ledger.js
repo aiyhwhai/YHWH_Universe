@@ -554,6 +554,15 @@ async function carry(s, pilot, body, now, reply) {
           continue;
         }
         if (seen.has(entry.key)) continue;
+        // A part comes over only with its vehicle, owned or carried before it.
+        if (
+          entry.kind === "part" &&
+          !Object.values(freeVehicles).includes(entry.vehicle) &&
+          !owned.has("vehicle/" + entry.vehicle)
+        ) {
+          kept.push(id);
+          continue;
+        }
         seen.add(entry.key);
         const have = owned.get(entry.key) ?? 0;
         if (have >= entry.count) continue;

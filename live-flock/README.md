@@ -12,3 +12,9 @@ POST /v1/account accepts the game origin and text/plain JSON. Phantom signs a si
 
 Sessions expire in 12 hours. The service stores digests of session secrets and provider identifiers, a random public callsign ID and the user's optional game snapshot. Guest sessions are still separate. The snapshot is a private convenience save, never a trusted score or financial record. Use node --test test.mjs accounts.test.mjs before publishing. The schema-only 0003 migration leaves the existing relay tables untouched.
 
+
+## Wool ledger and cloud saves
+
+The same endpoint holds the signed-in player's Wool balance, checks rewards before paying them, keeps one cloud copy of the v2 save and moves a guest's progress into the account at sign-in (build list B4 to B7). The balance is an append-only ledger whose chain the database enforces with triggers; prices and payouts come from the server's own tables in `../src/save/economy.js`, never from a request. No payment, signing or on-chain step exists here. Apply `drizzle/0006_wool.sql` before serving. `docs/save/ledger.md` in the repository root documents every operation.
+
+`npm run build` now bundles `worker/` with the shared modules in `../src/save/` (scripts/build.mjs), and `npm run validate` runs a signed-in pilot through the bundle. Run `node --test test.mjs accounts.test.mjs moon.test.mjs ledger.test.mjs`.
