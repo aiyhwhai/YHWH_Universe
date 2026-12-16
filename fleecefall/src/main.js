@@ -4,26 +4,26 @@
 import { T } from "./models.js?v=80a858ba67a5";
 import { loadOverrides, dispose } from "./models.js?v=80a858ba67a5";
 import { createEngine, particles } from "./engine.js?v=f45a9d87b866";
-import { createInput, bindable, keyName, reserved } from "./input.js?v=6105c91acd32";
+import { createInput, bindable, keyName, reserved } from "./input.js?v=570c2f6ebac4";
 import { createPlayer } from "./player.js?v=0f283638f015";
-import { buildHome, buildHub } from "./worlds.js?v=72cf3cb23e4c";
-import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=201b89482ec4";
-import { createBuilder } from "./builder.js?v=b6dae4dd317a";
-import { createStarMap } from "./starmap.js?v=7f80d5c03fb9";
+import { buildHome, buildHub } from "./worlds.js?v=762b43ff4732";
+import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=fd2c9b45661d";
+import { createBuilder } from "./builder.js?v=6f95ec04355b";
+import { createStarMap } from "./starmap.js?v=49b73949d1fd";
 import { createOnline } from "./online.js?v=2c53d408ee64";
-import { createSocial } from "./social.js?v=ca1b6bd3848a";
-import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=5eecf66460bc";
-import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=028d261b1612";
-import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=137c8dcbf5b9";
-import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=02dfd5701beb";
+import { createSocial } from "./social.js?v=86dbb44b0265";
+import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=4be739c7a3ec";
+import { $, $$, esc, fmt, toast, setWool, prompt, openPanel, closePanel, panelOpen, setPlace, setGoal, woolIcon, medalDots, tierTag, teach } from "./ui.js?v=26e1932871cd";
+import { sfx, setSound, soundOn, setCueHandler } from "./audio.js?v=c1367bf93dfa";
+import { buildWallSheep, createWallSheep, wallsheepOpen, setWallsheep } from "./wallsheep.js?v=81dc8132e31c";
 import { createDiagnostics } from "./diagnostics.js?v=ff4e6ceedb20";
 import { item as shopItem } from "../../src/save/economy.js?v=59bfeed4e48b";
 import { openSave } from "../../src/save/store.js?v=a81b4e429c87";
 import { woolBalance, gameTier, SCHEMA, normalise } from "../../src/save/schema.js?v=59ec2d3bbf37";
 import { sheep as sheepIds, starters, vehicles as vehicleList, freeVehicles } from "../../src/save/catalog.js?v=2ed1dd4c5271";
 import { sheepLooks, make } from "./models.js?v=80a858ba67a5";
-import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=66eb3ee17ef1";
-import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=9da9c566d64f";
+import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=3a17df65cc9c";
+import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=4854322f67c3";
 
 const params = new URLSearchParams(location.search);
 const VERSION = "0.1.0";
@@ -829,7 +829,7 @@ async function start() {
   }
   // Section E: games rebuilt inside Fleecefall, loaded on first use.
   let playing = null;
-  const loadPlay = () => (playing ??= import("./play.js?v=89f64ba0e714").then((m) => (ctx.play$ = m.createPlay(ctx))));
+  const loadPlay = () => (playing ??= import("./play.js?v=ff5846b54298").then((m) => (ctx.play$ = m.createPlay(ctx))));
   ctx.loadPlay = loadPlay;
   ctx.refreshHud = () => refreshHud();
   function gamePanel(game) {
@@ -1023,7 +1023,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=77c45fef8022").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=2bc8a288cab3").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();

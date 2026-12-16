@@ -10,8 +10,8 @@ import { raceView } from "../../src/race-view.js?v=4993f58f2548";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
 import { sheep, group } from "../../src/models.js?v=d9f1f303d1fb";
 import { skyDome, starField } from "./engine.js?v=f45a9d87b866";
-import { circuitTier } from "./play-events.js?v=7662750b0d49";
-import { t } from "./strings.js?v=5eecf66460bc";
+import { circuitTier } from "./play-events.js?v=2ec36e2726ad";
+import { t } from "./strings.js?v=4be739c7a3ec";
 
 const stubIds = ["raceRank", "raceItem", "raceTip", "raceLap", "raceSpeed", "raceTimer", "raceSector", "raceLife", "raceInfo", "raceHUD", "boost"];
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];

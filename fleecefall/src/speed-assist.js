@@ -1,7 +1,7 @@
 // Fleece Speed's own rules on top of the classic simulation: the garage it
 // reads, rival pace (E3) and the driving assists (E4). Pure, for Node tests.
 import { garage as classicGarage, calendar, unlocked } from "../../src/paddock.js?v=f75a472bfc08";
-import { catalogue } from "./play-events.js?v=7662750b0d49";
+import { catalogue } from "./play-events.js?v=2ec36e2726ad";
 
 // Rival pace (E3): a share of each rival's top speed. Standard is the classic ladder.
 export const paces = Object.freeze({ relaxed: 0.955, standard: 1, fierce: 1.03 });

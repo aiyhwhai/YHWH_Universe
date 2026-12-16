@@ -224,3 +224,42 @@ test("Macaron Run and Comet Capers: the hop crosses, a fall costs three seconds,
   assert.equal(hopTier(6, 10, 0), 0);
   assert.deepEqual([capersTier(false, 36, 36, 3, 3), capersTier(true, 10, 36, 1, 3), capersTier(true, 22, 36, 1, 3), capersTier(true, 31, 36, 2, 3), capersTier(true, 31, 36, 3, 3)], [0, 1, 2, 2, 3]);
 });
+
+test("Wild Flock: trails are winnable with bracing, reckless play loses late trails, and the ladders hold", async () => {
+  const W = await import("../src/wild.js");
+  const { pilotStats, pilotIndex, duelChoice } = await import("../fleecefall/src/game-wild.js");
+  const { wildTier, duelTier } = await import("../fleecefall/src/play-events.js");
+  const trail = (foes, brace, seed) => {
+    let r = seed;
+    const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    let s = null, balls = 5, won = 0, caught = 0;
+    for (const k of foes) {
+      const hp = s?.hp;
+      s = W.battle(pilotIndex("god"), pilotStats({ pilot: { flock: [] } }), W.creature[k], [0, 0], balls);
+      if (hp != null) s.hp = Math.min(s.max, hp + Math.round(s.max * 0.25));
+      while (!s.result) {
+        let a = "tap";
+        if (W.ready(s, "catch")) a = "catch";
+        else if (brace && W.intent(s).big && W.ready(s, "rest")) a = "rest";
+        else if (W.ready(s, "power") && s.foe > W.catchLine(s) + 25) a = "power";
+        W.turn(s, a, rnd);
+      }
+      balls = s.balls;
+      if (s.result === "lost") break;
+      won++;
+      if (s.result === "caught") caught++;
+    }
+    return wildTier(won, foes.length, caught);
+  };
+  const ev = Object.fromEntries(catalogue["wild-flock"].map((e) => [e.id, e]));
+  for (let seed = 1; seed <= 10; seed++) {
+    assert.equal(trail(ev["star-trail"].foes, true, seed), 3, "a braced run clears the last trail");
+    assert.equal(trail(ev["ember-trail"].foes, false, seed), 0, "never bracing loses the ember trail");
+  }
+  assert.ok(locked("wild-flock", ev["island-trail"], freshSave()));
+  assert.equal(locked("wild-flock", ev["meadow-trail"], freshSave()), "");
+  assert.deepEqual([wildTier(2, 3, 2), wildTier(3, 3, 0), wildTier(3, 3, 1), wildTier(3, 3, 3)], [0, 1, 2, 3]);
+  assert.deepEqual([duelTier("lost", 90), duelTier("draw", 50), duelTier("win", 10), duelTier("win", 40), duelTier("win", 70)], [0, 0, 1, 2, 3]);
+  const me = { cool: 0, rest: 0, hp: 100, sp: W.power(0) };
+  assert.ok([0, 1, 2].includes(duelChoice(me, { sp: W.power(1) }, 1)));
+});

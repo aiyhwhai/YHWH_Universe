@@ -7,7 +7,7 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=5eecf66460bc";
+import { N_ } from "./strings.js?v=4be739c7a3ec";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters } from "../../src/save/migrate.js?v=c0f88b98ebac";
 
 const list = (rows) => {
@@ -38,6 +38,8 @@ export const groups = Object.freeze({
   flights: N_("Flights"),
   free: N_("Free flight"),
   bonus: N_("Bonus run"),
+  trails: N_("Wild trails"),
+  duel: N_("Duel"),
 });
 
 const skyCup = [
@@ -70,6 +72,13 @@ export const catalogue = Object.freeze({
   "comet-capers": list([
     ...capersChapters.map((id, i) => ({ id, name: capersNames[i], kind: N_("Platform chapter"), group: "chapters", chapter: i })),
     { id: "macaron-run", name: "Macaron Run", kind: N_("Eight macarons, two of them drifting"), group: "bonus", hop: true },
+  ]),
+  "wild-flock": list([
+    { id: "meadow-trail", name: "Candy Meadow trail", kind: N_("Three wild sheep · levels 1 to 2"), group: "trails", foes: ["bonbon", "sleet", "berry"], tint: "#7ce08a" },
+    { id: "island-trail", name: "Four Islands trail", kind: N_("Three wild sheep · level 3"), group: "trails", foes: ["quartz", "kip", "buzz"], tint: "#41daba" },
+    { id: "ember-trail", name: "Ember and Twilight trail", kind: N_("Three wild sheep · level 4"), group: "trails", foes: ["flare", "bat", "lune"], tint: "#ffa16b" },
+    { id: "star-trail", name: "Star Harbour trail", kind: N_("Three wild sheep · levels 5 to 6"), group: "trails", foes: ["storm", "coral", "nova"], tint: "#a89afd" },
+    { id: "flock-duel", name: "Flock Duel", kind: N_("Both sides choose at once"), group: "duel", duel: true, tint: "#ffd958", next: null },
   ]),
   "lyras-lantern": list(lyraChapters.map((id, i) => ({ id, name: lyraNames[i], kind: N_("Three seals and a guardian"), group: "chapters", chapter: i }))),
   "comet-wing": list(wingStages.map((id, i) => ({ id, name: wingNames[i], kind: wingKinds[i], group: "routes", stage: i }))),
@@ -108,6 +117,11 @@ export const options = Object.freeze({
 export function locked(game, ev, save) {
   if (game === "lyras-lantern" && ev.chapter > 0 && save.progress?.["lyras-lantern"]?.chapters?.[ev.chapter - 1]?.won !== true) return N_("Opens when the chapter before is cleared.");
   const tier = (id) => save.medals[game + "/" + id]?.tier || 0;
+  if (game === "wild-flock" && ev.foes) {
+    const order = ["meadow-trail", "island-trail", "ember-trail", "star-trail"];
+    const i = order.indexOf(ev.id);
+    if (i > 0 && !tier(order[i - 1])) return N_("Opens when you finish the trail before.");
+  }
   if (game === "comet-capers" && ev.chapter > 0 && !tier(capersChapters[ev.chapter - 1])) return N_("Opens when the chapter before is cleared.");
   if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens when you finish this track in the standard class.");
   if (game === "cloud-court" && ev.cup > 1 && !tier("sky-cup-" + (ev.cup - 1))) return N_("Win the round before to play here.");
@@ -157,6 +171,19 @@ export function hopTier(score, total, falls) {
   if (score < 7) return 0;
   if (!falls && total < 16) return 3;
   return total < 24 ? 2 : 1;
+}
+
+// Wild Flock trails: win all three battles (a knock-out or a catch) for
+// bronze, catch one for silver, all three for gold. Star balls are scarce
+// (five, and two back per finished trail), so gold is a choice.
+export function wildTier(won, total, caught) {
+  if (won < total) return 0;
+  return caught >= total ? 3 : caught >= 1 ? 2 : 1;
+}
+// Flock Duel: a win is bronze, with 40 HP left silver, 70 gold.
+export function duelTier(result, hp) {
+  if (result !== "win") return 0;
+  return hp >= 70 ? 3 : hp >= 40 ? 2 : 1;
 }
 
 // Jetpack games: finishing the round is bronze, a quick time silver or gold.
