@@ -1,9 +1,9 @@
 // RocketSheep Fleecefall: districts, games, set pieces and the economy numbers
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
-import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=29097f4cf1ba";
-import { payouts } from "../../src/save/economy.js?v=1d88e690d808";
-import { localise } from "./strings.js?v=4578817b4b73";
+import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=45280284bb4f";
+import { payouts } from "../../src/save/economy.js?v=1375e49c301b";
+import { localise } from "./strings.js?v=90f205f65aae";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -114,7 +114,7 @@ export const games = Object.freeze({
     name: "Wild Flock",
     kind: "flagship",
     blurb:
-      "Find, battle and catch twelve wild sheep. Caught sheep join your wardrobe.",
+      "Find, battle and catch twenty-two wild sheep on six trails. Caught sheep join your wardrobe.",
     links: [L("Field guide", "guide")],
   },
   snooker: {

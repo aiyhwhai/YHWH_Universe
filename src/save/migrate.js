@@ -4,15 +4,16 @@
 // Self-contained on purpose: the old modules are being rebuilt, so every legacy
 // ID this needs is frozen here. tests/save-migrate.test.mjs checks these
 // tables against the old modules for as long as those exist.
-import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js?v=8c71d5ae8bc7";
+import { SCHEMA, limits, normalise, vehicleSpec } from "./schema.js?v=3857dc85c369";
 import {
   sheep,
   starters,
+  wildFlock,
   vehicles,
   freeVehicles,
   trails,
   aureusLook,
-} from "./catalog.js?v=29097f4cf1ba";
+} from "./catalog.js?v=45280284bb4f";
 
 // Fred's decision of 16 December 2026: 1 old candy credit becomes 1,000 Wool,
 // and zero stays zero. Vehicle and part prices are rescaled by the same factor
@@ -130,9 +131,7 @@ export function migrateOdyssey(
   };
 
   // Pilot. Wild sheep are available only once caught, as today.
-  const flock = sheep
-    .slice(starters)
-    .filter((k) => list(bag.caught).includes(k));
+  const flock = wildFlock.filter((k) => list(bag.caught).includes(k));
   const can = (k) =>
     sheep.indexOf(k) > -1 && (sheep.indexOf(k) < starters || flock.includes(k));
   const chosen = can(v1.pilot) ? v1.pilot : sheep[0];

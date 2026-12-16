@@ -9,7 +9,7 @@ import {
   ring,
   batch,
   white,
-} from "./models.js?v=d9f1f303d1fb";
+} from "./models.js?v=0f7d92e42103";
 import { opponentFor, points } from "./tennis.js?v=6b267296c705";
 
 const midnight = "#19194d",

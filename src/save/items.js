@@ -16,8 +16,8 @@ import {
   rocketParts,
   outfits,
   gear,
-} from "./catalog.js?v=29097f4cf1ba";
-import { vehicleSpec } from "./schema.js?v=8c71d5ae8bc7";
+} from "./catalog.js?v=45280284bb4f";
+import { vehicleSpec } from "./schema.js?v=3857dc85c369";
 
 const free = Object.values(freeVehicles);
 const paid = (key) => vehicles.some(([k]) => k === key) && !free.includes(key);
