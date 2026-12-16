@@ -1,9 +1,12 @@
-name: Verify RocketSheep Pages
+name: Verify
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+# YHWH_Universe is a standalone rebuild, not a mirror of the HWYH site, and it
+# has no GitHub Pages site of its own, so this check tests the code itself and
+# does not compare files with any live deployment.
 permissions:
   contents: read
 concurrency:
@@ -28,17 +31,3 @@ jobs:
           node --test test.mjs accounts.test.mjs moon.test.mjs
           npm run build
           npm run validate
-      # The repository's native pages-build-deployment action publishes main.
-      - name: Compare live Pages files with this commit
-        if: github.ref == 'refs/heads/main'
-        run: |
-          for path in index.html universe.html src/* assets/* img/*; do
-            for attempt in {1..18}; do
-              if curl --max-time 25 -fsSL "https://aiyhwhai.github.io/HWYH/$path?v=$GITHUB_SHA-$attempt" -o "$RUNNER_TEMP/live" && cmp -s "$path" "$RUNNER_TEMP/live"; then
-                echo "Verified $path"
-                break
-              fi
-              if [ "$attempt" = 18 ]; then echo "::error::Pages mismatch for $path"; exit 1; fi
-              sleep 10
-            done
-          done
