@@ -261,8 +261,11 @@ export function createStarMap(ctx) {
     const shown = [...pins.querySelectorAll(".pin")].filter((b) => b.style.display !== "none");
     shown.sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
     const boxes = [];
+    // No label goes under the title row (its search box and Close button):
+    // a pin drawn there would be partly covered (J5). Pins sit 12 px below `top`.
+    const floor = $("#starmap .mapTop").getBoundingClientRect().bottom - 8;
     for (const b of shown) {
-      let top = parseFloat(b.style.top);
+      let top = Math.max(floor, parseFloat(b.style.top));
       const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
       for (let tries = 0; tries < 8; tries++) {
         const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);

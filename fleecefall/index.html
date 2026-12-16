@@ -13,7 +13,7 @@
     <meta name="description" content="A sheep crash-lands a rocket on a bare floating island. Every game you play across the Fleece Belt grows your island or your rocket." />
     <link rel="icon" href="icon.png" />
     <link rel="modulepreload" href="../assets/three.module.min.js?v=f7cee3c75334" />
-    <link rel="modulepreload" href="src/main.js?v=1fd586b49700" />
+    <link rel="modulepreload" href="src/main.js?v=a84a77c37fdd" />
     <!-- K2: every module main.js loads, fetched in parallel instead of one level at a time. tests/fleecefall.test.mjs keeps this list in step. -->
     <link rel="modulepreload" href="src/models.js?v=f2ed5f588d62" />
     <link rel="modulepreload" href="src/engine.js?v=e949e7e6704a" />
@@ -35,7 +35,7 @@
     <link rel="modulepreload" href="src/intro.js?v=ca2301d71bbe" />
     <link rel="modulepreload" href="src/ui.js?v=91a89bf671eb" />
     <link rel="modulepreload" href="src/builder.js?v=865ed23cb03d" />
-    <link rel="modulepreload" href="src/starmap.js?v=29ac264fd8f1" />
+    <link rel="modulepreload" href="src/starmap.js?v=874e367fe3e8" />
     <link rel="modulepreload" href="src/finder.js?v=3039e47a27a4" />
     <link rel="modulepreload" href="src/wallsheep.js?v=677cff31297e" />
     <link rel="modulepreload" href="src/online.js?v=eaee09d06c33" />
@@ -49,7 +49,7 @@
     <link rel="modulepreload" href="src/diagnostics.js?v=ff4e6ceedb20" />
     <link rel="modulepreload" href="../src/save/store.js?v=0756171f135c" />
     <link rel="preload" href="../assets/display.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="fleecefall.css?v=177f43b04c55" />
+    <link rel="stylesheet" href="fleecefall.css?v=77d7d39f427b" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
@@ -138,9 +138,9 @@
       <div class="mapTop">
         <h2 data-t="Star map">Star map</h2>
         <p data-t="Pick an island. Fly there, or warp straight in.">Pick an island. Fly there, or warp straight in.</p>
+        <div id="mapFindBox"><input id="mapFind" type="search" autocomplete="off" spellcheck="false" aria-label="Find an activity" data-t-label="Find an activity" aria-controls="mapFound" /><div id="mapFound" role="list" aria-live="polite" hidden></div></div>
         <button id="mapClose" type="button" aria-keyshortcuts="Escape"><span data-t="Close">Close</span> <kbd aria-hidden="true">Esc</kbd></button>
       </div>
-      <div id="mapFindBox"><input id="mapFind" type="search" autocomplete="off" spellcheck="false" aria-label="Find an activity" data-t-label="Find an activity" aria-controls="mapFound" /><div id="mapFound" role="list" aria-live="polite" hidden></div></div>
       <div id="mapPins" role="group" aria-label="Islands" data-t-label="Islands"></div>
       <aside id="mapCard" aria-live="polite"></aside>
     </div>
@@ -159,6 +159,6 @@
     </section>
 
     <noscript><p class="noscript">RocketSheep Fleecefall needs JavaScript and WebGL 2.</p></noscript>
-    <script type="module" src="src/main.js?v=1fd586b49700"></script>
+    <script type="module" src="src/main.js?v=a84a77c37fdd"></script>
   </body>
 </html>
