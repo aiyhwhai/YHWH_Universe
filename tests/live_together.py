@@ -144,16 +144,13 @@ def heats(browser):
         snap(pb, 'heat-result')
         print('Live heat in Fleecefall: hosted, joined by code, started on the server count, raced and placed')
 
-        # 2. An event that still plays in the classic game takes both there.
+        # 2. The classic game's start line: a heat link opened on the classic
+        # page (every raceable game now plays inside Fleecefall, but the
+        # classic page still hosts its own events).
         pa.click('[data-lh=close]')
-        pa.goto(ff + '?nosw')
-        pa.wait_for_function('window.fleecefall !== undefined && !fleecefall.opening')
-        pa.evaluate('fleecefall.openGame("sunbreak-surf", "sport")')
-        pa.click('[data-act=heats]')
-        pa.select_option('#heatEvent', 'sunbreak-surf/coral-point')
-        with pa.expect_navigation():
-            pa.click('form[data-form=heat-create] [type=submit]')
-        assert '?heat=' in pa.url and 'from=fleecefall' in pa.url, pa.url
+        heat = pa.evaluate('fleecefall.online.call("heat-create", { event: "sunbreak-surf/coral-point", checkpoints: 10 }).then(r => r.body.heat)')
+        assert heat, 'heat created'
+        pa.goto(base + '?nosw&heat=' + heat + '&from=fleecefall')
         pa.wait_for_selector('.liveHeat #lhCode')
         pa.wait_for_function('document.querySelector("#game") && !document.querySelector("#game").hidden', timeout=90000)
         pa.click('[data-lh=start]')

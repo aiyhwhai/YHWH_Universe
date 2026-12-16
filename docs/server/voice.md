@@ -20,9 +20,9 @@ Peer to peer over WebRTC, with the Live Flock server as the signalling channel (
 
 Safety tools apply as everywhere: a member you muted is never called and never heard (the server also drops their signals), blocked members don't appear in each other's room, and members under 16 can't use Loomworks at all. Media is encrypted end to end between the two browsers (DTLS-SRTP); a TURN relay passes it on without being able to read it.
 
-## Which relay: the draft decision
+## Which relay: Cloudflare Realtime TURN (decided)
 
-**Draft, for Fred to confirm: Cloudflare Realtime TURN**, with credentials minted per request by the Live Flock Worker.
+**Cloudflare Realtime TURN**, with credentials minted per request by the Live Flock Worker. Fred approved a free-tier key ("loomworks-voice"); `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` are set on the staging and production Workers. The other options below stay possible through the same settings.
 
 | Option | For | Against |
 |---|---|---|

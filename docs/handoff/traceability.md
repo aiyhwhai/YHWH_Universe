@@ -21,10 +21,10 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R11 | Provide ten events across five districts | E1 | Kept | Classic (motors.test.mjs). PR 12 keeps all 10 events and both finals. |
 | R12 | Separate Street and Orbit cup progression | E1 | Kept | Classic (motors.test.mjs). |
 | R13 | Provide throttle, braking, drift, nitro, draft, pads and rivals | E2, E3 | Improved in PR 12 | Classic velocity.js; PR 12 grip, wheelspin, drift angle, slipstream and crash changes (docs/speed.md there). E2/E3 playtests (T21, T22) not started. |
-| R14 | Provide clear desktop and mobile controls | E4, J2, J3 | Partial | Classic layouts kept. Fleecefall touch, gamepad and rebinding (PR 11, fleecefall.py §3, §9). Driving school E4 (T23) not started. |
+| R14 | Provide clear desktop and mobile controls | E4, J2, J3 | Partial | Classic layouts kept. Fleecefall touch, gamepad and rebinding (PR 11, fleecefall.py §3, §9). Driving school, assists and touch controls for every rebuilt game (E4, PR 21; tests/fleecefall-games.py). |
 | R15 | Record personal bests and single settlements | B5, G3 | Partial | Classic (speed.py). Server-checked finishes pay once (PR 9). Ghost replays G3 (T24) not started. |
-| R16 | Allow multiplayer racing | G6 | In review | Classic (speed-live.py). Live heats on the server's clock (PR 13, merged) with the client in PR 26: host or join by code from any game card with a course, shared countdown, live standings, result (live-heats.test.mjs against the real worker; tests/live_together.py with two browsers). |
-| R17 | Cover every game with direct shared simulation | B3, G6, G7, G12 | Partial | Trust rules merged (PR 6). Live heats and 2/6/12-player simulation merged (PR 13); heats client in PR 26, raceable in 28 events through the activity feed. Online snooker in PR 12. Per-activity modes written in the design doc; most not built. |
+| R16 | Allow multiplayer racing | G6 | In review | Classic (speed-live.py). Live heats on the server's clock (PR 13, merged) with the client in PR 33: host or join by code from any game card with a course, shared countdown, live standings, result (live-heats.test.mjs against the real worker; tests/live_together.py with two browsers). |
+| R17 | Cover every game with direct shared simulation | B3, G6, G7, G12 | Partial | Trust rules merged (PR 6). Live heats and 2/6/12-player simulation merged (PR 13); heats client in PR 33, raceable in 28 events through the activity feed. Online snooker in PR 12. Per-activity modes written in the design doc; most not built. |
 | R18 | Construct a dedicated exchange island and named towers | H1, I14 | In review | Classic exchange island kept. Fleecefall WallSheep district with hall, four venue buildings and desk (PR 11, fleecefall.py §12). Final art I14 not started. |
 | R19 | Use the exact Solana token | H1 | In review | fleecefall/src/market.js bestPool drops wrong chain, wrong mint, zero liquidity (fleecefall.test.mjs, PR 11); mint checked against src/rules.js. |
 | R20 | Show actual market data | H1 | In review | Price, 24h/1h change, liquidity, volume, market cap, buys/sells and age (PR 11). Tested against a stubbed feed only: api.dexscreener.com is outside this sandbox's network allowlist. |
@@ -39,7 +39,7 @@ Every requirement (R01–R40) and task (T01–T40) from Fred's reconstruction br
 | R29 | Preserve training, surfaces, skill shots and friendly play | E6, E7 | Improved in PR 12 | Training, surfaces and friendly kept; new drills and head-to-head records (PR 12). Balance pass E7 (T29) not started. |
 | R30 | Score turns, cut-offs, flips and rolls | E8 | Improved in PR 12 | Classic freestyle.test.mjs; PR 12 timing coach and move list. |
 | R31 | Support rail entries, switches, presses and exits | E8 | Improved in PR 12 | Classic freestyle.test.mjs; PR 12 rail balance and alternate lines. |
-| R32 | Improve the full arcade loop | D7 | Kept in classic | Classic arcade and passport (stargames.py). Stamps, missions and XP come home to Fleecefall (D7, PR 25). |
+| R32 | Improve the full arcade loop | D7 | Kept in classic | Classic arcade and passport (stargames.py). Stamps, missions and XP come home to Fleecefall (D7, PR 25); sixteen games play inside Fleecefall on the common frame (PR 21, PR 28). |
 | R33 | Rebuild the packed assets in Blender | I2, I3 | Started | Classic packs kept. Blender sheep, rocket and pad in Fleecefall in PR 14. |
 | R34 | Deliver a working editable Blender project | I2 | Started | Scripted Blender pipeline (I2, per build list). |
 | R35 | Review and improve every visual element individually | I17 | Not started | Per-element art sign-off I17 (T13-T20) not started. |
@@ -63,8 +63,8 @@ The brief's backlog lists these by priority; they are in number order here.
 | T06 | P0 | Validate cloud restore with a test account | R40 | B6 | In review | PR 24: a real test account on staging pushes, restores on a second device, refuses a stale push and undoes a replacement (remote.mjs, tests/staging.py §3, Live checks workflow). |
 | T07 | P0 | Add staged browser regression jobs for the critical path | R37 | A7 | In review | CI runs 26 browser suites plus Node and worker tests. PR 24 adds the Live checks workflow: 15 server checks and the browser critical path against the deployed staging, on server PRs, daily and by hand. |
 | T08 | P0 | Define which scores and rewards must be authoritative | R17 | B3 | Done | docs/save/trust-rules.md (PR 6). |
-| T09 | P1 | Create a versioned race service after T08 | R17 | G6 | In review | Server-stamped heats with replay log merged (PR 13); client in PR 26 (live-heats.test.mjs races two pilots through the real worker on a virtual clock). |
-| T10 | P1 | Stabilise live finishes and reconnects | R16 | G6 | In review | Silent racer drop and idempotent retries merged (PR 13). Client queue in PR 26: checkpoints in order, spaced, a lost reply resent and counted once, a reload mid-race resumes from the server's count. |
+| T09 | P1 | Create a versioned race service after T08 | R17 | G6 | In review | Server-stamped heats with replay log merged (PR 13); client in PR 33 (live-heats.test.mjs races two pilots through the real worker on a virtual clock). |
+| T10 | P1 | Stabilise live finishes and reconnects | R16 | G6 | In review | Silent racer drop and idempotent retries merged (PR 13). Client queue in PR 33: checkpoints in order, spaced, a lost reply resent and counted once, a reload mid-race resumes from the server's count. |
 | T11 | P1 | Test larger rooms and sync visible builds | R17 | G7 | In review | rooms.test.mjs at 2, 6 and 12 players with latency and loss in PR 13. |
 | T12 | P1 | Map shared rules to every mode | R17 | G12 | Started | Modes written in the design doc (G12). |
 | T13 | P1 | Sign off the entire mesh inventory | R35 | I17 | Not started | Build list I17: [Not started] |
@@ -75,22 +75,22 @@ The brief's backlog lists these by priority; they are in number order here.
 | T18 | P1 | Review every movement transition | R35 | I6 | Not started | Build list I6: [Not started] |
 | T19 | P1 | Polish environmental effects and materials | R35 | I18 | Not started | Build list I18: [Not started] |
 | T20 | P2 | Make the master round-trip easier | R35 | I2 | Not started | Build list I2: [Started] Scripted export, naming rules and the quantize step, tested in the game: PR 14; template and low-detail versions next |
-| T21 | P1 | Balance the two divisions with human playtests | R13 | E2 | Not started | Build list E2: [Not started] |
-| T22 | P1 | Improve offline opponents | R13 | E3 | Not started | Build list E3: [Not started] |
-| T23 | P1 | Add driving school and accessibility controls | R14 | E4 | Not started | Build list E4: [Not started] |
+| T21 | P1 | Balance the two divisions with human playtests | R13 | E2 | Started | E2: rival pace choice and assists in PR 21. Human playtests not started. |
+| T22 | P1 | Improve offline opponents | R13 | E3 | Started | E3: per-player rival pace in PR 21. Smarter driving lines not started. |
+| T23 | P1 | Add driving school and accessibility controls | R14 | E4 | Done | E4: driving school and assists in PR 21. |
 | T24 | P1 | Add recorded personal ghost replays | R15 | G3 | Not started | Build list G3: [Not started] |
-| T25 | P2 | Expand the island beyond the existing closed circuits | R11 | E21 | Not started | Build list E21: [Not started] |
+| T25 | P2 | Expand the island beyond the existing closed circuits | R11 | E21 | Done | E21: free drive and routes in PR 21. |
 | T26 | P2 | Add saved presets, decal placement and comparison | R07 | F12 | Not started | Build list F12: [Not started] |
 | T27 | P1 | Make wave and tube lines easier to learn | R30 | E8 | In review | Lip cue and timing coach in PR 12; novice tests not run. |
 | T28 | P1 | Extend the rail park | R31 | E8 | In review | Alternate rail lines and balance in PR 12. |
 | T29 | P1 | Run tennis surface and opponent balance passes | R29 | E7 | Started | Landing marker in PR 12; balance pass not run. |
 | T30 | P1 | Check the passport economy end to end | R32 | D7 | In review | PR 25: stamp, mission and egg Wool paid once after the migration baseline, checked in Node and in the browser. |
-| T31 | P1 | Improve short activities and festival readability | R32 | E22, J6 | In review | Every Fleecefall sound has a visual cue and captions (PR 11). Festival readability E22 not started. |
+| T31 | P1 | Improve short activities and festival readability | R32 | E22, J6 | In review | Every Fleecefall sound has a visual cue and captions (PR 11). E22 Star Festival with the classic riding coach in PR 28. |
 | T32 | P1 | Audit map links and landings everywhere | R02 | D5 | In review | PR 25: every search result lands on a hub pad, an allowlisted classic place or a panel (tests/finder.test.mjs). |
 | T33 | P1 | Strengthen slow and offline startup | R36 | K2 | In review | Measured: first play 2.95 s → 2.47 s on emulated Slow 4G, 0.2 s repeat visits, offline reload tested (PR 11). Low-detail packs K3 not started. |
 | T34 | P1 | Audit controller focus, readability and reduced motion | R26 | J5 | In review | Repeatable checklist on 40+ screens in PR 23: axe-core WCAG 2.2 AA, keyboard focus and Tab trapping, 200% text on laptop and phone, contrast, reduced motion, 44 px targets (tests/fleecefall-a11y.py, -large.py; docs/handoff/accessibility.md). Screen readers and real phones still need people. |
 | T35 | P1 | Review room safety and privacy controls | R17 | G8 | In review | Mute, block, report server side (PR 10, PR 13) and client (PR 11). |
-| T36 | P2 | Deepen the island story without mandatory trading | R32 | E13 | Not started | Build list E13: [Not started] |
+| T36 | P2 | Deepen the island story without mandatory trading | R32 | E13 | In review | E13 island story, PR 28. |
 | T37 | P2 | Give vehicles and sports distinct sound profiles | R13 | I20 | Not started | Build list I20: [Not started] |
 | T38 | P2 | Separate display strings from save IDs | R38 | J7 | In review | Fleecefall strings in string files, full European Portuguese, tested (PR 11). Long labels were checked on the emulated phone layout only, not on real phones. |
 | T39 | P2 | Make opt-in playtest evidence repeatable | R39 | K6 | In review | Opt-in local diagnostics without wallet, microphone or chat data (PR 11). |
@@ -137,37 +137,37 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | D5 | Fold old navigation into the star map | T32 | In review | PR 25: star-map search by activity (games, classic places, panels; English and Portuguese) and guided flight with a beam on the game pad (tests/finder.test.mjs, fleecefall-shop.py). |
 | D6 | District medals |  | In review | PR 11 |
 | D7 | Carry over missions, passport, eggs and XP | T30 | In review | PR 25: classic missions, arcade stamps, eggs, crystals and pilot XP come home to Fleecefall once, with a Passport panel (tests/passport.test.mjs, fleecefall-shop.py). |
-| D8 | Loomworks district |  | Started | Rooms in PR 19; voice and view-only screen sharing in PR 26; desks and project shelf to build |
+| D8 | Loomworks district |  | Started | Rooms in PR 19; voice and view-only screen sharing in PR 33; desks and project shelf to build |
 | D9 | Guides |  | Not started |  |
 | D10 | Collectables and power cans |  | Not started |  |
 | D11 | Watch together and radio |  | Not started |  |
 | D12 | Fly your own ship | R10 | Not started |  |
-| E1 | Speed: Fleece Speed |  | Not started |  |
-| E2 | Speed: balance divisions | T21 | Not started |  |
-| E3 | Speed: better computer drivers | T22 | Not started |  |
-| E4 | Speed: driving school | T23 | Not started |  |
-| E5 | Speed: Rocket Circuit and Ring Rally |  | Not started |  |
-| E6 | Sport: Cloud Court |  | Started | PR 12: tennis upgrades |
+| E1 | Speed: Fleece Speed |  | Done | PR 21: Fleece Speed plays inside Fleecefall on the frame (fleecefall/src/game-speed.js): Street and Orbit cups, ten events with classic medal ids, Finals open with six tiers (play-events.js), garage carried from the classic save. tests/fleecefall-play.test.mjs, tests/fleecefall-games.py. |
+| E2 | Speed: balance divisions | T21 | Started | PR 21: rival pace choice (Relaxed, Standard, Fierce) and assists; assisted runs finish events 0, 1, 3, 5, 6, 7 hands-off (fleecefall-play.test.mjs). Human playtests (T21) not started. |
+| E3 | Speed: better computer drivers | T22 | Started | PR 21: classic rivals with a per-player pace choice (speed-assist.js). Smarter driving lines (T22) not started. |
+| E4 | Speed: driving school | T23 | Done | PR 21: ten driving-school lessons as practice events, auto gas, steering and braking help, touch and gamepad (speed-assist.js, play.js). |
+| E5 | Speed: Rocket Circuit and Ring Rally |  | Done | PR 21: Rocket Circuit (both classes, Pulse opens per track) and Ring Rally (game-circuit.js, game-sky.js). Autopilot test: silver without boost, gold with it. |
+| E6 | Sport: Cloud Court |  | Done | PR 12 tennis upgrades; PR 21: Cloud Court inside Fleecefall (game-court.js): quick play, Sky Cup, Star Tour and three drills. |
 | E7 | Sport: tennis balance | T29 | Not started |  |
-| E8 | Sport: Sunbreak Surf and Snowboard Downhill | T27, T28 | Started | PR 12: surf and snowboard upgrades |
-| E9 | Sky: Comet Wing |  | Not started |  |
-| E10 | Sky: Sky Mail and Comet Chase |  | Not started |  |
-| E11 | Story: Lyra's Lantern |  | Not started |  |
-| E12 | Story: Comet Capers |  | Not started |  |
-| E13 | Story: island story arc | T36 | Not started |  |
+| E8 | Sport: Sunbreak Surf and Snowboard Downhill | T27, T28 | Done | PR 12 surf and snowboard upgrades; PR 28: course, freestyle and practice runs inside Fleecefall (game-festival.js). |
+| E9 | Sky: Comet Wing |  | Done | PR 21: Comet Wing inside Fleecefall (game-wing.js), three routes, stars, best-flight ghost on this device. |
+| E10 | Sky: Sky Mail and Comet Chase |  | Done | PR 21: Sky Mail and Comet Chase inside Fleecefall (game-sky.js) with arrow guidance; medal times checked by an autopilot test. |
+| E11 | Story: Lyra's Lantern |  | Done | PR 21: Lyra's Lantern inside Fleecefall (game-lyra.js), four chapters solo, seals kept in progress. Online partner stays in the classic game. |
+| E12 | Story: Comet Capers |  | Done | PR 21: Comet Capers inside Fleecefall (game-capers.js), six chapters open in order, classic medal ladder. |
+| E13 | Story: island story arc | T36 | In review | PR 28: island story in seven chapters (fleecefall/src/story.js), opened by playing only, worked out from the save; new chapters told on the results card; Island story in the Story district. |
 | E14 | Moonpool: snooker rules |  | Done | PR 5, PR 7 |
 | E15 | Moonpool: snooker table |  | Started | PR 12: table in game, Blender model next |
 | E16 | Moonpool: aiming and cue control |  | In review | PR 12 |
 | E17 | Moonpool: computer opponent |  | In review | PR 12 |
 | E18 | Moonpool: practice and trick shots |  | In review | PR 12 |
 | E19 | Moonpool: our own online 8-ball |  | In review | PR 12 |
-| E20 | Common game frame |  | In review | PR 11; the activity feed (src/activity-feed.js) in PR 26: games report start, progress, finish and leave, and live heats follow any game that does |
-| E21 | Speed: free drive and point-to-point | T25 | Not started |  |
-| E22 | Sport: Star Festival | T31 | Not started |  |
-| E23 | Sport: Activity |  | Not started |  |
-| E24 | Sky: free flight |  | Not started |  |
-| E25 | Story: Wild Flock and Flock Duel |  | Not started |  |
-| E26 | Story: Macaron Run |  | Not started |  |
+| E20 | Common game frame |  | Done | PR 11 frame; PR 21: play.js runs every rebuilt game: HUD, countdown, pause, touch, gamepad, results, finish claims (rules.js finishRun). Activity feed (src/activity-feed.js) in PR 33: games report start, progress, finish and leave, and live heats follow any game that does. |
+| E21 | Speed: free drive and point-to-point | T25 | Done | PR 21: Fleece Speed free drive (street and orbit) and four point-to-point routes as practice events. |
+| E22 | Sport: Star Festival | T31 | In review | PR 28: Star Festival inside Fleecefall: Sunbreak Surf, Snowboard Downhill, Echo Bloom and Nova Bounce (game-festival.js), classic riding HUD. |
+| E23 | Sport: Activity |  | In review | PR 28: My activity step counter inside Fleecefall (activity.js, steps.js), same on-device total as the classic game; step bonuses count in Wild Flock. |
+| E24 | Sky: free flight |  | Done | PR 21: free flight gates as a Ring Rally practice event with a best lap. |
+| E25 | Story: Wild Flock and Flock Duel |  | Done | PR 21: Wild Flock trails (four, three battles each, catches join the flock) and Flock Duel against a computer rival (game-wild.js). Trail balance checked in fleecefall-play.test.mjs. |
+| E26 | Story: Macaron Run |  | Done | PR 21: Macaron Run inside Fleecefall (game-hop.js) as a Comet Capers bonus run, classic ladder and GO / WAIT cue. |
 | F1 | Wool economy model |  | Started | Draft tables in src/save/economy.js, PR 9 |
 | F2 | Rescale prices and rewards |  | In review | PR 9 tables; PR 25 prices rocket parts, outfits and gear in Wool (src/save/catalog.js, docs/save/shop.md). |
 | F3 | Island shop |  | In review | PR 11 |
@@ -185,12 +185,12 @@ Status counts after tonight's PR 11 round: 64 not started, 40 started, 31 in rev
 | G3 | Ghost replays | T24 | Not started |  |
 | G4 | Friend leaderboards |  | Started | Server side merged, PR 10 |
 | G5 | Online snooker |  | In review | PR 12 |
-| G6 | Live heats | T09, T10 | In review | Server PR 13 (merged); client in PR 26: src/live-heats.js, fleecefall/src/live-heat.js; tests/live-heats.test.mjs, tests/live_together.py |
+| G6 | Live heats | T09, T10 | In review | Server PR 13 (merged); client in PR 33: src/live-heats.js, fleecefall/src/live-heat.js; tests/live-heats.test.mjs, tests/live_together.py |
 | G7 | Larger rooms | T11 | In review | PR 13 |
 | G8 | Safety tools | T35 | Started | Server side, PR 10, PR 13 |
 | G9 | Common chat |  | Started | Server side, PR 13 |
 | G10 | Invited rooms |  | Started | Server side, PR 13 |
-| G11 | Loomworks coworking |  | In review | Server PR 13, rooms PR 19 (merged); voice and view-only screen sharing in PR 26 with TURN credentials from the Worker (docs/server/voice.md; live-flock/turn.test.mjs, tests/live_together.py) |
+| G11 | Loomworks coworking |  | In review | Server PR 13, rooms PR 19 (merged); voice and view-only screen sharing in PR 33 with TURN credentials from the Worker (docs/server/voice.md; live-flock/turn.test.mjs, tests/live_together.py) |
 | G12 | Play together in every activity | T12 | Started | Modes written in the design doc |
 | H1 | WallSheep district |  | In review | PR 11: opt-in WallSheep district (wallsheep.js); tests/fleecefall.py §12 |
 | H2 | Lazy-load token code |  | In review | PR 11: market.js loaded by import() only; tests/fleecefall.test.mjs "H2: market code is not part of the game's start-up" |

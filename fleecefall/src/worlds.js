@@ -4,9 +4,9 @@
 import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=8f71a2c82bae";
 import { decorateRocket } from "./looks.js?v=906abdb25f8d";
 import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=4fec2a1cb6b8";
-import { t as tr } from "./strings.js?v=29c0949f72fc";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=88cdfae4a1b9";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=bb8c7db75dc5";
+import { t as tr } from "./strings.js?v=a7311e8a5a1d";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=fc66082961be";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
