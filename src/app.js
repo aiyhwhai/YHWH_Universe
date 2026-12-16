@@ -8,7 +8,7 @@ import {
   leaveClub,
 } from "./club.js?v=2e1e49c1ced3";
 import { playPool, moonpoolHub } from "./moonpool.js?v=a5fa838a4eb5";
-import { playSnooker } from "./snooker-view.js?v=544f163b95bc";
+import { playSnooker } from "./snooker-view.js?v=33710e06fa0f";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
