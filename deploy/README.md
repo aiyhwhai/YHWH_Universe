@@ -15,6 +15,7 @@ Fleecefall's own server runs on Fred's Cloudflare account (`ai.yh.wh.ai@gmail.co
 - **The Phantom sign-in text names the environment's game.** The game builds it from `environments.<name>.site`, the server from `GAME_URL`; `tests/deploy.test.mjs` keeps them equal.
 - **`/health`** on each server answers `{ ok, environment, release }`; **`/__release`** on the staging site answers the commit it serves. Each staging page shows a yellow "Staging · release abc1234" strip.
 - **The Buy Wool desk is off everywhere.** `WOOL_DESK` and `WOOL_RECEIVER` are not set; the live checks prove `desk` and `buy-quote` answer 404.
+- **Sign-in is rate limited across isolates** by Cloudflare's rate limiter, bound as `RATE_LIMIT` (60 a minute per address; namespace 1002 on staging, 1001 in production; used by `worker/limits.js` from PR 23).
 - **No secrets are set.** Google sign-in stays hidden until a `GOOGLE_CLIENT_ID` secret is added (a Google OAuth web client with the game's origin); the holding check uses the public Solana RPC unless a `SOLANA_RPC_URL` secret is added.
 
 Other things in the account, all made for this work: the `rocketsheep.workers.dev` subdomain, the `fleecefall-builds` KV namespace and the `fleecefall-builder` Worker (below).
@@ -24,10 +25,10 @@ Other things in the account, all made for this work: the `rocketsheep.workers.de
 Releases go out from an exact commit of this public repository.
 
 1. **Build in the cloud.** Write a request to the `fleecefall-builds` KV namespace under the key `request`:
-   `{"id":"live-flock","sha":"<commit>","entry":"live-flock/worker/index.js","base":"live-flock","files":["live-flock/drizzle/0000_flock.sql", …every migration…]}`.
+   `{"id":"live-flock","sha":"<commit>","entry":"live-flock/worker/index.js","base":"live-flock","files":["live-flock/drizzle/0000_flock.sql", …every migration…, "deploy/staging-game/worker.js"]}`. A new migration file must be added to this list.
    Within a minute the `fleecefall-builder` Worker (`deploy/builder/worker.js`, a cron trigger) reads that commit from raw.githubusercontent.com, bundles it with the same code as `npm run build` (`live-flock/scripts/bundle.mjs`; `tests/deploy.test.mjs` proves the bytes match) and stores `build/<sha>/live-flock`. The builder has no address and no credentials.
 2. **Release the server** with `deploy/api/release-server.js` (through the Cloudflare connector's `execute` tool, or any Cloudflare API client). It applies the migrations the database has not had, recording them in `d1_migrations` like wrangler does, uploads a new Worker version tagged with the commit and deploys it to 100%.
-3. **Release the staging site**: deploy a new version of `fleecefall-staging` whose `RELEASE` variable is the commit (`deploy/api/release-site.js`). The site reads that commit's files from raw.githubusercontent.com.
+3. **Release the staging site**: deploy a new version of `fleecefall-staging`, with its code from the same build and its `RELEASE` variable set to the commit (`deploy/api/release-site.js`). The site reads that commit's files from raw.githubusercontent.com.
 4. **Check it**: run the *Live checks* workflow (`.github/workflows/staging.yml`) by hand with the commit as `release`, or locally:
    `node live-flock/testing/remote.mjs https://live-flock-staging.rocketsheep.workers.dev https://fleecefall-staging.rocketsheep.workers.dev <commit>` and
    `python tests/staging.py https://fleecefall-staging.rocketsheep.workers.dev/ https://live-flock-staging.rocketsheep.workers.dev <commit>`.
