@@ -48,7 +48,7 @@
     <link rel="modulepreload" href="src/diagnostics.js?v=ff4e6ceedb20" />
     <link rel="modulepreload" href="../src/save/store.js?v=0756171f135c" />
     <link rel="preload" href="../assets/display.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="fleecefall.css?v=5c87da3c13ef" />
+    <link rel="stylesheet" href="fleecefall.css?v=fb697ae8af66" />
   </head>
   <body>
     <canvas id="view" aria-label="Your home island" data-t-label="Your home island"></canvas>
@@ -137,9 +137,9 @@
       <div class="mapTop">
         <h2 data-t="Star map">Star map</h2>
         <p data-t="Pick an island. Fly there, or warp straight in.">Pick an island. Fly there, or warp straight in.</p>
+        <div id="mapFindBox"><input id="mapFind" type="search" autocomplete="off" spellcheck="false" aria-label="Find an activity" data-t-label="Find an activity" aria-controls="mapFound" /><div id="mapFound" role="list" aria-live="polite" hidden></div></div>
         <button id="mapClose" type="button" aria-keyshortcuts="Escape"><span data-t="Close">Close</span> <kbd aria-hidden="true">Esc</kbd></button>
       </div>
-      <div id="mapFindBox"><input id="mapFind" type="search" autocomplete="off" spellcheck="false" aria-label="Find an activity" data-t-label="Find an activity" aria-controls="mapFound" /><div id="mapFound" role="list" aria-live="polite" hidden></div></div>
       <div id="mapPins" role="group" aria-label="Islands" data-t-label="Islands"></div>
       <aside id="mapCard" aria-live="polite"></aside>
     </div>

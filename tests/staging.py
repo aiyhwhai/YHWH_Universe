@@ -95,7 +95,8 @@ def forward(route):
 
 
 def device(browser, wallet=None):
-    ctx = browser.new_context(viewport={'width': 1280, 'height': 760})
+    # Fleecefall sends a Content-Security-Policy; the test's string waits need eval.
+    ctx = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 760})
     ctx.add_init_script(WALLET)
     if wallet:
         ctx.add_init_script('sessionStorage.setItem("testWallet", %s)' % json.dumps(wallet))
