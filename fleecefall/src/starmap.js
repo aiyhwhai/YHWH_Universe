@@ -2,13 +2,14 @@
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
 import { T, make, mat, ball, cone } from "./models.js?v=80a858ba67a5";
+import { decorateRocket } from "./looks.js?v=23a2cc998468";
 import { skyDome, starField, glowSprite } from "./engine.js?v=f45a9d87b866";
-import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=51d7f3031846";
-import { localise } from "./strings.js?v=39b1a30929ef";
-import { districts, destinations, games, ranks } from "./data.js?v=5016c153a129";
-import { districtRank, districtPoints, nextRank } from "./rules.js?v=05afc6e7b177";
-import { gameTier } from "../../src/save/schema.js?v=59ec2d3bbf37";
-import { wallsheepOpen } from "./wallsheep.js?v=90c479b74e14";
+import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=6ec6ac876087";
+import { localise } from "./strings.js?v=bd494de83f3f";
+import { districts, destinations, games, ranks } from "./data.js?v=8236fbdfbe66";
+import { districtRank, districtPoints, nextRank } from "./rules.js?v=6ca4f8f4f5c1";
+import { gameTier } from "../../src/save/schema.js?v=e243f4da8275";
+import { wallsheepOpen } from "./wallsheep.js?v=c9ad6f294d98";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -44,6 +45,7 @@ export function createStarMap(ctx) {
       g.add(lm);
     } else if (kind === "home") {
       const rk = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(rk, save.rocket.fitted);
       rk.scale.setScalar(0.45);
       rk.position.set(0, 0, -1.4);
       g.add(rk);
@@ -134,6 +136,7 @@ export function createStarMap(ctx) {
 
   // A small rocket flies from where the player is to the chosen island.
   const ship = make("ff.rocket", { paint: save.rocket.paint });
+  decorateRocket(ship, save.rocket.fitted);
   ship.scale.setScalar(0.35);
   ship.visible = false;
   scene.add(ship);

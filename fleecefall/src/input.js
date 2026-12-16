@@ -4,7 +4,7 @@
 // but Esc can be rebound (J4); the arrows, Enter and right Shift always work
 // as a second key, so a bad binding can't lock a player out.
 
-import { N_, t } from "./strings.js?v=39b1a30929ef";
+import { N_, t } from "./strings.js?v=bd494de83f3f";
 
 // [action, label, default key]. Saved bindings live in save.settings.keys.
 // Labels are English here and translated where they are shown.

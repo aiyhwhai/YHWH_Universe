@@ -1937,3 +1937,19 @@ code.mint {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+
+/* ---- Island shop (F3, F4, F9, F10) ---------------------------------------- */
+.shopTabs { flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.shopTabs button { flex: 1 1 auto; min-height: 44px; }
+.shopWallet { font-size: calc(17px * var(--scale)); color: var(--text); margin: 6px 0 2px; }
+.shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.shopGrid button { display: grid; justify-items: center; gap: 4px; min-height: 44px; padding: 10px 6px !important; border-radius: 16px !important; font-size: calc(12px * var(--scale)); text-align: center; }
+.shopGrid button small { opacity: 0.85; }
+.shopGrid button[aria-pressed="true"] { background: #ffcc3344 !important; outline: 2px solid var(--gold); }
+.shopGrid button[aria-disabled="true"], .shopCard button[aria-disabled="true"] { opacity: 0.55; }
+.shopSwatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffff99; box-shadow: inset 0 -6px 10px #0003; }
+.shopCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.shopCard h3 { margin: 0 0 4px; }
+.shopCard .row { flex-wrap: wrap; gap: 6px; }
+.shopParts { grid-template-columns: 1fr auto auto !important; align-items: center; }
+.shopParts button { min-height: 36px; padding: 4px 10px !important; }

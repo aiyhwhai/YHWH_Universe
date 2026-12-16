@@ -8,7 +8,7 @@ import {
   leaveClub,
 } from "./club.js?v=2e1e49c1ced3";
 import { playPool, moonpoolHub } from "./moonpool.js?v=a5fa838a4eb5";
-import { playSnooker } from "./snooker-view.js?v=33710e06fa0f";
+import { playSnooker } from "./snooker-view.js?v=6df1801eeb9a";
 import { flightResult, rememberFlight } from "./starwing.js?v=68db5bf9b1f2";
 import {
   companionChoice,
@@ -115,7 +115,7 @@ import {
 import { lands } from "./rules.js?v=b2eb0fcd8fb8";
 import { isles, cast, places, mint } from "./rules.js?v=b2eb0fcd8fb8";
 import { paint } from "./sky.js?v=b25c33e72fb8";
-import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=98ad5b20c5bd";
+import { pauseFrame, resultsFrame, islandPayout } from "./frame.js?v=424cc37797a5";
 import { classicPlace, isClassicLink } from "./classic-links.js?v=e782e457ba9c";
 const $ = (s) => document.querySelector(s),
   modal = $("dialog"),
