@@ -378,3 +378,50 @@ test("B8: deleting an account removes everything and needs the typed phrase", as
   assert.notEqual(again.pilot, ann.pilot);
   assert.equal((await again.as("wool")).body.balance, 0);
 });
+
+test("review: a flood of requests cannot lock a pilot out, and a new code clears it", async () => {
+  const s = server();
+  const victim = await s.signIn();
+  const code = (await victim.as("me")).body.code;
+  const senders = [];
+  for (let i = 0; i < socialLimits.received + 5; i++) {
+    const x = await s.signIn();
+    senders.push(x);
+    assert.equal((await x.as("friend-add", { code })).status, 200);
+  }
+  const inbox = (await victim.as("friends")).body.friends;
+  assert.equal(
+    inbox.length,
+    socialLimits.received,
+    "the oldest requests gave way",
+  );
+  assert(!inbox.some((f) => f.pilot === senders[0].pilot));
+  // The victim can still add friends of their own.
+  const pal = await s.signIn();
+  assert.equal(
+    (await victim.as("friend-add", { code: (await pal.as("me")).body.code }))
+      .status,
+    200,
+  );
+  await victim.as("code-reset");
+  assert.deepEqual(
+    (await victim.as("friends")).body.friends.map((f) => f.state),
+    ["sent"],
+  );
+  assert.deepEqual((await senders.at(-1).as("friends")).body.friends, []);
+});
+
+test("review: reports about a deleted account stay open for moderation", async () => {
+  const s = server();
+  const ann = await s.signIn(),
+    ben = await s.signIn();
+  await ann.as("report", {
+    pilot: ben.pilot,
+    reason: "harassment",
+    place: "plaza",
+  });
+  await ben.as("delete", { confirm: DELETE_PHRASE });
+  const r = s.sql.prepare("SELECT target,status FROM pilot_reports").get();
+  assert.equal(r.status, "open");
+  assert.match(r.target, /^gone:[a-f0-9]{64}$/);
+});

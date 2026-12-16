@@ -35,6 +35,8 @@ export const socialLimits = Object.freeze({
   friends: 200,
   // Requests waiting on others at once.
   sent: 50,
+  // Requests waiting on this pilot. When full, the oldest one gives way.
+  received: 100,
   shields: 1000,
   reportsPerDay: 10,
   label: 24,
@@ -128,8 +130,13 @@ export async function social(db, profile, body, now, reply) {
     for (let i = 0; i < 5; i++) {
       try {
         const code = newCode();
+        // Unanswered requests go too, so a flood sent to an old code ends.
         await s.run([
           s.q("UPDATE pilot_profiles SET code=? WHERE pilot=?", code, me),
+          s.q(
+            "DELETE FROM pilot_friends WHERE (owner=?1 AND state='received') OR (friend=?1 AND state='sent')",
+            me,
+          ),
         ]);
         return reply({ code: showCode(code) });
       } catch {}
@@ -148,13 +155,15 @@ export async function social(db, profile, body, now, reply) {
         `SELECT p.pilot,
            EXISTS(SELECT 1 FROM pilot_shields WHERE kind='block' AND ((owner=?1 AND target=p.pilot) OR (owner=p.pilot AND target=?1))) AS blocked,
            (SELECT state FROM pilot_friends WHERE owner=?1 AND friend=p.pilot) AS state,
-           (SELECT COUNT(*) FROM pilot_friends WHERE owner=p.pilot) AS theirs
+           (SELECT COUNT(*) FROM pilot_friends WHERE owner=p.pilot AND state='friends') AS theirs,
+           (SELECT COUNT(*) FROM pilot_friends WHERE owner=p.pilot AND state='received') AS waiting
          FROM pilot_profiles p WHERE p.code=?2 AND p.social=1`,
         me,
         code,
       ),
+      // Requests others sent me never count against my own limits.
       s.q(
-        "SELECT COUNT(*) AS total, SUM(state='sent') AS sent FROM pilot_friends WHERE owner=?",
+        "SELECT SUM(state<>'received') AS total, SUM(state='sent') AS sent FROM pilot_friends WHERE owner=?",
         me,
       ),
     ]);
@@ -166,13 +175,32 @@ export async function social(db, profile, body, now, reply) {
     if (target.state === "received")
       return accept(s, me, target.pilot, now, reply);
     if (
-      counts.total >= socialLimits.friends ||
+      (counts.total ?? 0) >= socialLimits.friends ||
       (counts.sent ?? 0) >= socialLimits.sent
     )
       return reply({ error: "full" }, 409);
     if (target.theirs >= socialLimits.friends)
       return reply({ error: "not-found" }, 404);
+    // A full inbox lets go of its oldest request to make room.
+    const oldest = `SELECT friend FROM pilot_friends WHERE owner=?1 AND state='received' ORDER BY at LIMIT ?2`;
+    const extra = target.waiting - socialLimits.received + 1;
+    const drop =
+      extra > 0
+        ? [
+            s.q(
+              `DELETE FROM pilot_friends WHERE friend=?1 AND state='sent' AND owner IN (${oldest})`,
+              target.pilot,
+              extra,
+            ),
+            s.q(
+              `DELETE FROM pilot_friends WHERE owner=?1 AND state='received' AND friend IN (${oldest})`,
+              target.pilot,
+              extra,
+            ),
+          ]
+        : [];
     await s.run([
+      ...drop,
       s.q(
         "INSERT OR IGNORE INTO pilot_friends(owner,friend,state,at) VALUES(?,?,'sent',?)",
         me,

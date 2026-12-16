@@ -5,8 +5,8 @@
 // player types the confirmation phrase. Payment records are the one
 // exception: a confirmed Wool purchase is kept with the pilot replaced by an
 // anonymous tag, because it records a payment that happened (H4 decides how
-// long it must be kept). Reports other people filed about the pilot are closed
-// and lose the link to the account.
+// long it must be kept). Reports other people filed about the pilot stay open
+// for moderation, tied to the one-way digest of the sign-in identity.
 import { statements } from "./ledger.js";
 
 export const dataOps = Object.freeze(["export", "delete"]);
@@ -107,10 +107,13 @@ export async function accountData(db, profile, body, now, reply) {
       s.q("DELETE FROM pilot_friends WHERE owner=?1 OR friend=?1", pilot),
       s.q("DELETE FROM pilot_shields WHERE owner=?1 OR target=?1", pilot),
       s.q("DELETE FROM pilot_reports WHERE reporter=?", pilot),
+      // Reports about the pilot stay open for moderation, linked to the
+      // one-way digest of the sign-in identity, so leaving and coming back
+      // with the same wallet or Google account does not wipe them.
       s.q(
-        "UPDATE pilot_reports SET target=?,status='closed' WHERE target=?",
-        tag,
+        "UPDATE pilot_reports SET target='gone:'||COALESCE((SELECT subject FROM pilots WHERE pilot=?1),?2) WHERE target=?1",
         pilot,
+        tag,
       ),
       s.q("DELETE FROM pilot_profiles WHERE pilot=?", pilot),
       s.q("DELETE FROM pilot_sessions WHERE pilot=?", pilot),

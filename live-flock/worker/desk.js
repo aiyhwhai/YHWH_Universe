@@ -45,9 +45,11 @@ export const deskOn = (env) =>
   env.WOOL_DESK === "on" && isAddress(env.WOOL_RECEIVER);
 
 export async function desk(env, profile, body, now, reply) {
-  if (!deskOn(env)) return reply({ error: "operation" }, 404);
   const s = statements(env.DB);
   const pilot = profile.pilot;
+  // Receipts stay readable when buying is paused or switched off.
+  if (body.op !== "receipts" && !deskOn(env))
+    return reply({ error: "operation" }, 404);
   const receiver = env.WOOL_RECEIVER;
 
   if (body.op === "receipts") {
@@ -105,39 +107,51 @@ export async function desk(env, profile, body, now, reply) {
       wool > deskRules.maxWool
     )
       return reply({ error: "amount", rules: deskRules }, 400);
-    const [[day], [month], [open]] = await s.run([
+    // Caps count what was bought and every quote that can still be paid, so
+    // several open quotes can never add up past them. They are checked here,
+    // before the player pays, never after: a payment made is always credited.
+    const committed = (since) =>
+      `(SELECT COALESCE(SUM(wool),0) FROM wool_purchases WHERE pilot=?1 AND at>${since}) +
+       (SELECT COALESCE(SUM(wool),0) FROM wool_orders WHERE pilot=?1 AND status='open' AND expires>?2)`;
+    const open = `(SELECT COUNT(*) FROM wool_orders WHERE pilot=?1 AND status='open' AND expires>?2)`;
+    const [[state]] = await s.run([
       s.q(
-        "SELECT COALESCE(SUM(wool),0) AS n FROM wool_purchases WHERE pilot=? AND at>?",
+        `SELECT ${committed("?3")} AS day, ${committed("?4")} AS month, ${open} AS open`,
         pilot,
+        now,
         now - 864e5,
-      ),
-      s.q(
-        "SELECT COALESCE(SUM(wool),0) AS n FROM wool_purchases WHERE pilot=? AND at>?",
-        pilot,
         now - 30 * 864e5,
       ),
-      s.q(
-        "SELECT COUNT(*) AS n FROM wool_orders WHERE pilot=? AND status='open' AND expires>?",
-        pilot,
-        now,
-      ),
     ]);
-    if (day.n + wool > deskRules.perDay || month.n + wool > deskRules.per30Days)
+    if (
+      state.day + wool > deskRules.perDay ||
+      state.month + wool > deskRules.per30Days
+    )
       return reply({ error: "limit", rules: deskRules }, 409);
-    if (open.n >= deskRules.openQuotes) return reply({ error: "busy" }, 429);
+    if (state.open >= deskRules.openQuotes)
+      return reply({ error: "busy" }, 429);
     const reference = encode58(crypto.getRandomValues(new Uint8Array(32)));
     const expires = now + deskRules.quoteMs;
-    await s.run([
+    // The same limits again inside the insert, so parallel requests can't pass.
+    const [[made]] = await s.run([
       s.q(
-        "INSERT INTO wool_orders(reference,pilot,wallet,wool,created,expires) VALUES(?,?,?,?,?,?)",
-        reference,
+        `INSERT INTO wool_orders(reference,pilot,wallet,wool,created,expires)
+         SELECT ?5,?1,?6,?7,?2,?8
+         WHERE ${open} < ${deskRules.openQuotes}
+           AND ${committed("?3")} + ?7 <= ${deskRules.perDay}
+           AND ${committed("?4")} + ?7 <= ${deskRules.per30Days}
+         RETURNING reference`,
         pilot,
+        now,
+        now - 864e5,
+        now - 30 * 864e5,
+        reference,
         wallet,
         wool,
-        now,
         expires,
       ),
     ]);
+    if (!made) return reply({ error: "busy" }, 429);
     const params = new URLSearchParams({
       amount: String(wool),
       "spl-token": MINT,
@@ -189,12 +203,14 @@ export async function desk(env, profile, body, now, reply) {
     }
     // Not finalized yet (or not found): try again shortly. Nothing is credited.
     if (!tx) return reply({ pending: true }, 202);
+    if (order.status !== "open") return reply({ error: "used" }, 409);
     const problem = check(tx, {
       wallet,
       receiver,
       reference: body.reference,
       wool: order.wool,
       created: order.created,
+      expires: order.expires,
     });
     if (problem) return reply({ error: problem }, 422);
     const op = "buy/" + body.signature;
@@ -206,9 +222,12 @@ export async function desk(env, profile, body, now, reply) {
       const head = h ?? { balance: 0, bought: 0, revision: 0 };
       await s.run([
         s.account(pilot, now),
+        // The order must still exist, be open and be this pilot's (an account
+        // deleted meanwhile has none left).
         s.assert(
-          "(SELECT status FROM wool_orders WHERE reference=?) = 'open'",
+          "EXISTS(SELECT 1 FROM wool_orders WHERE reference=? AND pilot=? AND status='open')",
           body.reference,
+          pilot,
         ),
         s.q(
           "INSERT INTO wool_purchases(signature,reference,pilot,wallet,wool,raw,slot,at) VALUES(?,?,?,?,?,?,?,?)",
@@ -306,7 +325,10 @@ async function readTransaction(env, signature) {
 }
 
 // Why a transaction does not pay for the order, or null when it does.
-export function check(tx, { wallet, receiver, reference, wool, created }) {
+export function check(
+  tx,
+  { wallet, receiver, reference, wool, created, expires = Infinity },
+) {
   const meta = tx?.meta;
   const keys = tx?.transaction?.message?.accountKeys;
   if (!meta || !Array.isArray(keys) || !Number.isSafeInteger(tx.slot))
@@ -316,12 +338,15 @@ export function check(tx, { wallet, receiver, reference, wool, created }) {
   if (!keys.some((k) => key(k) === reference)) return "reference";
   if (!keys.some((k) => key(k) === wallet && k?.signer === true))
     return "wallet";
-  // Paid after the quote was made, never with an older transfer.
+  // Paid while the quote was valid (a minute of clock slack either side):
+  // never with an older transfer, and never long after the quote lapsed. When
+  // it was paid in time it is credited, however late the game confirms it.
   if (
     !Number.isSafeInteger(tx.blockTime) ||
     tx.blockTime * 1000 < created - 60000
   )
     return "time";
+  if (tx.blockTime * 1000 > expires + 60000) return "expired";
   const moved = (owner) => {
     let change = 0n;
     for (const [list, sign] of [

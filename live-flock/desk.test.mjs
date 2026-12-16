@@ -65,7 +65,7 @@ function transfer({
 // The chain, as far as the desk can see it: signature -> transaction.
 function chain(t) {
   const ledger = new Map();
-  const state = { down: false, calls: [] };
+  const state = { down: false, calls: [], during: null };
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const body = JSON.parse(init.body);
     state.calls.push(body.method);
@@ -73,6 +73,7 @@ function chain(t) {
     assert.equal(body.method, "getTransaction");
     assert.equal(body.params[1].commitment, "finalized");
     if (state.down) return new Response("", { status: 502 });
+    if (state.during) state.during();
     return Response.json({
       jsonrpc: "2.0",
       id: 1,
@@ -104,7 +105,12 @@ test("the desk does not exist unless it is switched on with a receiving wallet",
   ]) {
     const s = server({ env: settings });
     const p = await buyer(s);
-    for (const op of ["desk", "buy-quote", "buy-confirm", "receipts"])
+    assert.deepEqual(
+      (await p.desk("receipts")).body,
+      { receipts: [] },
+      "receipts stay readable",
+    );
+    for (const op of ["desk", "buy-quote", "buy-confirm"])
       assert.equal(
         (await p.desk(op, { wool: 5000 })).status,
         404,
@@ -437,4 +443,110 @@ test("bought Wool is spent last, and a deleted account keeps only an anonymous p
   const kept = s.sql.prepare("SELECT pilot,wool FROM wool_purchases").get();
   assert.match(kept.pilot, /^deleted-[a-f0-9]{16}$/);
   assert.equal(kept.wool, 40000);
+});
+
+test("review: open quotes count toward the caps, and parallel quotes cannot pass them", async () => {
+  const s = server({ env });
+  const p = await buyer(s);
+  assert.equal(
+    (await p.desk("buy-quote", { wool: deskRules.maxWool })).status,
+    200,
+  );
+  const r = await p.desk("buy-quote", { wool: deskRules.minWool });
+  assert.deepEqual(
+    [r.status, r.body.error],
+    [409, "limit"],
+    "an unpaid quote holds its share of the day",
+  );
+  const q2 = await buyer(s);
+  const release = s.pause();
+  const many = Promise.all(
+    Array.from({ length: 8 }, () =>
+      q2.desk("buy-quote", { wool: deskRules.minWool }),
+    ),
+  );
+  release();
+  const answers = await many;
+  assert.equal(
+    answers.filter((a) => a.status === 200).length,
+    deskRules.openQuotes,
+  );
+});
+
+test("review: a quote is payable only while valid, and a payment made in time is credited however late it is confirmed", async (t) => {
+  const s = server({ env });
+  const { ledger } = chain(t);
+  const p = await buyer(s);
+  const late = await p.quote(5000);
+  const sig = sig58();
+  const lateTime = Math.floor(
+    (Date.now() + deskRules.quoteMs + 5 * 60000) / 1000,
+  );
+  ledger.set(
+    sig,
+    transfer({
+      from: p.wallet,
+      reference: late.reference,
+      wool: 5000,
+      blockTime: lateTime,
+    }),
+  );
+  assert.equal(
+    (await p.desk("buy-confirm", { reference: late.reference, signature: sig }))
+      .body.error,
+    "expired",
+  );
+
+  const q = await p.quote(5000);
+  const sig2 = sig58();
+  ledger.set(
+    sig2,
+    transfer({ from: p.wallet, reference: q.reference, wool: 5000 }),
+  );
+  // The game confirms two hours later (the session is renewed meanwhile).
+  s.at(Date.now() + 2 * 3600e3);
+  const again = await s.signIn(p.pair);
+  const r = await again.as("buy-confirm", {
+    key: p.key,
+    reference: q.reference,
+    signature: sig2,
+  });
+  assert.equal(r.body.credited, 5000);
+  s.at(null);
+});
+
+test("review: an account deleted while a payment is being checked gets no credit under its old id", async (t) => {
+  const s = server({ env });
+  const { ledger, state } = chain(t);
+  const p = await buyer(s);
+  const q = await p.quote(5000);
+  const sig = sig58();
+  ledger.set(
+    sig,
+    transfer({ from: p.wallet, reference: q.reference, wool: 5000 }),
+  );
+  const other = await s.signIn(p.pair);
+  state.during = () => {
+    state.during = null;
+    // The same player deletes the account from another tab mid-check.
+    for (const table of ["wool_orders", "wool_accounts", "pilot_profiles"])
+      s.sql.prepare(`DELETE FROM ${table} WHERE pilot=?`).run(p.pilot);
+    s.sql.prepare("DELETE FROM pilots WHERE pilot=?").run(p.pilot);
+  };
+  const r = await p.desk("buy-confirm", {
+    reference: q.reference,
+    signature: sig,
+  });
+  assert.notEqual(r.status, 200);
+  assert.equal(
+    s.sql.prepare("SELECT COUNT(*) AS n FROM wool_purchases").get().n,
+    0,
+  );
+  assert.equal(
+    s.sql
+      .prepare("SELECT COUNT(*) AS n FROM wool_ledger WHERE pilot=?")
+      .get(p.pilot).n,
+    0,
+  );
+  void other;
 });

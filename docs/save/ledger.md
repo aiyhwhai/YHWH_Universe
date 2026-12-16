@@ -110,8 +110,7 @@ Fred was away; these follow the trust rules' recommended defaults and the econom
 - **A3**: apply `0006_wool.sql` to staging and production databases and deploy the worker.
 - **The client (C4, C9)**: create the cloud at start, show `state.status` as the sync badge, call `cloud.signIn` after Phantom or Google sign-in, `cloud.finish` after each run and `cloud.spend` in the shops, and wire `cloud.flush()` to page hide and `cloud.online()` to the browser's `online` event.
 - **D6**: medal targets in `bounds.targets`. **F1, F2**: tune the tables and add prices for island pieces, rocket parts, outfits and gear. **F5**: the daily and weekly goal list.
-- **H5, H3**: crediting bought Wool after an on-chain check, and refunds. The ledger already has the `bought` source and bucket for both; nothing here writes them.
-- **B8**: account export can read `history`; deletion removes the pilot's rows from the tables above.
+- **H5, B8**: since built, see [../server/social-and-desk.md](../server/social-and-desk.md). The desk credits `bought` rows and is off by default. **H3**: refunds, which the `refunded` source is ready for.
 - **G4, G6**: ranked results need replay checks (T09) on top of the recorded medals here.
 
 ## Checks
