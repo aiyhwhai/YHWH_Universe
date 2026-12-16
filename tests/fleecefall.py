@@ -568,9 +568,14 @@ with sync_playwright() as pw:
     page.keyboard.press('m')
     page.wait_for_selector('#starmap:not([hidden])')
     page.evaluate('fleecefall.map.pick("sky")')
+    # A caption lives 2.3 s; a slow first frame in a new hub can outlast it, so
+    # keep every caption shown instead of reading the box afterwards.
+    page.evaluate('''() => {
+      window.cuesSeen = [];
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => cuesSeen.push(n.textContent)))).observe(document.querySelector('#cues'), { childList: true });
+    }''')
     page.click('#mapCard [data-warp="sky"]')
-    page.wait_for_selector('#cues span')
-    assert 'Rocket launch' in page.inner_text('#cues')
+    page.wait_for_function('cuesSeen.some((c) => c.includes("Rocket launch"))')
     print('Sound captions show on screen; diagnostics report load and frame times; WallSheep hides again')
 
     # Offline: the chip says so, play goes on, and a reload still opens the game.
