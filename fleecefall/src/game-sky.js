@@ -6,9 +6,9 @@
 // moving beacons in 40 seconds, Ring Rally flies a course of ten rings and
 // needs eight. Here they are flown with the player's own pilot around the
 // real district island, with the same jetpack flight in all four.
-import { buildHub } from "./worlds.js?v=02e73d67a59c";
-import { skyTier } from "./play-events.js?v=a5e9fbac6e8d";
-import { t } from "./strings.js?v=90f205f65aae";
+import { buildHub } from "./worlds.js?v=761a58ecce21";
+import { skyTier } from "./play-events.js?v=e7174f64395e";
+import { t } from "./strings.js?v=d19f788c1270";
 
 // [x, z, altitude] as in the classic routes table.
 export const mailStops = [[-23, 2, 15], [-23, -25, 15], [23, -25, 15], [0, 25, 15]];
@@ -126,6 +126,8 @@ export async function create(api, start) {
       { id: "boost", label: t("Boost") },
     ],
     info: () => ({ x: f.x, y: f.y, z: f.z, yaw: f.yaw, next, score, time, delay, over, lap }),
+    // How much of the course is behind the pilot, for live heats (E20 feed).
+    course: () => (mode.rings ? next : score) / items.length,
     // For the browser tests: put the pilot somewhere.
     teleport(x, y, z, yaw = f.yaw) {
       Object.assign(f, { x, y, z, yaw });

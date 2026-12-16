@@ -11,7 +11,7 @@ Ordered by what unblocks the most, then by risk to players. Ids are from the Bui
 
 ## Next: the core loop
 
-6. **Live heats (G6)** in the rebuilt games, and **Loomworks voice and screen sharing** (the server relays both; needs a TURN server choice). Goals, cups, visits, rooms and the age question are in PR 19.
+6. **Live heats (G6) and Loomworks voice and screen sharing (G11)** are in PR 33. Calls relay through Cloudflare Realtime TURN (Fred's free-tier key, set on staging and production; [voice.md](../server/voice.md)). Left: release to staging and check `loom-ice` returns TURN servers, then a real two-network call. Rebuilt games join heats by reporting progress through the activity feed (`src/activity-feed.js`) and registering a starter; the classic games already do.
 7. **Section E is built** (PR 21 and PR 28): sixteen games play inside Fleecefall through the common frame, with My activity and the island story. Left: playtests for the new medal ladders and the Speed divisions and rivals (E2/T21, E3/T22), Lyra's online partner in Fleecefall, and Moonpool (E15–E19, its own thread).
 8. **Review PR 25**: the island shop, the forge and the classic garage on Wool (F4, F9, F10), the simulated economy playtest and its three proposals (F7, `docs/save/economy-sim.md`), and Fred's check of the draft prices in `docs/save/shop.md`. A human economy playtest is still to run.
 9. **D7 and D5 are in PR 25**: missions, passport, eggs, crystals and XP come home (T30, rates in `docs/save/passport.md`), and the star map searches by activity with guided flight (T32). Next in this area: pilot skills in the rebuilt games (F8) and the classic pilot store on Wool.

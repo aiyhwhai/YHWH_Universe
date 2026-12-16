@@ -7,10 +7,11 @@
 // Trust rules: goals and cups come from the server's own records. The game
 // shows the same goals offline from src/save/goals.js, but only the server
 // says a goal is done, and only a claim the server accepts pays Wool.
-import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=d0e9a372764f";
-import { N_, language } from "./strings.js?v=90f205f65aae";
-import { games, districts } from "./data.js?v=e4a646e2fc41";
+import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=9a5e75ad9a38";
+import { N_, language } from "./strings.js?v=d19f788c1270";
+import { games, districts } from "./data.js?v=a79b78cf338a";
 import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=3f69561f0aae";
+import { createCalls } from "./loom-calls.js?v=7ff485ced471";
 import { DAY, payouts } from "../../src/save/economy.js?v=1375e49c301b";
 
 // ---- Words --------------------------------------------------------------------
@@ -303,8 +304,9 @@ export function createTogether(ctx) {
   let room = null; // the open room: { id, after, messages, timer, tick, state }
   function stopRoom() {
     if (!room) return;
-    clearInterval(room.timer);
+    clearTimeout(room.timer);
     clearInterval(room.tick);
+    room.calls?.close();
     room = null;
   }
   async function loomPanel(note = "") {
@@ -338,19 +340,28 @@ export function createTogether(ctx) {
       "Loomworks",
       `<div id="loomRoom" class="loomRoom" data-room="${esc(id)}">
         <div class="loomHead"><b id="loomName">…</b><span id="loomCodeBox"></span></div>
+        <figure id="loomScreen" class="loomScreen" hidden><video id="loomVideo" autoplay playsinline muted></video><figcaption><span id="loomScreenWho"></span><button type="button" data-act="loom-fullscreen">${t("Full screen")}</button></figcaption></figure>
         <div class="loomCols">
           <section class="loomChat"><ol id="loomLog" class="loomLog" aria-live="polite" aria-label="${t("Room text")}"></ol>
             <form data-form="loom-say" class="row"><label class="sr" for="loomText">${t("Message")}</label><input id="loomText" name="text" maxlength="500" autocomplete="off" placeholder="${esc(t("Say something to the room"))}"><button class="primary" type="submit">${t("Send")}</button></form></section>
-          <aside><h3>${t("Focus")}</h3><div id="loomFocus"></div><h3>${t("Members")}</h3><ul id="loomMembers" class="people"></ul><div id="loomPins"></div>
+          <aside><h3>${t("Voice and screen")}</h3><div id="loomCall" class="loomCall"></div><h3>${t("Focus")}</h3><div id="loomFocus"></div><h3>${t("Members")}</h3><ul id="loomMembers" class="people"></ul><div id="loomPins"></div>
             <div class="row"><button type="button" data-act="loom">${t("All rooms")}</button><button type="button" data-act="loom-leave">${t("Leave room")}</button></div></aside>
         </div></div>`,
       { wide: true, focus: "#loomText", onClose: stopRoom },
     );
-    await poll();
-    if (!room) return;
-    // The heartbeat: every 12 s while the room is open (the server wants 10 to 15).
-    room.timer = setInterval(poll, 12000);
+    room.calls = ctx.loomCalls = createCalls({ room: id, me: myPilot, call: online.call, onChange: () => drawCall() });
     room.tick = setInterval(drawFocus, 1000);
+    await beat(id);
+  }
+  // The heartbeat: every 12 s while the room is open (the server wants 10 to
+  // 15), and faster while a call or a shared screen is being set up or live.
+  async function beat(id) {
+    if (!room || room.id !== id) return;
+    clearTimeout(room.timer);
+    const gen = (room.gen = (room.gen || 0) + 1);
+    await poll();
+    if (!room || room.id !== id || room.gen !== gen) return;
+    room.timer = setTimeout(() => beat(id), room.calls?.pace() ?? 12000);
   }
   async function poll() {
     if (!room) return;
@@ -373,6 +384,8 @@ export function createTogether(ctx) {
     room.messages.push(...fresh);
     if (room.messages.length > 200) room.messages.splice(0, room.messages.length - 200);
     draw(fresh);
+    // Calls collapse heartbeats that arrive while they are busy into the latest.
+    room.calls.update(s).catch(() => {});
   }
   function draw(fresh) {
     const s = room.state;
@@ -393,7 +406,7 @@ export function createTogether(ctx) {
     if (atEnd || fresh.some((m) => m.pilot === myPilot)) log.scrollTop = log.scrollHeight;
     const members = Array.isArray(s.members) ? s.members : [];
     $("#loomMembers").innerHTML = members
-      .map((m) => `<li><span class="dot ${m.here ? "on" : ""}" role="img" aria-label="${m.here ? t("here now") : t("away")}"></span><span class="who"><b>${esc(nameOf(m.pilot))}</b><small>${m.role === "owner" ? t("Owner") : t("Member")}${m.muted ? " · " + t("muted") : ""}</small></span>
+      .map((m) => `<li data-pilot="${esc(m.pilot)}"><span class="dot ${m.here ? "on" : ""}" role="img" aria-label="${m.here ? t("here now") : t("away")}"></span><span class="who"><b>${esc(nameOf(m.pilot))}</b><small>${m.role === "owner" ? t("Owner") : t("Member")}${m.muted ? " · " + t("muted") : ""}<span class="callTag"></span></small></span>
         ${m.pilot !== myPilot ? `<button type="button" data-act="person" data-pilot="${esc(m.pilot)}" aria-label="${esc(t("Safety options"))}">⋯</button>${owner ? `<button type="button" data-act="loom-kick" data-pilot="${esc(m.pilot)}">${t("Remove")}</button>` : ""}` : ""}</li>`)
       .join("");
     const pins = Array.isArray(s.pins) ? s.pins : [];
@@ -403,6 +416,66 @@ export function createTogether(ctx) {
            <form data-form="loom-pin" class="row"><label class="sr" for="loomPin">${t("Pin a share link")}</label><input id="loomPin" name="url" type="url" inputmode="url" placeholder="https://docs.google.com/…"><button type="submit">${t("Pin")}</button></form>`
         : "";
     drawFocus();
+    drawCall();
+  }
+
+  // ---- Voice and the shared screen (G11) -------------------------------------
+  const callErrors = {
+    "mic-denied": N_("The browser blocked the microphone. Allow it for this site, then join again."),
+    "mic-missing": N_("No microphone was found."),
+    "no-screen": N_("Screen sharing needs a computer browser. You can still watch someone else's."),
+    taken: N_("Someone else is sharing their screen. One at a time."),
+    failed: N_("That didn't work. Try again."),
+  };
+  let drawing = false;
+  function drawCall() {
+    if (drawing || !room?.calls) return;
+    drawing = true;
+    requestAnimationFrame(() => {
+      drawing = false;
+      const box = $("#loomCall");
+      if (!room?.calls || !box) return;
+      const c = room.calls, v = c.voice, sc = c.screen;
+      const peers = new Map(v.peers.map((p) => [p.pilot, p.state]));
+      const other = sc.presenter && sc.presenter !== myPilot ? sc.presenter : null;
+      const html = `
+        ${v.on
+          ? `<p class="note" role="status">${t("You're in voice.")} ${peers.size ? t("{n} connected.", { n: [...peers.values()].filter((x) => x === "connected").length }) : t("Waiting for others to join.")}</p>
+             <div class="row"><button type="button" data-act="loom-mic" aria-pressed="${!v.mic}">${v.mic ? t("Mute my mic") : t("Unmute my mic")}</button><button type="button" data-act="loom-voice-leave">${t("Leave voice")}</button></div>`
+          : `${v.calling.length ? `<p class="okNote" role="status">${t("{name} is in voice.", { name: esc(nameOf(v.calling[0])) })}</p>` : ""}
+             <div class="row"><button class="${v.calling.length ? "primary" : ""}" type="button" data-act="loom-voice" ${c.canTalk() ? "" : "disabled"}>${t("Join voice")}</button></div>`}
+        ${sc.presenting
+          ? `<p class="note" role="status">${t("You're sharing your screen. {n} watching.", { n: sc.viewers.filter((x) => x.state === "connected").length })}</p><div class="row"><button class="primary" type="button" data-act="loom-share-stop">${t("Stop sharing")}</button></div>`
+          : other
+            ? `<p class="note">${t("{name} is sharing their screen.", { name: esc(nameOf(other)) })}</p>`
+            : c.canShare()
+              ? `<div class="row"><button type="button" data-act="loom-share">${t("Share my screen")}</button></div>`
+              : ""}
+        <p class="note">${t("A shared screen is view-only: others watch, nobody can control it, and no logins are shared. Share a window rather than your whole screen when you can.")}</p>
+        ${v.error || sc.error ? `<p class="warn" role="alert">${esc(t(callErrors[v.error || sc.error] || callErrors.failed))}</p>` : ""}`;
+      // Only redraw what changed, so a button never moves under a press.
+      if (html !== box.dataset.html) {
+        const focused = document.activeElement?.dataset?.act;
+        box.innerHTML = html;
+        box.dataset.html = html;
+        if (focused && box.contains(document.activeElement) === false) box.querySelector(`[data-act="${focused}"]`)?.focus();
+      }
+      for (const li of document.querySelectorAll("#loomMembers li[data-pilot]")) {
+        const p = li.dataset.pilot, tag = li.querySelector(".callTag");
+        const st = p === myPilot ? (v.on ? "connected" : null) : peers.get(p);
+        const bits = [];
+        if (st === "connected") bits.push(t("in voice"));
+        else if (st) bits.push(t("joining voice"));
+        else if (v.calling.includes(p)) bits.push(t("in voice"));
+        if (sc.presenter === p) bits.push(t("sharing screen"));
+        if (tag) tag.textContent = bits.length ? " · " + bits.join(" · ") : "";
+      }
+      const fig = $("#loomScreen"), video = $("#loomVideo");
+      const stream = sc.presenting ? sc.localStream : sc.stream;
+      fig.hidden = !stream;
+      if (video.srcObject !== stream) video.srcObject = stream || null;
+      $("#loomScreenWho").textContent = sc.presenting ? t("Your screen, as the room sees it") : other ? t("{name}'s screen · view only", { name: nameOf(other) }) : "";
+    });
   }
   const safeUrl = (u) => (/^https:\/\//.test(u) ? u : "#");
   const host = (u) => {
@@ -489,6 +562,12 @@ export function createTogether(ctx) {
     },
     "loom-unpin": (b) => roomAct("loom-unpin", { url: b.dataset.url }),
     "loom-report": (b) => ctx.reportLine?.(b.dataset.pilot, +b.dataset.n),
+    "loom-voice": () => room?.calls.joinVoice().then(() => room && beat(room.id)),
+    "loom-voice-leave": () => room?.calls.leaveVoice(),
+    "loom-mic": () => room?.calls.setMic(!room.calls.voice.mic),
+    "loom-share": () => room?.calls.present().then((ok) => ok && (toast(t("Your screen is shared with the room, view-only.")), room && beat(room.id))),
+    "loom-share-stop": () => room?.calls.stopPresenting(),
+    "loom-fullscreen": () => $("#loomVideo")?.requestFullscreen?.().catch(() => {}),
   };
   const forms = {
     age: declare,

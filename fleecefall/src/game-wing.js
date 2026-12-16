@@ -9,7 +9,7 @@ import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68
 import { wingView } from "../../src/starwing-view.js?v=42e607582150";
 import { sheep, group } from "./classic-sheep.js?v=a382be28f534";
 import { skyDome, starField } from "./engine.js?v=280a94fc448b";
-import { t } from "./strings.js?v=90f205f65aae";
+import { t } from "./strings.js?v=d19f788c1270";
 
 export async function create(api, start) {
   const { T, control } = api;
@@ -53,6 +53,8 @@ export async function create(api, start) {
       { id: "boost", label: t("Boost") },
       { id: "brake", label: t("Brake") },
     ],
+    // Gates flown, for live heats (E20 feed).
+    course: () => run.next / run.gates.length,
     info: () => ({ d: run.d, x: run.x, y: run.y, next: run.next, score: run.score, time: run.time, ended: run.ended, delay: run.delay }),
     update(dt, now) {
       const m = control.move;

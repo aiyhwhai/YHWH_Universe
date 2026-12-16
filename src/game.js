@@ -9,6 +9,13 @@ import {
   vehicle,
   dispose as releaseVehicle,
 } from "./motor-model.js?v=8e275e302cb5";
+import { classicEvent } from "./live-heats.js?v=8d4c38727be2";
+import {
+  reportStart,
+  reportProgress,
+  reportFinish,
+  reportLeave,
+} from "./activity-feed.js?v=0f44afd7fdc8";
 import { heats } from "./heat-view.js?v=1307f96ed3cf";
 import {
   events as heatModes,
@@ -99,8 +106,8 @@ import {
   rivalGap,
 } from "./motion.js?v=621b9916d678";
 import { districts } from "./districts.js?v=1f88bb4d05be";
-import { raceStep, startRace } from "./aurora.js?v=022ee738cf0a";
-import { raceView } from "./race-view.js?v=cc136e81a4e6";
+import { raceStep, startRace, laps as circuitLaps } from "./aurora.js?v=45e47ad27097";
+import { raceView } from "./race-view.js?v=42c1426f85c5";
 import { venues } from "./rules.js?v=b2eb0fcd8fb8";
 import { armDrive, match, tennisStep } from "./tennis.js?v=6b267296c705";
 import { routes, beacon, steer, pointer } from "./routes.js?v=597eabb38dd4";
@@ -1348,6 +1355,9 @@ export function start({
       pitch = 0.54;
     }
     if (!friendly) heat.start(name, stage, venue, drill, seed);
+    // The activity feed (E20): live heats follow the run through it.
+    activity = friendly ? null : classicEvent(name, stage, venue, { drill });
+    if (activity) reportStart(activity);
     controls();
     if (
       name !== "wing" &&
@@ -1358,6 +1368,23 @@ export function start({
     )
       follow(1);
     $("#toast").textContent = "";
+  }
+  // How much of the course this run has behind it, from 0 to 1, for the
+  // activity feed. Each mode measures its own course.
+  let activity = null;
+  function runProgress() {
+    if (!run) return 0;
+    const of = (a, b) => (b > 0 ? a / b : 0);
+    if (mode === "wing") return of(run.next, run.gates?.length);
+    if (mode === "surf" || mode === "snow") return of(run.d, run.end);
+    if (gameAt(mode)) return of(run.score, run.goal);
+    if (mode === "circuit")
+      return of(run.distance, (run.course?.length || 1) * circuitLaps);
+    if (mode === "comet") return of(run.x, run.goal);
+    if (mode === "race") return of(run.next, slalom.length);
+    if (mode === "hop") return of(run.score, pads.length - 1);
+    if (routes[mode]) return of(run.score, routes[mode].points.length);
+    return 0;
   }
   function finish() {
     const result = {
@@ -1407,7 +1434,7 @@ export function start({
       full: mode === "comet" ? run.full : undefined,
       falls: mode === "hop" ? Math.round((run.penalty || 0) / 3) : undefined,
     };
-    const publish = heat.finish(
+    const won =
       mode === "circuit"
         ? run.life > 0
         : mode === "tennis"
@@ -1415,8 +1442,13 @@ export function start({
             ? run.score >= 3
             : run.score > run.opponent
           : (run.cleared ??
-            run.score >= ({ mail: 4, dash: 7, race: 8, hop: 7 }[mode] || 1)),
-    );
+            run.score >= ({ mail: 4, dash: 7, race: 8, hop: 7 }[mode] || 1));
+    const publish = heat.finish(won);
+    if (activity) {
+      reportProgress(activity, won ? 1 : runProgress());
+      reportFinish(activity, { won });
+      activity = null;
+    }
     exitTrial();
     report(result);
     publish?.();
@@ -2577,6 +2609,13 @@ export function start({
   }
   let last = 0;
   function frame(now) {
+    if (activity) {
+      if (inTrial()) reportProgress(activity, runProgress());
+      else {
+        reportLeave(activity);
+        activity = null;
+      }
+    }
     const talking =
       $("dialog").open &&
       $("dialog").dataset.page === "aureus" &&
@@ -2761,6 +2800,7 @@ export function start({
     navigate,
     encounter,
     refreshKit,
+    progress: () => (activity && inTrial() ? { event: activity, fraction: runProgress() } : null),
     leaveTrial: () => {
       if (inTrial() && !run?.duel) exitTrial();
     },
