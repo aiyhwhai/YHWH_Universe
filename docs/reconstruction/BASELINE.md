@@ -137,6 +137,19 @@ Imported from PROJECT.md §09. Columns after Status are new and get filled as ea
 
 `bpy==4.3.0` (with `numpy<2`) installed in a Python 3.11 venv. `art/stardust.py` rebuilt `stardust.glb` in about 1 s in a scratch copy. The output has the same size (585,732 bytes) and differs in 204 bytes, most likely floating-point output from bpy 4.3.0 versus Blender 4.3.2. After rebuilding, the only failing unit test is the expected content-hash check, which `node tests/versions.test.mjs --write` refreshes. The committed asset was not changed.
 
+## 5c · Full offline browser sweep
+
+All 29 suites that need only a local server were run against `0b486de` in headless Chromium. 25 pass and now run in CI (`.github/workflows/browser.yml`). Four fail consistently on the baseline, both in parallel and alone:
+
+| Suite | Failure | Likely cause | Next action |
+|---|---|---|---|
+| sky_cup.py | Expects 17 star-chart entries | Port list grew (motor club is destination 27) | Update assertion, then recheck guided flight |
+| ascend.py | Dialog overflows horizontally at landscape size | Layout regression or stale check | Reproduce at the test viewport and fix the panel |
+| music.py | Dialog overflow / view size check fails | Same family as ascend.py | Fix together with ascend.py |
+| lines.py | Race prompt text never appears in 50 s | Prompt wording or flow changed | Compare with current prompt strings |
+
+Suites that touch the live relay, accounts, Miniclip, YouTube or provider fixtures stay manual: accounts, chat, club_live, cloudspire, computer, exchange, heats, live, miniclip, moonpool, partners, planet, realm, speed-live, viva, volunteers.
+
 ## 6 · Safety boundaries for this work
 
 - No pushes to `main`, no Pages deploys, no worker or database changes.
@@ -148,6 +161,6 @@ Imported from PROJECT.md §09. Columns after Status are new and get filled as ea
 
 1. Rebuild every remaining pack from `art/` to prove the pipeline reproduces the committed GLBs.
 2. Capture desktop, phone portrait, phone landscape and reduced-motion screenshots for every destination.
-3. Add a CI job for the offline browser suites (T07).
+3. Repair the four failing suites in 5c and add them to CI.
 4. Begin the first redesign slice: hub, edge recovery, garage, one street race, one orbital race, settlement and return.
 
