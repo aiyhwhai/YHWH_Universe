@@ -7,12 +7,12 @@
 // Trust rules: goals and cups come from the server's own records. The game
 // shows the same goals offline from src/save/goals.js, but only the server
 // says a goal is done, and only a claim the server accepts pays Wool.
-import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=c06b96fb5d76";
-import { N_, language } from "./strings.js?v=d66d29518505";
-import { games, districts } from "./data.js?v=72d5da1e9c53";
-import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=5558b6735280";
+import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } from "./ui.js?v=9a5e75ad9a38";
+import { N_, language } from "./strings.js?v=d19f788c1270";
+import { games, districts } from "./data.js?v=a79b78cf338a";
+import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=3f69561f0aae";
 import { createCalls } from "./loom-calls.js?v=7ff485ced471";
-import { DAY, payouts } from "../../src/save/economy.js?v=a5be6c676814";
+import { DAY, payouts } from "../../src/save/economy.js?v=1375e49c301b";
 
 // ---- Words --------------------------------------------------------------------
 const goalText = {
@@ -27,6 +27,7 @@ const goalText = {
   "gold-3": N_("Win three gold medals"),
   "finish-25": N_("Finish 25 games"),
   "medals-10": N_("Win ten medals"),
+  "finish-10": N_("Finish 10 games"),
 };
 export const goalName = (id) =>
   id.startsWith("district-") && districts[id.slice(9)]
@@ -177,9 +178,9 @@ export function createTogether(ctx) {
       const b = goalBoard(now, [], []);
       openPanel(
         t("Goals"),
-        `<p>${t("Three goals a day and one a week, the same for everyone. Finished goals pay Wool once the server has checked your finishes.")}</p>
+        `<p>${t("Three goals a day and two a week, the same for everyone. Finished goals pay Wool once the server has checked your finishes.")}</p>
          <h3>${t("Today")} <small class="note">${t("New goals in {time}", { time: left(b.resets - now) })}</small></h3><ul class="goals">${b.daily.map((g) => goalRow("daily", g, false)).join("")}</ul>
-         <h3>${t("This week")} <small class="note">${t("Resets in {time}", { time: left(b.weekResets - now) })}</small></h3><ul class="goals">${goalRow("weekly", b.weekly, false)}</ul>
+         <h3>${t("This week")} <small class="note">${t("Resets in {time}", { time: left(b.weekResets - now) })}</small></h3><ul class="goals">${goalRow("light", b.light, false)}${goalRow("weekly", b.weekly, false)}</ul>
          <p class="note">${t("Sign in to track goals and claim their Wool. Goals count finishes the server has recorded, so they need an account.")}</p>
          <div class="row"><button class="primary" type="button" data-classic="account">${t("Sign in")}</button><button type="button" data-act="cups">${t("Season cups")}</button></div>`,
         { wide: true },
@@ -193,14 +194,15 @@ export function createTogether(ctx) {
     const b = live ? r.body : goalBoard(now, [], []);
     const daily = (Array.isArray(b.daily) ? b.daily : []).filter((g) => typeof g?.id === "string");
     const weekly = b.weekly && typeof b.weekly.id === "string" ? b.weekly : null;
-    const all = [...daily.map((g) => ["daily", g]), ...(weekly ? [["weekly", weekly]] : [])];
+    const light = b.light && b.light.id === "finish-10" ? b.light : null;
+    const all = [...daily.map((g) => ["daily", g]), ...(light ? [["light", light]] : []), ...(weekly ? [["weekly", weekly]] : [])];
     const ready = all.filter(([k, g]) => g.done && !g.claimed && !waiting(k, g.id)).length;
     body.innerHTML = `${note ? `<p class="okNote" role="status">${esc(note)}</p>` : ""}
       ${live ? "" : `<p class="warn">${esc(say(r))} ${t("These are today's goals; progress shows when you're back online.")}</p>`}
       <h3>${t("Today")} <small class="note">${t("New goals in {time}", { time: left(num(b.resets) - now) })}</small></h3>
       <ul class="goals">${daily.map((g) => goalRow("daily", g, live)).join("")}</ul>
       <h3>${t("This week")} <small class="note">${t("Resets in {time}", { time: left(num(b.weekResets) - now) })}</small></h3>
-      <ul class="goals">${weekly ? goalRow("weekly", weekly, live) : ""}</ul>
+      <ul class="goals">${light ? goalRow("light", light, live) : ""}${weekly ? goalRow("weekly", weekly, live) : ""}</ul>
       <p class="note">${t("Free practice doesn't count. A finish counts on the server's day (UTC) when it reaches the server, so play offline and it still counts once it syncs.")}</p>
       <div class="row">${ready > 1 ? `<button class="primary" type="button" data-act="goal-claim-all">${t("Claim all ({n})", { n: ready })}</button>` : ""}<button type="button" data-act="goals">${t("Refresh")}</button><button type="button" data-act="cups">${t("Season cups")}</button></div>`;
     ctx.goalsReady?.(ready);

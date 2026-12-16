@@ -75,6 +75,20 @@ REPORT = '''async ([url, event, kind, f]) => {
 }'''
 
 
+# The classic page signs in through src/session.js, which talks to the
+# server its address picks (staging, for localhost) and drops a session that
+# server doesn't know. Send those calls to the local server too, so both
+# pages share one server, as they do when deployed.
+FLOCKS = ('https://live-flock-staging.rocketsheep.workers.dev/v1', 'https://live-flock.rocketsheep.workers.dev/v1')
+
+
+def same_server(context, endpoint):
+    def forward(flock):
+        return lambda route: route.fulfill(response=route.fetch(url=route.request.url.replace(flock, endpoint)))
+    for flock in FLOCKS:
+        context.route(flock + '/**', forward(flock))
+
+
 def heats(browser):
     dev, live = dev_server(8811, 2)
     try:
@@ -83,6 +97,7 @@ def heats(browser):
         def online(pilot):
             c = browser.new_context(viewport={'width': 1280, 'height': 720}, bypass_csp=True)
             c.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
+            same_server(c, live['endpoint'])
             p = c.new_page()
             return c, p, watch(p)
 
@@ -192,6 +207,7 @@ def loomworks(browser):
         def online(pilot):
             c = browser.new_context(viewport={'width': 1280, 'height': 800}, bypass_csp=True)
             c.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
+            same_server(c, live['endpoint'])
             p = c.new_page()
             return c, p, watch(p)
 

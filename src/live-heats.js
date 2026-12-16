@@ -20,7 +20,7 @@ import {
   capersChapters,
   sportStages,
   quickModes,
-} from "./save/migrate.js?v=8160e0ba6f87";
+} from "./save/migrate.js?v=9fe4cba4c8ff";
 
 export const HEAT_CHECKPOINTS = 10;
 export const limits = Object.freeze({

@@ -1,9 +1,9 @@
 // RocketSheep Fleecefall: districts, games, set pieces and the economy numbers
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
-import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=1a7443568214";
-import { payouts } from "../../src/save/economy.js?v=a5be6c676814";
-import { localise } from "./strings.js?v=d66d29518505";
+import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=45280284bb4f";
+import { payouts } from "../../src/save/economy.js?v=1375e49c301b";
+import { localise } from "./strings.js?v=d19f788c1270";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.

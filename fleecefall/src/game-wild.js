@@ -15,14 +15,14 @@
 // bring theirs (pilotPower).
 import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, elements, advantage, ballMax } from "../../src/wild.js?v=065088391fbe";
 import { friendlyTeam, resolve } from "../../src/arena.js?v=b54300f69025";
-import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=1a7443568214";
-import { sheep, group } from "./classic-sheep.js?v=0b6e12aa5f24";
+import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=45280284bb4f";
+import { sheep, group } from "./classic-sheep.js?v=a382be28f534";
 import { skyDome, starField } from "./engine.js?v=280a94fc448b";
 import { stepBonuses } from "./steps.js?v=360c6fc33264";
 import { sheepLooks } from "./models.js?v=d46dbc5a196b";
-import { wildTier, duelTier } from "./play-events.js?v=791c04e547b3";
-import { powers, wildLevels } from "./pilots.js?v=0ce9bbab9139";
-import { t, N_ } from "./strings.js?v=d66d29518505";
+import { wildTier, duelTier } from "./play-events.js?v=e7174f64395e";
+import { powers, wildLevels } from "./pilots.js?v=49956d25526f";
+import { t, N_ } from "./strings.js?v=d19f788c1270";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}

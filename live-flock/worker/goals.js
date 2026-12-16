@@ -4,6 +4,7 @@
 import { dayOf, weekOf, DAY } from "../../src/save/economy.js";
 import {
   goalBoard,
+  LIGHT_GOAL,
   weekStart,
   seasonOf,
   seasonStart,
@@ -28,9 +29,10 @@ export async function goals(db, profile, body, now, reply) {
         weekStart(week),
       ),
       s.q(
-        "SELECT op FROM wool_ledger WHERE pilot=? AND (op=? OR op LIKE ?)",
+        "SELECT op FROM wool_ledger WHERE pilot=? AND (op=? OR op=? OR op LIKE ?)",
         me,
         "weekly/" + week,
+        "light/" + week,
         `daily/${day}/%`,
       ),
     ]);
@@ -52,6 +54,7 @@ export async function goals(db, profile, body, now, reply) {
         claimed: claimed.has(`daily/${day}/${g.id}`),
       })),
       weekly: { ...board.weekly, claimed: claimed.has("weekly/" + week) },
+      light: { ...board.light, claimed: claimed.has("light/" + week) },
     });
   }
 
