@@ -2302,3 +2302,10 @@ body.photoMode #toasts {
   overflow-wrap: anywhere;
   text-align: center;
 }
+/* Island story (E13) */
+.storyChapter{margin:12px 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.07)}
+.storyChapter h3{margin:0 0 6px}
+.storyChapter.locked{opacity:.8;border:1px dashed rgba(255,255,255,.25);background:none}
+.storyChapter.locked h3{color:#cbbcff}
+.storyChapter button{margin-top:6px}
+.storyNew{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.4)}

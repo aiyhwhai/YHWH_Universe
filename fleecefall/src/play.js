@@ -14,26 +14,29 @@
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=8f71a2c82bae";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=464da54ea721";
-import { N_ } from "./strings.js?v=62ea0277ee7c";
-import { sfx } from "./audio.js?v=6d35479fb8d9";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=29ba14c0c1a4";
-import { finishRun, ff } from "./rules.js?v=8fe210624e34";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=d065c731975e";
+import { N_ } from "./strings.js?v=ca11e94a3dcc";
+import { sfx } from "./audio.js?v=eaed22e191b1";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=1ccf01471edb";
+import { finishRun, ff } from "./rules.js?v=ca11167a5ea8";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=e243f4da8275";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=f1d10716019a";
+import { storyState, newChapters } from "./story.js?v=382926dd54ba";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=1b094655e6f8";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=30d7ddeb3ce1"),
-  "cloud-court": () => import("./game-court.js?v=3b75caf4036d"),
-  "comet-wing": () => import("./game-wing.js?v=8bd8e50d8c46"),
-  "lyras-lantern": () => import("./game-lyra.js?v=c00c45bd6274"),
-  "wild-flock": () => import("./game-wild.js?v=01c173d24915"),
-  "comet-capers": () => import("./game-capers.js?v=8b5e120d6e06"),
-  "rocket-circuit": () => import("./game-circuit.js?v=380864cabc8a"),
-  "ring-rally": () => import("./game-sky.js?v=b1cd01b17413"),
-  "sky-mail": () => import("./game-sky.js?v=b1cd01b17413"),
-  "comet-chase": () => import("./game-sky.js?v=b1cd01b17413"),
+  "fleece-speed": () => import("./game-speed.js?v=4c807cfbf6ef"),
+  "cloud-court": () => import("./game-court.js?v=6b4e1e681296"),
+  "comet-wing": () => import("./game-wing.js?v=32fcbcb900b1"),
+  "lyras-lantern": () => import("./game-lyra.js?v=559c3b83e9ce"),
+  "sunbreak-surf": () => import("./game-festival.js?v=74664ca0e1e1"),
+  "snowboard-downhill": () => import("./game-festival.js?v=74664ca0e1e1"),
+  "wild-flock": () => import("./game-wild.js?v=98422a480be2"),
+  "comet-capers": () => import("./game-capers.js?v=c63158882c21"),
+  "rocket-circuit": () => import("./game-circuit.js?v=4602aea9e24a"),
+  "ring-rally": () => import("./game-sky.js?v=3d5bb576145d"),
+  "sky-mail": () => import("./game-sky.js?v=3d5bb576145d"),
+  "comet-chase": () => import("./game-sky.js?v=3d5bb576145d"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
@@ -312,7 +315,7 @@ export function createPlay(ctx) {
       return false;
     }
     const a = api(game, { ...ev, ...opts });
-    session = { game, event: ev.id, opts, api: a, run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    session = { game, event: ev.id, opts, story: storyState(ctx.save), api: a, run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
     ctx.playing = session;
     // Hide the district and the walking pilot while the game runs.
     if (ctx.world) ctx.world.group.visible = false;
@@ -437,6 +440,10 @@ export function createPlay(ctx) {
         ? `<p><b>${t("+{n} Wool", { n: fmt(rep.wool) })}</b> ${rep.bonus ? t("and a first-medal bonus of {n}", { n: fmt(rep.bonus) }) : ""}<br><small>${t("Signed in: the Wool is paid when the server checks this finish.")}</small></p>`
         : `<p><b>${t("+{n} Wool", { n: fmt(rep.wool + rep.bonus) })}</b>${rep.bonus ? ` <small>${t("including a first-medal bonus of {n}", { n: fmt(rep.bonus) })}</small>` : ""}${rep.halved ? `<br><small>${t("Repeat finishes of one event pay half after five a day.")}</small>` : ""}${rep.capped ? `<br><small>${t("Today's Wool from this event is used up. The medal still counts.")}</small>` : ""}</p>`;
     const rank = rep.ranks.at(-1);
+    // A chapter of the island story (E13) that this run opened is told here.
+    const story = newChapters(session.story, storyState(ctx.save))
+      .map((c) => `<div class="storyNew"><p><b>${t("Island story · {title}", { title: esc(t(c.title)) })}</b></p><p class="note">${esc(t(c.text))}</p></div>`)
+      .join("");
     openPanel(
       head,
       `<div class="resultHead">${medalDots(shown)}<span class="big">${esc(result.headline || "")}</span></div>
@@ -445,6 +452,7 @@ export function createPlay(ctx) {
        ${result.targets ? `<p class="note">${esc(result.targets)}</p>` : ""}
        ${woolLine}
        ${rep.games.length ? `<p><b>${t("{game} reached {tier}!", { game: esc(games[game].name), tier: tierNames[rep.games.at(-1).tier] })}</b></p>` : ""}
+       ${story}
        ${rank ? `<p><b>${t("{district} district: {rank} rank", { district: districts[rank.district].name, rank: ranks[rank.rank].name })}</b> <small>${t("A new set piece is open in the builder.")}</small></p>` : ""}
        <div class="row"><button class="primary" type="button" data-play="again">${t("Play again")}</button>${next ? `<button type="button" data-play="next">${t("Next: {event}", { event: esc(next.name) })}</button>` : ""}<button type="button" data-play="leave">${t("Leave")}</button></div>`,
       { onClose: () => ended && session && leave() },
@@ -506,6 +514,8 @@ export function createPlay(ctx) {
       const c = progress.chapters?.[ev.chapter];
       return c ? `<small>${t("{n}/3 seals", { n: (c.keys || []).length })}${c.won ? " · " + t("Cleared") : ""}</small> ${medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0)}` : medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0);
     }
+    if (ev.festival) return medalDots(progress.festival?.[ev.festival] | 0);
+    if (ev.mode === "free") return progress.freeLap ? `<small>${t("Best lap {s} s", { s: (progress.freeLap / 1000).toFixed(1) })}</small>` : "";
     if (game === "cloud-court" && ev.drill !== undefined) {
       const k = ev.drill === true ? "target" : ev.drill;
       return progress.drills?.[k] ? `<small>${t("Best {n} of 10", { n: progress.drills[k] })}</small>` : "";

@@ -263,3 +263,36 @@ test("Wild Flock: trails are winnable with bracing, reckless play loses late tra
   const me = { cool: 0, rest: 0, hp: 100, sp: W.power(0) };
   assert.ok([0, 1, 2].includes(duelChoice(me, { sp: W.power(1) }, 1)));
 });
+
+test("My activity: step milestones raise Wild Flock battle stats", async () => {
+  const { pilotStats } = await import("../fleecefall/src/game-wild.js");
+  const { bonuses } = await import("../src/activity.js");
+  const save = { pilot: { flock: [] } };
+  const plain = pilotStats(save);
+  const trained = pilotStats(save, bonuses(5000));
+  assert.equal(trained.Speed, plain.Speed + 2);
+  assert.equal(trained.Life, plain.Life + 1);
+  assert.equal(trained.Accuracy, plain.Accuracy + 1);
+});
+
+test("Island story: chapters open by playing, from the save alone, and the last needs three ranks and the Eclipse Spire", async () => {
+  const { chapters, storyState, newChapters } = await import("../fleecefall/src/story.js");
+  const save = freshSave();
+  const s0 = storyState(save);
+  assert.equal(s0.count, 0);
+  save.flags.push("tutorial");
+  save.medals["sky-mail/delivery-round"] = { tier: 1, time: 20000, score: 4, runs: 1, at: 0, verified: false };
+  const s1 = storyState(save);
+  assert.deepEqual(newChapters(s0, s1).map((c) => c.id), ["landing", "garden"]);
+  assert.equal(s1.next.id, "canyon", "district chapters open in any order; the first missing is next");
+  save.pilot.flock.push("bonbon");
+  save.progress["lyras-lantern"] = { chapters: [{ won: true, keys: [1, 2, 3] }, { won: false, keys: [] }, { won: false, keys: [] }, { won: true, keys: [1, 2, 3] }] };
+  for (const id of ["fleece-speed/first-light", "rocket-circuit/aurora-rush", "cloud-court/quick-match", "sunbreak-surf/first-swell"])
+    save.medals[id] = { tier: 2, time: 20000, score: null, runs: 1, at: 0, verified: false };
+  assert.equal(storyState(save).open.at(-1), false, "two Bronze districts are not enough");
+  save.medals["comet-capers/orchard-run"] = { tier: 3, time: 20000, score: 30, runs: 1, at: 0, verified: false };
+  const end = storyState(save);
+  assert.ok(end.done, JSON.stringify(end.open));
+  for (const c of chapters) assert.ok(c.title && c.text && c.goal);
+  for (const c of chapters) if (c.go) assert.ok(games[c.go], c.go);
+});
