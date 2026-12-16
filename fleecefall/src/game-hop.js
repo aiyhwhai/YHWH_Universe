@@ -6,8 +6,8 @@
 // checkpoint macaron.
 import { tracks } from "../../src/skyways.js?v=9490e56266bb";
 import { groundMove, pads, padX, hopCue } from "../../src/motion.js?v=621b9916d678";
-import { sheep, group } from "./classic-sheep.js?v=0b6e12aa5f24";
-import { skyDome, starField } from "./engine.js?v=280a94fc448b";
+import { sheep, group } from "./classic-sheep.js?v=99d6070c9d2c";
+import { skyDome, starField } from "./engine.js?v=c35294977332";
 import { hopTier } from "./play-events.js?v=f59c8d326e93";
 import { t } from "./strings.js?v=9ce6dbd189b2";
 

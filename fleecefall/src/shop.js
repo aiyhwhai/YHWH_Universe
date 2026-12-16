@@ -12,7 +12,7 @@ import { woolBalance } from "../../src/save/schema.js?v=5b166a92115c";
 import { item } from "../../src/save/economy.js?v=a5be6c676814";
 import { buy, fit, blocked, nextId } from "../../src/save/shop.js?v=335383b157fb";
 import { rocketParts, outfits, gear, gearSlots, vehicles, freeVehicles, AUREUS_YHWH } from "../../src/save/catalog.js?v=1a7443568214";
-import { partColors, paints, decorateRocket, wearOutfit } from "./looks.js?v=7de8ab2ac165";
+import { partColors, paints, decorateRocket, wearOutfit } from "./looks.js?v=2b3c8463fdf3";
 
 // ---- Names --------------------------------------------------------------------
 const names = {

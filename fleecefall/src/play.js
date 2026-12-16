@@ -13,7 +13,7 @@
 //   { update(dt, now), dispose(), help: [[keys, what]...], pad: [buttons],
 //     restart?(), title?, events?, scene?, camera? }
 // `start` is { event, ...options } from the game's event list.
-import { T, make } from "./models.js?v=d46dbc5a196b";
+import { T, make } from "./models.js?v=28b4f3a11e53";
 import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=0a953ebcdbf6";
 import { N_ } from "./strings.js?v=9ce6dbd189b2";
 import { sfx } from "./audio.js?v=280959d28ad9";
@@ -26,17 +26,17 @@ import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
   "fleece-speed": () => import("./game-speed.js?v=fa2db4eccc59"),
-  "cloud-court": () => import("./game-court.js?v=d01604cc59bb"),
-  "comet-wing": () => import("./game-wing.js?v=8c19cbeaaade"),
+  "cloud-court": () => import("./game-court.js?v=4cb754482c97"),
+  "comet-wing": () => import("./game-wing.js?v=1ca3a34260e8"),
   "lyras-lantern": () => import("./game-lyra.js?v=18b9ae875a4c"),
-  "sunbreak-surf": () => import("./game-festival.js?v=2a62b365c2e4"),
-  "snowboard-downhill": () => import("./game-festival.js?v=2a62b365c2e4"),
-  "wild-flock": () => import("./game-wild.js?v=3e5b51a2345a"),
-  "comet-capers": () => import("./game-capers.js?v=fd4eb8c56fb6"),
-  "rocket-circuit": () => import("./game-circuit.js?v=2eac0d36ff79"),
-  "ring-rally": () => import("./game-sky.js?v=4ca20267cea9"),
-  "sky-mail": () => import("./game-sky.js?v=4ca20267cea9"),
-  "comet-chase": () => import("./game-sky.js?v=4ca20267cea9"),
+  "sunbreak-surf": () => import("./game-festival.js?v=64b4d90994cb"),
+  "snowboard-downhill": () => import("./game-festival.js?v=64b4d90994cb"),
+  "wild-flock": () => import("./game-wild.js?v=7a87e22a5c8f"),
+  "comet-capers": () => import("./game-capers.js?v=701aeda65853"),
+  "rocket-circuit": () => import("./game-circuit.js?v=40a8b5b50826"),
+  "ring-rally": () => import("./game-sky.js?v=1fdde51a49ec"),
+  "sky-mail": () => import("./game-sky.js?v=1fdde51a49ec"),
+  "comet-chase": () => import("./game-sky.js?v=1fdde51a49ec"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
