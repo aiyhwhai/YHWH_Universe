@@ -10,7 +10,7 @@ import {
 } from "./festival.js?v=fddb3603bd23";
 import { worlds } from "./space.js?v=44c72b99e580";
 import { charm } from "./charms.js?v=77fbe68f92ee";
-import { gear } from "./progression.js?v=9eca4fb4a2b7";
+import { gear } from "./progression.js?v=c4513488f133";
 import { trickBook } from "./trick-book.js?v=64d8043f5b52";
 import { knownMoves } from "./sports-log.js?v=d57c9c76a112";
 

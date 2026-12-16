@@ -2,7 +2,7 @@ import { skyLight } from "./celestial.js?v=a099ba4a49ec";
 import { piece, loadOuter, available } from "./atelier.js?v=04dc00b1f09e";
 import { eventIsland } from "./festival-islands.js?v=6274c0a378ee";
 import { starOffset } from "./objectives.js?v=a594a26a4d4e";
-import { pitIsland } from "./motor-view.js?v=cda5a5c4a9a2";
+import { pitIsland } from "./motor-view.js?v=06d586da9b91";
 import { moonIsland } from "./moon-island.js?v=0b43db5a77f7";
 import { vivaIsland } from "./viva-island.js?v=eae82cecb78b";
 import {

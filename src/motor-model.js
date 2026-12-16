@@ -9,7 +9,7 @@ import {
   ring,
 } from "./models.js?v=d9f1f303d1fb";
 import { piece } from "./atelier.js?v=04dc00b1f09e";
-import { fleet } from "./paddock.js?v=8331fb8f8b4e";
+import { fleet } from "./paddock.js?v=f75a472bfc08";
 export function tex(w, h, draw) {
   const c = document.createElement("canvas");
   c.width = w;
@@ -119,6 +119,61 @@ const black = "#101224",
   rubber = "#151420",
   steel = "#555777",
   white = "!#ffffff";
+// Decal artwork drawn on a canvas. Placeholders for final art, behind stable names.
+export function decalTexture(kind, color) {
+  return tex(256, 256, (c, w) => {
+    c.translate(w / 2, w / 2);
+    c.lineJoin = "round";
+    c.lineWidth = 14;
+    c.strokeStyle = "#101226";
+    c.fillStyle = color;
+    c.beginPath();
+    if (kind === 1)
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 46 : 112,
+          a = (i * Math.PI) / 5 - Math.PI / 2;
+        c.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+    else if (kind === 2)
+      [
+        [30, -118],
+        [-62, 12],
+        [-4, 12],
+        [-34, 118],
+        [66, -22],
+        [8, -22],
+      ].forEach(([x, y]) => c.lineTo(x, y));
+    else if (kind === 3) {
+      for (let a = 0; a < 4.4 * Math.PI; a += 0.08) {
+        const r = 10 + a * 7.4;
+        c.lineTo(r * Math.cos(a), r * Math.sin(a));
+      }
+      c.lineWidth = 30;
+      c.strokeStyle = color;
+      c.stroke();
+      c.lineWidth = 8;
+      c.strokeStyle = "#101226";
+    } else if (kind === 4) {
+      c.moveTo(-100, 80);
+      c.bezierCurveTo(-110, -20, -40, -40, -30, -120);
+      c.bezierCurveTo(10, -60, 30, -50, 40, -96);
+      c.bezierCurveTo(90, -30, 120, 20, 100, 80);
+      c.closePath();
+    } else if (kind === 5) {
+      c.arc(0, 0, 108, 0.5, 2 * Math.PI - 0.5);
+      c.arc(38, 0, 84, -1.2, 1.2, true);
+      c.closePath();
+    } else if (kind === 6) {
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++)
+          if ((i + j) % 2) c.rect(-110 + i * 55, -110 + j * 55, 55, 55);
+    }
+    if (kind !== 3) {
+      c.fill();
+      c.stroke();
+    }
+  });
+}
 export const carDims = [
   [2.24, 1, 1.31, 0.53, 0.77],
   [1.97, 0.94, 1.52, 0.64, 0.85],
@@ -182,9 +237,10 @@ export function vehicle(g, spec, detail = true, driver = true) {
     );
     p.rotation.y = (side * Math.PI) / 2;
   }
+  const shadows = [];
   if (detail) {
-    stamp(root, w * 3.79, l * 2.84, "#020317", 0.97);
-    if (lit) stamp(root, 3.8, 5.9, glow, lit === 1 ? 0.43 : 0.98, 0.016);
+    shadows.push(stamp(root, w * 3.79, l * 2.84, "#020317", 0.97));
+    if (lit) shadows.push(stamp(root, 3.8, 5.9, glow, lit === 1 ? 0.43 : 0.98, 0.016));
   }
   const spin = (m) => {
     m.rotation.z = Math.PI / 2;
@@ -466,6 +522,30 @@ export function vehicle(g, spec, detail = true, driver = true) {
       ).rotation.x = 0.16;
     if (detail) plate(0, 0.419, l + 0.056, 0);
   } else if (detail) plate(0, 0.746, 2.14, 0);
+  // Decal on one or both flanks, placed by the garage sliders.
+  const [kind, along, rise, size, sides] = spec.decal || [0];
+  if (kind && detail)
+    for (const side of [-1, 1]) {
+      if ((sides === 1 && side > 0) || (sides === 2 && side < 0)) continue;
+      const span = 0.2 + size * 0.14;
+      const p = v.ship
+        ? panel3(hull, span, span, side * 1.255, 0.6 + rise * 0.07, 0.25 + along * 0.17, decalTexture(kind, accent), true)
+        : panel3(hull, span, span, side * (w * 0.99 + 0.012), 0.3 + rise * 0.075, along * l * 0.12, decalTexture(kind, accent), true);
+      p.rotation.y = (side * Math.PI) / 2;
+      p.material.polygonOffset = true;
+      p.material.polygonOffsetFactor = -2;
+    }
+  // Twin recovery rockets, lit only after an island-edge fall.
+  const rockets = group(root, 0, v.ship ? 0.9 : 0.62, (v.ship ? 1.2 : l) - 0.1);
+  rockets.visible = false;
+  const fire = [];
+  for (const side of [-1, 1]) {
+    const pod = group(rockets, side * (v.ship ? 0.7 : w * 0.55), 0.18, 0);
+    cyl(pod, steel, 0, 0, 0, 0.12, 0.62).rotation.x = Math.PI / 2;
+    ball(pod, "#ff4b66", 0, 0, -0.34, 0.12, 0.12, 0.16);
+    ring(pod, neon, 0, 0, 0.32, 0.12, 0.03);
+    fire.push(ball(pod, "!#ffb347", 0, 0, 0.6, 0.11, 0.11, 0.4));
+  }
   const animated = new Map([...jets, ...stops].map((o) => [o, o.parent]));
   for (const o of animated.keys()) o.removeFromParent();
   batch(hull);
@@ -474,6 +554,7 @@ export function vehicle(g, spec, detail = true, driver = true) {
   return {
     root,
     chassis,
+    shadows,
     drive(s, dt, t) {
       for (const { wheel, bogie, front } of wheels) {
         wheel.rotation.x -= (s.speed * dt) / 0.38;
@@ -488,6 +569,12 @@ export function vehicle(g, spec, detail = true, driver = true) {
         flame.position.z = k * 0.91 + (v.ship ? 0.224 : 0.1);
       }
       for (const light of stops) light.scale.y = s.brake ? 0.143 : 0.075;
+      rockets.visible = !!s.fall?.rockets;
+      if (rockets.visible)
+        for (const f of fire) {
+          f.scale.z = 1.4 + 0.5 * Math.sin(61 * t);
+          f.position.z = 0.55 + 0.2 * f.scale.z;
+        }
     },
   };
 }

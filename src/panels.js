@@ -2,7 +2,7 @@ import { cupLink } from "./hangar.js?v=5d3e5759e1c9";
 import { present } from "./listening.js?v=f6fbd8e4c70d";
 import { badge, charm } from "./charms.js?v=77fbe68f92ee";
 import { cast } from "./rules.js?v=b2eb0fcd8fb8";
-import { stats } from "./progression.js?v=9eca4fb4a2b7";
+import { stats } from "./progression.js?v=c4513488f133";
 import { wild, power, elements } from "./wild.js?v=065088391fbe";
 
 const row = (key, name, mark, color, caption = "", attrs = "") =>
