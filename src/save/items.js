@@ -4,9 +4,10 @@
 //
 //   vehicle/<id>                  a paid vehicle
 //   part/<vehicle>/<slot>/<rank>  rank 1 to 3 of one of the six vehicle parts
+//   piece/<id>/<n>                the nth copy of an island set piece
 //
-// Island pieces, rocket parts and outfits get IDs here when F2 prices them.
-import { vehicles, freeVehicles, vehicleParts } from "./catalog.js";
+// Rocket parts and outfits get IDs here when F2 prices them.
+import { vehicles, freeVehicles, vehicleParts, islandPieces } from "./catalog.js";
 import { vehicleSpec } from "./schema.js";
 
 const free = Object.values(freeVehicles);
@@ -21,6 +22,8 @@ export function ownedItems(save) {
       if (rank > 0) out.push(`part/${key}/${slot}/${rank}`);
     });
   }
+  for (const [id, n] of Object.entries(save.island.owned))
+    if (Object.hasOwn(islandPieces, id)) out.push(`piece/${id}/${Math.min(n, 99)}`);
   return out;
 }
 
@@ -29,6 +32,14 @@ export function ownedItems(save) {
 export function grantItem(save, id) {
   if (typeof id !== "string") return false;
   const [kind, key, slot, rank] = id.split("/");
+  if (kind === "piece") {
+    const n = Number(slot);
+    if (!Object.hasOwn(islandPieces, key) || !Number.isInteger(n) || n < 1 || n > 999 || rank !== undefined) return false;
+    const owned = save.island.owned;
+    if ((owned[key] || 0) >= n) return false;
+    owned[key] = n;
+    return true;
+  }
   const known = vehicles.some(([k]) => k === key);
   if (!known) return false;
   const garage = save.garage.vehicles;
@@ -53,5 +64,7 @@ export function grantItem(save, id) {
 // The server's ownership rows ({ item, count }) as item IDs.
 export const itemsFromRows = (rows) =>
   rows.map((row) =>
-    row.item.startsWith("part/") ? `${row.item}/${row.count}` : row.item,
+    row.item.startsWith("part/") || row.item.startsWith("piece/")
+      ? `${row.item}/${row.count}`
+      : row.item,
   );

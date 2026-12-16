@@ -1,8 +1,8 @@
 // RocketSheep Fleecefall: districts, games, set pieces and the economy numbers
 // this slice uses. Pure data, no DOM or Three.js, so tests/fleecefall.test.mjs
 // can check it in Node. IDs match src/save/catalog.js; names are display text.
-import { districts as districtGames } from "../../src/save/catalog.js?v=d732861da27c";
-import { payouts } from "../../src/save/economy.js?v=9f830797c9d1";
+import { districts as districtGames, islandPieces } from "../../src/save/catalog.js?v=2ed1dd4c5271";
+import { payouts } from "../../src/save/economy.js?v=df1ea750d466";
 
 // Economy, from the F1 draft in the game design document. Not final: F7 tunes it.
 // Payouts come from the one Wool table the server ledger also uses.
@@ -259,47 +259,47 @@ export const destinations = Object.freeze({
   },
 });
 
-// Set pieces for the free island builder. Prices follow the F1 draft bands:
-// small 2,500 to 10,000, medium 15,000 to 40,000, landmark 75,000 to 250,000.
+// Set pieces for the free island builder. Prices live in src/save/catalog.js,
+// which the server's Wool ledger sells from too.
 // `r` is the footprint radius in metres; `rank` makes a piece need a district rank.
-const P = (name, cat, price, r, extra = {}) => ({ name, cat, price, r, ...extra });
+const P = (id, name, cat, r, extra = {}) => ({ name, cat, price: islandPieces[id], r, ...extra });
 export const pieces = Object.freeze({
-  "puff-bush": P("Puff bush", "nature", 2500, 0.7),
-  "candy-tree": P("Candy tree", "nature", 4000, 0.9),
-  "pine": P("Starpine", "nature", 4500, 0.9),
-  "flower-bed": P("Flower bed", "nature", 3000, 0.9),
-  "mushroom": P("Moon mushroom", "nature", 3500, 0.7),
-  "boulder": P("Boulder", "nature", 2500, 0.9, { top: 1.1 }),
-  "crystal": P("Crystal cluster", "nature", 7500, 0.8),
-  "lamp": P("Lamp post", "decor", 3000, 0.4),
-  "bench": P("Bench", "decor", 4000, 0.9, { top: 0.55 }),
-  "fence": P("Fence", "decor", 2500, 1.1),
-  "flag": P("Flag pole", "decor", 5000, 0.4),
-  "lantern-line": P("Lantern line", "decor", 9000, 1.6),
-  "wool-bale": P("Wool bale", "decor", 3500, 0.8, { top: 0.9 }),
-  "trampoline": P("Trampoline", "fun", 15000, 1.2, { bounce: 15 }),
-  "fountain": P("Fountain", "fun", 25000, 1.4),
-  "telescope": P("Telescope", "fun", 18000, 0.8),
-  "hammock": P("Hammock", "fun", 16000, 1.5),
-  "cottage": P("Cottage", "build", 30000, 2.1, { top: 2.8 }),
-  "windmill": P("Windmill", "build", 40000, 1.6),
-  "tower": P("Lookout tower", "build", 35000, 1.4, { top: 4.2 }),
-  "arch": P("Rainbow arch", "build", 20000, 2.2),
-  "loom-beacon": P("Loom beacon", "landmark", 75000, 1.6),
-  "golden-ram": P("Golden ram statue", "landmark", 150000, 1.6),
-  "observatory": P("Observatory", "landmark", 250000, 2.6, { top: 3.4 }),
+  "puff-bush": P("puff-bush", "Puff bush", "nature", 0.7),
+  "candy-tree": P("candy-tree", "Candy tree", "nature", 0.9),
+  "pine": P("pine", "Starpine", "nature", 0.9),
+  "flower-bed": P("flower-bed", "Flower bed", "nature", 0.9),
+  "mushroom": P("mushroom", "Moon mushroom", "nature", 0.7),
+  "boulder": P("boulder", "Boulder", "nature", 0.9, { top: 1.1 }),
+  "crystal": P("crystal", "Crystal cluster", "nature", 0.8),
+  "lamp": P("lamp", "Lamp post", "decor", 0.4),
+  "bench": P("bench", "Bench", "decor", 0.9, { top: 0.55 }),
+  "fence": P("fence", "Fence", "decor", 1.1),
+  "flag": P("flag", "Flag pole", "decor", 0.4),
+  "lantern-line": P("lantern-line", "Lantern line", "decor", 1.6),
+  "wool-bale": P("wool-bale", "Wool bale", "decor", 0.8, { top: 0.9 }),
+  "trampoline": P("trampoline", "Trampoline", "fun", 1.2, { bounce: 15 }),
+  "fountain": P("fountain", "Fountain", "fun", 1.4),
+  "telescope": P("telescope", "Telescope", "fun", 0.8),
+  "hammock": P("hammock", "Hammock", "fun", 1.5),
+  "cottage": P("cottage", "Cottage", "build", 2.1, { top: 2.8 }),
+  "windmill": P("windmill", "Windmill", "build", 1.6),
+  "tower": P("tower", "Lookout tower", "build", 1.4, { top: 4.2 }),
+  "arch": P("arch", "Rainbow arch", "build", 2.2),
+  "loom-beacon": P("loom-beacon", "Loom beacon", "landmark", 1.6),
+  "golden-ram": P("golden-ram", "Golden ram statue", "landmark", 1.6),
+  "observatory": P("observatory", "Observatory", "landmark", 2.6, { top: 3.4 }),
   // District rewards, opened by a district's Bronze rank.
-  "checker-arch": P("Finish line arch", "trophy", 12000, 2.2, { rank: ["speed", 1] }),
-  "tennis-net": P("Practice court", "trophy", 12000, 2.4, { rank: ["sport", 1] }),
-  "ring-gate": P("Comet ring", "trophy", 12000, 1.5, { rank: ["sky", 1] }),
-  "lantern-tree": P("Lantern tree", "trophy", 12000, 1.1, { rank: ["story", 1] }),
-  "moon-lamp": P("Moon lamp", "trophy", 12000, 0.8, { rank: ["moonpool", 1] }),
+  "checker-arch": P("checker-arch", "Finish line arch", "trophy", 2.2, { rank: ["speed", 1] }),
+  "tennis-net": P("tennis-net", "Practice court", "trophy", 2.4, { rank: ["sport", 1] }),
+  "ring-gate": P("ring-gate", "Comet ring", "trophy", 1.5, { rank: ["sky", 1] }),
+  "lantern-tree": P("lantern-tree", "Lantern tree", "trophy", 1.1, { rank: ["story", 1] }),
+  "moon-lamp": P("moon-lamp", "Moon lamp", "trophy", 0.8, { rank: ["moonpool", 1] }),
   // Gold ranks open a landmark for each district.
-  "volcano-fountain": P("Lava fountain", "trophy", 60000, 1.6, { rank: ["speed", 3] }),
-  "cloud-podium": P("Champion podium", "trophy", 60000, 1.8, { rank: ["sport", 3], top: 1 }),
-  "comet-statue": P("Comet statue", "trophy", 60000, 1.4, { rank: ["sky", 3] }),
-  "lyra-lamp": P("Lyra's great lantern", "trophy", 60000, 1.2, { rank: ["story", 3] }),
-  "pool-trophy": P("Golden cue", "trophy", 60000, 1, { rank: ["moonpool", 3] }),
+  "volcano-fountain": P("volcano-fountain", "Lava fountain", "trophy", 1.6, { rank: ["speed", 3] }),
+  "cloud-podium": P("cloud-podium", "Champion podium", "trophy", 1.8, { rank: ["sport", 3], top: 1 }),
+  "comet-statue": P("comet-statue", "Comet statue", "trophy", 1.4, { rank: ["sky", 3] }),
+  "lyra-lamp": P("lyra-lamp", "Lyra's great lantern", "trophy", 1.2, { rank: ["story", 3] }),
+  "pool-trophy": P("pool-trophy", "Golden cue", "trophy", 1, { rank: ["moonpool", 3] }),
 });
 export const pieceCategories = Object.freeze([
   ["nature", "Nature"],

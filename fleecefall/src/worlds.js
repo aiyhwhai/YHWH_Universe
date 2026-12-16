@@ -2,9 +2,9 @@
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
 import { T, make, label, ball, cyl, box, mat } from "./models.js?v=887e30f2821a";
-import { gameTier } from "../../src/save/schema.js?v=6ed121a8fe1b";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=cd0ad934739c";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=875f694e67ce";
+import { gameTier } from "../../src/save/schema.js?v=cb2c54483c37";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features } from "./data.js?v=f8cb13a309c3";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=c9b67fc97ecc";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));
