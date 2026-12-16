@@ -297,15 +297,8 @@ function islandModel(o = {}) {
   const root = new T.Group();
   const grass = o.grass || "#7fd07a";
   const rock = o.rock || "#6b5a8e";
-  // Top: a lathe profile with a soft rim.
-  const pts = [];
-  pts.push(new T.Vector2(0, 0));
-  for (let i = 0; i <= 8; i++) {
-    const a = (i / 8) * (Math.PI / 2);
-    pts.push(new T.Vector2(R - 0.6 + Math.sin(a) * 0.6, -0.6 + Math.cos(a) * 0.6));
-  }
-  pts.push(new T.Vector2(R, -1.2));
-  const top = new T.Mesh(new T.LatheGeometry(pts.reverse(), 72), mat(grass, { rough: 0.95 }));
+  // Top: a meadow with soft lighter and darker patches and a rounded rim.
+  const top = new T.Mesh(groundTop(R, grass, o.seed || 7), kitMat("ground", "#ffffff"));
   top.receiveShadow = true;
   top.name = "ground";
   root.add(top);
@@ -362,13 +355,233 @@ function islandModel(o = {}) {
   }
   tufts.receiveShadow = true;
   root.add(tufts);
+  const stand = [tufts];
   const stones = Math.round(R * 2.2);
   for (let i = 0; i < stones; i++) {
     const a = (i / stones) * Math.PI * 2 + rnd() * 0.2;
     const s = 0.25 + rnd() * 0.35;
-    ball(root, o.stone || "#b9a7d8", Math.cos(a) * (R - 0.35), -0.05, Math.sin(a) * (R - 0.35), s, s * 0.6, s, { flat: true });
+    stand.push(ball(root, o.stone || "#b9a7d8", Math.cos(a) * (R - 0.35), -0.05, Math.sin(a) * (R - 0.35), s, s * 0.6, s, { flat: true }));
+  }
+  // Big islands wear the Blender island kit once it loads; the tufts and edge
+  // stones above stand in until then. The star map's little islands keep them.
+  root.userData.kit = { o, R, seed: o.seed || 7, clear: [], stand, meshes: [], dressed: false };
+  if (R >= 8) {
+    islands.add(root);
+    dressIsland(root);
   }
   return root;
+}
+
+// The island's grass top: rings out to the rim, then the rim's rounded edge
+// down to the dirt band. Colour lives in the vertices: the island's grass with
+// soft, seeded lighter and darker patches, a touch darker over the edge.
+function groundTop(R, grass, seed) {
+  const inner = R - 0.6;
+  const prof = [];
+  const rings = Math.max(6, Math.round(inner / 0.85));
+  for (let i = 0; i <= rings; i++) prof.push([(inner * i) / rings, 0]);
+  for (let i = 1; i <= 8; i++) {
+    const a = (i / 8) * (Math.PI / 2);
+    prof.push([inner + Math.sin(a) * 0.6, -0.6 + Math.cos(a) * 0.6]);
+  }
+  prof.push([R, -1.2]);
+  const seg = 96;
+  const pos = new Float32Array(prof.length * seg * 3);
+  const col = new Float32Array(prof.length * seg * 3);
+  const hsl = new T.Color(grass).getHSL({});
+  let s = (seed * 131 + 7) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const ph = [rnd(), rnd(), rnd(), rnd()].map((x) => x * Math.PI * 2);
+  const c = new T.Color();
+  let p = 0;
+  for (const [r, y] of prof)
+    for (let k = 0; k < seg; k++) {
+      const a = (k / seg) * Math.PI * 2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const n = 0.5 * Math.sin(x * 0.45 + ph[0]) * Math.sin(z * 0.4 + ph[1]) + 0.3 * Math.sin(x * 1.1 + z * 0.8 + ph[2]) + 0.2 * Math.sin(z * 1.6 - x * 0.7 + ph[3]);
+      const edge = Math.max(0, (r - inner) / 0.6);
+      c.setHSL(hsl.h + n * 0.025, Math.min(1, hsl.s * (1 + n * 0.16)), Math.min(1, hsl.l * (1 + n * 0.2 - edge * 0.15)));
+      pos.set([x, y, z], p * 3);
+      col.set([c.r, c.g, c.b], p * 3);
+      p++;
+    }
+  const idx = [];
+  for (let j = 0; j < prof.length - 1; j++)
+    for (let k = 0; k < seg; k++) {
+      const a = j * seg + k, b = j * seg + ((k + 1) % seg), out = a + seg, outB = b + seg;
+      if (j > 0) idx.push(a, b, out);
+      idx.push(b, outB, out);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.BufferAttribute(pos, 3));
+  g.setAttribute("color", new T.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---- Island kit --------------------------------------------------------
+// Blender's grass clumps, daisies, blossoms, glowing moonbells, toadstools and
+// faceted stones (assets/fleecefall/island/kit.glb, "ff.island.kit" in
+// models.json), scattered over every big island once the kit has loaded. The
+// grass and stones are white in the kit and take each island's own tuft and
+// stone colours; the flowers keep theirs. The layout is seeded, so an island
+// looks the same each visit, and the spots clearIsland names stay bare.
+const KIT = "ff.island.kit";
+const islands = new Set();
+const kitMats = new Map();
+function kitMat(kind, color) {
+  const key = kind + color;
+  if (!kitMats.has(key)) {
+    const m = new T.MeshStandardMaterial({ color, vertexColors: true, roughness: kind === "stone" ? 0.85 : 0.92, side: kind === "grass" ? T.DoubleSide : T.FrontSide });
+    kept.add(m);
+    kitMats.set(key, m);
+  }
+  return kitMats.get(key);
+}
+// The kit's pieces by name ("Clump_0", "Daisy" ...), each a list of
+// [geometry, material, matrix] parts, one per material the piece uses.
+const kitParts = new WeakMap();
+function kitPieces(scene) {
+  if (!kitParts.has(scene)) {
+    const parts = {};
+    scene.updateMatrixWorld(true);
+    for (const node of scene.getObjectByName("Kit_Root")?.children || []) {
+      const list = [];
+      node.traverse((m) => m.isMesh && list.push([m.geometry, m.material, m.matrixWorld.clone()]));
+      parts[node.name.replace(/^Kit_/, "")] = list;
+    }
+    kitParts.set(scene, parts);
+  }
+  return kitParts.get(scene);
+}
+// Where everything grows on an island of radius R: meadow patches of grass,
+// a fringe of tall grass along the rim, little beds of one kind of flower,
+// stones round the edge with the odd toadstool in their shade, and a few
+// stones out in the meadow. Every spot is drawn whatever is cleared later, so
+// clearing a spot never moves the others.
+export function kitSpots(R, seed) {
+  let s = (seed * 7919 + 13) % 2147483647;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const inner = R - 0.6;
+  const groundY = (r) => (r <= inner ? 0 : -0.6 + Math.sqrt(Math.max(0, 0.36 - (r - inner) ** 2)));
+  const spots = [];
+  const put = (piece, x, z, scale, tilt = 0) =>
+    spots.push({ piece, x, z, y: groundY(Math.hypot(x, z)), scale, yaw: rnd() * Math.PI * 2, tilt: (rnd() - 0.5) * tilt, lean: rnd() * Math.PI * 2 });
+  const patches = Array.from({ length: Math.round(R * 0.9) }, () => {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (inner - 1);
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  });
+  const n = Math.round(R * R);
+  for (let i = 0; i < n; i++) {
+    let x, z;
+    if (rnd() < 0.75) {
+      const [px, pz] = patches[Math.floor(rnd() * patches.length)];
+      const a = rnd() * Math.PI * 2, d = rnd() * rnd() * 2.6;
+      [x, z] = [px + Math.cos(a) * d, pz + Math.sin(a) * d];
+    } else {
+      const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (inner - 0.4);
+      [x, z] = [Math.cos(a) * d, Math.sin(a) * d];
+    }
+    const kind = rnd() < 0.55 ? "Clump_0" : "Clump_1";
+    const scale = 0.95 + rnd() * 0.6;
+    if (Math.hypot(x, z) < inner - 0.3) put(kind, x, z, scale, 0.25);
+  }
+  const fringe = Math.round(R * 2.4);
+  for (let i = 0; i < fringe; i++) {
+    const a = (i / fringe) * Math.PI * 2 + rnd() * 0.15, d = inner - 0.15 + rnd() * 0.3;
+    put("Clump_2", Math.cos(a) * d, Math.sin(a) * d, 1.0 + rnd() * 0.6, 0.35);
+  }
+  // Beds take turns, so every island has each kind of flower.
+  const kinds = ["Daisy", "Blossom", "Moonbell", "Daisy", "Blossom"];
+  const beds = Math.round(R * 0.8);
+  const first = Math.floor(rnd() * kinds.length);
+  for (let b = 0; b < beds; b++) {
+    const kind = kinds[(first + b) % kinds.length];
+    const a = rnd() * Math.PI * 2, d = 1.5 + Math.sqrt(rnd()) * (inner - 2.5);
+    const [cx, cz] = [Math.cos(a) * d, Math.sin(a) * d];
+    const m = 4 + Math.floor(rnd() * 3);
+    for (let i = 0; i < m; i++) {
+      const aa = rnd() * Math.PI * 2, dd = 0.25 + rnd() * 0.7;
+      put(kind, cx + Math.cos(aa) * dd, cz + Math.sin(aa) * dd, 1.15 + rnd() * 0.45, 0.3);
+    }
+  }
+  const stones = Math.round(R * 2.2);
+  const shade = Math.floor(rnd() * 6);
+  for (let i = 0; i < stones; i++) {
+    const a = (i / stones) * Math.PI * 2 + rnd() * 0.2, d = R - 0.35;
+    put("Stone_" + Math.floor(rnd() * 3), Math.cos(a) * d, Math.sin(a) * d, 0.8 + rnd() * 1.0);
+    if (i % 6 === shade) {
+      const aa = a + (rnd() - 0.5) * 0.08, dd = d - 0.6 - rnd() * 0.3;
+      put("Shroom", Math.cos(aa) * dd, Math.sin(aa) * dd, 1.1 + rnd() * 0.5, 0.1);
+    }
+  }
+  for (let i = 0, k = Math.round(R * 0.5); i < k; i++) {
+    const a = rnd() * Math.PI * 2, d = 2 + Math.sqrt(rnd()) * (inner - 3);
+    put("Stone_" + Math.floor(rnd() * 3), Math.cos(a) * d, Math.sin(a) * d, 0.45 + rnd() * 0.45);
+  }
+  return spots;
+}
+function dressIsland(root) {
+  const k = root.userData.kit;
+  if (!overrides.has(KIT)) {
+    if (entries.has(KIT)) load(KIT);
+    return;
+  }
+  islands.delete(root);
+  for (const p of k.stand) {
+    root.remove(p);
+    if (p.isInstancedMesh) {
+      p.geometry.dispose();
+      p.dispose();
+    }
+  }
+  k.stand = [];
+  k.dressed = true;
+  scatterKit(root);
+}
+function scatterKit(root) {
+  const k = root.userData.kit;
+  for (const m of k.meshes) {
+    root.remove(m);
+    m.dispose();
+  }
+  k.meshes = [];
+  const parts = kitPieces(overrides.get(KIT).scene);
+  const bare = (x, z) => k.clear.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
+  const byPiece = new Map();
+  for (const s of (k.spots ??= kitSpots(k.R, k.seed))) {
+    if (!parts[s.piece] || bare(s.x, s.z)) continue;
+    if (!byPiece.has(s.piece)) byPiece.set(s.piece, []);
+    byPiece.get(s.piece).push(s);
+  }
+  const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), at = new T.Vector3(), size = new T.Vector3();
+  for (const [piece, list] of byPiece) {
+    const kind = piece.startsWith("Clump") ? "grass" : piece.startsWith("Stone") ? "stone" : null;
+    for (const [geometry, material, rel] of parts[piece]) {
+      const m = kind ? kitMat(kind, kind === "grass" ? k.o.tuft || "#5fbf62" : k.o.stone || "#b9a7d8") : material;
+      const im = new T.InstancedMesh(geometry, m, list.length);
+      list.forEach((s, i) => {
+        e.set(Math.cos(s.lean) * s.tilt, s.yaw, Math.sin(s.lean) * s.tilt);
+        m4.compose(at.set(s.x, s.y, s.z), q.setFromEuler(e), size.setScalar(s.scale));
+        im.setMatrixAt(i, m4.multiply(rel));
+      });
+      im.name = "kit " + piece;
+      im.receiveShadow = true;
+      im.castShadow = kind === "stone";
+      root.add(im);
+      k.meshes.push(im);
+    }
+  }
+}
+/** Keep spots of an island bare of the kit's grass, flowers and stones: a list
+ * of [x, z, radius] in the island's own space (what stands on the ground). */
+export function clearIsland(group, zones) {
+  const root = group.userData.kit ? group : group.children.find((c) => c.userData.kit);
+  if (!root) return;
+  const k = root.userData.kit;
+  k.clear = zones.filter((z) => z[2] > 0);
+  if (k.dressed) scatterKit(root);
 }
 
 // ---- Stations on the home island ---------------------------------------
@@ -913,6 +1126,7 @@ export async function loadOverrides(url) {
       if (k) wanted.add(k);
     }
     for (const g of statues) if (entries.has(g.userData.statue.key)) wanted.add(g.userData.statue.key);
+    if (islands.size && entries.has(KIT)) wanted.add(KIT);
     await Promise.all([...wanted].map(load));
     return overrides.size;
   } catch {
@@ -982,6 +1196,7 @@ export function provideModel(name, entry, scene) {
   overrides.set(name, { ...entry, scene, scale: +entry.scale || 1, y: +entry.y || 0 });
   for (const g of [...pending]) if (entryFor(g.userData.model) === name) swap(g);
   for (const g of [...statues]) if (g.userData.statue.key === name) dressStatue(g);
+  if (name === KIT) for (const g of [...islands]) dressIsland(g);
 }
 // The entry that dresses a model: its variant's own, else its base name's.
 function entryFor(model) {
@@ -1102,6 +1317,9 @@ export function dispose(group) {
   group.traverse((o) => {
     pending.delete(o);
     statues.delete(o);
+    islands.delete(o);
+    // An instanced mesh's own per-copy buffer goes too (the island kit's).
+    if (o.isInstancedMesh) o.dispose();
     if (o.geometry && !shared.has(o.geometry) && !kept.has(o.geometry)) o.geometry.dispose();
     const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of ms) {

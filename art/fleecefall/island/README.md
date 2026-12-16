@@ -6,8 +6,10 @@ with the cast's helpers (`art/fleecefall/sheep/`). `rocket_pad.py` (part 22)
 builds the rocket and pad on a scene of their own, "Fleecefall • Launch pad";
 `stations.py` (part 23) builds the garage, trophy shelf, wardrobe and builder's
 bench, each in a collection of its own, shown in a row on "Fleecefall • Home
-stations". Both are kept as they ran: they only define functions and data, so
-loading one changes nothing until you call a builder.
+stations"; `kit.py` (part 24) builds the island kit, the small things the game
+scatters over every island's ground, on "Fleecefall • Island kit". All three
+are kept as they ran: they only define functions and data, so loading one
+changes nothing until you call a builder.
 
 - **The rocket** (`ff.rocket`): a fat painted capsule with a red ogive nose, a
   gold collar and a glowing beacon, two purple belts with gold rivets, two
@@ -38,6 +40,12 @@ loading one changes nothing until you call a builder.
   a rocket blueprint, a rolled-up plan, a mallet and a model island on a stand,
   yarn balls and a toolbox on the lower shelf, and a little yellow crane with
   a crate on its hook. About 6,000 triangles and 190 KB.
+- **The island kit** (`ff.island.kit`): ten pieces in one file. Three grass
+  clumps (lush, short, and a tall one for the rim) of folded, curling blades;
+  a daisy with sixteen rounded petals; a pink five-petal blossom; moonbells, an
+  arching stem with three glowing bells for the night side of the sky; a
+  cluster of three toadstools with glowing spots; and three faceted stones.
+  About 1,800 triangles and 70 KB in all.
 - **The stage** (renders only): a slice of the home island under the
   Fleecefall sky, with grass, pebbles, two planets, a star field and launch
   smoke. Two Wild Flock pilots can stand by the pad as instances of the cast
@@ -84,12 +92,23 @@ for st in ("garage", "shelf", "wardrobe", "bench"):
 The starters share the cast stage with the Wild Flock, so show them
 (`w_show("starters")`) or unhide their parts for the render.
 
+For the island kit, which needs only the cast's helpers:
+
+```python
+exec(open(os.path.join(SRC, "..", "island", "kit.py"), encoding="utf-8").read())
+
+k_build()
+k_preview("fleecefall-island-kit-v1.png", samples=96, res=(1920, 840))
+k_export()                             # OUT\glb\fleecefall-island-kit-game.glb
+```
+
 Then, for each GLB:
 
 ```sh
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-rocket-game.glb assets/fleecefall/island/rocket.glb rocket
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-pad-game.glb assets/fleecefall/island/pad.glb pad
 node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-garage-game.glb assets/fleecefall/island/garage.glb garage   # and shelf, wardrobe, bench
+node art/fleecefall/sheep/quantize.mjs OUT/glb/fleecefall-island-kit-game.glb assets/fleecefall/island/kit.glb kit
 node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fleecefall/models.json
 ```
 
@@ -112,5 +131,12 @@ node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fl
   the game tints with the player's rocket paint (`"paint"` in the map entry).
   Every other colour is baked into vertex colours with the cast's material
   classes (matte, satin, gloss, metal and emit).
+- The island kit has a root `Kit_Root` with one child per piece (`Kit_Clump_0`
+  to `Kit_Clump_2`, `Kit_Daisy`, `Kit_Blossom`, `Kit_Moonbell`, `Kit_Shroom`,
+  `Kit_Stone_0` to `Kit_Stone_2`), each standing on y = 0 at the origin in game
+  units. The grass and stones carry only their shading in white-based vertex
+  colours, so the game tints them with each island's tuft and stone colours;
+  the flowers and toadstools keep their own. The game decides where they grow
+  (`kitSpots` in `fleecefall/src/models.js`).
 - Budgets, checked by `tests/fleecefall-models.test.mjs`: at most 14,000
   triangles and 320 KB each.

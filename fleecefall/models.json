@@ -5,6 +5,7 @@
   "ff.station.shelf": {"url": "../assets/fleecefall/island/shelf.glb?v=3905c8bbad85", "scale": 1, "y": 0, "lazy": true},
   "ff.station.wardrobe": {"url": "../assets/fleecefall/island/wardrobe.glb?v=7fcf9ca05bfc", "scale": 1, "y": 0, "lazy": true},
   "ff.station.bench": {"url": "../assets/fleecefall/island/bench.glb?v=5723ca7cefac", "scale": 1, "y": 0, "lazy": true},
+  "ff.island.kit": {"url": "../assets/fleecefall/island/kit.glb?v=38e8013c9a3c", "scale": 1, "y": 0, "lazy": true},
   "ff.pack": {"url": "../assets/fleecefall/sheep/pack.glb?v=630f463d0ec8", "lazy": true, "nozzles": [[-0.27, -0.41, -0.15], [0.27, -0.41, -0.15]]},
   "ff.sheep.god": {"url": "../assets/fleecefall/sheep/god.glb?v=7560fa1e2e22", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "God_Head", "pack": [0, 1.18, -0.5]}},
   "ff.sheep.party": {"url": "../assets/fleecefall/sheep/party.glb?v=d045a4f7fecf", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Party_Head", "pack": [0, 1.18, -0.49]}},

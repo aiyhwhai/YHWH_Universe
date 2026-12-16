@@ -1,7 +1,7 @@
 // The free island builder (C5): buy set pieces with Wool, then place, move,
 // rotate and store them. Every change is saved at once and can be undone,
 // including a purchase made in this visit, which is refunded in full.
-import { T, make, mat } from "./models.js?v=f27b8ebe723b";
+import { T, make, mat } from "./models.js?v=80a858ba67a5";
 import { $, $$, esc, fmt, woolIcon, toast, setWool, t } from "./ui.js?v=9cf3bb813b09";
 import { pieces, pieceCategories, ranks, districts, growth } from "./data.js?v=5bd20edb2315";
 import { buy, place, move, store, spare, ownedCount, canPlace, pieceOpen, canSpend, growIsland, nextGrowth, islandValue } from "./rules.js?v=eb1b7b50535f";

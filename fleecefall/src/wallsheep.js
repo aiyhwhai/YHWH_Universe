@@ -7,7 +7,7 @@
 // when the player arrives, never at start-up. Nothing here asks for a wallet,
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
-import { T, make, label, box, cyl } from "./models.js?v=f27b8ebe723b";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=80a858ba67a5";
 import { esc, fmt, t as tr, openPanel } from "./ui.js?v=9cf3bb813b09";
 import { N_, language } from "./strings.js?v=2b15eadcd383";
 import { has, flag } from "./rules.js?v=eb1b7b50535f";
@@ -93,7 +93,8 @@ export function ago(at, now = Date.now()) {
 export function buildWallSheep(save, desk) {
   const group = new T.Group();
   const R = 17;
-  group.add(make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff" }));
+  const island = make("ff.island", { radius: R, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", rock: "#3a3f6e", dirt: "#5a5f8e", stone: "#d8dcff" });
+  group.add(island);
   const colliders = [], uses = [], anim = [];
   // Plaza paving.
   const plaza = new T.Mesh(new T.CircleGeometry(6.5, 40), new T.MeshStandardMaterial({ color: "#c9cff8", roughness: 0.9 }));
@@ -173,6 +174,8 @@ export function buildWallSheep(save, desk) {
   group.add(rocket);
   colliders.push({ x: hx, z: hz, r: 2.6, top: 0.28 }, { x: hx, z: hz, r: 1.1 });
   uses.push({ x: hx, z: hz, r: 3.4, home: true, text: tr("Fly home") });
+  // The island kit keeps off the paved plaza, the hall, the desks and the pad.
+  clearIsland(island, [[0, 0, 6.9], ...colliders.map((c) => [c.x, c.z, c.r + 0.35]), ...uses.map((u) => [u.x, u.z, Math.min(u.r, 2.2)])]);
 
   return {
     kind: "hub",

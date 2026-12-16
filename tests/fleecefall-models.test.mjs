@@ -6,7 +6,9 @@
 // still drive: a body to bob and flip, a head and jet flames for a pilot, the
 // launch flame and paint for the rocket, and the running deck lights for the
 // pad. The stations keep their colliders' footprints, and the trophy shelf
-// keeps the medals the island hangs on it and a board under every medal.
+// keeps the medals the island hangs on it and a board under every medal. The
+// island kit grows grass, flowers and stones on every big island, in each
+// island's colours, and keeps the spots the worlds clear bare.
 // Run node tests/fleecefall-models.test.mjs --write after replacing a GLB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -44,12 +46,12 @@ function readGlb(path) {
   return { json, tris, bytes: b.length };
 }
 
-test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket, the pad and the stations", async () => {
+test("models.json lists real, current, in-budget GLBs for the pilots, the pack, the rocket, the pad, the stations and the island kit", async () => {
   const { modelNames, sheepLooks } = await import("../fleecefall/src/models.js");
   const text = readFileSync(mapUrl, "utf8");
   const map = JSON.parse(text);
   let next = text;
-  assert.ok(Object.keys(map).length >= 27, "the twenty pilots, the pack, the rocket, the pad and four stations");
+  assert.ok(Object.keys(map).length >= 28, "the twenty pilots, the pack, the rocket, the pad, four stations and the island kit");
   for (const [name, entry] of Object.entries(map)) {
     assert.match(name, /^ff\.[a-z.-]+$/, name);
     const base = name.split(".").slice(0, 2).join(".");
@@ -284,6 +286,79 @@ test("the Aureus statue is the real GodSheep cast in gold, and freeing a world k
   assert.equal(freed, 0, "GLB geometry is shared by every copy and must not be freed");
   const again = make("ff.sheep", { look: "god" });
   assert.equal(again.userData.placeholder, false, "a fresh copy dresses at once from the cache");
+});
+
+test("the Blender island kit grows grass, flowers and stones on big islands, in their colours, and keeps cleared spots bare", async () => {
+  const { make, clearIsland, kitSpots, dispose, T } = await import("../fleecefall/src/models.js");
+  const home = make("ff.island", { radius: 13, seed: 11, grass: "#8fdc7a", tuft: "#6fca6a", stone: "#b9a7d8" });
+  const blue = make("ff.island", { radius: 17, seed: 61, grass: "#8fb4ff", tuft: "#b9ceff", stone: "#d8dcff" });
+  const mini = make("ff.island", { radius: 3.2, seed: 5 });
+  const isl = home.children[0];
+  // The meadow: the island's grass in its vertices, lighter and darker in patches.
+  const ground = isl.getObjectByName("ground");
+  const c = ground.geometry.attributes.color;
+  const greens = new Set();
+  for (let i = 0; i < c.count; i += 37) greens.add(c.getX(i).toFixed(3) + c.getY(i).toFixed(3));
+  assert.ok(greens.size > 20, "patches of lighter and darker grass");
+  const pos = ground.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) if (Math.hypot(pos.getX(i), pos.getZ(i)) <= 12.4 + 1e-6) assert.equal(pos.getY(i), 0, "a flat meadow to walk on");
+
+  await until(() => isl.userData.kit.dressed && blue.children[0].userData.kit.dressed, "islands dressed");
+  assert.ok(fetched.includes("assets/fleecefall/island/kit.glb"));
+  const kitOf = (g) => g.children.filter((o) => o.isInstancedMesh && o.name.startsWith("kit "));
+  const pieces = new Set(kitOf(isl).map((o) => o.name.slice(4)));
+  for (const n of ["Clump_0", "Clump_1", "Clump_2", "Daisy", "Blossom", "Moonbell", "Shroom", "Stone_0", "Stone_1", "Stone_2"]) assert.ok(pieces.has(n), "grows " + n);
+  assert.ok(!isl.children.some((o) => o.isInstancedMesh && !o.name.startsWith("kit ")), "the placeholder tufts are gone");
+  const grass = (g) => kitOf(g).find((o) => o.name === "kit Clump_0").material;
+  assert.equal(grass(isl).color.getHexString(), "6fca6a", "the home island's tufts");
+  assert.equal(grass(blue.children[0]).color.getHexString(), "b9ceff", "WallSheep's frosty tufts");
+  assert.ok(grass(isl).vertexColors && grass(isl).side === T.DoubleSide);
+  const bell = kitOf(isl).find((o) => o.name === "kit Moonbell" && o.material.emissive.getHex() !== 0);
+  assert.ok(bell, "the moonbells glow");
+
+  // Every spot is on the island, on the ground, and the layout is seeded.
+  const spots = kitSpots(13, 11);
+  assert.deepEqual(kitSpots(13, 11), spots, "the same island each visit");
+  assert.ok(spots.length > 200 && spots.length < 400, spots.length + " spots");
+  for (const s of spots) {
+    assert.ok(Math.hypot(s.x, s.z) < 12.7, "on the island: " + [s.x, s.z]);
+    assert.ok(s.y <= 0 && s.y > -0.2, "on the ground: " + s.y);
+  }
+  // A piece made of two materials has one copy in each; count each piece once.
+  const firstParts = (g) => {
+    const seen = new Set();
+    return kitOf(g).filter((o) => !seen.has(o.name) && seen.add(o.name));
+  };
+  const total = (g) => firstParts(g).reduce((n, o) => n + o.count, 0);
+  assert.equal(total(isl), spots.length, "one copy per spot");
+
+  // A cleared spot is bare; the rest stays exactly where it was.
+  clearIsland(home, [[4.6, 6.3, 1.55], [-7.8, -2, 2.25]]);
+  const out = (s) => Math.hypot(s.x - 4.6, s.z - 6.3) >= 1.55 && Math.hypot(s.x + 7.8, s.z + 2) >= 2.25;
+  assert.equal(total(isl), spots.filter(out).length);
+  const m4 = new T.Matrix4(), p = new T.Vector3();
+  const left = new Set(spots.filter(out).map((s) => s.x.toFixed(3) + "," + s.z.toFixed(3)));
+  for (const im of firstParts(isl))
+    for (let i = 0; i < im.count; i++) {
+      im.getMatrixAt(i, m4);
+      p.setFromMatrixPosition(m4);
+      assert.ok(left.has(p.x.toFixed(3) + "," + p.z.toFixed(3)), "a kept spot: " + p.toArray());
+    }
+  clearIsland(home, []);
+  assert.equal(total(isl), spots.length, "and grows back when the spot is free again");
+
+  // The star map's little islands keep their simple tufts.
+  assert.equal(mini.children[0].userData.kit.dressed, false);
+  assert.ok(mini.children[0].children.some((o) => o.isInstancedMesh), "placeholder tufts");
+
+  // Freeing an island frees its copies but not the kit itself.
+  let freed = 0;
+  for (const im of kitOf(isl)) im.geometry.addEventListener("dispose", () => freed++);
+  dispose(home);
+  assert.equal(freed, 0, "the kit's geometry is shared");
+  const again = make("ff.island", { radius: 13, seed: 11, tuft: "#6fca6a" });
+  assert.ok(again.children[0].userData.kit.dressed, "a new island dresses at once");
+  assert.equal(total(again.children[0]), spots.length);
 });
 
 test("the wardrobe portraits are small", () => {
