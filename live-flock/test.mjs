@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import worker from "./worker/index.js";
 const sql = new DatabaseSync(":memory:");
-sql.exec(readFileSync("drizzle/0000_flock.sql", "utf8"));
-sql.exec(readFileSync("drizzle/0001_screen.sql", "utf8"));
-sql.exec(readFileSync("drizzle/0002_social.sql", "utf8"));
-sql.exec(readFileSync("drizzle/0003_accounts.sql", "utf8"));
+// Every migration, as the live database has them.
+for (const f of readdirSync("drizzle")
+  .filter((f) => f.endsWith(".sql"))
+  .sort())
+  sql.exec(readFileSync("drizzle/" + f, "utf8"));
 const DB = {
   prepare(q) {
     return {

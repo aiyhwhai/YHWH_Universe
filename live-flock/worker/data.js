@@ -9,6 +9,32 @@
 // for moderation, tied to the one-way digest of the sign-in identity.
 import { statements } from "./ledger.js";
 
+// handOver (loom.js) for every room the pilot owns, once their own
+// membership is gone.
+function handOverAll(s, pilot) {
+  const each = "(SELECT id FROM loom_rooms WHERE owner=?1)";
+  return [
+    s.q(
+      `UPDATE loom_members SET role='owner' WHERE role='member' AND room IN ${each}
+       AND joined||pilot=(SELECT MIN(x.joined||x.pilot) FROM loom_members x WHERE x.room=loom_members.room AND x.role='member')
+       AND NOT EXISTS(SELECT 1 FROM loom_members y WHERE y.room=loom_members.room AND y.role='owner')`,
+      pilot,
+    ),
+    s.q(
+      `UPDATE loom_rooms SET owner=(SELECT pilot FROM loom_members WHERE room=loom_rooms.id AND role='owner')
+       WHERE id IN ${each} AND EXISTS(SELECT 1 FROM loom_members WHERE room=loom_rooms.id AND role='owner')`,
+      pilot,
+    ),
+    ...[
+      ["loom_messages", "room"],
+      ["loom_signals", "room"],
+      ["loom_pins", "room"],
+      ["loom_members", "room"],
+      ["loom_rooms", "id"],
+    ].map(([t, c]) => s.q(`DELETE FROM ${t} WHERE ${c} IN ${each}`, pilot)),
+  ];
+}
+
 export const dataOps = Object.freeze(["export", "delete"]);
 export const DELETE_PHRASE = "delete my account";
 
@@ -22,11 +48,25 @@ const tables = {
   friends: "SELECT friend,state,label,at FROM pilot_friends WHERE owner=?",
   shields: "SELECT target,kind,at FROM pilot_shields WHERE owner=?",
   reportsFiled:
-    "SELECT target,reason,place,note,at,status FROM pilot_reports WHERE reporter=?",
+    "SELECT target,reason,place,note,evidence,at,status FROM pilot_reports WHERE reporter=?",
   orders:
     "SELECT reference,wallet,wool,created,expires,status FROM wool_orders WHERE pilot=?",
   purchases:
     "SELECT signature,wallet,wool,raw,slot,at FROM wool_purchases WHERE pilot=?",
+  islandVisitsMade:
+    "SELECT owner,day,liked,at FROM island_visits WHERE visitor=?",
+  islandVisitsReceived:
+    "SELECT visitor,day,liked,at FROM island_visits WHERE owner=?",
+  cups: "SELECT season,district,event,tier,at FROM pilot_cups WHERE pilot=?",
+  loomRooms:
+    "SELECT r.id,r.name,m.role,m.joined FROM loom_members m JOIN loom_rooms r ON r.id=m.room WHERE m.pilot=?",
+  loomMessages:
+    "SELECT room,n,text,at FROM loom_messages WHERE pilot=? ORDER BY n",
+  loomPins: "SELECT room,url,at FROM loom_pins WHERE pilot=?",
+  focusBlocks:
+    "SELECT f.room,f.id,f.minutes,f.starts,f.ends,m.minutes AS seen FROM loom_focus_members m JOIN loom_focus f ON f.id=m.block WHERE m.pilot=?",
+  heats:
+    "SELECT h.id,h.event,h.starts,h.ends,r.cp,r.finish FROM heat_racers r JOIN heats h ON h.id=r.heat WHERE r.pilot=?",
 };
 
 export async function accountData(db, profile, body, now, reply) {
@@ -46,7 +86,7 @@ export async function accountData(db, profile, body, now, reply) {
         pilot,
       ),
       s.q(
-        "SELECT code,social,adult,created FROM pilot_profiles WHERE pilot=?",
+        "SELECT code,social,adult,birth,created FROM pilot_profiles WHERE pilot=?",
         pilot,
       ),
       ...names.map((n) => s.q(tables[n], pilot)),
@@ -115,6 +155,40 @@ export async function accountData(db, profile, body, now, reply) {
         pilot,
         tag,
       ),
+      // Visits and likes either way, cups, and everything in Loomworks rooms.
+      // A room the pilot owned passes to its longest-standing member.
+      s.q("DELETE FROM island_visits WHERE owner=?1 OR visitor=?1", pilot),
+      s.q("DELETE FROM pilot_cups WHERE pilot=?", pilot),
+      s.q("DELETE FROM loom_messages WHERE pilot=?", pilot),
+      s.q("DELETE FROM loom_pins WHERE pilot=?", pilot),
+      s.q("DELETE FROM loom_signals WHERE sender=?1 OR recipient=?1", pilot),
+      s.q("DELETE FROM loom_focus_members WHERE pilot=?", pilot),
+      s.q(
+        "UPDATE loom_rooms SET presenter=NULL,presenter_at=NULL WHERE presenter=?",
+        pilot,
+      ),
+      s.q("DELETE FROM loom_members WHERE pilot=?", pilot),
+      ...handOverAll(s, pilot),
+      s.q("UPDATE loom_focus SET starter=? WHERE starter=?", tag, pilot),
+      // A heat not started yet: leave it as heat-leave does, handing the host
+      // on, or removing it when nobody is left.
+      s.q(
+        "DELETE FROM heat_racers WHERE pilot=? AND heat IN (SELECT id FROM heats WHERE starts IS NULL)",
+        pilot,
+      ),
+      s.q(
+        "DELETE FROM heats WHERE starts IS NULL AND host=?1 AND NOT EXISTS(SELECT 1 FROM heat_racers WHERE heat=heats.id)",
+        pilot,
+      ),
+      s.q(
+        "UPDATE heats SET host=(SELECT r.pilot FROM heat_racers r WHERE r.heat=heats.id ORDER BY r.joined, r.pilot LIMIT 1) WHERE starts IS NULL AND host=?",
+        pilot,
+      ),
+      // A heat that has started keeps its results for the others; the
+      // pilot's place in it is kept under an anonymous tag.
+      s.q("UPDATE heat_racers SET pilot=? WHERE pilot=?", tag, pilot),
+      s.q("UPDATE heat_log SET pilot=? WHERE pilot=?", tag, pilot),
+      s.q("UPDATE heats SET host=? WHERE host=?", tag, pilot),
       s.q("DELETE FROM pilot_profiles WHERE pilot=?", pilot),
       s.q("DELETE FROM pilot_sessions WHERE pilot=?", pilot),
       s.q("DELETE FROM pilots WHERE pilot=?", pilot),

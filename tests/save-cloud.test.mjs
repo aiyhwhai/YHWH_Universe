@@ -8,7 +8,8 @@ import { recordRun, freshSave, normalise } from "../src/save/schema.js";
 import { createCloud, BEFORE_KEY, META_KEY } from "../src/save/cloud.js";
 import { mergeSaves, cloudCopy, isBlank } from "../src/save/merge.js";
 import { ownedItems, grantItem } from "../src/save/items.js";
-import { payouts } from "../src/save/economy.js";
+import { payouts, dayOf } from "../src/save/economy.js";
+import { goalsOfDay, dailyGoals } from "../src/save/goals.js";
 import { server } from "../live-flock/testing/pilot.mjs";
 
 class Memory {
@@ -336,6 +337,43 @@ test("B5: rewards wait until the server confirms them, survive offline spells an
   );
 });
 
+test("F5: a goal the server does not show done yet stays queued and pays once it is", async () => {
+  const srv = server();
+  const d = device(srv, "laptop");
+  const pilot = await srv.signIn();
+  await d.cloud.signIn(pilot.session);
+  const [goal] = goalsOfDay(dayOf(Date.now()));
+  const other = Object.keys(dailyGoals).find(
+    (g) => !goalsOfDay(dayOf(Date.now())).includes(g),
+  );
+  d.cloud.reward("daily", goal);
+  d.cloud.reward("daily", other);
+  await d.cloud.online();
+  assert.deepEqual(
+    d.save.wool.pending.map((c) => c.ref),
+    [goal],
+    "today's goal waits; one that is not today's is dropped",
+  );
+  // A gold run in every district's flagship meets any day's goals.
+  for (const ref of [
+    "fleece-speed/sprint",
+    "cloud-court/rally",
+    "comet-wing/loop",
+    "lyras-lantern/glow",
+    "snooker/frame",
+  ]) {
+    recordRun(d.save, ref, { tier: 3, time: 60000 });
+    d.cloud.finish(ref, { tier: 3, time: 60000 });
+  }
+  await d.cloud.online();
+  assert.equal(d.save.wool.pending.length, 0);
+  const paid = (await pilot.as("history")).body.rows.filter(
+    (r) => r.source === "earned" && r.ref === "daily",
+  );
+  assert.equal(paid.length, 1);
+  assert.equal(paid[0].amount, payouts.daily);
+});
+
 test("B4: buying uses server Wool; a stale balance or a lost answer never charges twice", async () => {
   const srv = server();
   const a = device(srv, "laptop"),
@@ -541,7 +579,9 @@ test("when the merged copy cannot be stored, nothing is uploaded over the cloud"
   recordRun(b.save, "sky-mail/route-9", { tier: 3, time: 100000 });
   b.handle.write();
   await b.tick();
-  const version = srv.sql.prepare("SELECT version FROM pilot_saves").get().version;
+  const version = srv.sql
+    .prepare("SELECT version FROM pilot_saves")
+    .get().version;
   // The laptop's storage is full when it tries to store the merge.
   a.save.pilot.sheep = "lab";
   a.handle.write();
@@ -552,7 +592,10 @@ test("when the merged copy cannot be stored, nothing is uploaded over the cloud"
   };
   await a.tick();
   assert.equal(a.cloud.state.status, "error");
-  assert.equal(srv.sql.prepare("SELECT version FROM pilot_saves").get().version, version);
+  assert.equal(
+    srv.sql.prepare("SELECT version FROM pilot_saves").get().version,
+    version,
+  );
   // Storage is back: the merge goes through and both changes survive.
   a.storage.setItem = set;
   await a.cloud.flush();
