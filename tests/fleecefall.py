@@ -234,7 +234,7 @@ with sync_playwright() as pw:
     # 5. Star map, travel and a district hub.
     page.keyboard.press('m')
     page.wait_for_selector('#starmap:not([hidden])')
-    assert page.locator('.pin').count() == 10
+    assert page.locator('.pin').count() == 11  # five districts, home, five stops including Lowfold at ground level
     page.evaluate('fleecefall.map.pick("sport")')
     assert 'Cloud Court' in page.inner_text('#mapCard')
     snap(page, 'starmap')
