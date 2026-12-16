@@ -154,11 +154,11 @@ with sync_playwright() as pw:
         if not relay:
             # Cloudflare refuses urllib's default user agent.
             get = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'fleecefall-staging-check/1'})))
-            site = get(game + '__release')
+            served = get(game + '__release')
             server = get(flock + '/health')
-            print('Staging site', site, 'server', server)
+            print('Staging site', served, 'server', server)
             if release:
-                assert site['release'] == release, site
+                assert served['release'] == release, served
                 assert server['release'] == release, server
 
         # 1. The classic game loads and signs in with Phantom.

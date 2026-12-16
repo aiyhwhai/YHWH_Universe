@@ -4,10 +4,13 @@
 // Phantom-style Ed25519 key and either seeds a cloud save or reads it back,
 // then writes the result as JSON into <pre id="drill">.
 //
-//   window.DRILL = { mode: "seed" | "push" | "pull", key?: pkcs8 hex, tufts?: n, base?: n }
+//   window.DRILL = { mode: "seed" | "push" | "pull" | "smoke", server?, key?: pkcs8 hex,
+//                    tufts?: n, base?: n, save? }
+// "smoke" seeds, reads back, checks the Buy Wool desk is off and deletes the
+// account again (used once against production, from the production page).
 (async () => {
-  const server = "https://live-flock-staging.rocketsheep.workers.dev/v1/account";
   const cfg = window.DRILL;
+  const server = (cfg.server || "https://live-flock-staging.rocketsheep.workers.dev") + "/v1/account";
   const out = (v) => {
     const pre = document.createElement("pre");
     pre.id = "drill";
@@ -38,15 +41,17 @@
     const session = v.body.session;
     if (!session) return out({ error: "sign-in", detail: v });
     const as = (op, extra = {}) => call({ op, session, ...extra });
-    if (cfg.mode === "seed") await as("age", { birth: "1990-01" });
+    if (cfg.mode === "seed" || cfg.mode === "smoke") await as("age", { birth: "1990-01" });
     const result = { pilot: v.body.pilot, key: cfg.key || hex(await crypto.subtle.exportKey("pkcs8", priv)) };
-    if (cfg.mode === "seed" || cfg.mode === "push") {
+    if (cfg.mode === "seed" || cfg.mode === "push" || cfg.mode === "smoke") {
       const save = cfg.save;
       save.fleecefall = { ...(save.fleecefall || {}), tufts: cfg.tufts };
       save.rev = (save.rev || 0) + 1;
       result.push = await as("push", { save, base: cfg.base ?? 0 });
     }
     result.pull = await as("pull");
+    result.desk = (await as("desk")).status;
+    if (cfg.mode === "smoke") result.deleted = (await as("delete", { confirm: "delete my account" })).status;
     result.tufts = result.pull.body.save?.fleecefall?.tufts ?? null;
     result.version = result.pull.body.version ?? null;
     out(result);
