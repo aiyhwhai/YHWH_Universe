@@ -260,7 +260,7 @@ export default Object.freeze({
   "Wild Flock · {n} of {total}": "Wild Flock · {n} de {total}",
   "Companions and pilot skills": "Companheiros e habilidades de piloto",
   "Wild Flock field guide": "Guia de campo do Wild Flock",
-  "Outfits, helmets and the new sheep models arrive with the art update. Your choice is saved now and carries over.": "Roupas, capacetes e os novos modelos de ovelha chegam com a atualização gráfica. A tua escolha fica já guardada e passa para lá.",
+  "All twenty pilots now fly as their new 3D selves, twin-rocket pack included. Wild Flock sheep stay grey until you catch them. Outfits arrive with the next art drop. Your choice is saved and carries over.": "Os vinte pilotos já voam com o seu novo visual em 3D, mochila de dois foguetes incluída. As ovelhas do Wild Flock ficam a cinzento até as apanhares. As roupas chegam com a próxima atualização gráfica. A tua escolha fica guardada e passa para lá.",
   "Active": "Ativo",
   "Your vehicles, builds and race records came with you. The workshop, test drives and parts open in the classic garage for now.": "Os teus veículos, montagens e recordes de corrida vieram contigo. Por agora, a oficina, os testes e as peças abrem na garagem clássica.",
   "Street cars": "Carros de estrada",
