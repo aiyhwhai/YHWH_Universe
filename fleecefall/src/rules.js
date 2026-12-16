@@ -8,10 +8,10 @@ import {
   woolBalance,
   limits,
   recordRun,
-} from "../../src/save/schema.js?v=2b0d8f419e75";
-import { finishPay, ceilings } from "../../src/save/economy.js?v=ace3894c6080";
-import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=5c5fb839ca42";
-import { wildFlock } from "../../src/save/catalog.js?v=e17e32e146cd";
+} from "../../src/save/schema.js?v=edef6906062c";
+import { finishPay, ceilings } from "../../src/save/economy.js?v=ddd1df4458db";
+import { migrateOdyssey, isOdyssey } from "../../src/save/migrate.js?v=ec534bba4445";
+import { wildFlock } from "../../src/save/catalog.js?v=60b0d54eee84";
 import {
   economy,
   games,
@@ -23,7 +23,7 @@ import {
   stations,
   stationRadius,
   features,
-} from "./data.js?v=48fa23aaf631";
+} from "./data.js?v=ef53dc03ef4a";
 
 // Fleecefall's own section of the save. Schema v2 keeps unknown sections
 // untouched (up to 4 KB each), so older builds never lose it.
@@ -196,7 +196,7 @@ export function mergeGarage(into, from) {
  * medal `game/event` and paid as a `finish` claim for this run, in the shape
  * the Live Flock ledger checks. Guests are paid here with the same repeat
  * ceilings the server applies: full pay for the first five finishes of an
- * event in a day, half to the thirtieth, then nothing, and at most the daily
+ * event in a day, half to the fifteenth, then nothing, and at most the daily
  * finish ceiling across all events. The first medal of each tier in a game
  * pays its bonus once (the server adds it to a signed-in player's claim).
  * `result` is { tier, time (ms), score }; `run` is a unique id for this run.

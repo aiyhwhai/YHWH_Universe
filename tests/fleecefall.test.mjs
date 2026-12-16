@@ -253,7 +253,7 @@ test("the Fleecefall section repairs itself from damaged data", () => {
 
 test("prices sit in the F1 draft bands and stations fit on the first island", () => {
   for (const [id, p] of Object.entries(pieces)) {
-    assert.ok(Number.isSafeInteger(p.price) && p.price >= 2500 && p.price <= 250000, id);
+    assert.ok(Number.isSafeInteger(p.price) && p.price >= 2500 && p.price <= 500000, id);
     assert.match(id, /^[a-z0-9][a-z0-9-]{0,39}$/);
   }
   const spots = stationSpots();

@@ -5,10 +5,10 @@
 // src/save/pilots.js, the looks in models.js (sheepLooks), and the roster
 // with every pilot's traits in docs/fleecefall/pilots.md. Pure data and text,
 // so tests/pilots.test.mjs checks it in Node.
-import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=e17e32e146cd";
-import { earnRules } from "../../src/save/pilots.js?v=6650bc40a34c";
-import { games, districts, ranks, tierNames } from "./data.js?v=48fa23aaf631";
-import { t, N_ } from "./strings.js?v=7c2374d5cdbd";
+import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=60b0d54eee84";
+import { earnRules } from "../../src/save/pilots.js?v=2c68bf7112c2";
+import { games, districts, ranks, tierNames } from "./data.js?v=ef53dc03ef4a";
+import { t, N_ } from "./strings.js?v=2da451057b8c";
 
 // Wardrobe groups, in gallery order. Starters and the Wild Flock come first.
 export const pilotGroups = Object.freeze(

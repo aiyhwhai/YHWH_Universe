@@ -18,8 +18,8 @@ import {
   languages,
   gear as gearTable,
   wildFlock,
-} from "./catalog.js?v=e17e32e146cd";
-import { canFly } from "./pilots.js?v=6650bc40a34c";
+} from "./catalog.js?v=60b0d54eee84";
+import { canFly } from "./pilots.js?v=2c68bf7112c2";
 
 export const SCHEMA = 2;
 // Wool a brand-new game starts with. The economy draft (F1) pays a grant for

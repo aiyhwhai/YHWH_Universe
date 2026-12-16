@@ -22,7 +22,7 @@ import {
   decals,
   decalSides,
 } from "./paddock.js?v=5be989b87c42";
-import { woolWallet, vehicleItem, partItem } from "./garage-wool.js?v=95b8a0291ab4";
+import { woolWallet, vehicleItem, partItem } from "./garage-wool.js?v=15e119e5d006";
 import { roadScene, showroom } from "./motor-view.js?v=9d16bce84728";
 import {
   newRun,

@@ -6,7 +6,7 @@
 // open because every rule reads something that only ever grows (medal tiers,
 // island stage, owned parts and cars, set-once flags). Names, looks and how each rule
 // is told to the player live in fleecefall/src/pilots.js.
-import { sheep, starters, wildFlock, districts, vehicles, freeVehicles } from "./catalog.js?v=e17e32e146cd";
+import { sheep, starters, wildFlock, districts, vehicles, freeVehicles } from "./catalog.js?v=60b0d54eee84";
 
 // What opens each earned pilot:
 //   { flag }              a save flag: "first-launch" (the first trip to the
