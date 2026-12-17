@@ -5,9 +5,9 @@
 // state is worked out from the save (medals, flags, flock), so the story
 // needs no new save field and follows a classic save carried over.
 import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { districts } from "./data.js?v=beb43176cefd";
-import { districtRank } from "./rules.js?v=08d9e93a5b24";
-import { N_ } from "./strings.js?v=7017b3cfd037";
+import { districts } from "./data.js?v=0aad7c985257";
+import { districtRank } from "./rules.js?v=e1595c1b06bf";
+import { N_ } from "./strings.js?v=9bca1473af35";
 
 const anyMedal = (save, district) => districts[district].games.some((g) => gameTier(save, g) > 0);
 const lyraWon = (save, i) => save.progress?.["lyras-lantern"]?.chapters?.[i]?.won === true;

@@ -9,7 +9,7 @@ import { startEvent, medals, gameAt, riding, targetFor } from "../../src/festiva
 import { eventView } from "../../src/festival-view.js?v=6b01e1ad7d99";
 import { sheep, group } from "./classic-sheep.js?v=a2ab4caa9c4b";
 import { skyDome, starField } from "./engine.js?v=40a5328f06ee";
-import { t } from "./strings.js?v=7017b3cfd037";
+import { t } from "./strings.js?v=9bca1473af35";
 
 const sheets = [new URL("../../src/experience.css?v=4420b8d998f8", import.meta.url).href];
 const sheet = new URL("../../src/festival.css?v=b09efd90b71c", import.meta.url).href;

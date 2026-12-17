@@ -3,65 +3,35 @@
 // Open-world play on the common game frame: the player's own pilot on foot
 // (walk, run, jump, jetpack onto roofs) or at the wheel of their garage car or
 // a free Hop car, in a living city with traffic, sheep on the pavements and
-// the Sheepdog Patrol. Free roam is practice and pays nothing; jobs and street
+// the Sheepdog Patrol. The player brings their own things: the car as they
+// built it in the garage, the gear they wear, their rocket's trail. Free roam is practice and pays nothing; jobs and street
 // events started from markers (or the card) finish through the frame, so
 // their Wool goes through finishRun and the server's finish claims.
 // Nobody gets hurt: pedestrians hop aside, cars bump, the patrol herds.
+// The city has a story, The Wool Run (lowfold-story.js): its people wait by
+// their jobs' markers, talk over the radio and say how a run went; Sheep
+// Devil keeps watch at Brimstone Mill and his red vans are out in traffic.
 import {
   BLOCKS, CELL, ROAD, BLOCK, HALF, LIMIT, SHORE, line, blockCentre, quarterOf, quarterAt, quarters, onRoad,
   cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
   trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
   fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
-} from "./lowfold-data.js?v=2c893f40aca7";
+  carSpec, ownBuild, driveStep, perks, foot, storyPlaces, stands, redVans,
+} from "./lowfold-data.js?v=db0bba4d36a6";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=481a1462f11e";
 import { label, dispose as release } from "./models.js?v=126c921198ff";
-import { wearOutfit } from "./looks.js?v=312e53ff71c0";
-import { fleet } from "../../src/paddock.js?v=5be989b87c42";
-import { t } from "./strings.js?v=7017b3cfd037";
+import { wearOutfit, partColors } from "./looks.js?v=312e53ff71c0";
+import { t } from "./strings.js?v=9bca1473af35";
 
 const GRAV = 22;
-const WALK = 5.2, RUN = 9.6, JUMP = 7.6, FUEL = 1;
+// Brimstone Mill's red: its walls, its vans, its dot on the map.
+const BRIMSTONE = "#b3261e";
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // The city's meshes are kept between sessions (free roam ↔ a job), per universe.
 let kept = null;
-
-/** The car spec from the classic fleet: [top m/s in town, acceleration, paint]. */
-export function carSpec(key) {
-  const f = fleet.find((r) => r.key === key && !r.ship) || fleet[0];
-  return { key: f.key, name: f.name, paint: f.paint, top: (f.top / 3.6) * 0.5, accel: f.accel * 0.85 };
-}
-
-/** One step of arcade car handling. Pure, so Node tests can drive it. */
-export function driveStep(c, dt, i, spec) {
-  const boost = i.boost && c.meter > 0;
-  const top = spec.top * (boost ? 1.35 : 1);
-  if (boost) c.meter = Math.max(0, c.meter - dt * 0.4);
-  else c.meter = Math.min(1, c.meter + dt * 0.12);
-  if (c.air) {
-    // In the air: steering spins the car (stunts), nothing else changes.
-    c.spin += (i.steer || 0) * 4.2 * dt;
-    c.yaw -= (i.steer || 0) * 4.2 * dt;
-  } else {
-    const g = i.gas || 0;
-    if (g > 0) c.speed += (c.speed < 0 ? spec.accel * 2.2 : spec.accel * (boost ? 1.6 : 1)) * g * dt;
-    else if (g < 0) c.speed += (c.speed > 0.5 ? -spec.accel * 2.4 : -spec.accel * 0.7) * -g * dt;
-    else c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 3.2 * dt);
-    if (i.drift) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 5 * dt);
-    c.speed = Math.max(-8, Math.min(top, c.speed));
-    if (c.speed > top) c.speed = top;
-    const v = Math.abs(c.speed);
-    const turn = (i.steer || 0) * 2.1 * Math.min(1, v / 5) * (1 - 0.35 * Math.min(1, v / spec.top)) * (i.drift ? 1.55 : 1);
-    c.yaw -= turn * Math.sign(c.speed || 1) * dt;
-    c.slip += ((i.drift ? -(i.steer || 0) * 0.45 : 0) - c.slip) * Math.min(1, dt * 4);
-  }
-  // In the air the car keeps flying the way it left the ramp.
-  const dir = c.air && c.airDir !== undefined ? c.airDir : c.yaw + c.slip * 0.6;
-  c.x += Math.sin(dir) * c.speed * dt;
-  c.z += Math.cos(dir) * c.speed * dt;
-  return c;
-}
 
 export async function create(api, start) {
   const { T, control, make } = api;
@@ -103,12 +73,22 @@ export async function create(api, start) {
   if (api.save.pilot?.outfit) wearOutfit(sheep, api.save.pilot.outfit);
   dyn.add(sheep);
   const rig = sheep.userData.rig || {};
+  // What the pilot brings along (docs/fleecefall/lowfold.md, "Your own things"):
+  // the gear worn, the car as the garage built it, the rocket's trail.
+  const perk = perks(api.save.kit);
+  const WALK = foot.walk * perk.run, RUN = foot.run * perk.run, JUMP = foot.jump * perk.jump, FUEL = foot.fuel * perk.fuel;
+  const geared = (spec) => ({ ...spec, tank: spec.tank * perk.tank, charge: spec.charge * perk.charge });
   const garageKey = api.save.garage?.active?.street || "merino";
-  const own = carSpec(garageKey);
-  const hop = { ...carSpec("puff"), name: t("Hop car"), paint: "#ffd23f" };
+  let workshop = null;
+  try {
+    workshop = JSON.parse(localStorage.getItem("odyssey") || "null")?.bag?.garage ?? null;
+  } catch {}
+  const own = geared(carSpec(garageKey, ownBuild(garageKey, api.save.garage?.vehicles?.[garageKey], workshop)));
+  const hop = geared({ ...carSpec("puff"), name: t("Hop car"), paint: "#ffd23f" });
+  const trail = partColors.trail[api.save.rocket?.fitted?.trail] || partColors.trail.strawberry;
   const cars = [];
   function addCar(spec, x, z, yaw, kind) {
-    const node = carMesh(T, spec.paint, kind === "hop", false, F.kit.car);
+    const node = carMesh(T, spec.paint, kind === "hop", false, F.kit.car, { look: spec.look, flame: trail });
     node.position.set(x, 0, z);
     node.rotation.y = yaw;
     dyn.add(node);
@@ -135,10 +115,13 @@ export async function create(api, start) {
 
   // ---- Traffic, pedestrians, patrol ----------------------------------------
   const traffic = trafficStart(phone ? 10 : 18).map((c, i) => {
-    const node = carMesh(T, "#" + ((c.color * 16777215) / 1e6 | 0).toString(16).padStart(6, "0"), false, false, F.kit.car);
-    node.add(headMesh(T, ["#fffaf0", "#ffe6f6", "#f4ffe6", "#f3f6ff"][i % 4], node.userData.seat));
+    // Two of them are Brimstone's red vans, horns on the roof.
+    const van = redVans.includes(i);
+    const node = carMesh(T, van ? BRIMSTONE : "#" + ((c.color * 16777215) / 1e6 | 0).toString(16).padStart(6, "0"), false, false, F.kit.car);
+    node.add(headMesh(T, van ? "#3a2226" : ["#fffaf0", "#ffe6f6", "#f4ffe6", "#f3f6ff"][i % 4], node.userData.seat));
+    if (van) node.add(vanHorns(T, node.userData.top, node.userData.seat));
     dyn.add(node);
-    return { ...c, node, wait: 0, cruise: c.speed };
+    return { ...c, node, wait: 0, cruise: c.speed, van };
   });
   const crowd = crowdStart(phone ? 6 : 14).map((p) => {
     const node = make("ff.sheep", { look: starters[p.look] });
@@ -147,6 +130,7 @@ export async function create(api, start) {
     return { ...p, node, dodge: 0, dx: 0, dz: 0 };
   });
   let fussLevel = 0, unseen = 0, patrol = null, herdedAt = -9;
+  const raiseFuss = (n) => (fussLevel = addFuss(fussLevel, n * perk.fuss));
 
   // ---- Markers, bells, the Groundlift ------------------------------------------
   const ringGeo = new T.TorusGeometry(2.2, 0.14, 8, 40);
@@ -186,6 +170,42 @@ export async function create(api, start) {
         return g;
       })
     : [];
+
+  // ---- The Wool Run: its people in the streets -------------------------------
+  // Each job's giver waits by its marker, Urze at the Bobbin's door and Sheep
+  // Devil in front of his mill. They turn to look at whoever comes close.
+  const tale = taleState(api.save);
+  const spots = storyPlaces(lots);
+  const folk = [];
+  let said = "", saidN = 0, gone = false, tauntAt = -99, tauntN = 0;
+  // A line over the radio: who speaks, and what they say.
+  function say(who, line, ms = 5200) {
+    if (gone || !line) return;
+    said = line;
+    saidN++;
+    api.sfx("tick");
+    api.toast(`<b>${api.esc(cast[who].name)}</b><small>${api.esc(t(line))}</small>`, { ms });
+  }
+  function person(who, [x, z], node, yaw = 0) {
+    node.position.set(x, 0, z);
+    node.rotation.y = yaw;
+    const tag = label(cast[who].name, { size: 40, width: 1.05 });
+    tag.position.y = who === "devil" ? 2.7 : 2.1;
+    node.add(tag);
+    dyn.add(node);
+    folk.push({ who, x, z, r: 0.7, node, yaw });
+    return node;
+  }
+  if (roam) {
+    for (const m of markers) {
+      const who = taleJobs[m.event]?.who;
+      // A phone draws only the giver of the story's next job.
+      if (!who || (phone && tale.next?.job !== m.event)) continue;
+      person(who, stands[m.event], make("ff.sheep", { look: cast[who].look }));
+    }
+    if (!phone) person("urze", spots.urze, make("ff.sheep", { look: cast.urze.look }));
+  }
+  person("devil", spots.devil, devilMesh(T), Math.PI);
 
   // ---- Camera --------------------------------------------------------------------
   let camYaw = 0;
@@ -245,6 +265,16 @@ export async function create(api, start) {
     enterCar(mine);
   }
   if (!roam) for (const tc of traffic) if (event === "harbour-sprint" || event === "ridge-stunts") tc.node.visible = false;
+  // The job's giver briefs the runner over the radio while the lights count down.
+  const story = taleJobs[event] || null;
+  if (story) say(story.who, story.brief, 6000);
+  // Part-way through, somebody cuts in: once a job.
+  let midSaid = false;
+  const mid = () => {
+    if (midSaid || !story?.mid) return;
+    midSaid = true;
+    say(story.mid[0], story.mid[1]);
+  };
 
   camYaw = P.car ? P.car.yaw : P.yaw;
   cam.set(P.x - Math.sin(camYaw) * 10, 8, P.z - Math.cos(camYaw) * 10);
@@ -272,6 +302,7 @@ export async function create(api, start) {
     P.yaw = c.yaw;
     pushOut(lots, P, 0.5, 0);
     c.speed = 0;
+    c.boosting = false;
     api.sfx("close");
     return true;
   }
@@ -320,7 +351,7 @@ export async function create(api, start) {
   }
 
   // ---- Update ------------------------------------------------------------------
-  let mapT = 0, place = "";
+  let mapT = 0, place = "", chimed = -1;
   const self = {
     help: [
       [t("W A S D or stick"), t("Walk; in a car W gas, S brake, A D steer")],
@@ -331,6 +362,8 @@ export async function create(api, start) {
       [t("H"), t("Horn")],
       [t("C"), t("Camera near or far")],
       [t("Gamepad"), t("Stick moves, RT gas, LT brake, A jump or drift, B boost, X use, Y horn")],
+      [own.name, t("Your garage car, with the paint, look, parts and tuning you gave it")],
+      ...perk.worn.map((w) => [t(w.name) + (w.rank > 1 ? " · " + t("rank {n}", { n: w.rank }) : ""), t(w.text)]),
     ],
     pad: [
       { id: "jump", label: t("Jump") },
@@ -342,12 +375,17 @@ export async function create(api, start) {
       x: P.x, y: P.y, z: P.z, yaw: P.yaw, car: P.car ? P.car.kind : null, speed: P.car ? P.car.speed : 0, fuss: fussLevel,
       patrol: !!patrol, event, time: job.time, score: job.score, n: job.n, over: job.over, quarter: quarterAt(P.x, P.z),
       bells: found.size, lap: job.lap ?? null, gate: job.gate ?? null, universe, calls: api.renderer.info.render.calls,
-      grounded: P.grounded, kit: F.kit,
+      grounded: P.grounded, kit: F.kit, moving: P.moving, fuel: P.fuel, meter: P.car ? P.car.meter : null,
+      boosting: !!P.car?.boosting, chime: chimed, flames: (mine.node.userData.flames || []).filter((fl) => fl.visible).length,
+      own: { key: own.key, paint: own.paint, top: own.top, accel: own.accel, grip: own.grip, brake: own.brake, tank: own.tank, charge: own.charge, look: own.look },
+      perks: { run: perk.run, jump: perk.jump, fuel: perk.fuel, tank: perk.tank, charge: perk.charge, fuss: perk.fuss, chime: perk.chime, worn: perk.worn.map((w) => w.id) },
+      story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length },
     }),
-    // For the browser tests: y drops the sheep from that height (onto a roof, say).
+    // For the browser tests: y drops the sheep from that height (onto a roof,
+    // say); the camera comes round behind the sheep, so W walks the way it faces.
     teleport(x, z, yaw = P.yaw, y = 0) {
       if (P.car) Object.assign(P.car, { x, z, yaw, speed: 0 });
-      else Object.assign(P, { x, z, yaw, y, vy: 0, grounded: y === 0 });
+      else Object.assign(P, { x, z, yaw, y, vy: 0, grounded: y === 0 }), (camYaw = yaw);
     },
     update(frameDt, now) {
       // Small fixed steps, so a slow frame (or the tests' fast clock) plays the same.
@@ -361,6 +399,7 @@ export async function create(api, start) {
       hud(dt * steps);
     },
     dispose() {
+      gone = true;
       scene.remove(city, dyn);
       // The city stays built for the next visit; what moved in it goes.
       release(dyn);
@@ -436,10 +475,10 @@ export async function create(api, start) {
       P.y = floor;
       P.vy = 0;
       P.grounded = true;
-      P.fuel = Math.min(FUEL, P.fuel + dt * 0.5);
+      P.fuel = Math.min(FUEL, P.fuel + dt * 0.5 * perk.charge);
     } else if (P.y > floor + 0.05) P.grounded = false;
     pushOut(lots, P, 0.45, P.y, roof);
-    if (P.y < 3) bump(P, 0.4);
+    if (P.y < 3) bump(P, 0.4), bump(P, 0.4, folk);
     else if (stacks.length) bump(P, 0.4, stacks, P.y);
     clampCity(P);
     // Golden Bells.
@@ -500,11 +539,12 @@ export async function create(api, start) {
       }
     }
     // Buildings: a bump, never a crash.
+    if (c.y < 2) bump(c, 1.3, folk);
     const hit = pushOut(lots, c, 1.4, c.y, roof) || (c.y < 2 && bump(c, 1.2));
     if (hit) {
       if (Math.abs(c.speed) > 6) {
         api.sfx("hit");
-        if (roam) fussLevel = addFuss(fussLevel, fussRules.bump * 0.5);
+        if (roam) raiseFuss(fussRules.bump * 0.5);
       }
       c.speed *= 0.55;
     }
@@ -518,7 +558,7 @@ export async function create(api, start) {
         c.z += (dz / d) * (2.8 - d);
         if (Math.abs(c.speed) > 5) {
           api.sfx("hit");
-          if (roam) fussLevel = addFuss(fussLevel, fussRules.bump);
+          if (roam) raiseFuss(fussRules.bump);
           tc.wait = 2.5;
         }
         c.speed *= 0.5;
@@ -527,7 +567,7 @@ export async function create(api, start) {
     // Pavements and lawns raise fuss when people are about.
     if (roam && Math.abs(c.speed) > 6 && !onRoad(c.x, c.z)) {
       const near = crowd.some((p) => Math.hypot(p.node.position.x - c.x, p.node.position.z - c.z) < 7);
-      if (near) fussLevel = addFuss(fussLevel, fussRules.pavement * dt * 4);
+      if (near) raiseFuss(fussRules.pavement * dt * 4);
     }
     if (wasAir && !c.air) c.spin = 0;
     P.x = c.x;
@@ -590,7 +630,7 @@ export async function create(api, start) {
           const s = across >= 0 ? 1 : -1;
           p.dx = fz * s * 3.2;
           p.dz = -fx * s * 3.2;
-          if (roam) fussLevel = addFuss(fussLevel, fussRules.pavement);
+          if (roam) raiseFuss(fussRules.pavement);
           api.sfx("boing");
         }
       }
@@ -664,6 +704,7 @@ export async function create(api, start) {
         api.sfx("gate");
         api.call(t("Delivered {n} of {m}", { n: job.n, m: doors.length }));
         setTimeout(() => api.call(""), 900);
+        if (job.n === 3) mid();
         const next = doors[job.n];
         if (next) {
           targetNode.position.set(next[0], 0, next[1]);
@@ -682,6 +723,7 @@ export async function create(api, start) {
         if (l.caught) l.node.visible = false;
       }
       const left = job.lambs.filter((l) => !l.caught);
+      if (job.n >= 3) mid();
       let near = null, nd = Infinity;
       for (const l of left) {
         const d = Math.hypot(l.x - P.x, l.z - P.z);
@@ -701,6 +743,7 @@ export async function create(api, start) {
           if (job.lap < sprint.laps) {
             api.call(t("Lap {n}", { n: job.lap + 1 }));
             setTimeout(() => api.call(""), 900);
+            mid();
           }
         }
         const ng = job.gates[job.gate];
@@ -727,6 +770,7 @@ export async function create(api, start) {
       } else if (job.time > 300) end();
     } else if (event === "ridge-stunts") {
       target = null;
+      if (job.time >= stunts.limit * 0.5) mid();
       if (job.time >= stunts.limit) end();
     }
   }
@@ -734,6 +778,7 @@ export async function create(api, start) {
   function end() {
     if (job.over) return;
     job.over = true;
+    if (P.car) P.car.boosting = false;
     const resume = { event: "roam", label: t("Back to the streets"), opts: { from: { x: P.x, z: P.z, yaw: P.yaw, car: P.car?.kind === "own" ? "own" : null } } };
     let r;
     if (event === "wool-express") {
@@ -774,7 +819,9 @@ export async function create(api, start) {
         lines: [[t("Jumps"), String(job.n)]],
       };
     }
-    setTimeout(() => api.finish({ ...r, resume }), 600);
+    // What the job's giver makes of the run.
+    const v = verdict(event, r.tier);
+    setTimeout(() => api.finish({ ...r, resume, quote: v ? [v[0], t(v[1])] : null }), 600);
   }
 
   // ---- Drawing -----------------------------------------------------------------
@@ -785,6 +832,12 @@ export async function create(api, start) {
       c.node.rotation.set(c.air ? -Math.max(-0.4, Math.min(0.4, c.vy * 0.03)) : 0, c.yaw + c.slip * 0.4, 0);
       const wheels = c.node.userData.wheels;
       if (wheels) for (const w of wheels) w.rotation.x += c.speed * dt * 2.2;
+      // Boosting, the car trails the pilot's own rocket trail.
+      const lit = P.car === c && !!c.boosting;
+      for (const fl of c.node.userData.flames || []) {
+        fl.visible = lit;
+        if (lit) fl.scale.z = 0.75 + Math.random() * 0.5;
+      }
     }
     sheep.position.set(P.x, P.y, P.z);
     sheep.rotation.y = P.yaw;
@@ -799,6 +852,20 @@ export async function create(api, start) {
       });
     }
     for (const [k, b] of bellNodes.entries()) if (b) (b.rotation.y = s * 1.6 + k), (b.position.y = bellList[k][1] + Math.sin(s * 2 + k) * 0.2);
+    for (const f of folk) {
+      const dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz);
+      // Within a few steps they turn to face the runner; otherwise they mind the street.
+      const want = d < 14 ? Math.atan2(dx, dz) : f.who === "devil" ? Math.PI : 0;
+      f.yaw += wrap(want - f.yaw) * Math.min(1, dt * 4);
+      f.node.rotation.y = f.yaw;
+      const rig$ = f.node.userData.rig;
+      if (rig$?.body) rig$.body.position.y = Math.abs(Math.sin(s * 1.7 + f.x)) * 0.03;
+      if (rig$?.tail) rig$.tail.rotation.z = Math.sin(s * 2.3) * 0.25;
+      if (f.who === "devil" && roam && d < 7 && s - tauntAt > 9) {
+        tauntAt = s;
+        say("devil", tale.done ? grumble : taunts[tauntN++ % taunts.length]);
+      }
+    }
     lift.children[1].material.opacity = 0.14 + Math.sin(s * 2) * 0.05;
     for (const m of lifeMarks) m.node.children[0].rotation.z = s;
     if (targetNode) targetNode.children[0].rotation.z = s * 2;
@@ -833,13 +900,13 @@ export async function create(api, start) {
     const speed = P.car ? [t("Speed"), Math.round(Math.abs(P.car.speed) * 3.6) + " km/h"] : null;
     if (roam) {
       api.stats([speed, [t("Golden Bells"), found.size + "/" + bellList.length], paws ? [t("Fuss"), paws, "hot"] : null]);
-      api.bar(P.car ? P.car.meter : P.fuel);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
     } else if (event === "wool-express") {
       api.stats([[t("Parcels"), job.n + "/" + doors.length], [t("Time left"), Math.max(0, express.limit - job.time).toFixed(1), express.limit - job.time < 15 ? "hot" : ""], speed]);
-      api.bar(P.car ? P.car.meter : P.fuel);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
     } else if (event === "lamb-roundup") {
       api.stats([[t("Lambs"), job.n + "/" + job.lambs.length], [t("Time left"), Math.max(0, lambs.limit - job.time).toFixed(1), lambs.limit - job.time < 15 ? "hot" : ""]]);
-      api.bar(P.fuel);
+      api.bar(P.fuel / FUEL);
     } else if (event === "harbour-sprint") {
       api.stats([[t("Lap"), Math.min(sprint.laps, job.lap + 1) + "/" + sprint.laps], [t("Place"), String(job.place || 4)], speed]);
       api.bar(P.car ? P.car.meter : 0);
@@ -847,13 +914,20 @@ export async function create(api, start) {
       api.stats([[t("Points"), String(job.score)], [t("Time left"), Math.max(0, stunts.limit - job.time).toFixed(1), stunts.limit - job.time < 10 ? "hot" : ""], speed]);
       api.bar(P.car ? P.car.meter : 0);
     }
-    // Where to go: an arrow relative to the camera, and the distance.
-    const goal = target || (roam ? nearestMarker() : null);
+    // Where to go: an arrow relative to the camera, and the distance. A worn
+    // chime picks up a Golden Bell close by and the guide points at it instead.
+    const bell = roam && !target ? nearBell() : -1;
+    if (bell !== chimed) {
+      chimed = bell;
+      if (bell >= 0) api.sfx("tick");
+    }
+    const goal = bell >= 0 ? [bellList[bell][0], bellList[bell][2]] : target || (roam ? nearestMarker() : null);
     if (goal) {
       const dx = goal[0] - P.x, dz = goal[1] - P.z;
       const rel = wrap(Math.atan2(dx, dz) - camYaw);
       const k = Math.round((rel * 4) / Math.PI);
-      api.hint(["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][(k + 8) % 8] + " " + Math.round(Math.hypot(dx, dz)) + " m" + (roam && !target ? " · " + goalName : ""));
+      const what = bell >= 0 ? t("Golden Bell") + (bellList[bell][1] > P.y + 3 ? " ▲" : "") : roam && !target ? goalName : "";
+      api.hint(["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][(k + 8) % 8] + " " + Math.round(Math.hypot(dx, dz)) + " m" + (what ? " · " + what : ""));
     } else api.hint("");
     // Prompts near things to use.
     if (roam && !P.car) {
@@ -866,9 +940,21 @@ export async function create(api, start) {
     if (mapT <= 0) (mapT = 0.1), drawMap(goal);
   }
   let goalName = "";
+  // The nearest Golden Bell not yet found, within the chime's reach, or -1.
+  function nearBell() {
+    let best = -1, bd = perk.chime;
+    if (bd > 0)
+      bellList.forEach((b, k) => {
+        const d = Math.hypot(b[0] - P.x, b[1] - P.y, b[2] - P.z);
+        if (!found.has(k) && d < bd) (bd = d), (best = k);
+      });
+    return best;
+  }
   function nearestMarker() {
     let best = null, bd = Infinity;
-    for (const m of lifeMarks) {
+    // The story's next job comes first; with the story told, the nearest job.
+    const lead = tale.next ? lifeMarks.find((m) => m.event === tale.next.job) : null;
+    for (const m of lead ? [lead] : lifeMarks) {
       const d = Math.hypot(m.at[0] - P.x, m.at[1] - P.z);
       if (d < bd && d > 6) (bd = d), (best = m);
     }
@@ -900,6 +986,7 @@ export async function create(api, start) {
       map.fill();
     };
     dot(places.pad[0], places.pad[1], "#7ef9ff", 4);
+    dot(spots.mill.x, spots.mill.z, BRIMSTONE, 3.5);
     for (const m of lifeMarks) dot(m.at[0], m.at[1], "#ffd23f", 4);
     if (job.rivals) for (const r of job.rivals) dot(r.node.position.x, r.node.position.z, "#ffffff", 3);
     if (patrol) dot(patrol.x, patrol.z, "#4fb4ff", 4);
@@ -922,6 +1009,12 @@ export async function create(api, start) {
   if (roam && !from) {
     api.call(t("Welcome to Lowfold"));
     setTimeout(() => api.call(""), 2000);
+    // Where the story stands: a newcomer hears from Flint, a runner sees what is next.
+    setTimeout(() => {
+      if (gone) return;
+      if (tale.count <= 1) say("flint", hello, 7000);
+      else if (tale.next) api.toast(`<b>${api.esc(t(taleTitle))} · ${api.esc(t(tale.next.title))}</b><small>${api.esc(t(tale.next.goal))}</small>`, { ms: 6000 });
+    }, 2200);
   }
   return self;
 }
@@ -936,35 +1029,77 @@ const boxGeo = (T) => {
   return g;
 };
 
+// A soft pool of light for under a car: bright in the middle, gone at the rim.
+let poolTex = null, poolPlane = null;
+function poolMap(T) {
+  if (poolTex) return poolTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  const fade = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  fade.addColorStop(0, "rgba(255,255,255,1)");
+  fade.addColorStop(0.6, "rgba(255,255,255,0.6)");
+  fade.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 64, 64);
+  poolTex = new T.CanvasTexture(c);
+  return poolTex;
+}
+function poolGeo(T) {
+  if (!poolPlane) (poolPlane = new T.PlaneGeometry(1, 1)), poolPlane.rotateX(-Math.PI / 2);
+  return poolPlane;
+}
+
+// How a garage finish reads on the body: [roughness, metalness].
+const FINISH = { gloss: [0.28, 0.2], satin: [0.62, 0.08], chrome: [0.16, 0.62] };
+const GLOW = { off: 0, soft: 0.32, neon: 0.7 };
+const RIDE = { low: -0.05, standard: 0, high: 0.07 };
+const HUB = { star: 0.2, turbine: 0.24, mesh: 0.27, disc: 0.31 };
+
 /**
  * A small arcade car: body, cabin, wheels, lamps. Patrol cars get a siren.
  * Each universe builds its cars its own way (the flavour's kit.car): a glide
  * car with an under-glow, a round bubble car, a tall wagon or a pickup with a
  * wool bale. The size on the road is the same for all four.
+ *
+ * `own.look` dresses the car as the player's garage build (carLook in
+ * lowfold-data.js): the paint's finish, graphics in the accent colour, the
+ * aero kit, the wing, hub caps, ride height, under-glow, glass tint and lamp
+ * colour, on whatever kind of car the universe drives. `own.flame` gives it a boost flame
+ * in that colour, shown by the game while the car boosts.
  */
-export function carMesh(T, paint, hop = false, patrol = false, style = "glide") {
+export function carMesh(T, paint, hop = false, patrol = false, style = "glide", own = {}) {
   const g = new T.Group();
-  const add = (geo, m, x, y, z, sx, sy, sz) => {
+  // Everything that rides on the springs; the wheels and the glow stay on the road.
+  const hull = new T.Group();
+  g.add(hull);
+  const add = (geo, m, x, y, z, sx, sy, sz, to = hull) => {
     const o = new T.Mesh(geo, m);
     o.position.set(x, y, z);
     o.scale.set(sx, sy, sz);
     o.castShadow = true;
-    g.add(o);
+    to.add(o);
     return o;
   };
+  const look = own.look || null;
   const b = boxGeo(T);
-  const body = mat(T, paint, { rough: 0.35, metal: 0.2 });
-  const glass = mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 });
+  const [rough, metal] = look ? FINISH[look.finish] : [0.35, 0.2];
+  const body = mat(T, paint, { rough, metal });
+  const pane = look ? look.glassColour : "#bfe6ff";
+  const glass = mat(T, pane, { rough: 0.1, metal: 0.3 });
   // Clear glass for the cabins a driver sits inside.
-  const clear = mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 });
+  const clear = mat(T, pane, { rough: 0.1, metal: 0.3 });
   clear.transparent = true;
   clear.opacity = 0.5;
   clear.depthWrite = false;
   const wood = mat(T, "#6b4a32", { rough: 0.9 });
-  const lampF = mat(T, "#fff6c8", { glow: "#fff6c8", glowI: 0.8 });
+  const lamp = look ? look.lampColour : "#fff6c8";
+  const lampF = mat(T, lamp, { glow: lamp, glowI: 0.8 });
   const lampR = mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 });
-  // Where the driver sits (z) and how high the cabin's roof is.
+  // Where the driver sits (z) and how high the cabin's roof is; the flanks
+  // (width, bottom, height, length) and the deck a wing stands on (y, z).
   let seat = -0.25, top = 1.48, wheel = 1, wheelW = 1;
+  let flank = [2.0, 0.32, 0.62, 4.1], deck = [0.94, -1.72];
   if (style === "bubble") {
     add(b, body, 0, 0.3, 0, 2.0, 0.72, 3.8);
     add(new T.SphereGeometry(1, 18, 12), clear, 0, 1.0, -0.2, 0.92, 0.78, 1.25).castShadow = false;
@@ -974,6 +1109,8 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide") 
     top = 1.78;
     wheel = 1.28;
     wheelW = 1.2;
+    flank = [2.0, 0.3, 0.72, 3.8];
+    deck = [1.02, -1.66];
   } else if (style === "wagon") {
     // An open wagon under a wooden canopy on four posts.
     add(b, body, 0, 0.36, 0, 1.9, 0.5, 4.0);
@@ -988,6 +1125,8 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide") 
     top = 2.0;
     wheel = 1.18;
     wheelW = 0.6;
+    flank = [1.9, 0.42, 0.44, 4.0];
+    deck = [2.0, -1.5];
   } else if (style === "pickup") {
     add(b, body, 0, 0.34, 0, 2.0, 0.6, 4.3);
     add(b, clear, 0, 0.94, 0.45, 1.86, 0.78, 1.5).castShadow = false;
@@ -1001,23 +1140,75 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide") 
     seat = 0.45;
     top = 1.82;
     wheel = 1.1;
+    flank = [2.0, 0.34, 0.6, 4.3];
+    deck = [1.26, -2.08];
   } else {
     add(b, body, 0, 0.32, 0, 2.0, 0.62, 4.1);
     add(b, glass, 0, 0.92, -0.25, 1.7, 0.55, 2.0);
     add(b, lampF, 0, 0.55, 2.06, 1.6, 0.16, 0.06);
     add(b, lampR, 0, 0.55, -2.06, 1.6, 0.14, 0.06);
-    // The glide car's under-glow: a pool of light on the road beneath it.
-    add(b, new T.MeshBasicMaterial({ color: "#7ef9ff", transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }), 0, 0.03, 0, 2.5, 0.03, 4.6).castShadow = false;
   }
+  // The pool of light on the road beneath the car: the glide car's own, or
+  // the player's under-glow in their colour.
+  const pool = look ? GLOW[look.glow] : style === "glide" ? 0.6 : 0;
+  if (pool) add(poolGeo(T), new T.MeshBasicMaterial({ map: poolMap(T), color: look ? look.glowColour : "#7ef9ff", transparent: true, opacity: pool, depthWrite: false, blending: T.AdditiveBlending }), 0, 0.05, 0, 3.4, 1, 5.8, g).castShadow = false;
   if (hop) add(b, mat(T, "#2a2550"), 0, top, seat, 0.9, 0.22, 0.5);
   const wg = new T.CylinderGeometry(0.38, 0.38, 0.3, 14);
   wg.rotateZ(Math.PI / 2);
   const wm = mat(T, "#1f1b2e");
   const wheels = [];
-  for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]]) wheels.push(add(wg, wm, x, 0.38 * wheel, z, wheelW, wheel, wheel));
+  for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]]) wheels.push(add(wg, wm, x, 0.38 * wheel, z, wheelW, wheel, wheel, g));
+  if (look) {
+    const [fw, fy, fh, fl] = flank;
+    const accent = mat(T, look.accent, { rough: 0.4, metal: 0.1 });
+    const steel = mat(T, look.metal, { rough: 0.3, metal: 0.7 });
+    // Graphics: stripes along both flanks in the accent colour.
+    const bands = { clean: [], twin: [[0.5, 0.09, 0, 0.92], [0.74, 0.09, 0, 0.92]], offset: [[0.42, 0.3, 0, 1]], circuit: [-2, -1, 0, 1, 2].map((k) => [0.38, 0.34, k * 0.2, 0.11]) }[look.graphics];
+    for (const sx of [-1, 1]) for (const [at, h, z, len] of bands) add(b, accent, sx * (fw / 2 + 0.006), fy + fh * at, z * fl, 0.02, fh * h, fl * len).castShadow = false;
+    // The wing on the tail (or on the canopy, or over the tailgate).
+    const [wy, wz] = deck;
+    if (look.wing === "lip") add(b, body, 0, wy, wz, 1.7, 0.1, 0.32);
+    else if (look.wing === "track") {
+      for (const sx of [-1, 1]) add(b, steel, sx * 0.62, wy, wz, 0.08, 0.4, 0.1);
+      add(b, body, 0, wy + 0.4, wz, 1.9, 0.07, 0.44);
+      for (const sx of [-1, 1]) add(b, accent, sx * 0.96, wy + 0.3, wz, 0.05, 0.26, 0.5);
+    } else if (look.wing === "split")
+      for (const sx of [-1, 1]) {
+        add(b, steel, sx * 0.55, wy, wz, 0.08, 0.28, 0.1);
+        add(b, body, sx * 0.55, wy + 0.28, wz, 0.78, 0.07, 0.4);
+        add(b, accent, sx * 0.94, wy + 0.2, wz, 0.05, 0.22, 0.44);
+      }
+    // The aero kit: sills along the flanks, and flares over the wheels when wide.
+    const sill = { stock: 0, sport: 0.09, wide: 0.16 }[look.aero];
+    if (sill)
+      for (const sx of [-1, 1]) {
+        add(b, body, sx * (fw / 2 + sill / 2), fy, 0, sill, 0.16, fl * 0.44);
+        if (look.aero === "wide") for (const z of [1.35, -1.35]) add(b, body, sx * (fw / 2 + 0.07), fy + fh - 0.12, z, 0.14, 0.12, 1.1);
+      }
+    // Hub caps in the build's metal, as wide as the wheel style.
+    const hub = new T.CylinderGeometry(HUB[look.wheels], HUB[look.wheels], 0.34, 12);
+    hub.rotateZ(Math.PI / 2);
+    for (const w of wheels) w.add(new T.Mesh(hub, steel));
+    hull.position.y = RIDE[look.ride];
+  }
+  if (own.flame) {
+    // Two flames at the tail for the boost, lit by the game.
+    const fg = new T.ConeGeometry(0.2, 1.3, 10);
+    fg.rotateX(-Math.PI / 2);
+    fg.translate(0, 0, -0.65);
+    const fm = new T.MeshBasicMaterial({ color: own.flame, transparent: true, opacity: 0.9, depthWrite: false });
+    g.userData.flames = [-0.5, 0.5].map((x) => {
+      const fl = add(fg, fm, x, 0.5, -flank[3] / 2, 1, 1, 1, g);
+      fl.castShadow = false;
+      fl.visible = false;
+      return fl;
+    });
+  }
   g.userData.wheels = wheels;
   g.userData.seat = seat;
+  g.userData.top = top;
   g.userData.style = style;
+  g.userData.look = look;
   if (patrol) {
     // The lamps sit on the roof, where the street can see them flash.
     const y = top;
@@ -1047,6 +1238,175 @@ function headMesh(T, wool, seat = -0.25) {
   face.scale.set(1, 1.1, 0.8);
   face.position.set(0, 1.22, seat + 0.47);
   g.add(face);
+  return g;
+}
+
+// The horns on the roof of a Brimstone van.
+function vanHorns(T, top, seat) {
+  const g = new T.Group();
+  const m = mat(T, "#15111a", { rough: 0.4, metal: 0.2 });
+  const cone = new T.ConeGeometry(0.13, 0.5, 10);
+  for (const s of [-1, 1]) {
+    const h = new T.Mesh(cone, m);
+    h.position.set(s * 0.5, top + 0.2, seat);
+    h.rotation.z = -s * 0.5;
+    h.castShadow = true;
+    g.add(h);
+  }
+  return g;
+}
+
+/**
+ * Sheep Devil, the wool baron of Brimstone Mill: crimson wool, tall black
+ * horns hooked at the tip, yellow eyes under mean brows, a goatee, a black
+ * cape with a high collar, a gold chain, and a tail with an arrow tip. The
+ * city's own figure of him until his pilot model joins the character list.
+ */
+export function devilMesh(T) {
+  const g = new T.Group();
+  const body = new T.Group();
+  g.add(body);
+  const sph = new T.SphereGeometry(1, 16, 12);
+  const rod = new T.CylinderGeometry(1, 1, 1, 12);
+  const spike = new T.ConeGeometry(1, 1, 12);
+  const box = boxGeo(T);
+  const wool = mat(T, "#b3202a", { rough: 1 });
+  const hide = mat(T, "#2a1418", { rough: 0.8 });
+  const black = mat(T, "#15111a", { rough: 0.4, metal: 0.2 });
+  const gold = mat(T, "#ffcf3d", { rough: 0.3, metal: 0.8 });
+  const put = (geo, m, x, y, z, sx, sy = sx, sz = sx, to = body) => {
+    const o = new T.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.castShadow = true;
+    to.add(o);
+    return o;
+  };
+  put(sph, wool, 0, 0.62, 0, 0.5, 0.42, 0.58);
+  for (const [x, y, z, r] of [[0.28, 0.72, 0.25, 0.26], [-0.28, 0.72, 0.25, 0.26], [0.3, 0.7, -0.25, 0.27], [-0.3, 0.7, -0.25, 0.27], [0, 0.92, 0, 0.32], [0, 0.85, -0.42, 0.24], [0, 0.82, 0.38, 0.24], [0.36, 0.52, 0, 0.22], [-0.36, 0.52, 0, 0.22]])
+    put(sph, wool, x, y, z, r);
+  for (const [x, z] of [[0.2, 0.25], [-0.2, 0.25], [0.2, -0.25], [-0.2, -0.25]]) {
+    put(rod, hide, x, 0.22, z, 0.075, 0.42, 0.075);
+    put(sph, black, x, 0.04, z + 0.02, 0.09, 0.07, 0.11);
+  }
+  // The cape over his back, and its high collar behind the head.
+  put(sph, black, 0, 0.8, -0.16, 0.46, 0.3, 0.5);
+  for (const s of [-1, 1]) {
+    const wing = put(box, black, s * 0.2, 0.92, 0.3, 0.3, 0.42, 0.04);
+    wing.rotation.set(0, -s * 0.6, s * 0.3);
+  }
+  // His gold chain, with a bobbin for a medallion.
+  put(new T.TorusGeometry(1, 0.13, 8, 20), gold, 0, 0.84, 0.46, 0.2).rotation.x = 1.15;
+  put(rod, gold, 0, 0.66, 0.62, 0.07, 0.03, 0.07).rotation.x = Math.PI / 2;
+  const head = new T.Group();
+  head.position.set(0, 1.0, 0.5);
+  body.add(head);
+  put(sph, hide, 0, 0, 0.1, 0.27, 0.3, 0.3, head);
+  put(sph, wool, 0, 0.2, 0.02, 0.22, 0.14, 0.2, head);
+  const eye = mat(T, "#ffd23f", { glow: "#ffb000", glowI: 0.7 });
+  for (const s of [-1, 1]) {
+    put(sph, hide, s * 0.3, 0.05, 0, 0.13, 0.06, 0.08, head).rotation.z = s * 0.4;
+    // Yellow eyes with slit pupils, under brows that slope down to the nose.
+    put(sph, eye, s * 0.11, 0.06, 0.33, 0.075, 0.085, 0.05, head);
+    put(sph, black, s * 0.11, 0.055, 0.372, 0.018, 0.06, 0.02, head);
+    put(box, black, s * 0.12, 0.125, 0.36, 0.17, 0.035, 0.05, head).rotation.z = -s * 0.5;
+    // A horn: up and out, then hooked in at the tip.
+    const horn = new T.Group();
+    horn.position.set(s * 0.17, 0.24, 0.02);
+    horn.rotation.z = -s * 0.42;
+    put(spike, black, 0, 0.19, 0, 0.075, 0.42, 0.075, horn);
+    put(spike, black, s * 0.05, 0.44, 0, 0.045, 0.2, 0.045, horn).rotation.z = s * 0.75;
+    head.add(horn);
+  }
+  put(sph, mat(T, "#5a2a30"), 0, -0.13, 0.36, 0.06, 0.035, 0.03, head);
+  put(spike, black, 0, -0.33, 0.25, 0.07, 0.24, 0.07, head).rotation.x = Math.PI;
+  // The tail: a thin whip with an arrow tip, swished by the game.
+  const tail = new T.Group();
+  tail.position.set(0, 0.72, -0.56);
+  body.add(tail);
+  put(rod, hide, 0, 0.3, -0.13, 0.03, 0.7, 0.03, tail).rotation.x = -0.4;
+  put(spike, mat(T, BRIMSTONE), 0, 0.7, -0.3, 0.1, 0.22, 0.1, tail).rotation.x = -0.4;
+  g.scale.setScalar(1.25);
+  g.userData.rig = { body, head, tail };
+  return g;
+}
+
+/**
+ * The two houses of The Wool Run (lowfold-data.js `storyPlaces`), dressed the
+ * same in every universe. Brimstone Mill: horns on the roof, its name between
+ * them, a banded chimney behind with a glowing mouth and red smoke. The
+ * Bobbin: an awning over the door, round washer windows and a bobbin of
+ * golden yarn hung out over the pavement.
+ */
+function storyHouses(T, lots, kit) {
+  const g = new T.Group();
+  g.name = "ff.play.lowfold.story";
+  const { mill, bobbin, chimney } = storyPlaces(lots);
+  const box = boxGeo(T);
+  const tube = new T.CylinderGeometry(1, 1, 1, 18);
+  tube.translate(0, 0.5, 0);
+  const stack = new T.CylinderGeometry(1, 1.25, 1, 18);
+  stack.translate(0, 0.5, 0);
+  const spike = new T.ConeGeometry(1, 1, 14);
+  spike.translate(0, 0.5, 0);
+  const sph = new T.SphereGeometry(1, 12, 9);
+  const part = (geo, m, x, y, z, sx, sy = sx, sz = sx, to = g) => {
+    const o = new T.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.castShadow = true;
+    to.add(o);
+    return o;
+  };
+  const brick = mat(T, "#7a2a22", { rough: 0.9 });
+  const black = mat(T, "#15111a", { rough: 0.5, metal: 0.2 });
+  const gold = mat(T, "#ffcf3d", { rough: 0.6 });
+  const wood = mat(T, "#6b4a32", { rough: 0.9 });
+  // Brimstone Mill.
+  const [cx, cz] = chimney;
+  part(stack, brick, cx, 0, cz, 1.3, 30, 1.3);
+  for (const y of [21.5, 26]) part(tube, black, cx, y, cz, 1.52, 0.8, 1.52);
+  part(tube, new T.MeshBasicMaterial({ color: "#ff6a2a" }), cx, 29.9, cz, 1.1, 0.25, 1.1).castShadow = false;
+  const smoke = mat(T, "#6a2a30", { rough: 1 });
+  for (const [dx, y, r] of [[0.4, 32.4, 1.5], [1.6, 35, 2.1], [3.4, 38.2, 2.8]]) part(sph, smoke, cx + dx, y, cz - dx * 0.4, r, r * 0.8, r).castShadow = false;
+  const top = mill.h + roofRise(mill, kit.roof);
+  for (const s of [-1, 1]) {
+    const horn = new T.Group();
+    horn.position.set(mill.x + s * 9, top - 0.3, mill.z);
+    horn.rotation.z = -s * 0.4;
+    part(spike, black, 0, 0, 0, 0.95, 4.4, 0.95, horn);
+    part(spike, black, s * 0.55, 3.7, 0, 0.5, 2, 0.5, horn).rotation.z = s * 0.8;
+    g.add(horn);
+  }
+  const sign = label("BRIMSTONE MILL", { size: 54, width: 2.5, bg: BRIMSTONE + "ee", color: "#fff3d6" });
+  sign.position.set(mill.x, top + 2.4, mill.z);
+  g.add(sign);
+  const north = mill.z - mill.d / 2;
+  part(box, black, mill.x, 0.15, north - 0.07, 3.2, 3.3, 0.14);
+  for (const s of [-1, 1]) part(box, new T.MeshBasicMaterial({ color: "#ff6a2a" }), mill.x + s * 2.2, 2.6, north - 0.1, 0.36, 0.5, 0.2).castShadow = false;
+  // The Bobbin.
+  const south = bobbin.z + bobbin.d / 2;
+  part(box, wood, bobbin.x, 0.15, south + 0.06, 1.5, 2.35, 0.12);
+  part(box, gold, bobbin.x, 3.05, south + 0.85, 6.6, 0.14, 1.7).rotation.x = 0.2;
+  const disc = new T.CylinderGeometry(1, 1, 1, 20);
+  disc.rotateX(Math.PI / 2);
+  const steel = mat(T, "#c8c8d4", { rough: 0.35, metal: 0.6 });
+  const glass = mat(T, "#7ec8ff", { rough: 0.15, metal: 0.2, glow: "#4fb4ff", glowI: 0.25 });
+  for (const dx of [-5.2, -2.6, 2.6, 5.2]) {
+    part(disc, steel, bobbin.x + dx, 2.15, south + 0.1, 0.64, 0.64, 0.14);
+    part(disc, glass, bobbin.x + dx, 2.15, south + 0.14, 0.48, 0.48, 0.14).castShadow = false;
+  }
+  // The shop sign: a bobbin wound with golden yarn, on a bracket.
+  part(box, black, bobbin.x + 6.3, 5.3, south + 0.75, 0.1, 0.1, 1.5);
+  const reel = new T.Group();
+  reel.position.set(bobbin.x + 6.3, 4.05, south + 1.3);
+  part(tube, gold, 0, 0, 0, 0.36, 0.9, 0.36, reel);
+  for (const y of [-0.06, 0.9]) part(tube, wood, 0, y, 0, 0.52, 0.08, 0.52, reel);
+  part(tube, black, 0, 0.98, 0, 0.03, 0.3, 0.03, reel);
+  g.add(reel);
+  const name = label("The Bobbin · wool wash", { size: 46, width: 1.5, bg: "#ffcf3dee", color: "#1a0b4a" });
+  name.position.set(bobbin.x, 4.5, south + 1.5);
+  g.add(name);
   return g;
 }
 
@@ -1147,9 +1507,12 @@ export function buildCity(T, F, make) {
   paneSet(dark, mat(T, "#2b3350", { rough: 0.15, metal: 0.5 }));
   paneSet(lit, mat(T, "#ffe9b0", { glow: "#ffd98a", glowI: 0.35 + F.glow * 0.6, rough: 0.3 }));
   const walls = [];
+  const sites = storyPlaces(lots);
   lots.forEach((l, i) => {
     const pal = l.kind === "shop" ? F.quarters.shop : F.quarters[l.quarter] || F.quarters.old;
     col.set(pal[Math.floor(rnd() * pal.length)]);
+    // Brimstone Mill is red brick in every universe.
+    if (l === sites.mill) col.set("#8a2a22");
     walls.push(col.getHex());
     houses.setMatrixAt(i, m4.compose(v3.set(l.x, 0, l.z), q4.identity(), s3.set(l.w, l.h, l.d)));
     houses.setColorAt(i, col);
@@ -1220,6 +1583,8 @@ export function buildCity(T, F, make) {
       tag.position.set(l.x, l.h + roofRise(l, kit.roof) + 1.4, l.z);
       group.add(tag);
     });
+
+  group.add(storyHouses(T, lots, kit));
 
   // Trees in the park and along Old Fold, lamps at the crossings.
   const trees = [];
@@ -1335,7 +1700,7 @@ export function buildCity(T, F, make) {
   group.add(hills);
   group.traverse((o) => o.isMesh && (o.userData.shared = true));
   // Tree trunks and lamp posts: thin posts a car or a sheep bumps into.
-  const posts = [...trees.map(([x, z]) => ({ x, z, r: 0.45 })), ...lamps.map(([x, z]) => ({ x, z, r: 0.2 }))];
+  const posts = [...trees.map(([x, z]) => ({ x, z, r: 0.45 })), ...lamps.map(([x, z]) => ({ x, z, r: 0.2 })), { x: sites.chimney[0], z: sites.chimney[1], r: 1.75 }];
   return { group, lots, posts, stacks };
 }
 
