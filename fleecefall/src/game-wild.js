@@ -20,9 +20,9 @@ import { sheep, group } from "./classic-sheep.js?v=0b225b89d506";
 import { skyDome, starField } from "./engine.js?v=bf1f8d48d065";
 import { stepBonuses } from "./steps.js?v=360c6fc33264";
 import { sheepLooks } from "./models.js?v=792acada311a";
-import { wildTier, duelTier } from "./play-events.js?v=154cbd6f994f";
-import { powers, wildLevels } from "./pilots.js?v=825be7ded3be";
-import { t, N_ } from "./strings.js?v=9bca1473af35";
+import { wildTier, duelTier } from "./play-events.js?v=daad42155dfe";
+import { powers, wildLevels } from "./pilots.js?v=4cab84634d8c";
+import { t, N_ } from "./strings.js?v=3503204c4125";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}

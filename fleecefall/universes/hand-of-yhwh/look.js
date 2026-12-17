@@ -110,10 +110,27 @@ export function createLook({ phone, reducedMotion, universe }) {
 
   const finish = finishMaterial(
     `uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uTime; uniform float uNear; uniform float uFar;
-     uniform vec3 uInk; uniform vec3 uPaper; uniform float uThick; uniform float uBoil; varying vec2 vUv;
+     uniform vec3 uInk; uniform vec3 uPaper; uniform float uThick; uniform float uBoil; uniform vec2 uFade; varying vec2 vUv;
      ${NOISE_GLSL}
      ${DEPTH_GLSL}
      ${EDGE_GLSL}
+     // Is there a step in depth at uv, and not just a slope? Flat ground running
+     // to the horizon (a long street, the sea round Lowfold) changes depth fast
+     // from one pixel to the next, but evenly: what it gains on one side of a
+     // pixel it loses on the other. At the rim of a thing all the change is on
+     // one side. So: the change of the change, as a share of the change.
+     float ffStepAt(vec2 uv, float d, vec2 o){
+       float a = ffDepth(uv + o), b = ffDepth(uv - o);
+       return abs(a + b - 2.0 * d) / max(abs(a - b), d * 0.0005);
+     }
+     // The two samples sit a whole number of pixels either side of the middle
+     // one (the depth is read from the nearest pixel, so an uneven pair would
+     // see a step in every slope), at both of the distances the edges are read at.
+     float ffStep(vec2 uv, float d){
+       vec2 lo = max(1.0, floor(uThick)) / uRes, hi = max(1.0, ceil(uThick)) / uRes;
+       float r = max(max(ffStepAt(uv, d, vec2(lo.x, 0.0)), ffStepAt(uv, d, vec2(0.0, lo.y))), max(ffStepAt(uv, d, vec2(hi.x, 0.0)), ffStepAt(uv, d, vec2(0.0, hi.y))));
+       return smoothstep(0.25, 0.6, r);
+     }
      void main(){
        // Lines boil: the sampling wobbles, redrawn eight times a second.
        float frame = floor(uTime * 8.0) * uBoil;
@@ -124,10 +141,15 @@ export function createLook({ phone, reducedMotion, universe }) {
        vec4 c = texture2D(tColor, uv);
        vec2 e = ffEdges(uv, px);
        float d = ffDepth(uv);
-       float far = 1.0 - smoothstep(60.0, 260.0, d);
+       float far = 1.0 - smoothstep(uFade.x, uFade.y, d);
        // Line weight varies along the stroke, like a dip pen.
        float pressure = 0.65 + 0.5 * ffNoise2(vUv * uRes / 22.0 + frame);
-       float line = max(smoothstep(0.14, 0.34, e.x), smoothstep(0.2, 0.42, e.y) * 0.55) * far * pressure;
+       // Close by, any sharp change of depth takes ink, as it always has. Farther
+       // off, only a step does: otherwise ground seen at a low angle is inked
+       // solid. (From the eye of a sheep on foot that begins some 20 m away.)
+       float rim = 1.0, off = smoothstep(12.0, 28.0, d);
+       if (off > 0.0 && e.x > 0.14) rim = mix(1.0, ffStep(uv, d), off);
+       float line = max(smoothstep(0.14, 0.34, e.x) * rim, smoothstep(0.2, 0.42, e.y) * 0.55) * far * pressure;
        vec3 col = c.rgb;
        // Pigment pools at the edge of a wash.
        col *= 1.0 - smoothstep(0.08, 0.3, e.y) * 0.16;
@@ -142,7 +164,7 @@ export function createLook({ phone, reducedMotion, universe }) {
        gl_FragColor = vec4(col, 1.0);
        #include <colorspace_fragment>
      }`,
-    { uInk: { value: new T.Color(INK) }, uPaper: { value: new T.Color(PAPER) }, uThick: { value: 1 }, uBoil: { value: reducedMotion ? 0 : 1 } },
+    { uInk: { value: new T.Color(INK) }, uPaper: { value: new T.Color(PAPER) }, uThick: { value: 1 }, uBoil: { value: reducedMotion ? 0 : 1 }, uFade: { value: new T.Vector2(60, 260) } },
   );
 
   // The sky is a watercolour page: a blue wash bleeding into paper, with
@@ -215,6 +237,10 @@ export function createLook({ phone, reducedMotion, universe }) {
       fog.color.set(PAPER).lerp(new T.Color(color), 0.12);
       fog.near = near * 1.1;
       fog.far = far * 1.15;
+      // The pen stops where the paper has taken the picture: in a thick fog
+      // (Lowfold's Harbour Drop) the lines fade with it, and are never drawn
+      // on what can no longer be seen. In the usual fog they fade as before.
+      finish.uniforms.uFade.value.set(Math.min(60, fog.near * 0.78), Math.min(260, fog.far * 0.87));
     },
   };
   return look;

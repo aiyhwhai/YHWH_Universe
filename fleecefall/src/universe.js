@@ -10,7 +10,7 @@
 // The choice is a device setting, kept under its own storage key (like the
 // graphics setting, it is never uploaded): `?universe=<id>` picks one for a
 // visit and remembers it.
-import { N_ } from "./strings.js?v=9bca1473af35";
+import { N_ } from "./strings.js?v=3503204c4125";
 
 export const UNIVERSE_KEY = "fleecefall.universe";
 
@@ -28,7 +28,7 @@ export const universes = Object.freeze([
     style: N_("Cel-shaded cartoon"),
     blurb: N_("Bold outlines, flat bright colour and bouncy chibi sheep, like a Saturday-morning cartoon."),
     card: "../assets/fleecefall/universes/cards/cartoonsheep.webp",
-    load: () => import("../universes/cartoonsheep/look.js?v=d886c652fe4d"),
+    load: () => import("../universes/cartoonsheep/look.js?v=97531c1c959a"),
   }),
   Object.freeze({
     id: "hand-of-yhwh",
@@ -36,7 +36,7 @@ export const universes = Object.freeze([
     style: N_("Hand-drawn"),
     blurb: N_("Ink and watercolour on warm paper. Lines that wobble, washes that bleed, a world drawn by hand."),
     card: "../assets/fleecefall/universes/cards/hand-of-yhwh.webp",
-    load: () => import("../universes/hand-of-yhwh/look.js?v=b47dd27f1954"),
+    load: () => import("../universes/hand-of-yhwh/look.js?v=66c3c60d9b00"),
   }),
   Object.freeze({
     id: "real-sheep",

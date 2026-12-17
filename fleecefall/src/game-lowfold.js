@@ -11,20 +11,23 @@
 // The city has a story, The Wool Run (lowfold-story.js): its people wait by
 // their jobs' markers, talk over the radio and say how a run went; Sheep
 // Devil keeps watch at Brimstone Mill and his red vans are out in traffic.
+// Its later jobs have rules of their own in lowfold-data.js: bales out of the
+// fog (Harbour Drop), skeins over the roofs (Loft Run) and the chase after
+// Sheep Devil's van (Devil's Due).
 import {
   BLOCKS, CELL, ROAD, BLOCK, HALF, LIMIT, SHORE, line, blockCentre, quarterOf, quarterAt, quarters, onRoad,
   cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
   trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
   fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
-  carSpec, ownBuild, driveStep, perks, foot, storyPlaces, stands, redVans,
-} from "./lowfold-data.js?v=db0bba4d36a6";
-import { title as taleTitle, cast, jobs as taleJobs, state as taleState, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=481a1462f11e";
+  carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
+  drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
+} from "./lowfold-data.js?v=6810168a9bf7";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=8a5ea50223df";
 import { label, dispose as release } from "./models.js?v=792acada311a";
 import { wearOutfit, partColors } from "./looks.js?v=163a4c25cc37";
-import { t } from "./strings.js?v=9bca1473af35";
+import { t } from "./strings.js?v=3503204c4125";
 
-const GRAV = 22;
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
 const BRIMSTONE = "#b3261e";
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
@@ -77,6 +80,8 @@ export async function create(api, start) {
   // the gear worn, the car as the garage built it, the rocket's trail.
   const perk = perks(api.save.kit);
   const WALK = foot.walk * perk.run, RUN = foot.run * perk.run, JUMP = foot.jump * perk.jump, FUEL = foot.fuel * perk.fuel;
+  // The same numbers as footStep (lowfold-data.js) wants them, with the city to stand on.
+  const hooves = { walk: WALK, run: RUN, jump: JUMP, fuel: FUEL, charge: perk.charge, lots, roof };
   const geared = (spec) => ({ ...spec, tank: spec.tank * perk.tank, charge: spec.charge * perk.charge });
   const garageKey = api.save.garage?.active?.street || "merino";
   let workshop = null;
@@ -158,7 +163,8 @@ export async function create(api, start) {
     return g;
   }
   const lift = marker(places.pad[0], places.pad[1], "#7ef9ff", t("Groundlift · up to the sky"), true);
-  const lifeMarks = roam ? markers.map((m) => ({ ...m, node: marker(m.at[0], m.at[1], "#ffd23f", m.icon + " " + t(m.name)) })) : [];
+  // A job is on the street once the story offers it (lowfold-story.js `after`).
+  const lifeMarks = roam ? markers.filter((m) => jobOpen(api.save, m.event)).map((m) => ({ ...m, node: marker(m.at[0], m.at[1], "#ffd23f", m.icon + " " + t(m.name)) })) : [];
   const bellList = bellSpots(lots, roof);
   const found = new Set(api.progress().bells || []);
   const bellNodes = roam
@@ -197,15 +203,17 @@ export async function create(api, start) {
     return node;
   }
   if (roam) {
-    for (const m of markers) {
+    for (const m of lifeMarks) {
       const who = taleJobs[m.event]?.who;
       // A phone draws only the giver of the story's next job.
       if (!who || (phone && tale.next?.job !== m.event)) continue;
-      person(who, stands[m.event], make("ff.sheep", { look: cast[who].look }));
+      // The Inspector is a sheepdog, not a pilot of the list: the city draws the figure.
+      person(who, stands[m.event], cast[who].look ? make("ff.sheep", { look: cast[who].look }) : collieMesh(T));
     }
     if (!phone) person("urze", spots.urze, make("ff.sheep", { look: cast.urze.look }));
   }
-  person("devil", spots.devil, devilMesh(T), Math.PI);
+  // Sheep Devil keeps watch at his mill, except when he is at the wheel of his van.
+  if (event !== "devils-due") person("devil", spots.devil, devilMesh(T), Math.PI);
 
   // ---- Camera --------------------------------------------------------------------
   let camYaw = 0;
@@ -258,13 +266,65 @@ export async function create(api, start) {
     mine.z = places.bowl[1] + 6;
     mine.yaw = 0;
     enterCar(mine);
+  } else if (event === "harbour-drop") {
+    // Out of Warehouse 7 into the fog, heading west along the quay.
+    mine.x = drop.door[0];
+    mine.z = line(BLOCKS) - 3.5;
+    mine.yaw = -Math.PI / 2;
+    enterCar(mine);
+    api.engine.setFog(F.fog[0], 14, 105);
+    job.drop = dropStart();
+    job.bales = drop.bales.map(([x, z]) => {
+      const node = baleMesh(T);
+      dyn.add(node);
+      // A soft beam, so a bale can be found in the fog.
+      const mark = marker(x, z, "#fff1b8", "");
+      mark.scale.setScalar(0.55);
+      return { node, mark };
+    });
+    job.vans = drop.vans.map(() => redVan());
+    job.vans.forEach((node, k) => park(node, job.drop.vans[k]));
+    targetNode = marker(drop.door[0], drop.door[1], "#ff5fa8", t("Warehouse 7"));
+    stow();
+  } else if (event === "loft-run") {
+    // On the loft's roof with the first skein; the skylights wait across Old Fold.
+    job.route = loftRoute(lots, roof);
+    const [sx, sy, sz] = job.route.start, first = job.route.stops[0];
+    Object.assign(P, { x: sx, y: sy, z: sz, yaw: Math.atan2(first[0] - sx, first[2] - sz), grounded: true });
+    job.lights = job.route.stops.map(([x, y, z]) => {
+      const node = skylightMesh(T);
+      node.position.set(x, y, z);
+      dyn.add(node);
+      return node;
+    });
+    targetNode = marker(first[0], first[2], "#ff5fa8", t("Skylight {n}", { n: 1 }));
+    targetNode.position.y = first[1];
+    job.skein = skeinMesh(T);
+    job.skein.scale.setScalar(0.8);
+    job.skein.position.set(0, 1.14, -0.42);
+    sheep.add(job.skein);
+  } else if (event === "devils-due") {
+    // At the mill gate, on the bumper of a van that is already leaving.
+    const s0 = pathAt(0, duePath);
+    mine.x = s0.x + 8;
+    mine.z = s0.z + 2;
+    mine.yaw = s0.yaw;
+    enterCar(mine);
+    job.due = { s: due.lead, pages: 0, surge: 0, calm: 0 };
+    job.his = redVan(true);
+    park(job.his, pathAt(due.lead, duePath));
+    job.vans = due.vans.map(() => redVan());
+    job.rounds = due.vans.map((v) => v.s);
+    job.vans.forEach((node, k) => park(node, vanAt(due.vans[k], job.rounds[k])));
+    job.sheets = [];
   } else if (from?.car === "own") {
     mine.x = from.x;
     mine.z = from.z;
     mine.yaw = from.yaw || 0;
     enterCar(mine);
   }
-  if (!roam) for (const tc of traffic) if (event === "harbour-sprint" || event === "ridge-stunts") tc.node.visible = false;
+  // Races, stunts and the jobs with vans of their own have the roads to themselves.
+  if (["harbour-sprint", "ridge-stunts", "harbour-drop", "devils-due"].includes(event)) for (const tc of traffic) tc.node.visible = false;
   // The job's giver briefs the runner over the radio while the lights count down.
   const story = taleJobs[event] || null;
   if (story) say(story.who, story.brief, 6000);
@@ -277,7 +337,7 @@ export async function create(api, start) {
   };
 
   camYaw = P.car ? P.car.yaw : P.yaw;
-  cam.set(P.x - Math.sin(camYaw) * 10, 8, P.z - Math.cos(camYaw) * 10);
+  cam.set(P.x - Math.sin(camYaw) * 10, P.y + 8, P.z - Math.cos(camYaw) * 10);
 
   function enterCar(c) {
     P.car = c;
@@ -331,6 +391,77 @@ export async function create(api, start) {
     setTimeout(() => api.call(""), 1400);
   }
 
+  // ---- The later jobs' own things ----------------------------------------------
+  // A red Brimstone van with horns on the roof; `boss` puts Sheep Devil at the wheel.
+  function redVan(boss = false) {
+    const node = carMesh(T, BRIMSTONE, false, false, F.kit.car);
+    if (boss) {
+      const d = devilMesh(T);
+      d.scale.setScalar(0.62);
+      d.position.set(0, 0.35, node.userData.seat + 0.1);
+      node.add(d);
+    } else node.add(headMesh(T, "#3a2226", node.userData.seat));
+    node.add(vanHorns(T, node.userData.top, node.userData.seat));
+    dyn.add(node);
+    return node;
+  }
+  // Stand a van where it is, facing the way it drives.
+  function park(node, at) {
+    node.position.set(at.x, 0, at.z);
+    node.rotation.y = at.yaw;
+  }
+  // Move the job's pink marker (and rename it); y is the roof it stands on.
+  function retarget(x, z, text, y = 0) {
+    targetNode.position.set(x, y, z);
+    // The old name goes for good: a label's picture is its own (models.js `label`).
+    const old = targetNode.children[2];
+    if (old) (old.removeFromParent(), old.material.map?.dispose(), old.material.dispose());
+    if (!text) return;
+    const l = label(text, { size: 52, width: 1.3 });
+    l.position.y = 4.2;
+    targetNode.add(l);
+  }
+  // Harbour Drop: put every bale where the rules say it is: where it lay, on
+  // the roof of the runner's car, or stacked by the warehouse door.
+  function stow() {
+    const d = job.drop;
+    const carrier = P.car || job.carrier || mine;
+    job.carrier = carrier;
+    let piled = 0;
+    job.bales.forEach(({ node, mark }, i) => {
+      const where = d.bales[i];
+      mark.visible = where === "out";
+      if (where === "car") {
+        const k = d.load.indexOf(i), top = carrier.node.userData.top, seat = carrier.node.userData.seat;
+        carrier.node.add(node);
+        node.scale.setScalar(0.8);
+        node.position.set(0, top + (k === 2 ? 0.62 : 0), seat + (k === 2 ? 0 : k ? -0.5 : 0.5));
+        node.rotation.y = Math.PI / 2;
+      } else {
+        dyn.add(node);
+        node.scale.setScalar(1);
+        node.rotation.y = i * 0.9;
+        if (where === "in") {
+          const k = piled++;
+          node.position.set(drop.door[0] - 3.4 - (k % 3) * 1.3, Math.floor(k / 3) * 0.78, drop.door[1] - 1.1);
+          node.rotation.y = 0;
+        } else node.position.set(drop.bales[i][0], 0, drop.bales[i][1]);
+      }
+    });
+  }
+  // Devil's Due: pages of the ledger fly out of his van.
+  let sheetGeo = null, sheetMat = null;
+  function flutter(x, z, yaw) {
+    sheetGeo ||= new T.PlaneGeometry(0.42, 0.56);
+    sheetMat ||= new T.MeshBasicMaterial({ color: "#fff8e8", side: T.DoubleSide });
+    for (let k = 0; k < (phone ? 3 : 6); k++) {
+      const node = new T.Mesh(sheetGeo, sheetMat);
+      node.position.set(x - Math.sin(yaw) * 2.2, 1.4 + Math.random() * 0.6, z - Math.cos(yaw) * 2.2);
+      dyn.add(node);
+      job.sheets.push({ node, vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 3, vz: (Math.random() - 0.5) * 5, spin: 3 + Math.random() * 5, life: 2.6 });
+    }
+  }
+
   // ---- Controls ------------------------------------------------------------------
   function read() {
     const m = control.move;
@@ -379,7 +510,10 @@ export async function create(api, start) {
       boosting: !!P.car?.boosting, chime: chimed, flames: (mine.node.userData.flames || []).filter((fl) => fl.visible).length,
       own: { key: own.key, paint: own.paint, top: own.top, accel: own.accel, grip: own.grip, brake: own.brake, tank: own.tank, charge: own.charge, look: own.look },
       perks: { run: perk.run, jump: perk.jump, fuel: perk.fuel, tank: perk.tank, charge: perk.charge, fuss: perk.fuss, chime: perk.chime, worn: perk.worn.map((w) => w.id) },
-      story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length },
+      story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length, marks: lifeMarks.map((m) => m.event) },
+      drop: job.drop ? { bales: [...job.drop.bales], load: job.drop.load.length, vans: job.drop.vans.map((v) => [v.x, v.z]) } : null,
+      loft: job.route ? { start: job.route.start, stops: job.route.stops } : null,
+      due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null } : null,
     }),
     // For the browser tests: y drops the sheep from that height (onto a roof,
     // say); the camera comes round behind the sheep, so W walks the way it faces.
@@ -403,6 +537,9 @@ export async function create(api, start) {
       scene.remove(city, dyn);
       // The city stays built for the next visit; what moved in it goes.
       release(dyn);
+      // So do the ledger's pages, which have left the scene by now.
+      sheetGeo?.dispose();
+      sheetMat?.dispose();
       // Back to the sky's colours for the Skyport.
       api.engine.setSky("#0b0630", "#2b1a6a", "#7ef9ff");
       api.engine.setFog("#25165e", 70, 260);
@@ -448,36 +585,9 @@ export async function create(api, start) {
   }
 
   function walk(dt, i) {
-    const mx = i.x, my = i.y;
-    const mag = Math.min(1, Math.hypot(mx, my));
-    const speed = (i.run ? RUN : WALK) * mag;
-    if (mag > 0.05) {
-      const want = camYaw + Math.atan2(-mx, my);
-      P.yaw += wrap(want - P.yaw) * Math.min(1, dt * 12);
-      P.x += Math.sin(want) * speed * dt;
-      P.z += Math.cos(want) * speed * dt;
-    }
-    P.moving = speed;
-    const ramp = rampAt(P.x, P.z);
-    const floor = Math.max(floorAt(lots, P.x, P.z, P.y, roof), ramp ? ramp.y : 0);
-    // Walking down a roof or a ramp, the sheep keeps its feet on the slope.
-    if (P.grounded && !i.jumpOnce && P.y > floor && P.y - floor < 0.45) P.y = floor;
-    if (P.grounded && i.jumpOnce) (P.vy = JUMP), (P.grounded = false), api.sfx("jump");
-    else if (!P.grounded && i.jump && P.fuel > 0 && P.vy < 7) {
-      P.vy += 30 * dt;
-      P.fuel = Math.max(0, P.fuel - dt * 0.38);
-      P.thrust = true;
-    } else P.thrust = false;
-    P.vy -= GRAV * dt;
-    P.y += P.vy * dt;
-    if (P.y <= floor) {
-      if (!P.grounded && P.vy < -6) api.sfx("land");
-      P.y = floor;
-      P.vy = 0;
-      P.grounded = true;
-      P.fuel = Math.min(FUEL, P.fuel + dt * 0.5 * perk.charge);
-    } else if (P.y > floor + 0.05) P.grounded = false;
-    pushOut(lots, P, 0.45, P.y, roof);
+    // The camera's heading plus the stick gives the way to go (footStep, lowfold-data.js).
+    const sound = footStep(P, dt, { want: camYaw + Math.atan2(-i.x, i.y), mag: Math.hypot(i.x, i.y), run: i.run, jump: i.jump, jumpOnce: i.jumpOnce }, hooves);
+    if (sound) api.sfx(sound);
     if (P.y < 3) bump(P, 0.4), bump(P, 0.4, folk);
     else if (stacks.length) bump(P, 0.4, stacks, P.y);
     clampCity(P);
@@ -525,7 +635,7 @@ export async function create(api, start) {
     }
     if (c.air) {
       c.airT += dt;
-      c.vy -= GRAV * dt;
+      c.vy -= GRAVITY * dt;
       c.y += c.vy * dt;
       if (c.y <= 0) {
         c.y = 0;
@@ -549,21 +659,21 @@ export async function create(api, start) {
       c.speed *= 0.55;
     }
     clampCity(c, 1);
-    // Other cars: bounce apart.
-    for (const tc of traffic) {
-      if (!tc.node.visible) continue;
-      const dx = c.x - tc.node.position.x, dz = c.z - tc.node.position.z, d = Math.hypot(dx, dz);
-      if (d < 2.8 && d > 0) {
-        c.x += (dx / d) * (2.8 - d);
-        c.z += (dz / d) * (2.8 - d);
-        if (Math.abs(c.speed) > 5) {
-          api.sfx("hit");
-          if (roam) raiseFuss(fussRules.bump);
-          tc.wait = 2.5;
-        }
-        c.speed *= 0.5;
+    // Other cars: bounce apart. The same for traffic and for a job's red vans.
+    const knock = (at, tc) => {
+      const dx = c.x - at.x, dz = c.z - at.z, d = Math.hypot(dx, dz);
+      if (d >= 2.8 || d <= 0) return;
+      c.x += (dx / d) * (2.8 - d);
+      c.z += (dz / d) * (2.8 - d);
+      if (Math.abs(c.speed) > 5) {
+        api.sfx("hit");
+        if (roam) raiseFuss(fussRules.bump);
+        if (tc) tc.wait = 2.5;
       }
-    }
+      c.speed *= 0.5;
+    };
+    for (const tc of traffic) if (tc.node.visible) knock(tc.node.position, tc);
+    for (const van of job.vans || []) knock(van.position);
     // Pavements and lawns raise fuss when people are about.
     if (roam && Math.abs(c.speed) > 6 && !onRoad(c.x, c.z)) {
       const near = crowd.some((p) => Math.hypot(p.node.position.x - c.x, p.node.position.z - c.z) < 7);
@@ -706,13 +816,8 @@ export async function create(api, start) {
         setTimeout(() => api.call(""), 900);
         if (job.n === 3) mid();
         const next = doors[job.n];
-        if (next) {
-          targetNode.position.set(next[0], 0, next[1]);
-          targetNode.children[2]?.removeFromParent();
-          const l = label(t("Door {n}", { n: job.n + 1 }), { size: 52, width: 1.3 });
-          l.position.y = 4.2;
-          targetNode.add(l);
-        } else targetNode.visible = false;
+        if (next) retarget(next[0], next[1], t("Door {n}", { n: job.n + 1 }));
+        else targetNode.visible = false;
       }
       if (job.n >= doors.length || job.time >= express.limit) end();
     } else if (event === "lamb-roundup") {
@@ -772,6 +877,75 @@ export async function create(api, start) {
       target = null;
       if (job.time >= stunts.limit * 0.5) mid();
       if (job.time >= stunts.limit) end();
+    } else if (event === "harbour-drop") {
+      const d = job.drop, c = P.car;
+      const did = dropStep(d, dt, c ? { x: c.x, z: c.z, speed: c.speed } : null);
+      for (const e of did) {
+        if (e.got !== undefined) (api.sfx("gate"), api.call(t("{n} of {m} aboard", { n: d.load.length, m: drop.carry })));
+        else if (e.lost !== undefined) (api.sfx("deny"), api.call(t("A red van shook a bale loose!")));
+        else {
+          job.n = d.done;
+          api.sfx("win");
+          api.call(t("Delivered {n} of {m}", { n: job.n, m: drop.bales.length }));
+          mid();
+        }
+        setTimeout(() => api.call(""), 1100);
+      }
+      if (did.length || (c && c !== job.carrier)) stow();
+      job.vans.forEach((node, k) => {
+        const v = d.vans[k];
+        node.position.set(v.x, 0, v.z);
+        node.rotation.y += wrap(v.yaw - node.rotation.y) * Math.min(1, dt * 6);
+      });
+      // The guide: the nearest bale still out, or the door with a full load or none left to fetch.
+      let near = null, nd = Infinity;
+      drop.bales.forEach((b, i) => {
+        const far = Math.hypot(b[0] - P.x, b[1] - P.z);
+        if (d.bales[i] === "out" && far < nd) (nd = far), (near = b);
+      });
+      target = d.load.length >= drop.carry || !near ? drop.door : near;
+      if (job.n >= drop.bales.length || job.time >= drop.limit) end();
+    } else if (event === "loft-run") {
+      const stop = job.route.stops[job.n];
+      target = stop ? [stop[0], stop[2]] : null;
+      job.high = stop ? stop[1] : null;
+      if (stop && !P.car && loftAt(stop, P)) {
+        job.lights[job.n].userData.light();
+        job.n++;
+        api.sfx("gate");
+        api.call(t("Skein {n} of {m}", { n: job.n, m: job.route.stops.length }));
+        setTimeout(() => api.call(""), 900);
+        if (job.n === 3) mid();
+        const next = job.route.stops[job.n];
+        if (next) retarget(next[0], next[2], t("Skylight {n}", { n: job.n + 1 }), next[1]);
+        else (targetNode.visible = false), (job.skein.visible = false);
+      }
+      if (job.n >= job.route.stops.length || job.time >= loft.limit) end();
+    } else if (event === "devils-due") {
+      const d = job.due, c = P.car;
+      const q = dueStep(d, dt);
+      job.his.position.set(q.x, 0, q.z);
+      job.his.rotation.y += wrap(q.yaw - job.his.rotation.y) * Math.min(1, dt * 8);
+      due.vans.forEach((v, k) => {
+        job.rounds[k] += v.v * dt;
+        const at = vanAt(v, job.rounds[k]), node = job.vans[k];
+        node.position.set(at.x, 0, at.z);
+        node.rotation.y += wrap(at.yaw - node.rotation.y) * Math.min(1, dt * 6);
+      });
+      target = [q.x, q.z];
+      job.gap = Math.hypot(q.x - P.x, q.z - P.z);
+      if (c && job.gap < due.reach && dueTag(d)) {
+        job.n = d.pages;
+        flutter(q.x, q.z, q.yaw);
+        api.sfx(d.pages >= due.pages ? "win" : "gate");
+        api.call(t("Page {n} of {m}!", { n: d.pages, m: due.pages }));
+        setTimeout(() => api.call(""), 1100);
+        if (d.pages === 2) mid();
+        // The clock stops with the last page; his van rolls to a stop.
+        if (d.pages >= due.pages) job.caught = job.time;
+      }
+      if (c && dueBump(d, q, c)) (P.x = c.x), (P.z = c.z);
+      if (job.caught !== undefined ? d.v < 1 || job.time - job.caught > 1.6 : d.s >= due.run) end();
     }
   }
 
@@ -809,6 +983,35 @@ export async function create(api, start) {
         headline: job.finished ? t("Finished {n} of 4", { n: place }) + " · " + job.time.toFixed(1) + " s" : t("Out of time"),
         targets: t("Third for bronze, second for silver, first for gold."),
         lines: [[t("Time"), job.time.toFixed(1) + " s"], [t("Place"), String(place)]],
+      };
+    } else if (event === "harbour-drop") {
+      r = {
+        tier: dropTier(job.n, job.time),
+        score: job.n,
+        time: Math.round(job.time * 1000),
+        headline: t("{n} of {m} bales", { n: job.n, m: drop.bales.length }) + " · " + job.time.toFixed(1) + " s",
+        targets: t("All six bales for bronze, under {s} s for silver, under {g} s for gold.", { s: drop.silver, g: drop.gold }),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"]],
+      };
+    } else if (event === "loft-run") {
+      r = {
+        tier: loftTier(job.n, job.time),
+        score: job.n,
+        time: Math.round(job.time * 1000),
+        headline: t("{n} of {m} skeins", { n: job.n, m: job.route.stops.length }) + " · " + job.time.toFixed(1) + " s",
+        targets: t("All six skeins for bronze, under {s} s for silver, under {g} s for gold.", { s: loft.silver, g: loft.gold }),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"]],
+      };
+    } else if (event === "devils-due") {
+      const time = job.caught ?? job.time;
+      const pages = t("{n} of {m} pages", { n: job.n, m: due.pages });
+      r = {
+        tier: dueTier(job.n, time),
+        score: job.n,
+        time: Math.round(time * 1000),
+        headline: job.caught !== undefined ? pages + " · " + time.toFixed(1) + " s" : t("He made his boat") + " · " + pages,
+        targets: t("All four pages for bronze, under {s} s for silver, under {g} s for gold.", { s: due.silver, g: due.gold }),
+        lines: [[t("Time"), time.toFixed(1) + " s"]],
       };
     } else {
       r = {
@@ -866,6 +1069,20 @@ export async function create(api, start) {
         say("devil", tale.done ? grumble : taunts[tauntN++ % taunts.length]);
       }
     }
+    if (job.sheets) {
+      for (const sh of job.sheets) {
+        sh.life -= dt;
+        // Paper: it flies up, then drifts down slowly and lies on the road.
+        sh.vy -= 7 * dt;
+        const n = sh.node.position;
+        n.set(n.x + sh.vx * dt, Math.max(0.06, n.y + Math.max(sh.vy, -1.6) * dt), n.z + sh.vz * dt);
+        if (n.y > 0.07) (sh.node.rotation.x += sh.spin * dt), (sh.node.rotation.z += sh.spin * 0.6 * dt);
+        else (sh.node.rotation.x = -Math.PI / 2), (sh.vx = sh.vz = 0);
+        if (sh.life <= 0) sh.node.removeFromParent();
+      }
+      job.sheets = job.sheets.filter((sh) => sh.life > 0);
+    }
+    if (job.skein) job.skein.rotation.y = s * 2;
     lift.children[1].material.opacity = 0.14 + Math.sin(s * 2) * 0.05;
     for (const m of lifeMarks) m.node.children[0].rotation.z = s;
     if (targetNode) targetNode.children[0].rotation.z = s * 2;
@@ -910,6 +1127,16 @@ export async function create(api, start) {
     } else if (event === "harbour-sprint") {
       api.stats([[t("Lap"), Math.min(sprint.laps, job.lap + 1) + "/" + sprint.laps], [t("Place"), String(job.place || 4)], speed]);
       api.bar(P.car ? P.car.meter : 0);
+    } else if (event === "harbour-drop") {
+      api.stats([[t("Bales"), job.n + "/" + drop.bales.length], [t("Aboard"), job.drop.load.length + "/" + drop.carry], [t("Time left"), Math.max(0, drop.limit - job.time).toFixed(1), drop.limit - job.time < 20 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
+    } else if (event === "loft-run") {
+      api.stats([[t("Skeins"), job.n + "/" + job.route.stops.length], [t("Time left"), Math.max(0, loft.limit - job.time).toFixed(1), loft.limit - job.time < 15 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
+    } else if (event === "devils-due") {
+      const left = Math.max(0, due.run - job.due.s);
+      api.stats([[t("Pages"), job.n + "/" + due.pages], [t("His boat"), Math.round(left) + " m", left < 350 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
     } else {
       api.stats([[t("Points"), String(job.score)], [t("Time left"), Math.max(0, stunts.limit - job.time).toFixed(1), stunts.limit - job.time < 10 ? "hot" : ""], speed]);
       api.bar(P.car ? P.car.meter : 0);
@@ -927,7 +1154,9 @@ export async function create(api, start) {
       const rel = wrap(Math.atan2(dx, dz) - camYaw);
       const k = Math.round((rel * 4) / Math.PI);
       const what = bell >= 0 ? t("Golden Bell") + (bellList[bell][1] > P.y + 3 ? " ▲" : "") : roam && !target ? goalName : "";
-      api.hint(["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][(k + 8) % 8] + " " + Math.round(Math.hypot(dx, dz)) + " m" + (what ? " · " + what : ""));
+      // A goal on a roof: up or down from here.
+      const rise = bell < 0 && target && job.high != null ? (job.high > P.y + 3 ? " ▲" : job.high < P.y - 3 ? " ▼" : "") : "";
+      api.hint(["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][(k + 8) % 8] + " " + Math.round(Math.hypot(dx, dz)) + " m" + rise + (what ? " · " + what : ""));
     } else api.hint("");
     // Prompts near things to use.
     if (roam && !P.car) {
@@ -989,6 +1218,9 @@ export async function create(api, start) {
     dot(spots.mill.x, spots.mill.z, BRIMSTONE, 3.5);
     for (const m of lifeMarks) dot(m.at[0], m.at[1], "#ffd23f", 4);
     if (job.rivals) for (const r of job.rivals) dot(r.node.position.x, r.node.position.z, "#ffffff", 3);
+    if (job.drop) drop.bales.forEach((b, i) => job.drop.bales[i] === "out" && dot(b[0], b[1], "#fff1b8", 3));
+    if (job.vans) for (const van of job.vans) dot(van.position.x, van.position.z, BRIMSTONE, 3.5);
+    if (job.due) dot(spots.pier[0], spots.pier[1] + 9, "#ffffff", 3);
     if (patrol) dot(patrol.x, patrol.z, "#4fb4ff", 4);
     if (goal) dot(goal[0], goal[1], "#ff5fa8", 5);
     // The player: an arrow.
@@ -1332,16 +1564,136 @@ export function devilMesh(T) {
 }
 
 /**
- * The two houses of The Wool Run (lowfold-data.js `storyPlaces`), dressed the
+ * Inspector Collie of the Sheepdog Patrol: a border collie in black and white
+ * with a navy patrol cap, a gold badge, a blue collar and a plume of a tail.
+ * Like Sheep Devil, a figure of the city's own.
+ */
+export function collieMesh(T) {
+  const g = new T.Group();
+  const body = new T.Group();
+  g.add(body);
+  const sph = new T.SphereGeometry(1, 16, 12);
+  const rod = new T.CylinderGeometry(1, 1, 1, 12);
+  const box = boxGeo(T);
+  const black = mat(T, "#22202a", { rough: 0.9 });
+  const white = mat(T, "#f6f1e6", { rough: 0.95 });
+  const navy = mat(T, "#1f2a5a", { rough: 0.6 });
+  const gold = mat(T, "#ffcf3d", { rough: 0.3, metal: 0.8 });
+  const put = (geo, m, x, y, z, sx, sy = sx, sz = sx, to = body) => {
+    const o = new T.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.castShadow = true;
+    to.add(o);
+    return o;
+  };
+  // The coat: a black back, a white chest and belly.
+  put(sph, black, 0, 0.68, -0.06, 0.36, 0.33, 0.56);
+  put(sph, white, 0, 0.62, 0.32, 0.29, 0.31, 0.28);
+  put(sph, white, 0, 0.5, 0, 0.29, 0.2, 0.46);
+  // Black legs in white socks.
+  for (const [x, z] of [[0.19, 0.3], [-0.19, 0.3], [0.19, -0.34], [-0.19, -0.34]]) {
+    put(rod, black, x, 0.4, z, 0.075, 0.36, 0.075);
+    put(rod, white, x, 0.14, z, 0.08, 0.24, 0.08);
+    put(sph, white, x, 0.045, z + 0.03, 0.095, 0.06, 0.12);
+  }
+  // The head: black with a white blaze, a long muzzle, ears half pricked.
+  const head = new T.Group();
+  head.position.set(0, 1.04, 0.5);
+  body.add(head);
+  put(sph, black, 0, 0, 0, 0.26, 0.25, 0.26, head);
+  put(sph, white, 0, -0.07, 0.2, 0.13, 0.115, 0.2, head);
+  put(sph, white, 0, 0.07, 0.17, 0.055, 0.16, 0.11, head);
+  put(sph, black, 0, -0.04, 0.4, 0.05, 0.04, 0.04, head);
+  const eye = mat(T, "#6b4a2b");
+  for (const s of [-1, 1]) {
+    put(sph, white, s * 0.115, 0.05, 0.215, 0.05, 0.055, 0.03, head);
+    put(sph, eye, s * 0.115, 0.05, 0.24, 0.028, 0.034, 0.02, head);
+    put(sph, black, s * 0.2, 0.2, -0.02, 0.09, 0.15, 0.06, head).rotation.z = -s * 0.5;
+  }
+  // The patrol cap and its badge.
+  put(rod, navy, 0, 0.27, 0, 0.2, 0.1, 0.2, head);
+  put(box, navy, 0, 0.21, 0.2, 0.3, 0.03, 0.16, head);
+  put(sph, gold, 0, 0.28, 0.2, 0.045, 0.045, 0.02, head);
+  // A blue collar with the Patrol's gold tag.
+  put(new T.TorusGeometry(1, 0.2, 8, 20), mat(T, "#4fb4ff"), 0, 0.88, 0.38, 0.17).rotation.x = 1.1;
+  put(sph, gold, 0, 0.73, 0.52, 0.05, 0.05, 0.02);
+  // The tail: a black plume with a white tip, wagged by the game.
+  const tail = new T.Group();
+  tail.position.set(0, 0.8, -0.58);
+  body.add(tail);
+  put(sph, black, 0, 0.12, -0.1, 0.09, 0.22, 0.1, tail).rotation.x = -0.6;
+  put(sph, white, 0, 0.3, -0.22, 0.07, 0.1, 0.08, tail).rotation.x = -0.6;
+  g.scale.setScalar(1.15);
+  g.userData.rig = { body, head, tail };
+  return g;
+}
+
+// A bale of wool: a soft cream block bound with two straps.
+function baleMesh(T) {
+  const g = new T.Group();
+  const b = boxGeo(T);
+  const wool = new T.Mesh(b, mat(T, "#f4efe4", { rough: 1 }));
+  wool.scale.set(1.2, 0.75, 0.8);
+  wool.castShadow = true;
+  g.add(wool);
+  const strap = mat(T, "#8a5a3a", { rough: 0.8 });
+  for (const x of [-0.3, 0.3]) {
+    const band = new T.Mesh(b, strap);
+    band.scale.set(0.08, 0.78, 0.84);
+    band.position.x = x;
+    g.add(band);
+  }
+  return g;
+}
+
+// A skylight on a roof: a frame round a pane that glows blue, and gold once its skein is in.
+function skylightMesh(T) {
+  const g = new T.Group();
+  const b = boxGeo(T);
+  // The frame goes down into the roof, so it sits on a ridge as well as on a flat roof.
+  const frame = new T.Mesh(b, mat(T, "#3a3550", { rough: 0.6, metal: 0.3 }));
+  frame.scale.set(1.7, 0.75, 1.7);
+  frame.position.y = -0.42;
+  frame.castShadow = true;
+  g.add(frame);
+  const pane = new T.Mesh(b, new T.MeshBasicMaterial({ color: "#7ec8ff" }));
+  pane.scale.set(1.36, 0.06, 1.36);
+  pane.position.y = 0.31;
+  g.add(pane);
+  g.userData.light = () => pane.material.color.set("#ffcf3d");
+  return g;
+}
+
+// A skein of golden yarn, carried on the runner's back.
+function skeinMesh(T) {
+  const g = new T.Group();
+  const ball = new T.Mesh(new T.SphereGeometry(0.24, 12, 9), mat(T, "#ffcf3d", { rough: 0.9 }));
+  ball.castShadow = true;
+  g.add(ball);
+  const band = new T.TorusGeometry(0.245, 0.025, 6, 16);
+  const dark = mat(T, "#c8962a", { rough: 0.9 });
+  for (const [rx, rz] of [[1.2, 0], [0.5, 0.9], [-0.4, 0.4]]) {
+    const ring = new T.Mesh(band, dark);
+    ring.rotation.set(rx, 0, rz);
+    g.add(ring);
+  }
+  return g;
+}
+
+/**
+ * The places of The Wool Run (lowfold-data.js `storyPlaces`), dressed the
  * same in every universe. Brimstone Mill: horns on the roof, its name between
  * them, a banded chimney behind with a glowing mouth and red smoke. The
  * Bobbin: an awning over the door, round washer windows and a bobbin of
- * golden yarn hung out over the pavement.
+ * golden yarn hung out over the pavement. Warehouse 7: a roller door on the
+ * quay and its number. The loft: a street door with a brass plate and the
+ * Bobbin's reel on the roof. Sheep Devil's boat at the east pier.
  */
 function storyHouses(T, lots, kit) {
   const g = new T.Group();
   g.name = "ff.play.lowfold.story";
-  const { mill, bobbin, chimney } = storyPlaces(lots);
+  const { mill, bobbin, chimney, warehouse, loft: tower, boat } = storyPlaces(lots);
   const box = boxGeo(T);
   const tube = new T.CylinderGeometry(1, 1, 1, 18);
   tube.translate(0, 0.5, 0);
@@ -1407,6 +1759,40 @@ function storyHouses(T, lots, kit) {
   const name = label("The Bobbin · wool wash", { size: 46, width: 1.5, bg: "#ffcf3dee", color: "#1a0b4a" });
   name.position.set(bobbin.x, 4.5, south + 1.5);
   g.add(name);
+  // Warehouse 7: a roller door on the quay side, its number over it.
+  const quay = warehouse.z + warehouse.d / 2;
+  part(box, mat(T, "#4a5a6e", { rough: 0.5, metal: 0.4 }), warehouse.x, 0.15, quay + 0.07, 4.4, 3.6, 0.14);
+  for (const y of [1, 1.8, 2.6, 3.4]) part(box, black, warehouse.x, y, quay + 0.15, 4.4, 0.05, 0.03).castShadow = false;
+  const seven = label("WAREHOUSE 7", { size: 54, width: 2.1, bg: "#22304aee", color: "#fff3d6" });
+  seven.position.set(warehouse.x, 5.6, quay + 0.5);
+  g.add(seven);
+  // The loft: a street door with a brass plate, and on the roof, where the
+  // runners set off, the Bobbin's reel on a mast.
+  const west = tower.x - tower.w / 2;
+  part(box, wood, west - 0.06, 0.15, tower.z, 0.12, 2.35, 1.5);
+  const plate = label("PIANO LESSONS · top floor", { size: 40, width: 1.5, bg: "#ffcf3dee", color: "#1a0b4a" });
+  plate.position.set(west - 0.7, 3.5, tower.z);
+  g.add(plate);
+  const mast = new T.Group();
+  mast.position.set(tower.x - tower.w / 2 + 1.6, tower.h, tower.z - tower.d / 2 + 1.6);
+  part(tube, black, 0, 0, 0, 0.07, 2.6, 0.07, mast);
+  part(tube, gold, 0, 2.6, 0, 0.42, 1, 0.42, mast);
+  for (const y of [2.54, 3.6]) part(tube, wood, 0, y, 0, 0.6, 0.08, 0.6, mast);
+  g.add(mast);
+  // Sheep Devil's boat lies along the east pier, bow to the sea: red, a
+  // black funnel with a red band, horns on the bow.
+  const [bx, bz] = boat;
+  const hull = mat(T, "#8a2a22", { rough: 0.6 });
+  part(box, hull, bx, -0.5, bz, 3.4, 1.5, 9);
+  part(box, hull, bx, -0.5, bz + 4.5, 2.4, 1.5, 2.4).rotation.y = Math.PI / 4;
+  part(box, mat(T, "#f0ead8", { rough: 0.8 }), bx, 1, bz - 1.2, 2.4, 1.6, 3.2);
+  part(box, black, bx, 2.6, bz - 1.2, 2.7, 0.14, 3.5);
+  part(tube, black, bx, 2.7, bz - 2, 0.42, 1.7, 0.42);
+  part(tube, mat(T, BRIMSTONE), bx, 3.6, bz - 2, 0.45, 0.35, 0.45);
+  for (const s of [-1, 1]) part(spike, black, bx + s * 0.75, 1, bz + 4.4, 0.2, 1.1, 0.2).rotation.z = -s * 0.45;
+  const ship = label("S.S. POLYESTER", { size: 40, width: 1.3, bg: BRIMSTONE + "ee", color: "#fff3d6" });
+  ship.position.set(bx, 5, bz - 1.2);
+  g.add(ship);
   return g;
 }
 
@@ -1440,9 +1826,11 @@ export function buildCity(T, F, make) {
     group.add(m);
     return m;
   };
-  // Ground, roads, pavements, park lawns and the harbour water.
+  // Ground, roads, pavements, park lawns and the harbour water. The ground
+  // stops at the shore: under the sea it would lie a centimetre above the
+  // water and hide it.
   const span = 2 * HALF + ROAD;
-  flat(F.ground, 1400, 1400, 0, -0.12, 0);
+  flat(F.ground, 1400, 700 + SHORE, 0, -0.12, (SHORE - 700) / 2);
   flat(F.road, span, span, 0, -0.06, 0, 0.06);
   for (let bz = 0; bz < BLOCKS; bz++)
     for (let bx = 0; bx < BLOCKS; bx++) {
@@ -1458,7 +1846,7 @@ export function buildCity(T, F, make) {
   group.add(water);
   flat(F.walk, span + 20, SHORE - HALF - ROAD / 2, 0, -0.02, (SHORE + HALF + ROAD / 2) / 2, 0.12);
   // Piers.
-  for (const x of [-120, -40, 60, 130]) flat(F.walk, 6, 30, x, 0, SHORE + 15, 0.3);
+  for (const x of piers) flat(F.walk, 6, 30, x, 0, SHORE + 15, 0.3);
 
   // Lane dashes.
   const dashes = [];
@@ -1549,7 +1937,8 @@ export function buildCity(T, F, make) {
         kerbs.setMatrixAt(ki++, m4.compose(v3.set(blockCentre(bx) + dx, 0, blockCentre(bz) + dz), q4.identity(), s3.set(w, 0.2, d)));
   group.add(kerbs);
   // Roof boxes and signs on the tall towers.
-  const tops = lots.filter((l) => l.h > 9 && !roofRise(l, kit.roof));
+  // (The loft's roof is kept clear: the Loft Run sets off from it.)
+  const tops = lots.filter((l) => l.h > 9 && !roofRise(l, kit.roof) && l !== sites.loft);
   const roof = new T.InstancedMesh(b, mat(T, "#9a98a8", { rough: 0.6, metal: 0.3 }), tops.length);
   tops.forEach((l, i) => roof.setMatrixAt(i, m4.compose(v3.set(l.x + l.w * 0.2, l.h, l.z - l.d * 0.15), q4.identity(), s3.set(2.2, 1.6, 2.2))));
   group.add(roof);
