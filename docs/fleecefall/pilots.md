@@ -1,4 +1,4 @@
-# RocketSheep Fleecefall: the eighty new pilots (021 to 100)
+# RocketSheep Fleecefall: the new pilots (021 to 101)
 
 Source: Fred's `RocketSheep-100-Characters.zip` (100 concept images, generated to give the idea; it replaces the
 40-character zip, whose 40 images are byte-identical to its 001 to 040). Numbers 001 to 020 are the cast the game
@@ -126,7 +126,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 | 099 | Onyx | `onyx` | A natural black ram: thick black wool, big dark curled horns, amber eyes, a flowing gold silk cape | `#241E22` / `#1E1A1E` / `#3A2E28` | Quiet strength, gold at heart | Spark · Obsidian Charge · burst | Growing your island to stage 9 of 10 |
 | 100 | Astral Crown | `astral` | A cosmic queen: rainbow-galaxy curls, a dark starry face, golden ram horns, a star crown, a purple cape, planets in orbit | `#8FD8FF` / `#1E1A4A` / `#F2C640` | The flock's guiding star | Mist · Galaxy Crown · shield | Growing your island to stage 10 of 10 |
 
-## How the eighty are earned
+## Lowfold · 101
+
+Sheep Devil is not from the concept zip: Fred asked for him on 16 December 2026 as the villain of Lowfold's story,
+The Wool Run, and as a new name on the full character list. His look is the city's own figure of him.
+
+| # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
+|---|---|---|---|---|---|---|---|
+| 101 | Sheep Devil | `devil` | A wool baron: crimson curls, a dark face, yellow eyes under mean brows, tall black horns hooked at the tip, a black goatee beard, a black cape with a high collar, a gold chain and bobbin medallion, an arrow tail | `#B3202A` / `#2A1418` / `#15111A` | The wool baron of Brimstone Mill: all bluster and small print, and not half as bad as his name | Spark · Small Print · drain | Any medal in Devil's Due, the last job of The Wool Run in Lowfold |
+
+## How they are earned
 
 - **Medals (42).** Every game but the practice table opens three pilots, one for each medal tier.
 - **District ranks (13).** Bronze, Silver and Gold rank in the Speed, Sport, Sky and Story districts, and
@@ -135,6 +144,8 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 - **Wild Flock (10).** The ten new Wild Flock sheep are caught, like the first twelve, on two new trails.
 - **Milestones (6).** The first launch, the Aureus gate, gold in every district, a second street car, a
   rocket part from the shop, and a vehicle part at rank 3.
+- **Lowfold's story (1).** Sheep Devil joins once he has been caught: any medal in Devil's Due, the last job
+  of The Wool Run. His is the one rule that names a single event of a game, not the whole game.
 
 Every rule reads something that only grows (medal tiers, island stage, owned parts and cars, set-once flags),
 so an earned pilot never locks again. WallSheep opens with Moonpool's Bronze rank rather than by opening the
@@ -146,6 +157,10 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 
 ## Notes
 
+- Sheep Devil (101) has a model and a portrait in CartoonSheep, Hand of YHWH and The Real Sheep. In The
+  RocketSheep he has no gallery model yet, so he flies as the placeholder sheep in his own pieces (`devilParts`
+  in `fleecefall/src/models.js`: hooked horns, mean brows over yellow eyes, a goatee, a cape with a high collar,
+  a gold chain with a bobbin, and an arrow tail), which is also how Lowfold draws him there.
 - `nova` is Supernova's ID, so the new Nova is `streak`. Nova and Supernova are close; a new display name is easy.
 - `candy` is free in the catalog: an early Candy Sheep was modelled for the starters but never shipped
   (BeetjiceeSheep took the slot), so the new Candy Sheep builds on it.

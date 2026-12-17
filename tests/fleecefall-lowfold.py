@@ -127,26 +127,44 @@ def in_game(page, event):
     wait(page, f'fleecefall.play.state && fleecefall.play.state.event === "{event}" && !!fleecefall.play.state.info')
 
 
-def seated(page, universe):
-    """The pilot at the wheel sits as its universe builds its pilots (seatFit
-    in lowfold-data.js), measured from that universe's model once it has
-    loaded: a round sheep keeps its size, on the bench or lower by what its
-    head needs under the roof; The Real Sheep's half-human pilot rides at full
-    size with its legs in the seat. No head meets the roof."""
-    wait(page, 'fleecefall.play.state.info.seat.model')
-    seat = info(page)['seat']
-    wide, tall = seat['shape']
+def sits(seat, universe):
+    """A figure in a car sits as its universe builds its pilots (seatFit in
+    lowfold-data.js), by the shape it was measured at: a round sheep keeps its
+    size, on the bench or lower by what its head needs under the roof; The
+    Real Sheep's half-human pilot rides at full size (narrower only if it is
+    broader than half a metre) with its legs in the seat. No head meets the
+    roof."""
+    wide, tall = seat['shape'][:2]
     roof = seat['ceiling'] - 0.02
     head = seat['y'] + tall * seat['size']
     assert seat['ceiling'] < seat['top'] and seat['bench'] + 0.3 < head <= roof + 1e-6, (universe, seat)
     if universe == 'real-sheep':
-        assert seat['upright'] and seat['size'] == 1, seat
+        size = min(1, 0.5 / wide)
+        assert seat['upright'] and abs(seat['size'] - size) < 1e-6, seat
+        assert abs(seat['y'] - min(seat['bench'] - 0.4 * tall * size, roof - tall * size)) < 1e-6, seat
         assert 0 < seat['y'] < seat['bench'] - 0.3 and head > seat['bench'] + 0.5, seat
     else:
         fits = seat['bench'] + tall * 0.62 <= roof
         assert not seat['upright'] and seat['size'] == 0.62, (universe, seat)
         assert abs(seat['y'] - (seat['bench'] if fits else roof - tall * 0.62)) < 1e-6, (universe, seat)
     return seat
+
+
+def seated(page, universe):
+    """The pilot at the wheel, measured from that universe's model once it
+    has loaded."""
+    wait(page, 'fleecefall.play.state.info.seat.model')
+    return sits(info(page)['seat'], universe)
+
+
+def boss_seated(page, universe):
+    """Sheep Devil at the wheel of his own van in Devil's Due: pilot 101 sits
+    by the same rule as any pilot, behind clear glass. An art universe draws
+    its own model of him, so the check waits for that one; the house draws
+    its figure of him in his own pieces, which is there from the start."""
+    if universe != 'rocketsheep':
+        wait(page, 'fleecefall.play.state.info.due.boss.model')
+    return sits(info(page)['due']['boss'], universe)
 
 
 def loft_run(page):
@@ -437,6 +455,11 @@ with sync_playwright() as pw:
         snap(page, universe + '-seat')
         if universe == 'real-sheep':
             loft_run(page)
+        # Sheep Devil drives his own van in Devil's Due, in this universe's model of him.
+        page.evaluate('fleecefall.play.start("lowfold", "devils-due")')
+        in_game(page, 'devils-due')
+        boss_seated(page, universe)
+        snap(page, universe + '-boss')
         page.evaluate('fleecefall.play.leave()')
     page.goto(ff + '?universe=rocketsheep')
     wait(page, 'window.fleecefall !== undefined')
@@ -588,6 +611,8 @@ with sync_playwright() as pw:
     # His van is 42 m up the road while the lights count down, and he is not at his mill.
     assert i['car'] == 'own' and i['due']['pages'] == 0 and abs(i['due']['s'] - 42) < 1e-6 and abs(i['due']['x'] - 66) < 1e-6, i
     assert 'devil' not in i['story']['folk'] and heard(page, 'Inspector Collie', 'ledger') and 'ledger' in i['story']['said'], (i['story'], toasts(page))
+    # He drives it himself, seen through its glass, his horns under the roof.
+    boss_seated(page, 'rocketsheep')
     snap(page, 'devils-due')
     wait(page, 'fleecefall.play.state.info.time > 0')
     wait(page, 'fleecefall.play.state.info.due.s > 50')

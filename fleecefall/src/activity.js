@@ -6,9 +6,9 @@
 // pilot's skills, which Wild Flock battles use in Fleecefall.
 import { stepCounter, milestones, bonuses } from "../../src/activity.js?v=bba53591caa6";
 import { readSteps, stepsKey as keyFor } from "./steps.js?v=360c6fc33264";
-import { sheepLooks } from "./models.js?v=90a554a841dc";
-import { openPanel, esc } from "./ui.js?v=68d3ff24f807";
-import { t, N_ } from "./strings.js?v=51074b2d68ec";
+import { sheepLooks } from "./models.js?v=f8cf16bd8305";
+import { openPanel, esc } from "./ui.js?v=8e48cbcf4893";
+import { t, N_ } from "./strings.js?v=4b49f7192471";
 
 const skillNames = { Speed: N_("Speed"), Tennis: N_("Tennis"), Life: N_("Life"), Boost: N_("Boost"), Accuracy: N_("Accuracy") };
 

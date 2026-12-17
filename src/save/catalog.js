@@ -51,6 +51,9 @@ export const sheep = Object.freeze([
   // Islanders & cosmic legends.
   "postie", "brine", "azulejo", "kepler", "orbit",
   "urze", "bram", "saffron", "onyx", "astral",
+  // Lowfold (number 101): the villain of The Wool Run, who joins the flock
+  // once his due is paid (a medal in Devil's Due).
+  "devil",
 ]);
 export const starters = 8;
 // The Wild Flock: wild sheep caught in Wild Flock, then worn as pilots.

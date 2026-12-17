@@ -29,7 +29,8 @@
   "wild": "Wild Flock",
   "hero": "Heroes & adventurers",
   "sweet": "Candy & music",
-  "isle": "Islanders & cosmic legends"
+  "isle": "Islanders & cosmic legends",
+  "low": "Lowfold"
  },
  "pilots": [
   {
@@ -2000,6 +2001,31 @@
    "earned_by": "Growing your island to stage 10 of 10",
    "group_name": "Islanders & cosmic legends",
    "element": "Mist"
+  },
+  {
+   "n": 101,
+   "name": "Sheep Devil",
+   "id": "devil",
+   "group": "low",
+   "look": "A wool baron: crimson curls, a dark face, yellow eyes under mean brows, tall black horns hooked at the tip, a black goatee beard, a black cape with a high collar, a gold chain and bobbin medallion, an arrow tail",
+   "wool": "#B3202A",
+   "face": "#2A1418",
+   "horn": "#15111A",
+   "extra": "",
+   "mood": "The wool baron of Brimstone Mill: all bluster and small print, and not half as bad as his name",
+   "power": {
+    "type": 0,
+    "move": "Small Print",
+    "effect": "drain"
+   },
+   "unlock": {
+    "kind": "event",
+    "event": "lowfold/devils-due",
+    "tier": 1
+   },
+   "earned_by": "Any medal in Devil's Due, the last job of The Wool Run in Lowfold",
+   "group_name": "Lowfold",
+   "element": "Spark"
   }
  ]
 }

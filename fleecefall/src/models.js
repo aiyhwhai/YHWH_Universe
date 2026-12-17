@@ -200,10 +200,51 @@ export const sheepLooks = Object.freeze({
   saffron: { name: "Saffron", wool: "#b8703a", face: "#c88a5a", horn: "#4a80d8" },
   onyx: { name: "Onyx", wool: "#241e22", face: "#1e1a1e", horn: "#3a2e28", eyes: "#e09a22" },
   astral: { name: "Astral Crown", wool: "#8fd8ff", face: "#1e1a4a", horn: "#f2c640", ornament: "orbit" },
+  // Number 101: the villain of Lowfold's story (lowfold-story.js), worn once
+  // he has been caught in Devil's Due. His stand-in wears his own pieces
+  // (devilParts), so he is himself in the wardrobe and in the city alike.
+  devil: { name: "Sheep Devil", wool: "#b3202a", face: "#2a1418", horn: "#15111a", extra: "devil", ornament: "flame", eyes: "#ffd23f" },
 });
 
+// Sheep Devil's own pieces on the stand-in sheep: yellow eyes with slit pupils
+// under mean brows, tall horns hooked at the tip, a goatee, a cape with a high
+// collar, a gold chain with a bobbin for a medallion, and a thin tail with an
+// arrow tip. Returns the tail, which the city swishes (rig.tail).
+function devilParts(body, head, look) {
+  const black = look.horn;
+  const dark = { rough: 0.4, metal: 0.2 }, gold = { rough: 0.3, metal: 0.8 };
+  // The cape over his back, and its collar standing up behind the head.
+  ball(body, black, 0, 0.8, -0.16, 0.46, 0.3, 0.5, dark);
+  for (const s of [-1, 1]) {
+    box(body, black, s * 0.2, 0.92, 0.3, 0.3, 0.42, 0.04, dark).rotation.set(0, -s * 0.6, s * 0.3);
+    ball(head, look.eyes, s * 0.11, 0.06, 0.33, 0.075, 0.085, 0.05, { glow: "#ffb000", glowI: 0.7 });
+    ball(head, black, s * 0.11, 0.055, 0.372, 0.018, 0.06, 0.02, dark);
+    // Brows that slope down to the nose.
+    box(head, black, s * 0.12, 0.125, 0.36, 0.17, 0.035, 0.05, dark).rotation.z = -s * 0.5;
+    // A horn: up and out, then hooked in at the tip.
+    const horn = new T.Group();
+    horn.position.set(s * 0.17, 0.24, 0.02);
+    horn.rotation.z = -s * 0.42;
+    cone(horn, black, 0, 0.19, 0, 0.075, 0.42, dark, 12);
+    cone(horn, black, s * 0.05, 0.44, 0, 0.045, 0.2, dark, 12).rotation.z = s * 0.75;
+    head.add(horn);
+  }
+  torus(body, "#ffcf3d", 0, 0.84, 0.46, 0.2, 0.13, gold).rotation.x = 1.15;
+  cyl(body, "#ffcf3d", 0, 0.66, 0.62, 0.07, 0.03, 1, gold, 12).rotation.x = Math.PI / 2;
+  cone(head, black, 0, -0.33, 0.25, 0.07, 0.24, dark, 12).rotation.x = Math.PI;
+  const tail = new T.Group();
+  tail.position.set(0, 0.72, -0.56);
+  body.add(tail);
+  cyl(tail, look.face, 0, 0.3, -0.13, 0.03, 0.7, 1, undefined, 12).rotation.x = -0.4;
+  cone(tail, look.wool, 0, 0.7, -0.3, 0.1, 0.22, undefined, 12).rotation.x = -0.4;
+  return tail;
+}
+
+// The stand-in pilot. `pack: false` leaves the rocket pack off: a pilot who
+// walks the city as one of its people (Sheep Devil at his mill).
 function sheepModel(o = {}) {
   const look = sheepLooks[o.look] || sheepLooks.god;
+  const devil = look.extra === "devil";
   const root = new T.Group();
   const body = new T.Group();
   body.name = "body";
@@ -222,7 +263,7 @@ function sheepModel(o = {}) {
     const leg = new T.Group();
     leg.position.set(x, 0.42, z);
     cyl(leg, look.face, 0, -0.2, 0, 0.075, 0.42, 1);
-    ball(leg, look.face, 0, -0.4, 0.02, 0.09, 0.07, 0.11);
+    ball(leg, devil ? look.horn : look.face, 0, -0.4, 0.02, 0.09, 0.07, 0.11);
     body.add(leg);
     legs.push(leg);
   }
@@ -236,14 +277,16 @@ function sheepModel(o = {}) {
   for (const s of [-1, 1]) {
     const ear = ball(head, look.face, s * 0.3, 0.05, 0, 0.13, 0.06, 0.08);
     ear.rotation.z = s * 0.4;
+    if (devil) continue;
     const eyeColor = look.extra === "oddeyes" ? (s < 0 ? "#43a8ff" : "#ff63b4") : "#ffffff";
     ball(head, eyeColor, s * 0.11, 0.06, 0.33, 0.075, 0.09, 0.05);
     ball(head, "#14101c", s * 0.11, 0.055, 0.37, 0.04, 0.05, 0.03);
     const horn = torus(head, look.horn, s * 0.22, 0.17, -0.02, 0.12, 0.35, { rough: 0.4, metal: look.extra === "shades" ? 0.6 : 0 }, Math.PI * 1.4);
     horn.rotation.set(0, s * Math.PI / 2, s * 0.6);
   }
-  ball(head, "#ff9fb6", 0, -0.13, 0.36, 0.06, 0.035, 0.03);
+  ball(head, devil ? "#5a2a30" : "#ff9fb6", 0, -0.13, 0.36, 0.06, 0.035, 0.03);
   const ex = look.extra;
+  const tail = devil ? devilParts(body, head, look) : null;
   if (ex === "shades" || ex === "sunglasses") {
     box(head, ex === "shades" ? "#111" : "#ffcf2e", 0, 0.07, 0.38, 0.42, 0.09, 0.04, { rough: 0.25 });
   } else if (ex === "cap") {
@@ -277,7 +320,9 @@ function sheepModel(o = {}) {
     f.visible = false;
     flames.push(f);
   }
+  if (o.pack === false) pack.visible = false;
   root.userData.rig = { body, head, legs, flames, pack };
+  if (tail) root.userData.rig.tail = tail;
   return root;
 }
 
@@ -1410,6 +1455,8 @@ export function setDetail(d) {
   detail = d === "phone" ? "phone" : "full";
 }
 export const modelDetail = () => detail;
+/** Does a model map (the game's or the universe's) list a GLB for this exact name, such as "ff.sheep.devil"? */
+export const hasModel = (name) => entries.has(name);
 const pending = new Set();
 // The placeholder inside each made group, which a GLB swap replaces.
 const standIns = new WeakSet();
@@ -1588,9 +1635,10 @@ function dressPilot(group, rig, clone, o) {
   fit.add(clone);
   body.add(fit);
   group.add(body);
-  let nozzles = o.rig.nozzles || [];
+  const bare = group.userData.bare;
+  let nozzles = bare ? [] : o.rig.nozzles || [];
   let pack = null;
-  if (o.rig.pack) {
+  if (o.rig.pack && !bare) {
     const at = o.rig.pack;
     pack = make("ff.pack");
     pack.position.set(at[0], at[1], at[2]);
@@ -1604,6 +1652,9 @@ function dressPilot(group, rig, clone, o) {
     return f;
   });
   Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+  // The stand-in's own tail (Sheep Devil's) has gone with the stand-in; the
+  // model's joins the rig below, if its map names one.
+  if (rig.tail) rig.tail = null;
   for (const [part, node] of Object.entries(o.rig)) if (part !== "head" && typeof node === "string") rig[part] = clone.getObjectByName(node) || null;
 }
 /** A pilot that brings a tail of its own (Sheep Devil) swishes it: a lazy sway
@@ -1632,6 +1683,8 @@ export function make(name, o = {}) {
   group.userData.model = group.name;
   group.userData.placeholder = true;
   if (o.paint) group.userData.paint = o.paint;
+  // A pilot without the rocket pack, on the stand-in and on the model that replaces it.
+  if (o.pack === false) group.userData.bare = true;
   const inner = build(o);
   standIns.add(inner);
   group.add(inner);

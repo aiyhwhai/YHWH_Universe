@@ -166,14 +166,16 @@ with sync_playwright() as pw:
     page.click('[data-act="pilot"][data-id="party"]')
     assert state(page)['sheep'] == 'party'
     assert page.locator('[data-act="pilot"][data-id="nova"]').is_disabled(), 'uncaught sheep stay locked'
-    # The hundred pilots: earned ones stay locked and say how to earn them.
-    assert page.locator('[data-act="pilot"]').count() == 100
+    # All 101 pilots: earned ones stay locked and say how to earn them.
+    assert page.locator('[data-act="pilot"]').count() == 101
     frost = page.locator('[data-act="pilot"][data-id="frost"]')
     assert frost.is_disabled() and frost.locator('small').inner_text() == 'Silver medal in Snowboard Downhill'
     assert page.locator('[data-act="pilot"][data-id="sporeling"] small').inner_text() == 'Catch in Wild Flock'
+    devil = page.locator('[data-act="pilot"][data-id="devil"]')
+    assert devil.is_disabled() and devil.locator('small').inner_text() == "Bronze medal in Devil's Due, Lowfold"
     page.keyboard.press('Escape')
     page.wait_for_selector('#panel', state='hidden')
-    print('Pause menu and wardrobe work, with the hundred pilots and how to earn each')
+    print('Pause menu and wardrobe work, with all 101 pilots and how to earn each')
 
     # Keyboard only: arrows move through a menu, Enter chooses. Rebinding
     # jump to K makes K jump; Space still works only after a reset.

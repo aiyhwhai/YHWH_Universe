@@ -7,9 +7,9 @@
 // The best flight of each route is kept on this device and flown as a ghost.
 import { courses, beginFlight, flyStep, gateX } from "../../src/starwing.js?v=68db5bf9b1f2";
 import { wingView } from "../../src/starwing-view.js?v=42e607582150";
-import { sheep, group } from "./classic-sheep.js?v=85aaddfbc583";
-import { skyDome, starField } from "./engine.js?v=638b358e3837";
-import { t } from "./strings.js?v=51074b2d68ec";
+import { sheep, group } from "./classic-sheep.js?v=4ffda3c89230";
+import { skyDome, starField } from "./engine.js?v=62551f76c45c";
+import { t } from "./strings.js?v=4b49f7192471";
 
 export async function create(api, start) {
   const { T, control } = api;

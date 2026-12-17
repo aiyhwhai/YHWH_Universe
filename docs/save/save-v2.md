@@ -31,7 +31,7 @@ Build list tasks B1 and B2. This is the reference for the one save file behind R
 | `rev` | integer | Rises by one on every successful local write. With `id`, this is what sync compares to spot a stale device |
 | `created`, `updated` | ms since 1970 | First creation and last write |
 | `origin` | `{ from, at }` | `from` is `new` or `odyssey-v1` |
-| `pilot.sheep` | sheep ID | The sheep being played, one of the hundred in `catalog.js`. Default `god`. Worked out after the rest of the save, because an earned pilot is kept only while its rule is met |
+| `pilot.sheep` | sheep ID | The sheep being played, one of the 101 in `catalog.js`. Default `god`. Worked out after the rest of the save, because an earned pilot is kept only while its rule is met |
 | `pilot.buddy` | sheep ID or null | Companion, never the same as `sheep` |
 | `pilot.flock` | sheep IDs | Wild Flock sheep caught so far (the 22 in `catalog.wildFlock`, kept in that order). The eight starters are always available; the 70 other pilots are earned, not stored: `src/save/pilots.js` opens each from a medal tier, a district rank, an island stage or a milestone already in the save |
 | `pilot.outfit` | `{ wool, face, helmet, suit }` | The owned item worn in each slot, null for the sheep's own look |

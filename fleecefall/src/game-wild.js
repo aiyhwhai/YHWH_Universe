@@ -10,19 +10,19 @@
 // you finish gives two back.
 //
 // Flock Duel: the classic simultaneous duel (src/arena.js) against a
-// computer rival, both sides choosing at once. Any of the hundred pilots can
-// fight: the classic twenty keep their classic powers, the eighty newer ones
-// bring theirs (pilotPower).
+// computer rival, both sides choosing at once. Any pilot can fight: the
+// classic twenty keep their classic powers, the newer ones bring theirs
+// (pilotPower).
 import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, elements, advantage, ballMax } from "../../src/wild.js?v=065088391fbe";
 import { friendlyTeam, resolve } from "../../src/arena.js?v=b54300f69025";
-import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=60b0d54eee84";
-import { sheep, group } from "./classic-sheep.js?v=85aaddfbc583";
-import { skyDome, starField } from "./engine.js?v=638b358e3837";
+import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=e8ffea0d21b5";
+import { sheep, group } from "./classic-sheep.js?v=4ffda3c89230";
+import { skyDome, starField } from "./engine.js?v=62551f76c45c";
 import { stepBonuses } from "./steps.js?v=360c6fc33264";
-import { sheepLooks } from "./models.js?v=90a554a841dc";
-import { wildTier, duelTier } from "./play-events.js?v=3fa4fe417d42";
-import { powers, wildLevels } from "./pilots.js?v=f37b6bb37d4f";
-import { t, N_ } from "./strings.js?v=51074b2d68ec";
+import { sheepLooks } from "./models.js?v=f8cf16bd8305";
+import { wildTier, duelTier } from "./play-events.js?v=54b06b0abf25";
+import { powers, wildLevels } from "./pilots.js?v=0b1cd0db70f2";
+import { t, N_ } from "./strings.js?v=4b49f7192471";
 
 const css = `
 #play .wildUi{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(720px,96vw);pointer-events:auto;background:rgba(20,10,60,.82);border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px;color:#fff;font-size:14px}
