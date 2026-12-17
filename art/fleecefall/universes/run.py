@@ -92,7 +92,10 @@ def job_sheep(style, ids, preview=False):
             log(sid, meta[sid], round(time.time() - t0, 1), "s")
             if preview:
                 # The Real Sheep stand upright: frame the whole figure.
-                preview_stage(style, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
+                # FF_PREVIEW=<pixels>,<samples> makes the check renders smaller
+                # and quicker (they are for looking over a build, never installed).
+                px, smp = (int(v) for v in os.environ.get("FF_PREVIEW", "900,48").split(","))
+                preview_stage(style, w=px, h=px, samples=smp, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
                 render(os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
         except Exception:
             traceback.print_exc()

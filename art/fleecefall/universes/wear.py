@@ -27,37 +27,45 @@ def piece(*names):
 
 def cloth(S, name, fn, nu, nv, colour_at, thick, cls="fabric", wobble=None):
     """Cloth through fn(u, v) (u and v from 0 to 1), nu by nv quads, each quad
-    in colour_at(i, j): one mesh per colour, so stripes and checks are cut
-    into the cloth, not laid on it."""
-    grid = [[Vector(fn(i / nu, j / nv)) for i in range(nu + 1)] for j in range(nv + 1)]
-    by = {}
+    in colour_at(i, j): stripes and checks are cut into the cloth, not laid on
+    it. One mesh, a material for each colour, so the cloth has one thickness
+    and one edge however many colours it is cut from. A quad with no colour
+    (None), or with a corner where fn gives None, is left out."""
+    grid = [[fn(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)]
+    grid = [[None if p is None else Vector(p) for p in row] for row in grid]
+    bm = bmesh.new()
+    vs, colours = {}, []
+
+    def vert(i, j):
+        if (i, j) not in vs:
+            vs[(i, j)] = bm.verts.new(grid[j][i])
+        return vs[(i, j)]
     for j in range(nv):
         for i in range(nu):
-            by.setdefault(colour_at(i, j), []).append((i, j))
-    out = []
-    for colour, quads in by.items():
-        bm = bmesh.new()
-        vs = {}
-
-        def vert(i, j):
-            if (i, j) not in vs:
-                vs[(i, j)] = bm.verts.new(grid[j][i])
-            return vs[(i, j)]
-        for i, j in quads:
+            col = colour_at(i, j)
+            corners = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+            if col is None or any(grid[b][a] is None for a, b in corners):
+                continue
             try:
-                bm.faces.new((vert(i, j), vert(i + 1, j), vert(i + 1, j + 1), vert(i, j + 1)))
+                f = bm.faces.new([vert(a, b) for a, b in corners])
             except ValueError:
-                pass
-        o = mesh_obj(S._name(name), bm, S.material(colour, cls), True)
-        if thick:
-            mod(o, "SOLIDIFY", thickness=thick, offset=0.0)
-            apply(o)
-        if wobble:
-            # Hand of YHWH: every colour of one cloth wobbles the same way, so
-            # the stripes stay joined.
-            jitter(o, amount=wobble[0], scale=wobble[1], seed=wobble[2])
-        out.append(o)
-    return out
+                continue
+            if col not in colours:
+                colours.append(col)
+            f.material_index = colours.index(col)
+    if not colours:
+        bm.free()
+        return []
+    o = mesh_obj(S._name(name), bm, None, True)
+    for col in colours:
+        o.data.materials.append(S.material(col, cls))
+    if thick:
+        mod(o, "SOLIDIFY", thickness=thick, offset=0.0)
+        apply(o)
+    if wobble:
+        # Hand of YHWH: the whole cloth wobbles as one.
+        jitter(o, amount=wobble[0], scale=wobble[1], seed=wobble[2])
+    return [o]
 
 
 class Dresser:
@@ -155,7 +163,7 @@ class Dresser:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         return d.S.finish(mesh_obj(d.S._name(name), bm, d.S.material(colour, cls), smooth=False), cls)
 
-    def leaf(d, name, colour, base, tip, width, cls="plastic", flat=None):
+    def leaf(d, name, colour, base, tip, width, cls="plastic", flat=None, seg=12, ring=8):
         """A leaf from base to tip: a flattened ball, lying in the plane with
         normal flat (default: facing forward)."""
         ax = (tip - base)
@@ -166,7 +174,7 @@ class Dresser:
         n = n.normalized() if n.length > 1e-4 else ax.cross(V(1, 0, 0)).normalized()
         side = ax.cross(n)
         M = Matrix((side, n, ax)).transposed()
-        return d.S.sphere(name, colour, (base + tip) / 2, 1, (width / 2, max(0.008, width * 0.12), L / 2), M.to_euler(), cls=cls, seg=12, ring=8)
+        return d.S.sphere(name, colour, (base + tip) / 2, 1, (width / 2, max(0.008, width * 0.12), L / 2), M.to_euler(), cls=cls, seg=seg, ring=ring)
 
     # ---- the head ---------------------------------------------------------------
     def hp(d, a, b, t):
@@ -1245,10 +1253,11 @@ def _top(d, q):
     checks = "checkered" in clause or "tile" in clause
     sc = second or ("#ffffff" if c.lower() not in ("#f6f4f0", "#fff1dd", "#ffffff") else "#25222b")
     if checks:
-        # Tiles round the body; on four legs the chest is a plain yoke (the
-        # cloth's rows close to a point there, and tiles would turn to wedges).
+        # Tiles round the body. On four legs the cloth's rows close to a point
+        # on the chest, where tiles would turn to wedges: those rows are left
+        # out here and the chest is sewn on its own grid (_chest_globe).
         yoke = 0 if d.up else d.nf
-        at = lambda i, j: c if (j < yoke or ((i // 2) + ((j - yoke) // 2)) % 2 == 0) else sc
+        at = lambda i, j: None if j < yoke else (c if ((i // 2) + ((j - yoke) // 2)) % 2 == 0 else sc)
     elif stripes and "pinstripe" not in ctx:
         at = lambda i, j: sc if (j // 2) % 2 == 1 else c
     elif second:
@@ -1259,9 +1268,9 @@ def _top(d, q):
             at = lambda i, j: second if (i < nu * 0.2 or i >= nu * 0.8) else c
     else:
         at = lambda i, j: c
-    objs = d.sew("garment", fn, nu, nv, at)
+    d.sew("garment", fn, nu, nv, at)
     if checks and not d.up:
-        _chest_tiles(d, objs, sc)
+        _chest_globe(d, fn, nu, nv, c, sc)
     if "pinstripe" in ctx:
         # Pinstripes: thin lines down the cloth.
         lift = lambda p: p + (p - (V(0, p.y, d.B.z) if not d.up else V(0, 0.02, p.z))).normalized() * d.thick * 0.55
@@ -1326,40 +1335,21 @@ def _top(d, q):
                 d.body.append(d.leaf("laurel", "#ffc83a", b, b + V(s * 0.07, 0, 0.07) * g, 0.05 * g, cls="gold", flat=n))
 
 
-def _chest_tiles(d, cloth_objs, colour):
-    """Square tiles on the chest of a four-legged garment. The cloth's rows
-    close to a point there, so tiles cut into it would turn to wedges; these
-    are laid on it instead: each one a patch pressed onto the cloth."""
-    g = 0.25 * d.w
-    Y0 = d.B.y - 0.5 * d.bs.y + 0.02
-    bm = bmesh.new()
-    for ix in range(-4, 5):
-        for iz in range(-4, 5):
-            if (ix + iz) % 2 == 0:
-                continue
-            rows = []
-            for a in (-0.5, 0.0, 0.5):
-                row = []
-                for b in (-0.5, 0.0, 0.5):
-                    p, n = hit_any(cloth_objs, V((ix + a) * g, d.B.y - 4, d.B.z + (iz + b) * g), (0, 1, 0), 8)
-                    if p is None or n.y > -0.3 or p.y > Y0:
-                        break
-                    row.append(p + n * 0.006)
-                if len(row) < 3:
-                    break
-                rows.append(row)
-            if len(rows) < 3:
-                continue
-            vs = [[bm.verts.new(p) for p in row] for row in rows]
-            for a in range(2):
-                for b in range(2):
-                    bm.faces.new((vs[a][b], vs[a + 1][b], vs[a + 1][b + 1], vs[a][b + 1]))
-    if not bm.faces:
-        bm.free()
-        return
-    # Wound x then z, so every tile already faces forward. No kit finish: the
-    # sketch's wobble would push them through the cloth they were pressed on.
-    d.body.append(mesh_obj(d.S._name("tiles"), bm, d.S.material(colour, "fabric"), True))
+def _chest_globe(d, fn, nu, nv, c, sc):
+    """The chest of a tiled garment on four legs: the garment's own surface,
+    sewn on a grid like a globe's, whose poles are under the chin and between
+    the front legs. Round the front of the chest its tiles are square."""
+    O = V(0, d.B.y - 0.5 * d.bs.y, d.B.z)
+    form = sheet(d.S._name("form"), None, fn, nu, nv, 0.0)     # the garment's surface, to find the chest on
+    th1, ph0, ph1 = math.pi / 2, math.radians(-48), math.radians(84)
+
+    def chest(u, v):
+        th, ph = (u - 0.5) * 2 * th1, ph0 + (ph1 - ph0) * v
+        dv = V(math.sin(th) * math.cos(ph), -math.cos(th) * math.cos(ph), math.sin(ph))
+        ok, p, _ = surface_point(form, O + dv * 3, -dv, 3)
+        return p if ok else None
+    d.sew("garment", chest, 16, 12, lambda i, j: c if ((i // 2) + (j // 2)) % 2 == 0 else sc)
+    bpy.data.objects.remove(form, do_unlink=True)
 
 
 @piece("skirt")
@@ -1760,7 +1750,7 @@ def _on_fleece(d, q):
         small = "tapioca" in ctx
         # The real fleece is lumpy: a patch lies thicker on it, or the locks
         # would cover it.
-        lift, deep = (0.004, 0.02 * f) if d.style != "real" else (0.012, 0.03)
+        lift, deep = (0.004, 0.02 * f) if d.style != "real" else (0.008, 0.022)
         for pt, n in d.on_wool((12 if small else 9) + (4 if d.up else 0), -0.2):
             r = (0.045 if small else d.rnd.uniform(0.09, 0.15)) * (f if not d.up else 0.72)
             d.body.append(d.ball("spot", c, pt + n * lift, 1, (r, r * d.rnd.uniform(0.75, 1.0), deep), n.to_track_quat("Z", "Y").to_euler(), cls="wool"))
@@ -2081,6 +2071,50 @@ def _pin(d, q):
     # A snowflake pin in the curls.
     rx = d.hatf["rx"]
     d.head += d.star("pin", d.col(q["colour"], "#eaf6ff"), d.hp(0.75, -0.55, 0.75) + d.R @ V(0.06 * rx, -0.1 * rx, 0), 0.26 * rx, cls="paint")
+
+
+@piece("lotusseat")
+def _lotusseat(d, q):
+    """A lotus to float on: a pad under the hooves and two rings of petals
+    opening round it."""
+    c = d.col(q["colour"], "#ff9ec4")
+    r = 0.4 if d.up else 0.6 * d.w + 0.12
+    o = V(0, 0.02 if d.up else d.B.y, 0.0)
+    d.body.append(d.S.cyl("lotuspad", "#5fae3a", o + V(0, 0, 0.015), r * 0.8, 0.03, cls="fabric", seg=18))
+    for n, rr, reach, rise, col in ((8, 0.72, 0.62, 0.3, c), (5, 0.5, 0.5, 0.52, mix(c, "#ffffff", 0.3))):
+        for i in range(n):
+            a = (i + (0.5 if n == 5 else 0.0)) / n * math.tau
+            dv = V(math.cos(a), math.sin(a), 0)
+            base = o + dv * r * rr + V(0, 0, 0.03)
+            tip = base + dv * r * reach + V(0, 0, r * rise)
+            d.body.append(d.leaf("lotuspetal", col, base, tip, r * 0.5, cls="fabric", flat=V(0, 0, 1), seg=8, ring=6))
+
+
+@piece("feather")
+def _feather(d, q):
+    """A feather stuck in the curls, leaning back."""
+    c = d.col(q["colour"], "#b5651d")
+    if _near(c, "#f6f4f0", 0.35):
+        c = "#b5651d"                 # in a white mane a white feather is lost
+    rx = d.hatf["rx"]
+    # Leaning well back: under a leaf glider there is little room above.
+    base = d.hp(0.45, 0.3, 0.65)
+    tip = base + d.R @ V(0.5 * rx, 1.15 * rx, 0.42 * rx)
+    d.head.append(d.leaf("feather", c, base, tip, 0.4 * rx, cls="fabric", flat=V(1, 0, 0), seg=8, ring=6))
+    d.head.append(d.S.tube("quill", "#fff1dd", [base - (tip - base) * 0.15, tip], 0.018 * rx, cls="fabric", sides=4, res=1))
+
+
+@piece("butterfly")
+def _butterfly(d, q):
+    """A glowing butterfly, fluttering by the head."""
+    c = d.col(q["colour"], "#ffe07a")
+    rx = d.hatf["rx"]
+    at = d.hp(1.75, -0.7, 0.55)
+    s = 0.42 * rx
+    for sx in (-1, 1):
+        d.head.append(d.leaf("butterfly", c, at, at + V(sx * s, 0, s * 0.85), s * 0.7, cls="glow", flat=V(0, -1, 0), seg=8, ring=6))
+        d.head.append(d.leaf("butterfly", c, at, at + V(sx * s * 0.75, 0, -s * 0.6), s * 0.5, cls="glow", flat=V(0, -1, 0), seg=8, ring=6))
+    d.head.append(d.S.tube("butterflybody", "#3a2a4a", [at + V(0, -0.01, -0.3 * s), at + V(0, -0.01, 0.4 * s)], 0.05 * s, cls="plastic", sides=5, res=1))
 
 
 @piece("lolly")

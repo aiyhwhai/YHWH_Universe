@@ -84,7 +84,8 @@ PIECES = [
     ("lantern tail", "tail"), ("raindrop tail", "tail"), ("orb", "orb"), ("fireball", "orb"), ("lantern", "orb"), ("coin", "coin"),
     ("lollipop", "lolly"), ("lolly", "lolly"), ("spellbook", "scroll"), ("scroll", "scroll"), ("tablet", "scroll"), ("book", "scroll"),
     ("trophy", "trophy"), ("umbrella", "umbrella"), ("starfish", "starfish"), ("wheel", "wheel"), ("spanner", "spanner"),
-    ("toolbox", "toolbox"), ("wrap", "wrap"), ("shell", "shell"),
+    ("toolbox", "toolbox"), ("wrap", "wrap"), ("shell", "shell"), ("lotus", "lotusseat"), ("feather", "feather"),
+    ("butterfly", "butterfly"),
     # hair and flowers
     ("topknot", "tuft"), ("quiff", "tuft"), ("bun", "tuft"), ("mohawk", "mohawk"), ("mane", "mane"), ("braid", "braid"),
     ("plait", "braid"), ("hibiscus", "flower"), ("blossom", "flower"), ("flower", "flower"), ("flowers", "flower"), ("rose", "flower"),

@@ -8,14 +8,15 @@ the game uses them.
 | File | What it holds |
 | --- | --- |
 | `common.py` | Mesh, material, modifier, light, camera, render and glTF export helpers; `mat()` writes the material class (`ff_kind`) into glTF extras; `bake_ao()` bakes Cycles ambient occlusion into vertex colours; `sheet()` makes cloth from a function, `cut()` slices a mesh on a plane, `surface_point()` and `hit_any()` find where a ray lands on what is already built. |
-| `kits.py` | One kit per universe: `CartoonKit` (saturated, big bevels, flat "CS" materials), `HandKit` (pigment palette, matte "HY" materials, jittered surfaces, ink stroke ribbons) and `RealKit` (graded colour, physical "RS" presets per class). |
+| `kits.py` | One kit per universe: `CartoonKit` (saturated, big bevels, flat "CS" materials), `HandKit` (pigment palette, matte "HY" materials, jittered surfaces, ink stroke ribbons) and `RealKit` (graded colour, physical "RS" presets per class). A kit builds at a level of `detail` (below 1, round shapes get fewer segments: the roster's pilots wear many pieces) and, for a character (`rich`), The Real Sheep keeps more of a look's own colours than it gives the land. |
 | `cast.py` | The twenty wardrobe pilots (colours, GLB node names, signature pieces, portrait names) plus the roster pilots read from `pilots.json`. `DEDICATED` names the roster pilots who get a builder of their own instead of `parts.py` (Sheep Devil), with the flags the three body builders read (`mean`, `slit`, `sclera`, `eyeglow`, `facelight`) and the colours a universe must `keep` as given. Shared by all universes. |
 | `pilots.json` | The roster's pilots 21-101 (name, id, group, written look, colours), copied from the project's character roster. |
-| `parts.py` | Reads a roster pilot's written look clause by clause (colours, eyes, horns, garments, headwear, held and worn pieces) and builds those pieces on the pilot in each style. |
-| `sheep.py` | The three pilot builders (chibi, sketchbook, and The Real Sheep's upright half-human sheep) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool, or on what the pilot wears over it. `devil()` dresses Sheep Devil, pilot 101: hooked black horns, a goatee, a cape with a high gold-piped collar that drapes over whatever body the universe gave him, a gold chain with a bobbin, and the arrow tail. A builder can hand `build()` a part the game moves on its own (`P["parts"]`, his tail): it is exported as its own node, `<Node>_<Part>`, pivoted where it joins the body, and `install.mjs` names it in the pilot's rig. A pilot's own randomness (fleece bumps, curls) is seeded from its id, the same on every run, so a model and its portrait are the same sheep. |
+| `parts.py` | Reads a roster pilot's written look clause by clause into the pieces it names (`read_look`: a hat, a garment, what is held, what floats round the pilot, each with its colours and the clause it came from) and into traits of the body (`traits`: horns and their kind only where the look names them, a dark face or muzzle, closed eyes, two-colour curls, an eye colour). `HINTS` holds the few things the words alone cannot give. No Blender needed: `read_look()` can be run and checked on its own. |
+| `wear.py` | Builds those pieces, one builder for each (`@piece`), with the universe's kit. Three bodies wear the same pieces, two on four legs and one upright, so nothing is placed by fixed coordinates: hats go on the body's hat frame, cloth is cut to the fleece it covers (rays find the surface; stripes, panels and tiles are cut into the cloth), and what is held goes to the hand or, with no hand, to the shoulder. `dress()` then removes the fleece that the clothes hide and, if the pilot is still over its triangle budget, thins the fleece first, so faces, eyes and clothes keep their shape. |
+| `sheep.py` | The three pilot builders (chibi, sketchbook, and The Real Sheep's upright half-human sheep) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py` and `wear.py`), with the pack seat found on the wool, or on what the pilot wears over it. Each builder returns anchors for the dresser (the hat frame, the face, the legs, The Real Sheep's torso, arms and hands) and grows the horns a pilot's traits name (`grow_horns`: a ram's curl, big, small, nubs, a shell spiral, a Jacob sheep's four). `devil()` dresses Sheep Devil, pilot 101: hooked black horns, a goatee, a cape with a high gold-piped collar that drapes over whatever body the universe gave him, a gold chain with a bobbin, and the arrow tail. A builder can hand `build()` a part the game moves on its own (`P["parts"]`, his tail): it is exported as its own node, `<Node>_<Part>`, pivoted where it joins the body, and `install.mjs` names it in the pilot's rig. A pilot's own randomness (fleece bumps, curls) is seeded from its id, the same on every run, so a model and its portrait are the same sheep. |
 | `props.py` | Pack, rocket, pad, the four stations, the island kit, 33 set pieces, 6 landmarks and 4 venues, per universe. |
-| `run.py` | Background-Blender entry: `sheep`, `props`, `portraits` and `card` jobs, preview studios per universe. |
-| `install.mjs` | Shrinks the GLBs with glTF Transform, copies them into `assets/fleecefall/universes/<id>/models/` and writes `fleecefall/universes/<id>/models.json`. |
+| `run.py` | Background-Blender entry: `sheep`, `props`, `portraits` and `card` jobs, preview studios per universe. `FF_PREVIEW=<pixels>,<samples>` makes the `preview` check renders smaller and quicker. |
+| `install.mjs` | Shrinks the GLBs with glTF Transform, copies them into `assets/fleecefall/universes/<id>/models/` and writes `fleecefall/universes/<id>/models.json`. With `sheep` as a third argument it installs only the pilots in the export and leaves every other model and map entry as it is. |
 | `stills.py` | Turns the rendered portraits and cards into the game's WebP files (and composes The RocketSheep's card from its own portraits). A third argument converts only the portraits it names. |
 
 ## Rebuilding
@@ -29,12 +30,27 @@ blender -b --factory-startup -noaudio --python run.py -- portraits cartoon all
 blender -b --factory-startup -noaudio --python run.py -- portraits cartoon new
 blender -b --factory-startup -noaudio --python run.py -- card   cartoon
 # styles: cartoon, hand, real. Then, in the repository:
-GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <outputs> cartoon
+GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <outputs> cartoon          # add "sheep" to install only the pilots just built
 python3 art/fleecefall/universes/stills.py <outputs>          # or: <outputs> <universes> <portraits> for a few
 node tests/fleecefall-universes.test.mjs --write
 ```
 
 `GT` points at a `node_modules` with `@gltf-transform/core`, `extensions`
-and `functions` 4 (not a game dependency). A full run of all three
-universes (60 pilots, 213 props, 60 portraits, 3 cards) takes about ten
-minutes on an RTX 5070.
+and `functions` 4 (not a game dependency). A full run of the first twenty
+pilots of all three universes (60 pilots, 213 props, 60 portraits, 3 cards)
+takes about ten minutes on an RTX 5070. The roster's 243 pilots and their
+portraits take about an hour more on four CPU cores with no GPU.
+
+## Checking a look without Blender
+
+`parts.py` has no Blender in it, so what the reader makes of a look can be
+printed before anything is built:
+
+```sh
+cd art/fleecefall/universes
+python3 -c "import parts; [print(c['id'], [q['piece'] for q in c['parts']]) for c in parts.cast_entries([])]"
+```
+
+A clause that names something no `@piece` builds is simply left out, so a
+new roster line always builds; add a keyword to `PIECES` in `parts.py` and a
+builder in `wear.py` to give it its piece.
