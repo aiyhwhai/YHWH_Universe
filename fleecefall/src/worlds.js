@@ -1,13 +1,13 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=90a554a841dc";
-import { decorateRocket } from "./looks.js?v=64679afe581a";
-import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=87249088d959";
-import { t as tr } from "./strings.js?v=51074b2d68ec";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=f8cf16bd8305";
+import { decorateRocket } from "./looks.js?v=bff18585911c";
+import { gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
+import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=bcbac944855e";
+import { t as tr } from "./strings.js?v=4b49f7192471";
 import { currentDecree, haloColors } from "./arseus.js?v=a5805259511a";
-import { districtRank, tuftsLeft, has } from "./rules.js?v=951a95d6ad68";
+import { districtRank, tuftsLeft, has } from "./rules.js?v=1cfa36978bf4";
 
 const at = (s, R) => [Math.cos(s.angle) * R * s.at, Math.sin(s.angle) * R * s.at];
 const face = (obj, x, z) => (obj.rotation.y = Math.atan2(-x, -z));

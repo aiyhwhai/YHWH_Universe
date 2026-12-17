@@ -11,7 +11,7 @@
 // medals, so it needs no save field, follows a save to another device and is
 // the same story in every universe. Pure data, so
 // tests/fleecefall-lowfold.test.mjs can read it in Node.
-import { N_ } from "./strings.js?v=51074b2d68ec";
+import { N_ } from "./strings.js?v=4b49f7192471";
 
 export const title = N_("The Wool Run");
 /** What the card says once every chapter is open. */
@@ -20,8 +20,9 @@ export const end = N_("The wool trade is free. Every job still pays, and gold is
 const tier = (save, event) => save?.medals?.["lowfold/" + event]?.tier | 0;
 
 // Who is in it. Names are product names and stay in English, like the pilots'.
-// `look` is a pilot of the character list (models.js); Sheep Devil and the
-// Patrol's inspector, a sheepdog, have figures of their own in the city.
+// `look` is a pilot of the character list (models.js): the crew, and Sheep
+// Devil himself, who is number 101 and joins the wardrobe once he is caught.
+// The Patrol's inspector, a sheepdog, has a figure of the city's own.
 export const cast = Object.freeze({
   flint: Object.freeze({ name: "Flint", look: "flint", role: N_("Runs the routes") }),
   urze: Object.freeze({ name: "Urze", look: "urze", role: N_("Spins the fleece") }),
@@ -31,7 +32,7 @@ export const cast = Object.freeze({
   axle: Object.freeze({ name: "Axle", look: "axle", role: N_("Keeps Warehouse 7") }),
   kiri: Object.freeze({ name: "Kiri", look: "kiri", role: N_("Runs the roofs") }),
   collie: Object.freeze({ name: "Inspector Collie", role: N_("Sheepdog Patrol") }),
-  devil: Object.freeze({ name: "Sheep Devil", role: N_("Owns Brimstone Mill") }),
+  devil: Object.freeze({ name: "Sheep Devil", look: "devil", role: N_("Owns Brimstone Mill") }),
   // Flock Taxi, a job outside the story: the Hop rank's dispatcher and six fares.
   halo: Object.freeze({ name: "Halo", look: "halo", role: N_("Runs the Hop rank") }),
   truffle: Object.freeze({ name: "Truffle", look: "truffle", role: N_("A fare") }),
@@ -216,11 +217,13 @@ export function verdict(event, medal) {
 /** Flint's word to a newcomer who has run no job yet. */
 export const hello = N_("New in town? I need a runner who knocks twice and asks nothing. Find me at the post depot.");
 
-// What Sheep Devil says to a runner who comes near his mill, in turn; and
-// what he mutters once the story is told.
+// What Sheep Devil says to a runner who comes near his mill, in turn; what he
+// mutters once the story is told; and what he says to a runner who has come
+// dressed as him.
 export const taunts = Object.freeze([
   N_("That is a lovely fleece you are wearing. It would be a shame if somebody blended it."),
   N_("Brimstone Blend. All wool. The label says so, and I printed the label."),
   N_("Run along, runner. This city itches because I say so."),
 ]);
 export const grumble = N_("Do not look at me. I have nine hundred honest jumpers to knit.");
+export const twin = N_("Is that my cape? Are those my horns? This city has room for one of me, runner.");

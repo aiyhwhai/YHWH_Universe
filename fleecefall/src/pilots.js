@@ -1,14 +1,15 @@
 // The eighty pilots of the 2026 gallery (numbers 21 to 100 of Fred's hundred)
-// in Fleecefall: the wardrobe groups, how each earned pilot is told to the
-// player, every pilot's battle power and the ten new wild sheep's trails. Save
-// IDs are in src/save/catalog.js, the rules that open each pilot in
-// src/save/pilots.js, the looks in models.js (sheepLooks), and the roster
-// with every pilot's traits in docs/fleecefall/pilots.md. Pure data and text,
-// so tests/pilots.test.mjs checks it in Node.
-import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=60b0d54eee84";
-import { earnRules } from "../../src/save/pilots.js?v=2c68bf7112c2";
-import { games, districts, ranks, tierNames } from "./data.js?v=87249088d959";
-import { t, N_ } from "./strings.js?v=51074b2d68ec";
+// and Lowfold's Sheep Devil (number 101) in Fleecefall: the wardrobe groups,
+// how each earned pilot is told to the player, every pilot's battle power
+// and the ten new wild sheep's trails. Save IDs are in src/save/catalog.js,
+// the rules that open each pilot in src/save/pilots.js, the looks in
+// models.js (sheepLooks), and the roster with every pilot's traits in
+// docs/fleecefall/pilots.md. Pure data and text, so tests/pilots.test.mjs
+// checks it in Node.
+import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=e8ffea0d21b5";
+import { earnRules } from "../../src/save/pilots.js?v=874890512660";
+import { games, districts, ranks, tierNames } from "./data.js?v=bcbac944855e";
+import { t, N_ } from "./strings.js?v=4b49f7192471";
 
 // Wardrobe groups, in gallery order. Starters and the Wild Flock come first.
 export const pilotGroups = Object.freeze(
@@ -21,8 +22,16 @@ export const pilotGroups = Object.freeze(
     { id: "heroes", name: N_("Heroes and adventurers"), ids: ["kiri", "tsubaki", "sumi", "ryoku", "lotus", "orion", "fernwick", "iona", "morel", "zephyr"] },
     { id: "candy", name: N_("Candy and music"), ids: ["taffy", "sorbet", "mac", "truffle", "boba", "pogo", "tempo", "riff", "aria", "tambor"] },
     { id: "islanders", name: N_("Islanders and cosmic legends"), ids: ["postie", "brine", "azulejo", "kepler", "orbit", "urze", "bram", "saffron", "onyx", "astral"] },
+    // The city under the islands has one pilot so far: its villain, once caught.
+    // Lowfold is a place name, the same in every language.
+    { id: "lowfold", name: "Lowfold", ids: ["devil"] },
   ].map((g) => Object.freeze({ ...g, ids: Object.freeze(g.ids) })),
 );
+
+// The events an earn rule names, as the play menu calls them. That list
+// (play-events.js) loads only when a game opens, so the names are written
+// here too, and tests/pilots.test.mjs keeps the two in step.
+const eventNames = Object.freeze({ "lowfold/devils-due": "Devil's Due" });
 
 /** How a locked pilot is earned, in the player's language ("" when it is not earned). */
 export function earnText(id) {
@@ -30,6 +39,8 @@ export function earnText(id) {
   const r = earnRules[id];
   if (!r) return "";
   if (r.game) return t("{tier} medal in {game}", { tier: tierNames[r.tier], game: games[r.game].name });
+  // One event of a game, by its medal id: "Bronze medal in Devil's Due, Lowfold".
+  if (r.event) return t("{tier} medal in {game}", { tier: tierNames[r.tier], game: eventNames[r.event] + ", " + games[r.event.split("/")[0]].name });
   if (r.district) return t("{district} district, {rank} rank", { district: districts[r.district].name, rank: ranks[r.tier].name });
   if (r.stage !== undefined) return t("Island stage {stage}", { stage: r.stage + 1 });
   if (r.flag === "first-launch") return t("Your first launch");
@@ -41,9 +52,9 @@ export function earnText(id) {
   return "";
 }
 
-// Battle powers of the eighty, for Wild Flock and Flock Duel: element (0 Spark,
-// 1 Mist, 2 Bloom), move and effect (the classic effects in src/wild.js). The
-// first twenty keep the classic table.
+// Battle powers of the eighty and of Sheep Devil, for Wild Flock and Flock
+// Duel: element (0 Spark, 1 Mist, 2 Bloom), move and effect (the classic
+// effects in src/wild.js). The first twenty keep the classic table.
 export const powers = Object.freeze({
   rocket: [0, "Launch Countdown", "burst"],
   aureus: [0, "Sovereign Sun", "shield"],
@@ -125,6 +136,7 @@ export const powers = Object.freeze({
   saffron: [2, "Spring Leap", "burst"],
   onyx: [0, "Obsidian Charge", "burst"],
   astral: [1, "Galaxy Crown", "shield"],
+  devil: [0, "Small Print", "drain"],
 });
 
 // The ten new wild sheep live on two longer trails after Star Harbour, five

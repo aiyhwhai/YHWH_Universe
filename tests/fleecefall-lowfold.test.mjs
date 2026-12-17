@@ -567,19 +567,20 @@ test("every chapter has its job, every job its giver and its lines", async () =>
     assert.deepEqual(W.verdict(id, 0), [W.cast[j.who].name, j.lose]);
   }
   assert.equal(W.verdict("roam", 0), null);
-  // The crew are pilots of the character list; the villain and the inspector are the city's own.
+  // The crew and the villain are pilots of the character list; the inspector is the city's own.
   for (const [id, p] of Object.entries(W.cast)) {
     assert.ok(p.name && p.role, id);
     if (p.look) assert.equal(sheepLooks[p.look]?.name, p.name, id + " is the pilot of that name");
   }
   assert.equal(W.cast.devil.name, "Sheep Devil");
-  assert.equal(W.cast.devil.look, undefined);
-  assert.ok(W.taunts.length >= 3 && W.hello && W.grumble && W.end);
+  assert.equal(W.cast.devil.look, "devil", "Sheep Devil is pilot 101");
+  assert.equal(W.cast.collie.look, undefined);
+  assert.ok(W.taunts.length >= 3 && W.hello && W.grumble && W.twin && W.end);
 });
 
 test("the story is a parody: wool is the only contraband, and nobody is hurt", () => {
   const lines = [
-    W.title, W.end, W.hello, W.grumble, ...W.taunts,
+    W.title, W.end, W.hello, W.grumble, W.twin, ...W.taunts,
     ...W.chapters.flatMap((c) => [c.title, c.text, c.goal]),
     ...Object.values(W.jobs).flatMap((j) => [j.brief, j.mid[1], j.win, j.lose]),
     ...Object.values(W.cast).map((p) => p.role),

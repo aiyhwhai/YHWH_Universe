@@ -133,6 +133,7 @@ export default Object.freeze({
   "Brimstone Blend. All wool. The label says so, and I printed the label.": "Brimstone Blend. Pura lã. É o que diz a etiqueta, e a etiqueta imprimi-a eu.",
   "Run along, runner. This city itches because I say so.": "Põe-te a andar, estafeta. Esta cidade tem comichão porque eu mando.",
   "Do not look at me. I have nine hundred honest jumpers to knit.": "Não olhes para mim. Tenho novecentas camisolas honestas para tricotar.",
+  "Is that my cape? Are those my horns? This city has room for one of me, runner.": "Essa capa é a minha? Esses chifres são os meus? Nesta cidade só cabe um como eu, estafeta.",
   "{n} of {total} chapters": "{n} de {total} capítulos",
   "Read the story": "Ler a história",
   "Play {event}": "Jogar {event}",

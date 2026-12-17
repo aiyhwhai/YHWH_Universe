@@ -6,13 +6,15 @@
 // open because every rule reads something that only ever grows (medal tiers,
 // island stage, owned parts and cars, set-once flags). Names, looks and how each rule
 // is told to the player live in fleecefall/src/pilots.js.
-import { sheep, starters, wildFlock, districts, vehicles, freeVehicles } from "./catalog.js?v=60b0d54eee84";
+import { sheep, starters, wildFlock, districts, vehicles, freeVehicles } from "./catalog.js?v=e8ffea0d21b5";
 
 // What opens each earned pilot:
 //   { flag }              a save flag: "first-launch" (the first trip to the
 //                         star map from the launch pad)
 //   { game, tier }        a medal of that tier or better in one game
 //                         (1 bronze, 2 silver, 3 gold)
+//   { event, tier }       a medal of that tier or better in one event, named
+//                         by its medal id ("lowfold/devils-due")
 //   { district, tier }    a district rank: 1 Bronze, 2 Silver, 3 Gold, from
 //                         the best medal of each of its games (rankPoints).
 //                         WallSheep opens with Moonpool's Bronze rank, not by
@@ -95,6 +97,8 @@ export const earnRules = Object.freeze({
   saffron: { stage: 3 },
   onyx: { stage: 8 },
   astral: { stage: 9 },
+  // Sheep Devil joins the flock once he has been caught in Devil's Due.
+  devil: { event: "lowfold/devils-due", tier: 1 },
 });
 
 // Medal points a district rank needs: the same bands as the trophy shelf
@@ -118,6 +122,7 @@ export function met(save, rule) {
   if (!rule) return false;
   if (rule.flag) return save.flags.includes(rule.flag);
   if (rule.game) return tierIn(save, rule.game) >= rule.tier;
+  if (rule.event) return (save.medals[rule.event]?.tier | 0) >= rule.tier;
   if (rule.district) return districtTier(save, rule.district) >= rule.tier;
   if (rule.stage !== undefined) return save.island.stage >= rule.stage;
   if (rule.aureus) return !!save.island.aureus;

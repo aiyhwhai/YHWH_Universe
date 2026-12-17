@@ -23,11 +23,11 @@ import {
   carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
   taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
-} from "./lowfold-data.js?v=28216ed7fe72";
-import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches } from "./lowfold-story.js?v=00491b6400da";
-import { label, dispose as release } from "./models.js?v=90a554a841dc";
-import { wearOutfit, partColors } from "./looks.js?v=64679afe581a";
-import { t } from "./strings.js?v=51074b2d68ec";
+} from "./lowfold-data.js?v=8acea10e8203";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=07273bab8e68";
+import { label, dispose as release, swishTail } from "./models.js?v=f8cf16bd8305";
+import { wearOutfit, partColors } from "./looks.js?v=bff18585911c";
+import { t } from "./strings.js?v=4b49f7192471";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
 const BRIMSTONE = "#b3261e";
@@ -139,8 +139,8 @@ export async function create(api, start) {
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       sitBox.union(sitPart.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).applyMatrix4(sitInv));
     });
-    const { x: w, y: h } = sitBox.isEmpty() ? sitSize.set(1, 1, 1) : sitBox.getSize(sitSize);
-    return (u.sat = { standIn: !!u.placeholder, w, h });
+    const { x: w, y: h, z: d } = sitBox.isEmpty() ? sitSize.set(1, 1, 1) : sitBox.getSize(sitSize);
+    return (u.sat = { standIn: !!u.placeholder, w, h, d });
   }
   function sit(node, c, x, round) {
     const u = c.node.userData, shape = shapeOf(node);
@@ -152,6 +152,11 @@ export async function create(api, start) {
   }
   // Has a seated pilot's own model arrived since it sat down?
   const reshaped = (node) => node.userData.sat && node.userData.sat.standIn !== !!node.userData.placeholder;
+  // For the tests: how a seated figure is drawn (its size, the height of its feet, the shape it was
+  // measured at, whether it sits as an upright pilot) and whether that is the universe's own model yet
+  // (not the stand-in); and the cabin of a car.
+  const sat = (node) => ({ size: node.scale.x, y: node.position.y, shape: node.userData.sat ? [node.userData.sat.w, node.userData.sat.h, node.userData.sat.d] : null, upright: !!node.userData.sat?.upright, model: !node.userData.placeholder && !reshaped(node) });
+  const cabin = (car) => ({ bench: car.userData.bench, ceiling: car.userData.ceiling, top: car.userData.top });
 
   // ---- Traffic, pedestrians, patrol ----------------------------------------
   const traffic = trafficStart(phone ? 10 : 18).map((c, i) => {
@@ -247,8 +252,17 @@ export async function create(api, start) {
     }
     if (!phone) person("urze", spots.urze, make("ff.sheep", { look: cast.urze.look }));
   }
-  // Sheep Devil keeps watch at his mill, except when he is at the wheel of his van.
-  if (event !== "devils-due") person("devil", spots.devil, devilMesh(T), Math.PI);
+  // Sheep Devil is pilot 101 of the character list, so the city draws his
+  // pilot model: the universe's own where it has one, and the stand-in in his
+  // own pieces where it has not. Down here he walks and drives, so he leaves
+  // the rocket pack off. He stands a head taller than the flock.
+  function devilFigure(size) {
+    const d = make("ff.sheep", { look: cast.devil.look, pack: false });
+    d.scale.setScalar(size);
+    return d;
+  }
+  // He keeps watch at his mill, except when he is at the wheel of his van.
+  if (event !== "devils-due") person("devil", spots.devil, devilFigure(1.25), Math.PI);
 
   // ---- Camera --------------------------------------------------------------------
   let camYaw = 0;
@@ -437,12 +451,13 @@ export async function create(api, start) {
   // ---- The later jobs' own things ----------------------------------------------
   // A red Brimstone van with horns on the roof; `boss` puts Sheep Devil at the wheel.
   function redVan(boss = false) {
-    const node = carMesh(T, BRIMSTONE, false, false, F.kit.car);
+    // His own van has a clear cabin, like a car the player drives: he is seen at the wheel.
+    const node = carMesh(T, BRIMSTONE, false, false, F.kit.car, { driven: boss });
     if (boss) {
-      const d = devilMesh(T);
-      d.scale.setScalar(0.62);
-      d.position.set(0, 0.35, node.userData.seat + 0.1);
+      const d = devilFigure(1);
       node.add(d);
+      sit(d, { node }, 0, 0.62);
+      job.boss = d;
     } else node.add(headMesh(T, "#3a2226", node.userData.seat));
     node.add(vanHorns(T, node.userData.top, node.userData.seat));
     dyn.add(node);
@@ -610,12 +625,11 @@ export async function create(api, start) {
       story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length, marks: lifeMarks.map((m) => m.event) },
       drop: job.drop ? { bales: [...job.drop.bales], load: job.drop.load.length, vans: job.drop.vans.map((v) => [v.x, v.z]) } : null,
       loft: job.route ? { start: job.route.start, stops: job.route.stops } : null,
-      // How the pilot at the wheel is drawn: its size, the height of its feet, the car's bench, ceiling and
-      // roof, the shape it was measured at, whether it sits as an upright pilot, and whether that is the
-      // universe's own model yet (not the stand-in).
-      seat: P.car ? { size: driver.scale.x, y: driver.position.y, bench: P.car.node.userData.bench, ceiling: P.car.node.userData.ceiling, top: P.car.node.userData.top, shape: driver.userData.sat ? [driver.userData.sat.w, driver.userData.sat.h] : null, upright: !!driver.userData.sat?.upright, model: !driver.userData.placeholder && !reshaped(driver) } : null,
+      // How the pilot at the wheel is drawn (see `sat`), and the cabin it sits in: the car's bench, its
+      // ceiling and the top of its roof.
+      seat: P.car ? { ...sat(driver), ...cabin(P.car.node) } : null,
       taxi: job.taxi ? { n: job.taxi.n, aboard: job.taxi.aboard, jolts: job.taxi.jolts, who: job.fare?.who ?? null, goal: taxiGoal(job.taxi), stop: taxiGoal(job.taxi) && taxiStop(taxiGoal(job.taxi)) } : null,
-      due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null } : null,
+      due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null, boss: { ...sat(job.boss), ...cabin(job.his) } } : null,
     }),
     // For the browser tests: y drops the sheep from that height (onto a roof,
     // say); the camera comes round behind the sheep, so W walks the way it faces.
@@ -1169,6 +1183,8 @@ export async function create(api, start) {
       P.walkT += dt * (4 + P.moving * 1.2);
       rig.legs?.forEach((leg, j) => (leg.rotation.x = P.grounded ? Math.sin(P.walkT + (j % 2 ? Math.PI : 0) + (j > 1 ? Math.PI : 0)) * 0.7 * k : -0.4));
       if (rig.body) rig.body.position.y = P.grounded ? Math.abs(Math.sin(P.walkT)) * 0.08 * k : 0;
+      // A pilot with a tail of its own (Sheep Devil, once worn) flicks it in step.
+      swishTail(rig, s, P.walkT, P.grounded ? P.moving : 0, api.reducedMotion);
       rig.flames?.forEach((fl) => {
         fl.visible = P.thrust;
         fl.scale.y = 0.8 + Math.random() * 0.4;
@@ -1183,16 +1199,18 @@ export async function create(api, start) {
       f.node.rotation.y = f.yaw;
       const rig$ = f.node.userData.rig;
       if (rig$?.body) rig$.body.position.y = Math.abs(Math.sin(s * 1.7 + f.x)) * 0.03;
-      if (rig$?.tail) rig$.tail.rotation.z = Math.sin(s * 2.3) * 0.25;
+      // Sheep Devil's tail sways as he keeps watch (models.js; no other pilot has one).
+      swishTail(rig$, s + f.x, 0, 0, api.reducedMotion);
       if (f.who === "devil" && roam && d < 7 && s - tauntAt > 9) {
         tauntAt = s;
-        say("devil", tale.done ? grumble : taunts[tauntN++ % taunts.length]);
+        say("devil", api.pilot === "devil" ? twin : tale.done ? grumble : taunts[tauntN++ % taunts.length]);
       }
     }
     // A universe's own model can arrive after its pilot has sat down: seat it
     // again, by the shape it has now.
     if (P.car && reshaped(driver)) seat(P.car);
     if (job.taxi?.aboard && job.fare && reshaped(job.fare.node)) sit(job.fare.node, job.cab, -BENCH, 0.58);
+    if (job.boss && reshaped(job.boss)) sit(job.boss, { node: job.boss.parent }, 0, 0.62);
     // Flock Taxi: the fare at the kerb hops as the cab comes near. One just set
     // down waves the cab off, and is gone once the cab is streets away.
     if (job.fare && !job.taxi.aboard) job.fare.node.position.y = Math.hypot(P.x - job.fare.from[0], P.z - job.fare.from[1]) < 30 ? Math.abs(Math.sin(s * 7)) * 0.22 : 0;
@@ -1653,84 +1671,10 @@ function vanHorns(T, top, seat) {
 }
 
 /**
- * Sheep Devil, the wool baron of Brimstone Mill: crimson wool, tall black
- * horns hooked at the tip, yellow eyes under mean brows, a goatee, a black
- * cape with a high collar, a gold chain, and a tail with an arrow tip. The
- * city's own figure of him until his pilot model joins the character list.
- */
-export function devilMesh(T) {
-  const g = new T.Group();
-  const body = new T.Group();
-  g.add(body);
-  const sph = new T.SphereGeometry(1, 16, 12);
-  const rod = new T.CylinderGeometry(1, 1, 1, 12);
-  const spike = new T.ConeGeometry(1, 1, 12);
-  const box = boxGeo(T);
-  const wool = mat(T, "#b3202a", { rough: 1 });
-  const hide = mat(T, "#2a1418", { rough: 0.8 });
-  const black = mat(T, "#15111a", { rough: 0.4, metal: 0.2 });
-  const gold = mat(T, "#ffcf3d", { rough: 0.3, metal: 0.8 });
-  const put = (geo, m, x, y, z, sx, sy = sx, sz = sx, to = body) => {
-    const o = new T.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.scale.set(sx, sy, sz);
-    o.castShadow = true;
-    to.add(o);
-    return o;
-  };
-  put(sph, wool, 0, 0.62, 0, 0.5, 0.42, 0.58);
-  for (const [x, y, z, r] of [[0.28, 0.72, 0.25, 0.26], [-0.28, 0.72, 0.25, 0.26], [0.3, 0.7, -0.25, 0.27], [-0.3, 0.7, -0.25, 0.27], [0, 0.92, 0, 0.32], [0, 0.85, -0.42, 0.24], [0, 0.82, 0.38, 0.24], [0.36, 0.52, 0, 0.22], [-0.36, 0.52, 0, 0.22]])
-    put(sph, wool, x, y, z, r);
-  for (const [x, z] of [[0.2, 0.25], [-0.2, 0.25], [0.2, -0.25], [-0.2, -0.25]]) {
-    put(rod, hide, x, 0.22, z, 0.075, 0.42, 0.075);
-    put(sph, black, x, 0.04, z + 0.02, 0.09, 0.07, 0.11);
-  }
-  // The cape over his back, and its high collar behind the head.
-  put(sph, black, 0, 0.8, -0.16, 0.46, 0.3, 0.5);
-  for (const s of [-1, 1]) {
-    const wing = put(box, black, s * 0.2, 0.92, 0.3, 0.3, 0.42, 0.04);
-    wing.rotation.set(0, -s * 0.6, s * 0.3);
-  }
-  // His gold chain, with a bobbin for a medallion.
-  put(new T.TorusGeometry(1, 0.13, 8, 20), gold, 0, 0.84, 0.46, 0.2).rotation.x = 1.15;
-  put(rod, gold, 0, 0.66, 0.62, 0.07, 0.03, 0.07).rotation.x = Math.PI / 2;
-  const head = new T.Group();
-  head.position.set(0, 1.0, 0.5);
-  body.add(head);
-  put(sph, hide, 0, 0, 0.1, 0.27, 0.3, 0.3, head);
-  put(sph, wool, 0, 0.2, 0.02, 0.22, 0.14, 0.2, head);
-  const eye = mat(T, "#ffd23f", { glow: "#ffb000", glowI: 0.7 });
-  for (const s of [-1, 1]) {
-    put(sph, hide, s * 0.3, 0.05, 0, 0.13, 0.06, 0.08, head).rotation.z = s * 0.4;
-    // Yellow eyes with slit pupils, under brows that slope down to the nose.
-    put(sph, eye, s * 0.11, 0.06, 0.33, 0.075, 0.085, 0.05, head);
-    put(sph, black, s * 0.11, 0.055, 0.372, 0.018, 0.06, 0.02, head);
-    put(box, black, s * 0.12, 0.125, 0.36, 0.17, 0.035, 0.05, head).rotation.z = -s * 0.5;
-    // A horn: up and out, then hooked in at the tip.
-    const horn = new T.Group();
-    horn.position.set(s * 0.17, 0.24, 0.02);
-    horn.rotation.z = -s * 0.42;
-    put(spike, black, 0, 0.19, 0, 0.075, 0.42, 0.075, horn);
-    put(spike, black, s * 0.05, 0.44, 0, 0.045, 0.2, 0.045, horn).rotation.z = s * 0.75;
-    head.add(horn);
-  }
-  put(sph, mat(T, "#5a2a30"), 0, -0.13, 0.36, 0.06, 0.035, 0.03, head);
-  put(spike, black, 0, -0.33, 0.25, 0.07, 0.24, 0.07, head).rotation.x = Math.PI;
-  // The tail: a thin whip with an arrow tip, swished by the game.
-  const tail = new T.Group();
-  tail.position.set(0, 0.72, -0.56);
-  body.add(tail);
-  put(rod, hide, 0, 0.3, -0.13, 0.03, 0.7, 0.03, tail).rotation.x = -0.4;
-  put(spike, mat(T, BRIMSTONE), 0, 0.7, -0.3, 0.1, 0.22, 0.1, tail).rotation.x = -0.4;
-  g.scale.setScalar(1.25);
-  g.userData.rig = { body, head, tail };
-  return g;
-}
-
-/**
  * Inspector Collie of the Sheepdog Patrol: a border collie in black and white
  * with a navy patrol cap, a gold badge, a blue collar and a plume of a tail.
- * Like Sheep Devil, a figure of the city's own.
+ * A figure of the city's own: the Inspector is a sheepdog, not a pilot of the
+ * character list.
  */
 export function collieMesh(T) {
   const g = new T.Group();

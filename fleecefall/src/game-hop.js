@@ -6,10 +6,10 @@
 // checkpoint macaron.
 import { tracks } from "../../src/skyways.js?v=9490e56266bb";
 import { groundMove, pads, padX, hopCue } from "../../src/motion.js?v=621b9916d678";
-import { sheep, group } from "./classic-sheep.js?v=85aaddfbc583";
-import { skyDome, starField } from "./engine.js?v=638b358e3837";
-import { hopTier } from "./play-events.js?v=3fa4fe417d42";
-import { t } from "./strings.js?v=51074b2d68ec";
+import { sheep, group } from "./classic-sheep.js?v=4ffda3c89230";
+import { skyDome, starField } from "./engine.js?v=62551f76c45c";
+import { hopTier } from "./play-events.js?v=54b06b0abf25";
+import { t } from "./strings.js?v=4b49f7192471";
 
 const fresh = () => ({ vx: 0, vz: 0, vy: 0, ground: true, grace: 0, buffer: 0, flare: 0, steps: 0, impact: 0, spring: false, packReady: true });
 
