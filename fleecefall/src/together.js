@@ -536,8 +536,11 @@ export function createTogether(ctx) {
       // A second press confirms, so a stray tap never leaves a room. The
       // button says so for ten seconds, long enough on a slow device.
       if (Date.now() - leaving > 10000) {
-        leaving = Date.now();
+        const asked = (leaving = Date.now());
         b.textContent = t("Press again to leave");
+        // Once the ten seconds are over a press only asks again, so the
+        // button stops promising that one more press leaves.
+        setTimeout(() => leaving === asked && b.isConnected && (b.textContent = t("Leave room")), 10050);
         return;
       }
       leaving = 0;
