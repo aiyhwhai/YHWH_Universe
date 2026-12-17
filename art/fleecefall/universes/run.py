@@ -58,6 +58,17 @@ def pick(ids):
 # installed pilot to 900 KB.
 FILE_CAP = 1_150_000
 
+# How wide one of The Real Sheep's pilots may stand. The city's cars seat an
+# upright pilot at half the size of its file and shrink one wider than the
+# seat; the game's tests refuse a pilot shrunk to under seven tenths, which
+# is a file 1.428 wide.
+SEAT_WIDE = 1.42
+
+
+def width(objs):
+    xs = [(world_matrix(o) @ v.co).x for o in objs for v in o.data.vertices]
+    return round(max(xs) - min(xs), 3)
+
 
 def job_sheep(style, ids, preview=False):
     import sheep as SH
@@ -102,7 +113,9 @@ def job_sheep(style, ids, preview=False):
                 log(sid, "is still over", FILE_CAP, "bytes")
             from cast import BY_ID
             node = BY_ID[sid]["node"]
-            meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat)
+            meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat, wide=width([body, head] + extra))
+            if style == "real" and meta[sid]["wide"] > SEAT_WIDE:
+                log(sid, "is", meta[sid]["wide"], "wide: over", SEAT_WIDE, "it rides too small in the city's cars")
             if extra:
                 # rig part -> node, for the model map: {"tail": "SheepDevil_Tail"}.
                 meta[sid]["parts"] = {o.name[len(node) + 1:].lower(): o.name for o in extra}

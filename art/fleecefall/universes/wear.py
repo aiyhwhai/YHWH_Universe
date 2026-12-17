@@ -1887,18 +1887,20 @@ def _whirlwind(d, q):
 
 @piece("shell")
 def _shell(d, q):
-    # An open shell standing behind the pilot like a fan.
+    # An open shell standing behind the pilot like a fan. Behind an upright
+    # pilot it is a little taller than wide: a pilot much wider than its
+    # shoulders sits too small in the city's cars (see SEAT_WIDE in run.py).
     c = d.col(q["colour"], "#efe2f6")
     if d.up:
-        base, R, lean = V(0, 0.3, 0.92), 0.78, 0.2
+        base, R, lean, wide = V(0, 0.3, 0.92), 0.78, 0.2, 0.9
     else:
-        base, R, lean = d.A["back"] + V(0, d.bs.y * 0.42, -d.bs.z * 0.35), 0.95 * d.f, 0.3
+        base, R, lean, wide = d.A["back"] + V(0, d.bs.y * 0.42, -d.bs.z * 0.35), 0.95 * d.f, 0.3, 1.0
     amax = math.radians(82)
 
     def fan(u, v):
         a = (u - 0.5) * 2 * amax
         r = R * v * (1 + 0.05 * math.cos(a * 11))
-        return base + V(math.sin(a) * r, lean * r * math.cos(a) + 0.1 * R * (1 - math.cos(a * 0.8)) * -1, math.cos(a) * r)
+        return base + V(math.sin(a) * r * wide, lean * r * math.cos(a) + 0.1 * R * (1 - math.cos(a * 0.8)) * -1, math.cos(a) * r)
     tints = ["#f6d8e8", "#e2dcf8", "#d8eef6", "#f6ecd8"]
     d.body += cloth(d.S, "shell", fan, 22, 5, lambda i, j: tints[(i // 2) % len(tints)], 0.03 * d.f, "paint", (0.006, 2.0, 7.0) if d.style == "hand" else None)
     d.body.append(d.ball("shellhinge", shade(c, 1, 0.92), base, 0.11 * (d.f if not d.up else 0.75), cls="paint"))
