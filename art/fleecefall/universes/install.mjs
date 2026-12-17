@@ -98,7 +98,8 @@ for (const [id, m] of Object.entries(sheep)) {
     if (roster.has(id) && props[id]) throw new Error(`${id}.glb is the ${id} prop; re-export pilot ${id}`);
     copyFileSync(join(src, id + ".glb"), join(src, "sheep-" + id + ".glb"));
   }
-  map["ff.sheep." + id] = { url: await install("sheep-" + id + ".glb", m.node), scale: 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack } };
+  // The Real Sheep stand upright and taller, so they are drawn a little smaller.
+  map["ff.sheep." + id] = { url: await install("sheep-" + id + ".glb", m.node), scale: ID === "real-sheep" ? 0.5 : 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack } };
 }
 for (const k of Object.keys(props).sort()) {
   if (!P(k)) continue;
