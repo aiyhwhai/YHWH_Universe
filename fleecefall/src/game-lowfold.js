@@ -12,8 +12,8 @@ import {
   cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
   trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
-  fuss as fussRules, addFuss, flavourOf, seeded, eventText,
-} from "./lowfold-data.js?v=fd8e0ac1d1c9";
+  fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
+} from "./lowfold-data.js?v=2c893f40aca7";
 import { label, dispose as release } from "./models.js?v=126c921198ff";
 import { wearOutfit } from "./looks.js?v=312e53ff71c0";
 import { fleet } from "../../src/paddock.js?v=5be989b87c42";
@@ -76,11 +76,15 @@ export async function create(api, start) {
 
   // ---- The city ----------------------------------------------------------------
   if (!kept || kept.universe !== universe) kept = { universe, ...buildCity(T, F, make) };
-  const { group: city, lots, posts } = kept;
+  const { group: city, lots, posts, stacks } = kept;
+  // The universe's roofs are part of the ground a sheep can stand on.
+  const roof = F.kit.roof;
   // Push a body of radius r out of every post; true when it touched one.
-  const bump = (p, r) => {
+  // Posts stand on the ground; chimney stacks stand on roofs (y0 to y1).
+  const bump = (p, r, list = posts, y = 0) => {
     let hit = false;
-    for (const o of posts) {
+    for (const o of list) {
+      if (o.y1 !== undefined && (y > o.y1 || y + 1.2 < o.y0)) continue;
       const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), m = o.r + r;
       if (d < m && d > 1e-6) (p.x = o.x + (dx / d) * m), (p.z = o.z + (dz / d) * m), (hit = true);
     }
@@ -104,7 +108,7 @@ export async function create(api, start) {
   const hop = { ...carSpec("puff"), name: t("Hop car"), paint: "#ffd23f" };
   const cars = [];
   function addCar(spec, x, z, yaw, kind) {
-    const node = carMesh(T, spec.paint, kind === "hop");
+    const node = carMesh(T, spec.paint, kind === "hop", false, F.kit.car);
     node.position.set(x, 0, z);
     node.rotation.y = yaw;
     dyn.add(node);
@@ -124,15 +128,15 @@ export async function create(api, start) {
   driver.visible = false;
   function seat(c) {
     c.node.add(driver);
-    driver.position.set(0, 0.35, -0.15);
+    driver.position.set(0, 0.35, c.node.userData.seat + 0.1);
     driver.rotation.set(0, 0, 0);
     driver.visible = true;
   }
 
   // ---- Traffic, pedestrians, patrol ----------------------------------------
   const traffic = trafficStart(phone ? 10 : 18).map((c, i) => {
-    const node = carMesh(T, "#" + ((c.color * 16777215) / 1e6 | 0).toString(16).padStart(6, "0"), false);
-    node.add(headMesh(T, ["#fffaf0", "#ffe6f6", "#f4ffe6", "#f3f6ff"][i % 4]));
+    const node = carMesh(T, "#" + ((c.color * 16777215) / 1e6 | 0).toString(16).padStart(6, "0"), false, false, F.kit.car);
+    node.add(headMesh(T, ["#fffaf0", "#ffe6f6", "#f4ffe6", "#f3f6ff"][i % 4], node.userData.seat));
     dyn.add(node);
     return { ...c, node, wait: 0, cruise: c.speed };
   });
@@ -171,7 +175,7 @@ export async function create(api, start) {
   }
   const lift = marker(places.pad[0], places.pad[1], "#7ef9ff", t("Groundlift · up to the sky"), true);
   const lifeMarks = roam ? markers.map((m) => ({ ...m, node: marker(m.at[0], m.at[1], "#ffd23f", m.icon + " " + t(m.name)) })) : [];
-  const bellList = bellSpots(lots);
+  const bellList = bellSpots(lots, roof);
   const found = new Set(api.progress().bells || []);
   const bellNodes = roam
     ? bellList.map((b, i) => {
@@ -223,8 +227,8 @@ export async function create(api, start) {
     job.gate = 0;
     job.lap = 0;
     job.rivals = sprint.rivals.map((v, i) => {
-      const node = carMesh(T, ["#ff7fbf", "#4fb4ff", "#ffd84a"][i], false);
-      node.add(headMesh(T, ["#ffe6f6", "#f3f6ff", "#fff6cf"][i]));
+      const node = carMesh(T, ["#ff7fbf", "#4fb4ff", "#ffd84a"][i], false, false, F.kit.car);
+      node.add(headMesh(T, ["#ffe6f6", "#f3f6ff", "#fff6cf"][i], node.userData.seat));
       dyn.add(node);
       return { node, v, s: -4 - i * 7, lane: (i - 1) * 3, done: null };
     });
@@ -338,11 +342,12 @@ export async function create(api, start) {
       x: P.x, y: P.y, z: P.z, yaw: P.yaw, car: P.car ? P.car.kind : null, speed: P.car ? P.car.speed : 0, fuss: fussLevel,
       patrol: !!patrol, event, time: job.time, score: job.score, n: job.n, over: job.over, quarter: quarterAt(P.x, P.z),
       bells: found.size, lap: job.lap ?? null, gate: job.gate ?? null, universe, calls: api.renderer.info.render.calls,
+      grounded: P.grounded, kit: F.kit,
     }),
-    // For the browser tests.
-    teleport(x, z, yaw = P.yaw) {
+    // For the browser tests: y drops the sheep from that height (onto a roof, say).
+    teleport(x, z, yaw = P.yaw, y = 0) {
       if (P.car) Object.assign(P.car, { x, z, yaw, speed: 0 });
-      else Object.assign(P, { x, z, yaw, y: 0, vy: 0 });
+      else Object.assign(P, { x, z, yaw, y, vy: 0, grounded: y === 0 });
     },
     update(frameDt, now) {
       // Small fixed steps, so a slow frame (or the tests' fast clock) plays the same.
@@ -415,7 +420,9 @@ export async function create(api, start) {
     }
     P.moving = speed;
     const ramp = rampAt(P.x, P.z);
-    const floor = Math.max(floorAt(lots, P.x, P.z, P.y), ramp ? ramp.y : 0);
+    const floor = Math.max(floorAt(lots, P.x, P.z, P.y, roof), ramp ? ramp.y : 0);
+    // Walking down a roof or a ramp, the sheep keeps its feet on the slope.
+    if (P.grounded && !i.jumpOnce && P.y > floor && P.y - floor < 0.45) P.y = floor;
     if (P.grounded && i.jumpOnce) (P.vy = JUMP), (P.grounded = false), api.sfx("jump");
     else if (!P.grounded && i.jump && P.fuel > 0 && P.vy < 7) {
       P.vy += 30 * dt;
@@ -431,8 +438,9 @@ export async function create(api, start) {
       P.grounded = true;
       P.fuel = Math.min(FUEL, P.fuel + dt * 0.5);
     } else if (P.y > floor + 0.05) P.grounded = false;
-    pushOut(lots, P, 0.45, P.y);
+    pushOut(lots, P, 0.45, P.y, roof);
     if (P.y < 3) bump(P, 0.4);
+    else if (stacks.length) bump(P, 0.4, stacks, P.y);
     clampCity(P);
     // Golden Bells.
     if (roam)
@@ -492,7 +500,7 @@ export async function create(api, start) {
       }
     }
     // Buildings: a bump, never a crash.
-    const hit = pushOut(lots, c, 1.4, c.y) || (c.y < 2 && bump(c, 1.2));
+    const hit = pushOut(lots, c, 1.4, c.y, roof) || (c.y < 2 && bump(c, 1.2));
     if (hit) {
       if (Math.abs(c.speed) > 6) {
         api.sfx("hit");
@@ -603,7 +611,7 @@ export async function create(api, start) {
       const a = Math.atan2(P.x, P.z) + Math.PI;
       const x = Math.max(-LIMIT + 4, Math.min(LIMIT - 4, P.x + Math.sin(a) * 60));
       const z = Math.max(-LIMIT + 4, Math.min(LIMIT - 4, P.z + Math.cos(a) * 60));
-      const node = carMesh(T, "#ffffff", false, true);
+      const node = carMesh(T, "#ffffff", false, true, F.kit.car);
       dyn.add(node);
       patrol = { node, x, z, y: 0, yaw: Math.atan2(P.x - x, P.z - z), speed: 0, slip: 0, meter: 1, air: false };
       api.call(t("The Sheepdog Patrol is coming!"));
@@ -806,7 +814,7 @@ export async function create(api, start) {
     const want = new T.Vector3(P.x - Math.sin(camYaw) * dist, P.y + up, P.z - Math.cos(camYaw) * dist);
     // Keep the camera out of buildings: pull it in toward the player.
     for (let k = 0; k < 6; k++) {
-      const top = floorAt(lots, want.x, want.z, 999);
+      const top = floorAt(lots, want.x, want.z, 999, roof);
       if (want.y > top + 0.5) break;
       want.lerp(new T.Vector3(P.x, P.y + up, P.z), 0.3);
     }
@@ -928,8 +936,13 @@ const boxGeo = (T) => {
   return g;
 };
 
-/** A small arcade car: body, cabin, wheels, lamps. Patrol cars get a siren. */
-export function carMesh(T, paint, hop = false, patrol = false) {
+/**
+ * A small arcade car: body, cabin, wheels, lamps. Patrol cars get a siren.
+ * Each universe builds its cars its own way (the flavour's kit.car): a glide
+ * car with an under-glow, a round bubble car, a tall wagon or a pickup with a
+ * wool bale. The size on the road is the same for all four.
+ */
+export function carMesh(T, paint, hop = false, patrol = false, style = "glide") {
   const g = new T.Group();
   const add = (geo, m, x, y, z, sx, sy, sz) => {
     const o = new T.Mesh(geo, m);
@@ -941,28 +954,83 @@ export function carMesh(T, paint, hop = false, patrol = false) {
   };
   const b = boxGeo(T);
   const body = mat(T, paint, { rough: 0.35, metal: 0.2 });
-  add(b, body, 0, 0.32, 0, 2.0, 0.62, 4.1);
-  add(b, mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 }), 0, 0.92, -0.25, 1.7, 0.55, 2.0);
-  if (hop) add(b, mat(T, "#2a2550"), 0, 1.48, -0.25, 0.9, 0.22, 0.5);
-  add(b, mat(T, "#fff6c8", { glow: "#fff6c8", glowI: 0.8 }), 0, 0.55, 2.06, 1.6, 0.16, 0.06);
-  add(b, mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 }), 0, 0.55, -2.06, 1.6, 0.14, 0.06);
+  const glass = mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 });
+  // Clear glass for the cabins a driver sits inside.
+  const clear = mat(T, "#bfe6ff", { rough: 0.1, metal: 0.3 });
+  clear.transparent = true;
+  clear.opacity = 0.5;
+  clear.depthWrite = false;
+  const wood = mat(T, "#6b4a32", { rough: 0.9 });
+  const lampF = mat(T, "#fff6c8", { glow: "#fff6c8", glowI: 0.8 });
+  const lampR = mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 });
+  // Where the driver sits (z) and how high the cabin's roof is.
+  let seat = -0.25, top = 1.48, wheel = 1, wheelW = 1;
+  if (style === "bubble") {
+    add(b, body, 0, 0.3, 0, 2.0, 0.72, 3.8);
+    add(new T.SphereGeometry(1, 18, 12), clear, 0, 1.0, -0.2, 0.92, 0.78, 1.25).castShadow = false;
+    for (const sx of [-1, 1]) add(new T.SphereGeometry(0.24, 12, 10), lampF, sx * 0.62, 0.72, 1.86, 1, 1, 0.6);
+    add(b, lampR, 0, 0.6, -1.92, 1.5, 0.16, 0.06);
+    seat = -0.2;
+    top = 1.78;
+    wheel = 1.28;
+    wheelW = 1.2;
+  } else if (style === "wagon") {
+    // An open wagon under a wooden canopy on four posts.
+    add(b, body, 0, 0.36, 0, 1.9, 0.5, 4.0);
+    add(b, body, 0, 0.86, -0.35, 1.8, 0.5, 2.5);
+    add(b, wood, 0, 0.3, 0, 2.06, 0.12, 4.1);
+    for (const [px, pz] of [[-0.82, 0.8], [0.82, 0.8], [-0.82, -1.5], [0.82, -1.5]]) add(b, wood, px, 1.36, pz, 0.1, 0.56, 0.1);
+    add(b, wood, 0, 1.9, -0.35, 1.95, 0.1, 2.75);
+    add(b, clear, 0, 1.36, 0.86, 1.6, 0.5, 0.05).castShadow = false;
+    add(b, lampF, 0, 0.62, 2.01, 1.3, 0.2, 0.06);
+    add(b, lampR, 0, 0.6, -2.01, 1.4, 0.14, 0.06);
+    seat = -0.35;
+    top = 2.0;
+    wheel = 1.18;
+    wheelW = 0.6;
+  } else if (style === "pickup") {
+    add(b, body, 0, 0.34, 0, 2.0, 0.6, 4.3);
+    add(b, clear, 0, 0.94, 0.45, 1.86, 0.78, 1.5).castShadow = false;
+    add(b, body, 0, 1.72, 0.45, 1.92, 0.1, 1.56);
+    // The bed's sides and its load: a bale of wool.
+    for (const sx of [-1, 1]) add(b, body, sx * 0.93, 0.94, -1.2, 0.14, 0.32, 1.8);
+    add(b, body, 0, 0.94, -2.08, 2.0, 0.32, 0.14);
+    add(new T.IcosahedronGeometry(1, 1), mat(T, "#f4efe4", { rough: 1 }), 0, 1.3, -1.15, 0.78, 0.5, 0.72);
+    add(b, lampF, 0, 0.6, 2.16, 1.6, 0.16, 0.06);
+    add(b, lampR, 0, 0.6, -2.16, 1.6, 0.14, 0.06);
+    seat = 0.45;
+    top = 1.82;
+    wheel = 1.1;
+  } else {
+    add(b, body, 0, 0.32, 0, 2.0, 0.62, 4.1);
+    add(b, glass, 0, 0.92, -0.25, 1.7, 0.55, 2.0);
+    add(b, lampF, 0, 0.55, 2.06, 1.6, 0.16, 0.06);
+    add(b, lampR, 0, 0.55, -2.06, 1.6, 0.14, 0.06);
+    // The glide car's under-glow: a pool of light on the road beneath it.
+    add(b, new T.MeshBasicMaterial({ color: "#7ef9ff", transparent: true, opacity: 0.55, depthWrite: false, blending: T.AdditiveBlending }), 0, 0.03, 0, 2.5, 0.03, 4.6).castShadow = false;
+  }
+  if (hop) add(b, mat(T, "#2a2550"), 0, top, seat, 0.9, 0.22, 0.5);
   const wg = new T.CylinderGeometry(0.38, 0.38, 0.3, 14);
   wg.rotateZ(Math.PI / 2);
   const wm = mat(T, "#1f1b2e");
   const wheels = [];
-  for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]]) wheels.push(add(wg, wm, x, 0.38, z, 1, 1, 1));
+  for (const [x, z] of [[-1, 1.35], [1, 1.35], [-1, -1.35], [1, -1.35]]) wheels.push(add(wg, wm, x, 0.38 * wheel, z, wheelW, wheel, wheel));
   g.userData.wheels = wheels;
+  g.userData.seat = seat;
+  g.userData.style = style;
   if (patrol) {
-    const siren = [add(b, new T.MeshBasicMaterial({ color: "#4fb4ff" }), -0.35, 1.2, -0.2, 0.5, 0.18, 0.3), add(b, new T.MeshBasicMaterial({ color: "#ff5fa8" }), 0.35, 1.2, -0.2, 0.5, 0.18, 0.3)];
+    // The lamps sit on the roof, where the street can see them flash.
+    const y = top;
+    const siren = [add(b, new T.MeshBasicMaterial({ color: "#4fb4ff" }), -0.35, y, seat + 0.05, 0.5, 0.18, 0.3), add(b, new T.MeshBasicMaterial({ color: "#ff5fa8" }), 0.35, y, seat + 0.05, 0.5, 0.18, 0.3)];
     g.userData.siren = siren;
     // The patrol's driver: a friendly sheepdog.
     const head = new T.Mesh(new T.SphereGeometry(0.32, 14, 10), mat(T, "#6b4a2b"));
-    head.position.set(0, 1.25, 0.1);
+    head.position.set(0, 1.25, seat + 0.35);
     g.add(head);
     for (const s of [-1, 1]) {
       const ear = new T.Mesh(new T.SphereGeometry(0.13, 8, 6), mat(T, "#2b1d12"));
       ear.scale.set(0.6, 1.4, 0.6);
-      ear.position.set(s * 0.26, 1.35, 0.05);
+      ear.position.set(s * 0.26, 1.35, seat + 0.3);
       g.add(ear);
     }
   }
@@ -970,14 +1038,14 @@ export function carMesh(T, paint, hop = false, patrol = false) {
 }
 
 // A driver seen through the windscreen: a puff of wool with a face.
-function headMesh(T, wool) {
+function headMesh(T, wool, seat = -0.25) {
   const g = new T.Group();
   const puff = new T.Mesh(new T.IcosahedronGeometry(0.42, 1), mat(T, wool, { rough: 1 }));
-  puff.position.set(0, 1.28, -0.1);
+  puff.position.set(0, 1.28, seat + 0.15);
   g.add(puff);
   const face = new T.Mesh(new T.SphereGeometry(0.24, 10, 8), mat(T, "#3a2d3f"));
   face.scale.set(1, 1.1, 0.8);
-  face.position.set(0, 1.22, 0.22);
+  face.position.set(0, 1.22, seat + 0.47);
   g.add(face);
   return g;
 }
@@ -1078,13 +1146,37 @@ export function buildCity(T, F, make) {
   };
   paneSet(dark, mat(T, "#2b3350", { rough: 0.15, metal: 0.5 }));
   paneSet(lit, mat(T, "#ffe9b0", { glow: "#ffd98a", glowI: 0.35 + F.glow * 0.6, rough: 0.3 }));
+  const walls = [];
   lots.forEach((l, i) => {
     const pal = l.kind === "shop" ? F.quarters.shop : F.quarters[l.quarter] || F.quarters.old;
     col.set(pal[Math.floor(rnd() * pal.length)]);
+    walls.push(col.getHex());
     houses.setMatrixAt(i, m4.compose(v3.set(l.x, 0, l.z), q4.identity(), s3.set(l.w, l.h, l.d)));
     houses.setColorAt(i, col);
   });
   group.add(houses);
+  // The universe's own roofs over the houses, shops and warehouses, and what
+  // stands on them. A separate dice, so the streets below stay the same.
+  const kit = F.kit;
+  const dice = seeded(41);
+  const stacks = [];
+  if (kit.roof !== "flat") group.add(roofMesh(T, lots, F, walls, dice));
+  if (kit.roof === "gable") {
+    // Brick chimneys on the ridges of the houses.
+    const homes = lots.filter((l) => l.kind === "house" && roofRise(l, kit.roof));
+    const stack = new T.InstancedMesh(b, mat(T, "#7a3a2a", { rough: 0.9 }), homes.length);
+    const pot = new T.InstancedMesh(b, mat(T, "#2a2a2e", { rough: 0.8 }), homes.length);
+    homes.forEach((l, i) => {
+      const along = (dice() < 0.5 ? -1 : 1) * (Math.max(l.w, l.d) / 2 - 2.2);
+      const x = l.x + (ridgeAlongX(l) ? along : 0), z = l.z + (ridgeAlongX(l) ? 0 : along);
+      const y = l.h + roofRise(l, kit.roof) - 0.6;
+      stack.setMatrixAt(i, m4.compose(v3.set(x, y, z), q4.identity(), s3.set(0.9, 1.8, 0.9)));
+      pot.setMatrixAt(i, m4.compose(v3.set(x, y + 1.8, z), q4.identity(), s3.set(0.5, 0.3, 0.5)));
+      stacks.push({ x, z, r: 0.55, y0: y, y1: y + 2.1 });
+    });
+    stack.castShadow = true;
+    group.add(stack, pot);
+  }
   // A kerb round every block.
   const kerbs = new T.InstancedMesh(b, mat(T, "#d8d4e0", { rough: 0.9 }), BLOCKS * BLOCKS * 4);
   let ki = 0;
@@ -1094,10 +1186,22 @@ export function buildCity(T, F, make) {
         kerbs.setMatrixAt(ki++, m4.compose(v3.set(blockCentre(bx) + dx, 0, blockCentre(bz) + dz), q4.identity(), s3.set(w, 0.2, d)));
   group.add(kerbs);
   // Roof boxes and signs on the tall towers.
-  const tops = lots.filter((l) => l.h > 9);
+  const tops = lots.filter((l) => l.h > 9 && !roofRise(l, kit.roof));
   const roof = new T.InstancedMesh(b, mat(T, "#9a98a8", { rough: 0.6, metal: 0.3 }), tops.length);
   tops.forEach((l, i) => roof.setMatrixAt(i, m4.compose(v3.set(l.x + l.w * 0.2, l.h, l.z - l.d * 0.15), q4.identity(), s3.set(2.2, 1.6, 2.2))));
   group.add(roof);
+  if (kit.roof === "flat") {
+    // The RocketSheep's skyline: aerials with a beacon on the tall towers.
+    const high = lots.filter((l) => l.kind === "tower" && l.h > 20);
+    const aerial = new T.InstancedMesh(b, mat(T, "#c8c0d8", { metal: 0.6, rough: 0.35 }), high.length);
+    const beacon = new T.InstancedMesh(b, new T.MeshBasicMaterial({ color: "#ff5fa8" }), high.length);
+    high.forEach((l, i) => {
+      const x = l.x + l.w * 0.2, z = l.z - l.d * 0.15, hgt = 5 + dice() * 5;
+      aerial.setMatrixAt(i, m4.compose(v3.set(x, l.h + 1.6, z), q4.identity(), s3.set(0.14, hgt, 0.14)));
+      beacon.setMatrixAt(i, m4.compose(v3.set(x, l.h + 1.6 + hgt, z), q4.identity(), s3.set(0.4, 0.4, 0.4)));
+    });
+    group.add(aerial, beacon);
+  }
   const signLots = lots.filter((l) => l.quarter === "neon" || l.kind === "shop");
   const signs = new T.InstancedMesh(b, new T.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: F.glow * 0.6, roughness: 0.4 }), signLots.length);
   signLots.forEach((l, i) => {
@@ -1113,7 +1217,7 @@ export function buildCity(T, F, make) {
     .filter((l) => l.kind === "shop")
     .forEach((l, i) => {
       const tag = label(shopNames[i % 4], { size: 46, width: 1.4, bg: F.signs[i % F.signs.length] + "dd", color: "#1a0b4a" });
-      tag.position.set(l.x, l.h + 1.4, l.z);
+      tag.position.set(l.x, l.h + roofRise(l, kit.roof) + 1.4, l.z);
       group.add(tag);
     });
 
@@ -1131,24 +1235,38 @@ export function buildCity(T, F, make) {
         } else if (!ramps.some((r) => Math.hypot(r[0] - x, r[1] - z) < 7)) trees.push([x, z]);
       }
     }
+  // Each universe grows its own trees on the same spots: a trunk and a crown
+  // of one to three parts, each tree a slightly different green.
+  const tree = TREES[kit.tree] || TREES.ball;
   const trunk = new T.InstancedMesh(b, mat(T, "#6b4a32"), trees.length);
-  const crownG = new T.SphereGeometry(1, 10, 8);
-  const crown = new T.InstancedMesh(crownG, mat(T, F.grass, { rough: 0.9 }), trees.length);
-  trees.forEach(([x, z], i) => {
-    trunk.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(0.35, 2.4, 0.35)));
-    crown.setMatrixAt(i, m4.compose(v3.set(x, 3.2, z), q4.identity(), s3.set(1.8, 1.6, 1.8)));
-  });
-  trunk.castShadow = crown.castShadow = true;
-  group.add(trunk, crown);
+  trees.forEach(([x, z], i) => trunk.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(tree.trunk[0], tree.trunk[1], tree.trunk[0]))));
+  trunk.castShadow = true;
+  group.add(trunk);
+  const ballG = new T.SphereGeometry(1, 10, 8);
+  const coneG = new T.ConeGeometry(1, 1, 9);
+  coneG.translate(0, 0.5, 0);
+  const tones = trees.map(() => (dice() - 0.5) * 0.07);
+  for (const [shape, dx, y, dz, sx, sy, sz, shade] of tree.parts) {
+    const crown = new T.InstancedMesh(shape === "cone" ? coneG : ballG, mat(T, "#ffffff", { rough: 0.9 }), trees.length);
+    trees.forEach(([x, z], i) => {
+      crown.setMatrixAt(i, m4.compose(v3.set(x + dx, y, z + dz), q4.identity(), s3.set(sx, sy, sz)));
+      crown.setColorAt(i, col.set(F.grass).offsetHSL(0, 0, shade + tones[i]));
+    });
+    crown.castShadow = true;
+    group.add(crown);
+  }
   const lamps = [];
   for (let a = 0; a < BLOCKS; a++) for (let c = 0; c < BLOCKS; c++) lamps.push([line(a) + ROAD / 2 + 1, line(c) + ROAD / 2 + 1]);
-  const pole = new T.InstancedMesh(b, mat(T, "#3a3550", { metal: 0.5, rough: 0.4 }), lamps.length);
-  const bulb = new T.InstancedMesh(b, new T.MeshBasicMaterial({ color: "#fff1b8" }), lamps.length);
-  lamps.forEach(([x, z], i) => {
-    pole.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(0.18, 5, 0.18)));
-    bulb.setMatrixAt(i, m4.compose(v3.set(x, 5, z), q4.identity(), s3.set(0.5, 0.3, 0.5)));
-  });
-  group.add(pole, bulb);
+  // Street lamps, in the universe's style: a post and the parts on it.
+  const lamp = LAMPS[kit.lamp] || LAMPS.mast;
+  const pole = new T.InstancedMesh(b, mat(T, lamp.post[0], { metal: lamp.post[3] ?? 0.5, rough: 0.4 }), lamps.length);
+  lamps.forEach(([x, z], i) => pole.setMatrixAt(i, m4.compose(v3.set(x, 0, z), q4.identity(), s3.set(lamp.post[1], lamp.post[2], lamp.post[1]))));
+  group.add(pole);
+  for (const [shape, color, y, sx, sy, sz, lit] of lamp.parts) {
+    const part = new T.InstancedMesh(shape === "ball" ? ballG : b, lit ? new T.MeshBasicMaterial({ color }) : mat(T, color, { rough: 0.6 }), lamps.length);
+    lamps.forEach(([x, z], i) => part.setMatrixAt(i, m4.compose(v3.set(x, y, z), q4.identity(), s3.set(sx, sy, sz))));
+    group.add(part);
+  }
 
   // Stunt ramps.
   for (const [x, z, yaw, len, h] of ramps) {
@@ -1218,7 +1336,89 @@ export function buildCity(T, F, make) {
   group.traverse((o) => o.isMesh && (o.userData.shared = true));
   // Tree trunks and lamp posts: thin posts a car or a sheep bumps into.
   const posts = [...trees.map(([x, z]) => ({ x, z, r: 0.45 })), ...lamps.map(([x, z]) => ({ x, z, r: 0.2 }))];
-  return { group, lots, posts };
+  return { group, lots, posts, stacks };
+}
+
+// Each universe's trees: the trunk's [width, height] and the crown's parts,
+// [shape, dx, y, dz, sx, sy, sz, lighter or darker].
+const TREES = {
+  ball: { trunk: [0.35, 2.4], parts: [["ball", 0, 3.2, 0, 1.8, 1.6, 1.8, 0]] },
+  puff: { trunk: [0.42, 2.2], parts: [["ball", 0, 3.0, 0, 1.7, 1.5, 1.7, 0], ["ball", 0.95, 3.9, 0.3, 1.1, 1.0, 1.1, 0.07], ["ball", -0.85, 4.1, -0.4, 1.2, 1.1, 1.2, -0.05]] },
+  cypress: { trunk: [0.26, 1.2], parts: [["cone", 0, 1.0, 0, 1.15, 5.6, 1.15, -0.08]] },
+  oak: { trunk: [0.5, 2.6], parts: [["ball", 0, 3.6, 0, 2.5, 1.7, 2.5, -0.05], ["ball", 0.9, 4.5, -0.5, 1.5, 1.2, 1.5, 0.03]] },
+};
+// Each universe's street lamps: the post's [colour, width, height, metalness]
+// and the parts on it, [shape, colour, y, sx, sy, sz, lit].
+const LAMPS = {
+  mast: { post: ["#3a3550", 0.18, 5], parts: [["box", "#fff1b8", 5, 0.5, 0.3, 0.5, true]] },
+  globe: { post: ["#ff8fd0", 0.24, 4.3, 0], parts: [["ball", "#fff6d8", 4.75, 0.55, 0.55, 0.55, true], ["box", "#ff5fa8", 0, 0.5, 0.3, 0.5, false]] },
+  lantern: { post: ["#6b4a32", 0.22, 3.6, 0], parts: [["box", "#ffd98a", 3.6, 0.55, 0.7, 0.55, true], ["box", "#3a3028", 4.3, 0.8, 0.12, 0.8, false]] },
+  iron: { post: ["#1f2226", 0.16, 4.6, 0.7], parts: [["box", "#1f2226", 4.25, 1.0, 0.08, 0.08, false], ["box", "#ffe9b0", 4.6, 0.4, 0.5, 0.4, true], ["box", "#1f2226", 5.1, 0.52, 0.1, 0.52, false]] },
+};
+
+/**
+ * Every shaped roof of the city in one mesh. Slopes take the universe's roof
+ * colours; the wall that closes a gable or a vault keeps its house's colour.
+ * The shapes are the ones roofAt() gives the physics, plus the eaves.
+ */
+function roofMesh(T, lots, F, walls, dice) {
+  const kind = F.kit.roof;
+  const pos = [], tint = [];
+  const c = new T.Color(), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), N = new T.Vector3(), O = new T.Vector3();
+  lots.forEach((l, i) => {
+    const rise = roofRise(l, kind);
+    if (!rise) return;
+    const alongX = ridgeAlongX(l);
+    const L = Math.max(l.w, l.d) / 2, S = Math.min(l.w, l.d) / 2;
+    // From roof coordinates (a along the ridge, y over the walls, k across) to the world.
+    const at = (a, y, k) => (alongX ? [l.x + a, l.h + y, l.z + k] : [l.x + k, l.h + y, l.z + a]);
+    O.set(l.x, l.h, l.z);
+    const tri = (p, q, r, hex) => {
+      A.fromArray(p), B.fromArray(q), C.fromArray(r);
+      N.subVectors(B, A).cross(C.clone().sub(A));
+      if (N.lengthSq() < 1e-6) return;
+      // Faces look away from the middle of the house.
+      const out = N.dot(A.clone().add(B).add(C).divideScalar(3).sub(O)) >= 0;
+      for (const v of out ? [p, q, r] : [p, r, q]) pos.push(...v);
+      c.set(hex);
+      for (let k = 0; k < 3; k++) tint.push(c.r, c.g, c.b);
+    };
+    const quad = (p, q, r, s, hex) => (tri(p, q, r, hex), tri(p, r, s, hex));
+    const tile = c.set(F.roofs[Math.floor(dice() * F.roofs.length)]).getHex();
+    const wall = walls[i];
+    const eave = 0.35, drop = (rise * eave) / S;
+    if (kind === "gable") {
+      const over = 0.3;
+      for (const k of [-1, 1]) quad(at(-L - over, -drop, k * (S + eave)), at(L + over, -drop, k * (S + eave)), at(L + over, rise, 0), at(-L - over, rise, 0), tile);
+      for (const e of [-1, 1]) tri(at(e * L, 0, -S), at(e * L, 0, S), at(e * L, rise, 0), wall);
+    } else if (kind === "hip") {
+      const R = L - S;
+      for (const k of [-1, 1]) quad(at(-L - eave, -drop, k * (S + eave)), at(L + eave, -drop, k * (S + eave)), at(R, rise, 0), at(-R, rise, 0), tile);
+      for (const e of [-1, 1]) tri(at(e * (L + eave), -drop, -S - eave), at(e * (L + eave), -drop, S + eave), at(e * R, rise, 0), tile);
+    } else {
+      // A vault: a rounded loaf, closed at both ends by the wall.
+      const n = 8;
+      const arc = Array.from({ length: n + 1 }, (_, j) => {
+        const k = -S + (2 * S * j) / n;
+        return [k, rise * (1 - (k / S) ** 2)];
+      });
+      for (let j = 0; j < n; j++) {
+        quad(at(-L, arc[j][1], arc[j][0]), at(L, arc[j][1], arc[j][0]), at(L, arc[j + 1][1], arc[j + 1][0]), at(-L, arc[j + 1][1], arc[j + 1][0]), tile);
+        for (const e of [-1, 1]) tri(at(e * L, 0, 0), at(e * L, arc[j][1], arc[j][0]), at(e * L, arc[j + 1][1], arc[j + 1][0]), wall);
+      }
+    }
+  });
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(tint, 3));
+  geo.computeVertexNormals();
+  const m = mat(T, "#ffffff", { rough: 0.8 });
+  m.vertexColors = true;
+  m.side = T.DoubleSide;
+  const mesh = new T.Mesh(geo, m);
+  mesh.name = "ff.play.lowfold.roofs";
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
 }
 
 function landmark(T, F, x, z, make) {

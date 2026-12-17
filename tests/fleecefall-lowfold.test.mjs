@@ -174,3 +174,105 @@ test("every universe has a full flavour and an unknown one falls back to The Roc
   assert.equal(new Set(Object.values(L.flavours).map((f) => f.landmark)).size, 4, "a landmark each");
   assert.equal(L.flavourOf("nope"), L.flavours.rocketsheep);
 });
+
+// ---- Each universe's kit (roofs, trees, lamps, cars) ---------------------------
+const universes = ["rocketsheep", "cartoonsheep", "hand-of-yhwh", "real-sheep"];
+const shaped = L.roofKinds.filter((k) => k !== "flat");
+
+test("every universe has its own kit of roofs, trees, lamps and cars, and The RocketSheep keeps flat roofs", () => {
+  for (const part of ["roof", "tree", "lamp", "car"]) {
+    const used = universes.map((id) => L.flavours[id].kit[part]);
+    for (const k of used) assert.ok(L.kitParts[part].includes(k), `${part} ${k}`);
+    assert.equal(new Set(used).size, 4, `four different ${part}s`);
+  }
+  for (const id of universes) assert.ok(L.flavours[id].roofs.length >= 2, id + " roof colours");
+  assert.equal(L.flavours.rocketsheep.kit.roof, "flat");
+});
+
+test("a flat roof is the building's top; towers, hangars and the depot are flat in every universe", () => {
+  for (const l of lots) {
+    assert.equal(L.roofRise(l, "flat"), 0);
+    assert.equal(L.roofRise(l), 0);
+    assert.equal(L.roofRise(l, "thatch"), 0, "an unknown roof is flat");
+    assert.equal(L.floorAt(lots, l.x, l.z, 99), l.h);
+    assert.equal(L.floorAt(lots, l.x, l.z, 99, "flat"), l.h);
+    if (["tower", "hangar", "depot"].includes(l.kind)) for (const k of shaped) assert.equal(L.roofRise(l, k), 0, l.kind);
+  }
+});
+
+test("shaped roofs rise from the eaves to the ridge and a sheep can walk all the way over them", () => {
+  for (const kind of shaped) {
+    const roofed = lots.filter((l) => L.roofRise(l, kind) > 0);
+    assert.ok(roofed.length >= 60, kind + " roofs most of Old Fold and the harbour");
+    for (const l of roofed) {
+      const rise = L.roofRise(l, kind);
+      assert.ok(rise >= 1.5 && rise <= 4, `${kind} rise ${rise}`);
+      assert.equal(L.roofAt(l, l.x, l.z, kind), rise, "highest in the middle");
+      // Across the ridge and along it, one running step at a time (0.33 m).
+      for (const [ax, az] of [[1, 0], [0, 1]]) {
+        const half = (ax ? l.w : l.d) / 2;
+        let last = null;
+        // A walker that starts on the eaves and keeps whatever floor it is given.
+        let y = l.h;
+        for (let s = -half + 0.01; s < half; s += 0.33) {
+          const x = l.x + ax * s, z = l.z + az * s;
+          const h = L.roofAt(l, x, z, kind);
+          assert.ok(h >= 0 && h <= rise + 1e-9);
+          // Walking in from a gable end starts at the wall; everywhere else each step is small.
+          if (last !== null) assert.ok(Math.abs(h - last) < 0.45, `${kind} step ${(h - last).toFixed(2)} on ${l.w}x${l.d}`);
+          last = h;
+          if (s === -half + 0.01 && h > 0.5) y = l.h + h; // dropped onto a gable end from above
+          const floor = L.floorAt(lots, x, z, y, kind);
+          assert.ok(Math.abs(floor - (l.h + h)) < 1e-9, `${kind}: the floor is the roof (${floor} against ${l.h + h})`);
+          y = floor;
+          // Standing on the roof, nothing pushes the sheep off it.
+          const p = { x, z };
+          assert.equal(L.pushOut([l], p, 0.45, y, kind), null);
+        }
+      }
+      // The eaves are level with the walls.
+      assert.ok(L.roofAt(l, l.x + l.w / 2, l.z + l.d / 2, kind) < 1e-9);
+    }
+  }
+});
+
+test("a gable end and a vault's end are walls; a hip slopes down to every wall", () => {
+  const house = lots.find((l) => l.kind === "house" && l.w === 32);
+  const end = house.x + house.w / 2;
+  for (const kind of ["gable", "vault"]) {
+    const rise = L.roofRise(house, kind);
+    // Flying at the end wall below the ridge: pushed back out, as by any wall.
+    const p = { x: end + 0.2, z: house.z };
+    assert.equal(L.pushOut([house], p, 0.45, house.h + rise - 0.5, kind), house, kind);
+    assert.ok(p.x >= end + 0.45 - 1e-9);
+    // Above the ridge there is nothing to bump.
+    assert.equal(L.pushOut([house], { x: end + 0.2, z: house.z }, 0.45, house.h + rise, kind), null);
+  }
+  // With a flat roof the same sheep is above the walls and flies on.
+  assert.equal(L.pushOut([house], { x: end + 0.2, z: house.z }, 0.45, house.h + 1, "flat"), null);
+  // A hip has no end wall: just above the eaves is clear on every side.
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const p = { x: house.x + dx * (house.w / 2 + 0.2), z: house.z + dz * (house.d / 2 + 0.2) };
+    assert.equal(L.pushOut([house], p, 0.45, house.h + 0.3, "hip"), null);
+  }
+  // Below the eaves every roof's house is a wall, as before.
+  for (const kind of L.roofKinds) assert.equal(L.pushOut([house], { x: end + 0.2, z: house.z }, 0.45, house.h - 1, kind), house);
+});
+
+test("the same ten bells in every universe; a roof bell hangs a metre over that universe's roof", () => {
+  const flat = L.bells(lots);
+  for (const id of universes) {
+    const kind = L.flavours[id].kit.roof;
+    const bells = L.bells(lots, kind);
+    assert.equal(bells.length, 10);
+    bells.forEach(([x, y, z], i) => {
+      assert.equal(x, flat[i][0]);
+      assert.equal(z, flat[i][2]);
+      const l = L.lotAt(lots, x, z);
+      if (!l || flat[i][1] < l.h) return assert.equal(y, flat[i][1], "a bell on the ground is where it was");
+      assert.ok(Math.abs(y - 1 - (l.h + L.roofAt(l, x, z, kind))) < 1e-9, `${id} bell ${i}`);
+      assert.ok(Math.abs(L.floorAt(lots, x, z, y, kind) - (y - 1)) < 1e-9, "a sheep under it stands on the roof");
+      assert.ok(y - 1 <= 24, "the jetpack reaches it");
+    });
+  }
+});

@@ -3,7 +3,10 @@ map's Lowfold stop lands on the Skyport; the Groundlift drops the sheep into
 free roam; walking, getting into a Hop car and driving work; Wool Express runs
 to its results card, pays Wool as a guest and *Back to the streets* returns to
 free roam where the job ended; Leave goes back up to the Skyport; the city
-also loads in the CartoonSheep universe. No page errors anywhere.
+also loads in the CartoonSheep universe; and in each universe with roofs of
+its own (CartoonSheep vaults, Hand of YHWH hips, The Real Sheep gables) the
+sheep lands on a house roof, rings the bell on its ridge and walks down the
+slope. No page errors anywhere.
 Serve the repository root, then run
 python tests/fleecefall-lowfold.py http://localhost:8021/"""
 import json
@@ -30,6 +33,17 @@ def wait(page, expr, timeout=90):
             pass
         time.sleep(0.25)
     raise AssertionError('timed out waiting for ' + expr)
+
+
+def roof_y(kind, z):
+    """How high the roof of the 32 x 15 m house at (-27, -143.5) stands at z:
+    9.5 m to the eaves, the ridge along x (docs/fleecefall/lowfold.md)."""
+    half, rise = 7.5, {'gable': 3.2, 'vault': 3.2, 'hip': 3.8}[kind]
+    edge = max(0.0, half - abs(z + 143.5))
+    if kind == 'hip':
+        return 9.5 + rise * min(1.0, edge / half)
+    u = 1 - min(1.0, edge / half)
+    return 9.5 + rise * ((1 - u * u) if kind == 'vault' else (1 - u))
 
 
 def snap(page, name):
@@ -148,8 +162,37 @@ with sync_playwright() as pw:
     wait(page, 'fleecefall.play.state.info.time > 0')
     snap(page, 'cartoonsheep-stunts')
     page.evaluate('fleecefall.play.leave()')
+
+    # Each universe roofs the same houses its own way, and a roof is solid:
+    # dropped over the long house at the top of Old Fold, the sheep lands on
+    # its ridge under the Golden Bell there, then walks down the slope.
+    for universe, kind in [('cartoonsheep', 'vault'), ('hand-of-yhwh', 'hip'), ('real-sheep', 'gable')]:
+        if universe != 'cartoonsheep':
+            page.goto(ff + '?universe=' + universe)
+            wait(page, 'window.fleecefall !== undefined')
+        page.evaluate('fleecefall.play.start("lowfold", "roam")')
+        in_game(page, 'roam')
+        i = info(page)
+        assert i['universe'] == universe and i['kit']['roof'] == kind, i
+        page.evaluate('fleecefall.play.fast(8)')
+        page.evaluate('fleecefall.play.teleport(-27, -143.5, 0, 16)')
+        wait(page, 'fleecefall.play.state.info.grounded && fleecefall.play.state.info.y > 9')
+        i = info(page)
+        assert abs(i['y'] - roof_y(kind, -143.5)) < 0.05, (universe, i)
+        wait(page, 'fleecefall.save.progress.lowfold.bells.includes(2)')
+        assert info(page)['bells'] >= 1
+        snap(page, universe + '-roof')
+        page.evaluate('fleecefall.play.fast(1)')
+        page.keyboard.down('KeyW')
+        wait(page, 'fleecefall.play.state.info.z > -141.5')
+        page.keyboard.up('KeyW')
+        time.sleep(0.4)
+        i = info(page)
+        assert -141.5 < i['z'] < -136.2 and i['grounded'], (universe, i)
+        assert abs(i['y'] - roof_y(kind, i['z'])) < 0.05, (universe, i, roof_y(kind, i['z']))
+        page.evaluate('fleecefall.play.leave()')
     page.goto(ff + '?universe=rocketsheep')
 
     assert not errors, errors
-    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts')
+    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes')
     browser.close()

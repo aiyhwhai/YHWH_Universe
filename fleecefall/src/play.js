@@ -42,7 +42,7 @@ export const modules = {
   "ring-rally": () => import("./game-sky.js?v=3c4853deb16d"),
   "sky-mail": () => import("./game-sky.js?v=3c4853deb16d"),
   "comet-chase": () => import("./game-sky.js?v=3c4853deb16d"),
-  lowfold: () => import("./game-lowfold.js?v=50064272d30d"),
+  lowfold: () => import("./game-lowfold.js?v=fd160b6fe7d2"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
