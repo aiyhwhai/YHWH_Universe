@@ -204,6 +204,36 @@ test("pilots load only when shown, and dress in place with a working rig", async
   assert.ok(!fetched.some((f) => /beetjicee|supernova|island\//.test(f)), "models nobody shows stay on the server");
 });
 
+test("a universe's pilot brings a part of its own into the rig: Sheep Devil's tail swishes", async () => {
+  // A copy of the module that plays in CartoonSheep: its map over the game's.
+  const cs = await import("../fleecefall/src/models.js?cartoonsheep");
+  await cs.loadOverrides(mapUrl.href, new URL("fleecefall/universes/cartoonsheep/models.json", root).href);
+  const devil = cs.make("ff.sheep", { look: "devil" });
+  const rig = devil.userData.rig;
+  await until(() => !devil.userData.placeholder, "Sheep Devil dressed");
+  assert.equal(devil.userData.rig, rig, "the rig object the game holds is kept");
+  assert.equal(rig.head?.name, "SheepDevil_Head");
+  assert.equal(rig.tail?.name, "SheepDevil_Tail", "the tail is its own part");
+  let inside = false;
+  for (let p = rig.tail; p; p = p.parent) inside ||= p === devil;
+  assert.ok(inside, "the tail belongs to him");
+  // Pivoted where it leaves the body: a swish swings the arrowhead sideways
+  // and leaves the root where it was.
+  devil.updateMatrixWorld(true);
+  const root0 = rig.tail.getWorldPosition(new cs.T.Vector3());
+  const side = () => new cs.T.Box3().setFromObject(rig.tail).getCenter(new cs.T.Vector3()).x;
+  const rest = side();
+  rig.tail.rotation.z = 0.25;
+  devil.updateMatrixWorld(true);
+  assert.ok(Math.abs(side() - rest) > 0.03, "the tail swings: " + rest + " to " + side());
+  assert.ok(rig.tail.getWorldPosition(new cs.T.Vector3()).distanceTo(root0) < 1e-6, "from its root");
+  assert.ok(root0.z < 0 && root0.y > 0.3, "behind him, off the ground: " + root0.toArray());
+  // A pilot with no such part gets none.
+  const god = cs.make("ff.sheep", { look: "god" });
+  await until(() => !god.userData.placeholder, "CartoonSheep's GodSheep dressed");
+  assert.equal(god.userData.rig.tail, undefined);
+});
+
 test("the Blender rocket keeps its launch flame and the player's paint, and the pad runs its own lights", async () => {
   const { make, T } = await import("../fleecefall/src/models.js");
   const red = make("ff.rocket", { paint: "#ff3366" });

@@ -1577,7 +1577,8 @@ function paintCopy(clone, name, color) {
 }
 // A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
 // flip, the head, and jet flames under the pack. The rig object is updated in
-// place, so code holding it keeps working.
+// place, so code holding it keeps working. A map may name one more part by
+// its node (Sheep Devil's `tail`): it joins the rig under that name.
 function dressPilot(group, rig, clone, o) {
   const body = new T.Group();
   body.name = "body";
@@ -1603,6 +1604,7 @@ function dressPilot(group, rig, clone, o) {
     return f;
   });
   Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+  for (const [part, node] of Object.entries(o.rig)) if (part !== "head" && typeof node === "string") rig[part] = clone.getObjectByName(node) || null;
 }
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
  * moving parts; a GLB override replaces the placeholder in place, and a pilot

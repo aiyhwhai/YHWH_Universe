@@ -48,7 +48,10 @@ uploaded), like the graphics setting.
   the game swaps the art in with no code of its own. The rig contract is the
   same: pilots name their head node and pack seat, the rocket its paint and
   flame, the pad its twelve lights, venues their sign (`Venue_Top`); pieces
-  and landmarks name their moving parts `spin`, `jet` and `cloth`.
+  and landmarks name their moving parts `spin`, `jet` and `cloth`. A pilot
+  may name one more part by its node, and it joins the rig under that name:
+  Sheep Devil's `tail` (`SheepDevil_Tail`, pivoted where it leaves the body),
+  which Lowfold swishes.
 - The engine needs three hooks only: `createEngine(canvas, { look })`,
   `particles(scene, max, look)`, and `setSky`/`setFog` deferring to the look.
 
@@ -72,8 +75,9 @@ with a bobbin of his own wool, and a whip tail with an arrowhead. The cape
 lies over his back in CartoonSheep and Hand of YHWH and hangs from his
 shoulders in The Real Sheep, where he stands upright like everyone else; the
 pack sits on the cape. He is mapped as `ff.sheep.devil` with the usual rig
-(`SheepDevil_Head`, a pack seat), so Lowfold can draw him as a pilot wherever
-a universe maps him.
+(`SheepDevil_Head`, a pack seat) and his tail as a part of its own
+(`rig.tail`), so Lowfold can draw him as a pilot wherever a universe maps
+him and still swish the tail.
 `assets/fleecefall/universes/cards/` holds the four switcher cards and
 `fonts/` the four OFL fonts (see its README).
 

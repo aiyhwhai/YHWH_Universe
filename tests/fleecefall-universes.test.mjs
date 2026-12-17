@@ -141,6 +141,9 @@ for (const u of art) {
       assert.ok(sheepLooks[look] || roster.has(look), name + " is a wardrobe or roster pilot");
       assert.ok(nodes.includes(entry.rig.head), `${u.id} ${name} has its head ${entry.rig.head}`);
       assert.ok(entry.rig.pack.length === 3 && entry.rig.pack.every(Number.isFinite), name + " pack seat");
+      // Any other part the game moves (Sheep Devil's tail) is a node of the model.
+      for (const [part, n] of Object.entries(entry.rig)) if (typeof n === "string") assert.ok(nodes.includes(n), `${u.id} ${name} has ${n} for its ${part}`);
+      if (look === "devil") assert.equal(entry.rig.tail, "SheepDevil_Tail", u.id + " gives Sheep Devil a tail to swish");
       // The wardrobe shows this universe's own portrait of the pilot.
       const portrait = new URL(`assets/fleecefall/universes/${u.id}/sheep/${sheepLooks[look]?.art ?? look}.webp`, root);
       assert.ok(existsSync(portrait), `${u.id} has a portrait of ${look}`);

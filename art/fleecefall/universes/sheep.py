@@ -6,7 +6,7 @@
 # anchors with the universe's own kit, so a party hat is a toy cone in
 # CartoonSheep, a wobbly paper cone in Hand of YHWH and a foil card cone in
 # The Real Sheep.
-import math, random
+import math, random, zlib
 from mathutils import Vector, Matrix, Euler, noise
 from common import *
 from kits import CartoonKit, HandKit, RealKit
@@ -15,6 +15,13 @@ from cast import CAST, BY_ID
 
 def V(*a):
     return Vector(a)
+
+
+def seed_of(text, k=1):
+    """A seed for a pilot's own randomness (fleece bumps, curls, crooked legs)
+    that is the same on every run, so a model and its portrait, built in two
+    Blender runs, are the same sheep. Python salts hash() per process."""
+    return (zlib.crc32(text.encode()) * k) & 0xffff
 
 
 def mirror_pts(pts):
@@ -27,7 +34,7 @@ def mirror_pts(pts):
 def cartoon_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
-    rnd = random.Random(hash(C["id"]) & 0xffff)
+    rnd = random.Random(seed_of(C["id"]))
     B = V(0, 0.05, 0.84)
     # Body: a cloud of overlapping lobes, fused and softened.
     parts = [sphere("lobe", None, B, 0.6, (1.0, 1.12, 0.78))]
@@ -110,7 +117,7 @@ def cartoon_sheep(C, S):
 def hand_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
-    rnd = random.Random((hash(C["id"]) * 7) & 0xffff)
+    rnd = random.Random(seed_of(C["id"], 7))
     B = V(0, 0.04, 1.06)
     body = sphere("wool", S.material(wool, "wool"), B, 1, (0.56, 0.7, 0.5), (0.12, 0, 0.04), seg=40, ring=24)
     freeze(body)
@@ -232,7 +239,7 @@ def hand_sheep(C, S):
 def real_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
-    rnd = random.Random((hash(C["id"]) * 13) & 0xffff)
+    rnd = random.Random(seed_of(C["id"], 13))
     off = rnd.random() * 40
 
     def locks(co, n, amp=0.045, freq=13.0):
@@ -793,11 +800,13 @@ def devil(S, A, C, P, style):
         tail = [t + V(0, 0.02, -0.05), t + V(0, 0.26, -0.12) * f, t + V(0.06, 0.46, 0.05) * f, t + V(0.12, 0.52, 0.32) * f, t + V(0.1, 0.42, 0.56) * f]
     A["over"] = over
 
-    # The whip tail and its arrowhead.
-    body.append(S.tube("tail", C["face"], tail, lambda u: (0.03 - 0.012 * u) * (f if not up else 0.8), cls="skin", sides=10))
+    # The whip tail and its arrowhead: a part of its own, pivoted where it
+    # leaves the body, so the game can swish it.
+    whip = S.tube("tail", C["face"], tail, lambda u: (0.03 - 0.012 * u) * (f if not up else 0.8), cls="skin", sides=10)
     aim = (tail[-1] - tail[-2]).normalized()
     tip = 0.19 * f if not up else 0.15
-    body.append(S.cyl("arrow", brim, tail[-1] + aim * tip * 0.42, tip * 0.48, tip, 0.003, rot=aim.to_track_quat("Z", "Y").to_euler(), scale=(1, 0.42, 1), cls="plastic", seg=16))
+    arrow = S.cyl("arrow", brim, tail[-1] + aim * tip * 0.42, tip * 0.48, tip, 0.003, rot=aim.to_track_quat("Z", "Y").to_euler(), scale=(1, 0.42, 1), cls="plastic", seg=16)
+    P.setdefault("parts", {})["Tail"] = dict(objs=[whip, arrow], pivot=tail[0].copy())
 
     # The gold chain, with a bobbin of his own red wool for a medallion.
     chain(S, A, P, gold=gold, coin=False)
@@ -816,7 +825,9 @@ BUILDERS = {"cartoon": (cartoon_sheep, CartoonKit), "hand": (hand_sheep, HandKit
 
 
 def build(style, sid):
-    """Build one pilot; returns (root, body_obj, head_obj, anchors)."""
+    """Build one pilot; returns (root, body_obj, head_obj, pack seat). A part
+    the game moves on its own (P["parts"], a tail to swish) becomes one more
+    node under the root, <Node>_<Part>, pivoted where it joins the body."""
     C = BY_ID[sid]
     fn, Kit = BUILDERS[style]
     S = Kit(seed=len(sid) * 17 + 3)
@@ -839,6 +850,11 @@ def build(style, sid):
     head.data.transform(Matrix.Translation(-piv))
     head.location = piv
     head.parent = root
+    for name, part in P.get("parts", {}).items():
+        o = join([q for q in part["objs"] if q], N + "_" + name)
+        o.data.transform(Matrix.Translation(-part["pivot"]))
+        o.location = part["pivot"]
+        o.parent = root
     return root, body, head, A["seat"]
 
 
