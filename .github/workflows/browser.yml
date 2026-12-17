@@ -65,9 +65,11 @@ jobs:
           mkdir -p logs shots
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
+            # (This script sits inside single quotes for xargs: no apostrophe
+            # in it, in a comment either. tests/workflows.test.mjs checks.)
             # Fleecefall draws every Blender model in software: allow it longer.
             # The accessibility runs take 10 to 12 minutes, too near 900 s, and
-            # so does the city's suite: 464 to 795 s, by the runner it lands on.
+            # so does the suite of the city: 464 to 795 s, by the runner it lands on.
             limit=900; case {} in fleecefall|fleecefall-games|fleecefall-a11y|fleecefall-a11y-large|fleecefall-lowfold) limit=1500;; esac
             # Unbuffered, so a run stopped at its limit still shows how far it got.
             if SHOTS=shots/{} PYTHONUNBUFFERED=1 timeout $limit python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
