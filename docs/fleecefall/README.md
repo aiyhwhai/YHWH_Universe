@@ -156,6 +156,7 @@ A pilot entry carries a `rig`, so the player code keeps driving the same parts a
 
 - `body` becomes a group around the whole model, so the walk bob, the airborne lean and the edge backflip move it as before. Pilots without leg joints waddle from foot to foot instead of swinging legs, and the head gives a slow idle nod and looks up while flying.
 - `head` is the GLB node named in `rig.head`, which sits at the neck pivot.
+- Any other part an entry names by its node joins the rig under that name. Sheep Devil's `tail` (in the art universes' maps) is the first: `swishTail` in `models.js` sways it at rest and flicks it wider at a run, and holds it still under reduced motion.
 - `rig.pack` seats the twin-rocket pack (`ff.pack`, the Engineer's own pack, 45 KB) on the pilot's back, and the two jet flames hang from its nozzles. The Engineer already wears one, so that entry lists the pack's nozzle exits (`rig.nozzles`) instead.
 - All numbers are in the GLB's own units, before `scale`.
 

@@ -7,7 +7,7 @@
 // when the player arrives, never at start-up. Nothing here asks for a wallet,
 // signs, trades, or shows a pretend transaction. The Buy Wool desk stays closed
 // until its legal check and security review (H4, H6).
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=e47057246c5f";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=90a554a841dc";
 import { esc, fmt, t as tr, openPanel } from "./ui.js?v=114611a80975";
 import { N_, language } from "./strings.js?v=3503204c4125";
 import { has, flag } from "./rules.js?v=74b78b12cc42";

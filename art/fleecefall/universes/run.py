@@ -42,7 +42,7 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
 
 def pick(ids):
     """all = the first twenty, new = the roster's pilots, g:<group> = one
-    roster group (sport, race, wild, hero, sweet, isle, orig), else ids."""
+    roster group (sport, race, wild, hero, sweet, isle, orig, low), else ids."""
     from cast import CAST, NEW
     if ids == ["all"]:
         return [c["id"] for c in CAST]
@@ -69,18 +69,26 @@ def job_sheep(style, ids, preview=False):
         reset()
         try:
             root, body, head, seat = SH.build(style, sid)
-            n0 = tris(body) + tris(head)
+            # Parts with a node of their own (Sheep Devil's tail): small, so
+            # they count toward the budget but are never thinned.
+            extra = [o for o in root.children if o.type == "MESH" and o not in (body, head)]
+            more = sum(tris(o) for o in extra)
+            n0 = tris(body) + tris(head) + more
             if n0 > budget_for(sid):
-                r = budget_for(sid) / n0
+                r = (budget_for(sid) - more) / (n0 - more)
                 decimate(body, int(tris(body) * r))
                 decimate(head, int(tris(head) * r))
             if style == "real":
-                bake_ao([body, head], samples=32, strength=0.8, floor=0.42)
+                bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
             # sheep- keeps pilots apart from the props (the roster has a "rocket").
             p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
             size = export_glb(p, [root], colors=(style == "real"))
             from cast import BY_ID
-            meta[sid] = dict(node=BY_ID[sid]["node"], tris=tris(body) + tris(head), bytes=size, pack=seat)
+            node = BY_ID[sid]["node"]
+            meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat)
+            if extra:
+                # rig part -> node, for the model map: {"tail": "SheepDevil_Tail"}.
+                meta[sid]["parts"] = {o.name[len(node) + 1:].lower(): o.name for o in extra}
             log(sid, meta[sid], round(time.time() - t0, 1), "s")
             if preview:
                 # The Real Sheep stand upright: frame the whole figure.

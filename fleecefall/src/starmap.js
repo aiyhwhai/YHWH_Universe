@@ -1,16 +1,16 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=e47057246c5f";
-import { decorateRocket } from "./looks.js?v=acb85b7ecfc9";
+import { T, make, mat, ball, cone } from "./models.js?v=90a554a841dc";
+import { decorateRocket } from "./looks.js?v=64679afe581a";
 import { search } from "./finder.js?v=6948124acfdd";
-import { skyDome, starField, glowSprite } from "./engine.js?v=dbb70ee5844c";
+import { skyDome, starField, glowSprite } from "./engine.js?v=638b358e3837";
 import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=114611a80975";
 import { localise } from "./strings.js?v=3503204c4125";
 import { districts, destinations, games, ranks } from "./data.js?v=ee915be95423";
 import { districtRank, districtPoints, nextRank } from "./rules.js?v=74b78b12cc42";
 import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { wallsheepOpen } from "./wallsheep.js?v=78ba8f2dfc59";
+import { wallsheepOpen } from "./wallsheep.js?v=6d132c256e30";
 
 const RING = 46;
 export function createStarMap(ctx) {
@@ -74,10 +74,11 @@ export function createStarMap(ctx) {
 
   let open = false, chosen = null, t = 0, yaw = 0.9, zoom = 1, flying = null;
   const pins = $("#mapPins");
-  // Drawn on every show, so a new language reaches the pins too.
+  // Drawn on every show, so a new language reaches the pins too. Each starts
+  // hidden and shows at the next frame's layout, never stacked in a corner.
   const drawPins = () =>
     (pins.innerHTML = places
-      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.ground ? tr("Ground level") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
+      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color};display:none">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.ground ? tr("Ground level") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
       .join(""));
   drawPins();
   pins.addEventListener("click", (e) => {
@@ -278,23 +279,38 @@ export function createStarMap(ctx) {
     // or, with no room there, waits until the card closes (the card names it).
     const cardBox = $("#mapCard");
     const card = cardBox && cardBox.childElementCount ? cardBox.getBoundingClientRect() : null;
+    // A label's box on screen: centred on `left`, from `top` + 12 down.
+    const under = (left, top, wd, ht) => card && left + wd / 2 > card.left - 4 && left - wd / 2 < card.right + 4 && top + 12 + ht > card.top - 4 && top + 12 < card.bottom + 4;
+    const bottom = innerHeight - 4;
     for (const b of shown) {
       let top = Math.max(floor, parseFloat(b.style.top));
       let left = parseFloat(b.style.left);
       const wd = b.offsetWidth, ht = b.offsetHeight;
-      if (card && left + wd / 2 > card.left - 4 && top + ht + 12 > card.top - 4 && top + 12 < card.bottom) {
-        left = card.left - wd / 2 - 8;
-        if (left < wd / 2 + 6) {
-          b.style.display = "none";
+      let placed = false;
+      // Slide down past other labels, and left of the card, until clear.
+      for (let tries = 0; tries < 16; tries++) {
+        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
+        if (hit) {
+          // One pixel past the gap the test asks for, so rounding never
+          // leaves a label touching the one it just cleared.
+          top = hit.y + (hit.h + ht) / 2 + 5;
           continue;
         }
-        b.style.left = left + "px";
+        if (under(left, top, wd, ht)) {
+          const moved = card.left - wd / 2 - 8;
+          if (moved < wd / 2 + 6 || moved >= left) break;
+          left = moved;
+          continue;
+        }
+        placed = top + 12 + ht <= bottom;
+        break;
       }
-      for (let tries = 0; tries < 8; tries++) {
-        const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
-        if (!hit) break;
-        top = hit.y + (hit.h + ht) / 2 + 4;
+      // No clear spot while the card is open: the card names this place.
+      if (!placed) {
+        b.style.display = "none";
+        continue;
       }
+      b.style.left = left + "px";
       b.style.top = top + "px";
       boxes.push({ x: left, y: top, w: wd, h: ht });
     }

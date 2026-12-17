@@ -99,7 +99,8 @@ for (const [id, m] of Object.entries(sheep)) {
     copyFileSync(join(src, id + ".glb"), join(src, "sheep-" + id + ".glb"));
   }
   // The Real Sheep stand upright and taller, so they are drawn a little smaller.
-  map["ff.sheep." + id] = { url: await install("sheep-" + id + ".glb", m.node), scale: ID === "real-sheep" ? 0.5 : 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack } };
+  // A pilot with a part of its own to move (Sheep Devil's tail) names its node too.
+  map["ff.sheep." + id] = { url: await install("sheep-" + id + ".glb", m.node), scale: ID === "real-sheep" ? 0.5 : 0.58, y: 0, lazy: true, rig: { head: m.node + "_Head", pack: m.pack, ...(m.parts || {}) } };
 }
 for (const k of Object.keys(props).sort()) {
   if (!P(k)) continue;

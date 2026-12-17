@@ -1577,7 +1577,8 @@ function paintCopy(clone, name, color) {
 }
 // A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
 // flip, the head, and jet flames under the pack. The rig object is updated in
-// place, so code holding it keeps working.
+// place, so code holding it keeps working. A map may name one more part by
+// its node (Sheep Devil's `tail`): it joins the rig under that name.
 function dressPilot(group, rig, clone, o) {
   const body = new T.Group();
   body.name = "body";
@@ -1603,6 +1604,22 @@ function dressPilot(group, rig, clone, o) {
     return f;
   });
   Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+  for (const [part, node] of Object.entries(o.rig)) if (part !== "head" && typeof node === "string") rig[part] = clone.getObjectByName(node) || null;
+}
+/** A pilot that brings a tail of its own (Sheep Devil) swishes it: a lazy sway
+ * standing still, and a flick in step with the walk. `t` is seconds, `stride`
+ * the walk-cycle angle and `pace` the speed over the ground. `still` (the
+ * reduced-motion setting) holds the tail where the model drew it. A rig with
+ * no tail is left alone, so any loop that moves a pilot can call this. */
+export function swishTail(rig, t, stride = 0, pace = 0, still = false) {
+  const tail = rig?.tail;
+  if (!tail) return;
+  // The drawn pose, as plain numbers: a copy of the pilot keeps it (three
+  // copies userData as JSON) and swings from the same rest.
+  const rest = (tail.userData.rest ??= [tail.rotation.y, tail.rotation.z]);
+  const k = still ? 0 : 1;
+  tail.rotation.y = rest[0] + k * (Math.sin(t * 2.1) * 0.26 + Math.sin(stride) * Math.min(0.2, pace * 0.03));
+  tail.rotation.z = rest[1] + k * Math.sin(t * 2.1 + 0.9) * 0.1;
 }
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
  * moving parts; a GLB override replaces the placeholder in place, and a pilot

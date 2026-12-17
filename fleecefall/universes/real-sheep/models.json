@@ -107,6 +107,7 @@
   "ff.sheep.saffron": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-saffron.glb?v=c56538a528fa","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Saffron_Head","pack":[0,1.36,-0.082]}},
   "ff.sheep.onyx": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-onyx.glb?v=866ab1ef7b6b","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Onyx_Head","pack":[0,1.36,-0.091]}},
   "ff.sheep.astral": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-astral.glb?v=2b66d92a91ee","scale":0.5,"y":0,"lazy":true,"rig":{"head":"AstralCrown_Head","pack":[0,1.36,-0.094]}},
+  "ff.sheep.devil": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-devil.glb?v=5b5fd989e117","scale":0.5,"y":0,"lazy":true,"rig":{"head":"SheepDevil_Head","pack":[0,1.36,-0.228],"tail":"SheepDevil_Tail"}},
   "ff.landmark.moonpool": {"url":"../../../assets/fleecefall/universes/real-sheep/models/landmark-moonpool.glb?v=a0f29a07fb18","scale":1,"y":0,"lazy":true},
   "ff.landmark.sky": {"url":"../../../assets/fleecefall/universes/real-sheep/models/landmark-sky.glb?v=1db57fb94854","scale":1,"y":0,"lazy":true},
   "ff.landmark.speed": {"url":"../../../assets/fleecefall/universes/real-sheep/models/landmark-speed.glb?v=2fa512723f8d","scale":1,"y":0,"lazy":true},

@@ -105,7 +105,7 @@ def coll(name):
 MATS = {}
 
 
-def mat(name, color="#ffffff", rough=0.6, metal=0.0, emit=None, emit_s=1.0, alpha=1.0, kind="", sheen=0.0, coat=0.0, sss=0.0, transmission=0.0, ior=1.45, extra=None):
+def mat(name, color="#ffffff", rough=0.6, metal=0.0, emit=None, emit_s=1.0, alpha=1.0, kind="", sheen=0.0, coat=0.0, sss=0.0, transmission=0.0, ior=1.45, extra=None, sheen_tint=None):
     """A Principled material, cached by name. `kind` is written to the material
     as a custom property (`ff_kind`) that the glTF exporter puts in `extras`, so
     the game's universe layer knows how to shade it (wool, skin, eye, shine,
@@ -130,6 +130,8 @@ def mat(name, color="#ffffff", rough=0.6, metal=0.0, emit=None, emit_s=1.0, alph
     if sheen:
         b.inputs["Sheen Weight"].default_value = sheen
         b.inputs["Sheen Roughness"].default_value = 0.5
+        if sheen_tint:
+            b.inputs["Sheen Tint"].default_value = (*srgb(sheen_tint), 1.0)
     if coat:
         b.inputs["Coat Weight"].default_value = coat
     if sss:
@@ -299,6 +301,22 @@ def ribbon(name, m, pts, width=0.02, normal_fn=None, res=6):
     for i in range(len(path) - 1):
         bm.faces.new((left[i], right[i], right[i + 1], left[i + 1]))
     return mesh_obj(name, bm, m)
+
+
+def sheet(name, m, fn, nu=16, nv=12, thick=0.0, smooth=True):
+    """Cloth: a surface through fn(u, v) (u and v from 0 to 1), nu by nv quads,
+    given a thickness with Solidify."""
+    bm = bmesh.new()
+    grid = [[bm.verts.new(Vector(fn(i / nu, j / nv))) for i in range(nu + 1)] for j in range(nv + 1)]
+    for j in range(nv):
+        for i in range(nu):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    o = mesh_obj(name, bm, m, smooth)
+    if thick:
+        mod(o, "SOLIDIFY", thickness=thick, offset=0.0)
+        apply(o)
+    return o
 
 
 def catmull(P, n=8, closed=False):
@@ -522,17 +540,49 @@ def mirror_x(o):
     return c
 
 
+def cut(o, co, no, cap=True):
+    """Keep the part of o on the side of the plane (co, no) that no points to,
+    and close the cut with a flat face."""
+    freeze(o)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    r = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6, plane_co=Vector(co), plane_no=Vector(no).normalized(), clear_inner=True, clear_outer=False)
+    if cap:
+        edges = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if edges:
+            bmesh.ops.triangle_fill(bm, edges=edges, use_beauty=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
 def surface_point(target, origin, direction, dist=10.0):
     """Ray from origin along direction onto target (world space); returns
     (hit, location, normal)."""
     mw = world_matrix(target)
     inv = mw.inverted()
     o = inv @ Vector(origin)
-    d = (inv.to_3x3() @ Vector(direction)).normalized()
-    ok, loc, nrm, _ = target.ray_cast(o, d, distance=dist)
+    # The ray's reach is measured in the target's own space, which a scaled
+    # object stretches: carry the far end across, not just the direction.
+    d = inv @ (Vector(origin) + Vector(direction).normalized() * dist) - o
+    ok, loc, nrm, _ = target.ray_cast(o, d.normalized(), distance=d.length)
     if not ok:
         return False, None, None
-    return True, mw @ loc, (mw.to_3x3() @ nrm).normalized()
+    return True, mw @ loc, (inv.to_3x3().transposed() @ nrm).normalized()
+
+
+def hit_any(objs, origin, direction, dist=10.0):
+    """The nearest hit of a ray on any of objs: (location, normal), or
+    (None, None)."""
+    o0, best = Vector(origin), None
+    for o in objs:
+        if o is None or o.type != "MESH":
+            continue
+        ok, p, n = surface_point(o, o0, direction, dist)
+        if ok and (best is None or (p - o0).length < (best[0] - o0).length):
+            best = (p, n)
+    return best or (None, None)
 
 
 def bounds(objs):

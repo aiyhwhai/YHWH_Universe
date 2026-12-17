@@ -2402,8 +2402,11 @@ body.photoMode #toasts {
     flex-wrap: wrap;
   }
 }
-/* Star map pins never leave the screen: the label shrinks to fit instead. */
+/* Star map pins never leave the screen: the label shrinks to fit instead.
+   Its width is its own (max-content), never what is left to the screen's
+   edge, so a label measures the same wherever it is placed. */
 .pin {
+  width: max-content;
   max-width: 44vw;
   white-space: normal;
   text-align: center;
