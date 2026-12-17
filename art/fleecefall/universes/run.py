@@ -62,14 +62,16 @@ def job_sheep(style, ids, preview=False):
     if os.path.exists(mp):
         meta = json.load(open(mp))
     budget = {"cartoon": 16000, "hand": 16000, "real": 24000}[style]
+    # The astronaut's glass helmet costs bytes the triangle count doesn't show.
+    budget_for = lambda sid: budget - 2000 if style == "real" and sid in ("astro", "rocket", "bubble") else budget
     for sid in ids:
         t0 = time.time()
         reset()
         try:
             root, body, head, seat = SH.build(style, sid)
             n0 = tris(body) + tris(head)
-            if n0 > budget:
-                r = budget / n0
+            if n0 > budget_for(sid):
+                r = budget_for(sid) / n0
                 decimate(body, int(tris(body) * r))
                 decimate(head, int(tris(head) * r))
             if style == "real":
