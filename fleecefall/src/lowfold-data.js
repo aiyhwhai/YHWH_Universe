@@ -927,25 +927,43 @@ export function driveStep(c, dt, i, spec) {
   return c;
 }
 
-// How a pilot rides in a car. `upright`: a model more than this many times as
-// tall as wide is an upright one. `width`: the room one of two has on the
-// bench. `sunk`: how much of an upright pilot's height the seat takes.
-// `headroom`: the gap kept under the roof.
-export const seating = Object.freeze({ upright: 1.8, width: 0.5, sunk: 0.4, headroom: 0.08 });
+// The cabin of each kit's car a pilot is seen in, as the city builds it
+// (carMesh): the height of the bench a seated pilot's feet rest on, of the
+// car's side (a pilot shows above it, through clear glass or in the open), of
+// the ceiling (the underside of the roof, or the crown of the bubble's dome)
+// and of the roof's top, where a cab's sign or a van's horns stand.
+export const cabs = Object.freeze({
+  glide: Object.freeze({ bench: 0.6, side: 0.94, ceiling: 1.45, top: 1.51 }),
+  bubble: Object.freeze({ bench: 0.72, side: 1.02, ceiling: 1.72, top: 1.78 }),
+  wagon: Object.freeze({ bench: 1.1, side: 1.36, ceiling: 1.9, top: 2.0 }),
+  pickup: Object.freeze({ bench: 0.85, side: 0.94, ceiling: 1.72, top: 1.82 }),
+});
+// How a pilot rides in a car. `width`: the room one of two has on the bench.
+// `sunk`: how much of an upright pilot's height the seat takes. `headroom`:
+// the gap kept under the ceiling.
+export const seating = Object.freeze({ width: 0.5, sunk: 0.4, headroom: 0.02 });
 /**
- * A pilot's place in a car, by its own shape: `shape` is { w, h }, the model's
- * width and height standing at full size; `car` is { bench, top }, the height
- * of the car's bench and of its roof. A round sheep (the house's, and most
- * universes') sits whole on the bench at `round` of its size. An upright pilot
- * (The Real Sheep's are half human) would be a doll at that size: it rides at
- * full size, no wider than its half of the bench, sunk into the seat so the
- * car's side hides its legs, its head under the roof.
+ * A pilot's place in a car. `shape` is { w, h }, the model's width and height
+ * standing at full size; `car` is { bench, ceiling } (see `cabs`); `upright`
+ * says the model stands on two legs, which its universe's kit tells
+ * (kit.pilot) and the box of a model cannot: a party hat, a crown or a pair
+ * of horns makes a round sheep as tall for its width as a half-human pilot.
+ * A round sheep rides at `round` of its size with its feet on the bench, and
+ * lower in the seat when a hat or horns would meet the roof. An upright pilot
+ * would be a doll at that size: it rides at full size, no wider than its half
+ * of the bench, sunk into the seat so the car's side hides its legs. Either
+ * way the head stays under the ceiling.
  * Returns { upright, scale, y }: `y` is the height its feet are put at.
  */
-export function seatFit(shape, car, round) {
-  if (!(shape.h > shape.w * seating.upright)) return { upright: false, scale: round, y: car.bench };
+export function seatFit(shape, car, round, upright = false) {
+  const roof = car.ceiling - seating.headroom;
+  // A model that could not be measured sits as a round sheep does.
+  if (!upright || !(shape.w > 0 && shape.h > 0)) {
+    const tall = shape.h * round;
+    return { upright: false, scale: round, y: tall > roof - car.bench ? roof - tall : car.bench };
+  }
   const scale = Math.min(1, seating.width / shape.w), tall = shape.h * scale;
-  return { upright: true, scale, y: Math.min(car.bench - seating.sunk * tall, car.top - seating.headroom - tall) };
+  return { upright: true, scale, y: Math.min(car.bench - seating.sunk * tall, roof - tall) };
 }
 
 // On foot: metres a second walking and running, the jump, the jetpack's tank.
@@ -1036,12 +1054,15 @@ export function perks(kit = null) {
 // The same streets everywhere; each universe brings its palette, its ground-level
 // sky, a signature landmark and a kit: how it roofs its houses and what its
 // trees, street lamps and cars look like. Colours are the base the universe's
-// own restyler then shades in its style.
+// own restyler then shades in its style. The kit also says how the universe's
+// own pilot models are built, for their seat in a car (seatFit): round sheep
+// on four legs, or upright (The Real Sheep's pilots are half human).
 export const kitParts = Object.freeze({
   roof: roofKinds,
   tree: Object.freeze(["ball", "puff", "cypress", "oak"]),
   lamp: Object.freeze(["mast", "globe", "lantern", "iron"]),
   car: Object.freeze(["glide", "bubble", "wagon", "pickup"]),
+  pilot: Object.freeze(["round", "upright"]),
 });
 export const flavours = Object.freeze({
   rocketsheep: {
@@ -1055,7 +1076,7 @@ export const flavours = Object.freeze({
     lines: "#ffe066",
     glow: 0.9,
     landmark: "gantry",
-    kit: { roof: "flat", tree: "ball", lamp: "mast", car: "glide" },
+    kit: { roof: "flat", tree: "ball", lamp: "mast", car: "glide", pilot: "round" },
     roofs: ["#8a86a8", "#9a98b8"],
     quarters: { old: ["#e7a08a", "#d98ab0", "#f2c48a", "#b99ae6"], neon: ["#4b3a8c", "#5b2f7a", "#2f4d8c", "#6a3a9a"], harbour: ["#8a9bb8", "#b8a07a", "#7a8aa0"], launch: ["#c8c8e0", "#a8b0d0"], shop: ["#ff9ad8", "#ffd23f", "#7ef9ff", "#ff6a3d"] },
     signs: ["#ff5fa8", "#7ef9ff", "#ffd23f", "#9b7bff", "#5ef0b4"],
@@ -1071,7 +1092,7 @@ export const flavours = Object.freeze({
     lines: "#ffffff",
     glow: 0.4,
     landmark: "watertower",
-    kit: { roof: "vault", tree: "puff", lamp: "globe", car: "bubble" },
+    kit: { roof: "vault", tree: "puff", lamp: "globe", car: "bubble", pilot: "round" },
     roofs: ["#ff5fa8", "#5b8cff", "#ff9f3d", "#3ddc84", "#b06bff"],
     quarters: { old: ["#ff8f8f", "#ffd36b", "#8fe3a0", "#9fc9ff"], neon: ["#b48cff", "#ff8fd0", "#6bd6ff", "#ffb86b"], harbour: ["#ff9f6b", "#6bc9ff", "#ffe36b"], launch: ["#ffffff", "#d6e4ff"], shop: ["#ff5fa8", "#ffd23f", "#5ef0b4", "#ff6a3d"] },
     signs: ["#ff3d7f", "#2fd0ff", "#ffcf3d", "#8a5cff", "#3ddc84"],
@@ -1087,7 +1108,7 @@ export const flavours = Object.freeze({
     lines: "#f7efdc",
     glow: 0.2,
     landmark: "belltower",
-    kit: { roof: "hip", tree: "cypress", lamp: "lantern", car: "wagon" },
+    kit: { roof: "hip", tree: "cypress", lamp: "lantern", car: "wagon", pilot: "round" },
     roofs: ["#b8603a", "#a8543a", "#c07048", "#8a5a48"],
     quarters: { old: ["#d8a88a", "#c9b08a", "#b8a890", "#d0b8a0"], neon: ["#9a8ab0", "#8a9ab0", "#a08aa0", "#b0a08a"], harbour: ["#a0a8b0", "#b8a888", "#98a098"], launch: ["#e0d8c8", "#c8c0b0"], shop: ["#d87a6a", "#d8b86a", "#7aa8b8", "#a87ab8"] },
     signs: ["#b8483a", "#3a6a8a", "#c8983a", "#6a4a8a", "#4a8a5a"],
@@ -1103,7 +1124,7 @@ export const flavours = Object.freeze({
     lines: "#e8e0c8",
     glow: 0.3,
     landmark: "mill",
-    kit: { roof: "gable", tree: "oak", lamp: "iron", car: "pickup" },
+    kit: { roof: "gable", tree: "oak", lamp: "iron", car: "pickup", pilot: "upright" },
     roofs: ["#4a4e58", "#5a5e66", "#3e424a", "#6a5a52"],
     quarters: { old: ["#8a4a3a", "#9a5a42", "#7a4a3a", "#a87a5a"], neon: ["#5a6470", "#6a7480", "#4a545e", "#7a8088"], harbour: ["#6a5a4a", "#7a6a5a", "#5a5a5a"], launch: ["#b0b0b0", "#909498"], shop: ["#a8483a", "#c8a03a", "#3a6a8a", "#5a7a4a"] },
     signs: ["#c83a2a", "#2a7aa8", "#d8a82a", "#7a4aa8", "#3a9a5a"],

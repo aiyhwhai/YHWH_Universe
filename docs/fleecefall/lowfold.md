@@ -131,18 +131,33 @@ and runs on bare hooves, as before.
   Sheep. Each kind of car has a bench height (`userData.bench` from
   `carMesh`), set so that head and shoulders show over the body. The cars of
   the traffic keep their tinted glass and a puff of wool for a driver.
-- **A pilot sits by its own shape** (`seatFit` in `lowfold-data.js`). The
-  city measures the model it is given, once for the stand-in and again when
-  the universe's own model has loaded. A round sheep (the house's, and
-  CartoonSheep's and Hand of YHWH's) sits whole on the bench at 0.62 of its
-  size, or 0.58 beside a fare. An upright pilot, more than 1.8 times as tall
-  as wide, would be a doll at that size: The Real Sheep's half-human pilots
-  (0.43 m wide, 1.11 m tall) ride at full size, sunk 0.4 of their height
-  into the seat so the car's side hides their legs, and never with a head
-  through the roof. Two still fit side by side: an upright pilot is scaled
-  down only if it is wider than half a metre. The browser suite takes a Hop
-  car in each art universe and checks the seat against that universe's own
-  model.
+- **A pilot sits as its universe builds its pilots** (`seatFit` in
+  `lowfold-data.js`). Each universe's kit says how its own pilot models are
+  built (`kit.pilot`): round sheep on four legs, or upright, which only The
+  Real Sheep's half-human pilots are. The box of a model cannot tell: Hand
+  of YHWH's Party is a round sheep twice as tall as wide, and The Real
+  Sheep's Puddle a half-human pilot less than 1.8 times as tall as wide. The
+  city measures the model it is given, once for the stand-in (a round sheep
+  in every universe) and again when the universe's own model has loaded.
+  - A round sheep rides at 0.62 of its size, or 0.58 beside a fare, with its
+    feet on the bench. One too tall for the roof from there (a halo, a party
+    hat, a crown) keeps its size and sits lower, its head just under the
+    ceiling. The bench of the glide car suits the stand-in sheep, and the
+    house's own models are taller: nearly all of them sit lower in it, by up
+    to 30 cm, the first pilot among them. A few of Hand of YHWH's sit a
+    little lower under the wagon's canopy.
+  - An upright pilot would be a doll at that size. It rides at full size
+    (The Real Sheep's are 0.44 to 0.67 m wide and 1.10 to 1.27 m tall), sunk
+    0.4 of its height into the seat so the car's side hides its legs. It is
+    scaled down only if it is wider than half a metre, so two still fit side
+    by side: a few are, Puddle the most, to three quarters.
+  - No head meets the roof. Each kit's cabin (`cabs`: bench, the car's
+    side, the ceiling, the roof's top) is data, and a Node test seats every
+    pilot model of every universe in its universe's car, at the wheel and as
+    a fare: head under the ceiling, the top two fifths of the pilot in view
+    over the car's side, feet in the car. The browser suite takes a Hop car
+    in all four universes and checks the seat against that universe's own
+    model.
 
 ![The pilot's own garage car, boosting with its rocket trail's flames, in the four universes](style/lowfold-own.jpg)
 

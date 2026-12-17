@@ -1215,38 +1215,144 @@ test("Flock Taxi: a cab that follows the guide and stops at every kerb drives al
   assert.ok(t > 80, "and it is a shift, not a hop: " + t.toFixed(1));
 });
 
-test("a pilot sits in a car by its own shape: a round sheep whole on the bench, an upright one at full size, sunk into the seat", () => {
-  const S = L.seating;
-  // The four kits' cabs as carMesh builds them: the height of the bench and of the roof.
-  const cabs = { glide: { bench: 0.6, top: 1.51 }, bubble: { bench: 0.72, top: 1.78 }, wagon: { bench: 1.1, top: 2.0 }, pickup: { bench: 0.85, top: 1.82 } };
-  // Round sheep (the house's, CartoonSheep's, Hand of YHWH's): the size asked for, feet on the bench.
-  for (const shape of [{ w: 0.94, h: 1.17 }, { w: 0.94, h: 1.3 }, { w: 1, h: 1 }, { w: 0.6, h: 1.08 }])
+test("a pilot sits in a car as its universe builds its pilots: a round sheep on the bench, an upright one at full size, sunk into the seat", () => {
+  const S = L.seating, cabs = L.cabs;
+  // The four kits' cabins: bench, then the car's side, then the ceiling, then the roof's top.
+  assert.deepEqual(Object.keys(cabs).sort(), [...L.kitParts.car].sort());
+  for (const [kit, c] of Object.entries(cabs)) assert.ok(c.bench < c.side && c.side < c.ceiling && c.ceiling < c.top, kit);
+  // Each universe's kit says how its own pilot models are built: only The Real Sheep's stand upright.
+  for (const id of universes) {
+    assert.ok(L.kitParts.pilot.includes(L.flavours[id].kit.pilot), id);
+    assert.equal(L.flavours[id].kit.pilot, id === "real-sheep" ? "upright" : "round", id);
+  }
+  // A round sheep: the size asked for, feet on the bench where it fits under the roof.
+  for (const shape of [{ w: 0.94, h: 1.17 }, { w: 1, h: 1 }, { w: 0.6, h: 1.08 }])
     for (const cab of Object.values(cabs))
       for (const round of [0.62, 0.58]) assert.deepEqual(L.seatFit(shape, cab, round), { upright: false, scale: round, y: cab.bench });
+  // A party hat, a crown or a pair of horns makes a round sheep too tall for the
+  // roof: it keeps its size and sits lower, its head just under the ceiling.
+  for (const h of [1.5, 1.7, 1.82])
+    for (const [kit, cab] of Object.entries(cabs)) {
+      const f = L.seatFit({ w: 1, h }, cab, 0.62), head = f.y + h * 0.62;
+      assert.equal(f.upright, false);
+      assert.equal(f.scale, 0.62, "its size is kept");
+      assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${kit} ${h}: head under the ceiling, at ${head}`);
+      assert.ok(f.y <= cab.bench && f.y > 0, `${kit} ${h}: lower in the seat, feet over the road`);
+      if (cab.bench + h * 0.62 > cab.ceiling - S.headroom) assert.ok(near(head, cab.ceiling - S.headroom), `${kit} ${h}: as high as the roof lets it`);
+      else assert.equal(f.y, cab.bench);
+    }
+  // The box of a model does not say how it is built: Hand of YHWH's Party is a
+  // round sheep twice as tall as wide, The Real Sheep's Puddle a half-human
+  // pilot less than 1.8 times as tall as wide. The universe's kit says.
+  const party = { w: 0.682, h: 1.383 }, puddle = { w: 0.665, h: 1.173 };
+  assert.equal(L.seatFit(party, cabs.wagon, 0.62).upright, false);
+  assert.equal(L.seatFit(party, cabs.wagon, 0.62).scale, 0.62);
+  assert.equal(L.seatFit(puddle, cabs.pickup, 0.62, true).upright, true);
+  assert.ok(L.seatFit(puddle, cabs.pickup, 0.62, true).scale > 0.7, "not a doll");
   // The Real Sheep's half-human pilot is 0.43 m wide and 1.11 m tall: full size
   // in that universe's pickup, 0.4 of its height below the bench.
   const half = { w: 0.43, h: 1.11 };
-  const own = L.seatFit(half, cabs.pickup, 0.62);
+  const own = L.seatFit(half, cabs.pickup, 0.62, true);
   assert.equal(own.upright, true);
   assert.equal(own.scale, 1, "not a doll");
   assert.ok(near(own.y, 0.85 - 0.4 * 1.11), "sunk into the seat: " + own.y);
-  assert.deepEqual(L.seatFit(half, cabs.pickup, 0.58), own, "the same beside a fare");
+  assert.deepEqual(L.seatFit(half, cabs.pickup, 0.58, true), own, "the same beside a fare");
   for (const [kit, cab] of Object.entries(cabs)) {
-    const f = L.seatFit(half, cab, 0.62), head = f.y + half.h * f.scale;
-    assert.ok(head <= cab.top - S.headroom + 1e-9, `${kit}: head under the roof`);
-    assert.ok(head > cab.bench + 0.5, `${kit}: head and shoulders over the car's side`);
+    const f = L.seatFit(half, cab, 0.62, true), head = f.y + half.h * f.scale;
+    assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${kit}: head under the ceiling`);
+    assert.ok(head > cab.side + 0.2, `${kit}: head and shoulders over the car's side`);
     assert.ok(f.y < cab.bench && f.y >= 0, `${kit}: legs in the car, feet over the road`);
   }
   // A low roof takes more of the pilot into the seat; it never puts a head through the roof.
-  const low = L.seatFit(half, { bench: 0.6, top: 1.2 }, 0.62);
+  const low = L.seatFit(half, { bench: 0.6, ceiling: 1.2 }, 0.62, true);
   assert.ok(near(low.y, 1.2 - S.headroom - 1.11) && low.y < 0.6 - 0.4 * 1.11, "under a low roof: " + low.y);
   // A broad upright pilot is brought down to its half of the bench, so two still ride side by side.
-  const broad = L.seatFit({ w: 0.8, h: 1.9 }, cabs.wagon, 0.58);
+  const broad = L.seatFit({ w: 0.8, h: 1.9 }, cabs.wagon, 0.58, true);
   assert.ok(near(broad.scale, S.width / 0.8) && near(0.8 * broad.scale, S.width), "scaled to half a metre: " + broad.scale);
-  assert.ok(broad.y + 1.9 * broad.scale <= cabs.wagon.top - S.headroom + 1e-9);
-  // Where round ends and upright begins: 1.8 times as tall as wide.
-  assert.equal(L.seatFit({ w: 0.5, h: 0.9 }, cabs.bubble, 0.62).upright, false);
-  assert.equal(L.seatFit({ w: 0.5, h: 0.91 }, cabs.bubble, 0.62).upright, true);
+  assert.ok(broad.y + 1.9 * broad.scale <= cabs.wagon.ceiling - S.headroom + 1e-9);
+  // The stand-in every pilot starts as is a round sheep, in The Real Sheep too.
+  assert.deepEqual(L.seatFit({ w: 0.94, h: 1.17 }, cabs.pickup, 0.62, false), { upright: false, scale: 0.62, y: 0.85 });
   // A model that could not be measured sits as a round sheep does.
-  assert.deepEqual(L.seatFit({ w: NaN, h: NaN }, cabs.glide, 0.62), { upright: false, scale: 0.62, y: 0.6 });
+  for (const upright of [false, true]) assert.deepEqual(L.seatFit({ w: NaN, h: NaN }, cabs.glide, 0.62, upright), { upright: false, scale: 0.62, y: 0.6 });
+});
+
+// The box of a GLB as the city measures a model for its seat (shapeOf in
+// game-lowfold.js): every mesh's own box, carried into the model's space.
+function glbBox(url) {
+  const b = readFileSync(url);
+  assert.equal(b.readUInt32LE(0), 0x46546c67, url + " is not a glTF binary");
+  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+  // Matrices as glTF writes them: sixteen numbers, column by column.
+  const mul = (a, c) => Array.from({ length: 16 }, (_, i) => a[i % 4] * c[i - (i % 4)] + a[(i % 4) + 4] * c[i - (i % 4) + 1] + a[(i % 4) + 8] * c[i - (i % 4) + 2] + a[(i % 4) + 12] * c[i - (i % 4) + 3]);
+  const local = (n) => {
+    if (n.matrix) return n.matrix;
+    const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0];
+    return [
+      (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+      2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+      2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+      tx, ty, tz, 1,
+    ];
+  };
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const walk = (i, m) => {
+    const n = g.nodes[i], here = mul(m, local(n));
+    for (const p of n.mesh === undefined ? [] : g.meshes[n.mesh].primitives) {
+      const a = g.accessors[p.attributes.POSITION];
+      for (let c = 0; c < 8; c++) {
+        const v = [0, 1, 2].map((k) => ((c >> k) & 1 ? a.max : a.min)[k]);
+        for (let k = 0; k < 3; k++) {
+          const q = here[k] * v[0] + here[k + 4] * v[1] + here[k + 8] * v[2] + here[k + 12];
+          min[k] = Math.min(min[k], q);
+          max[k] = Math.max(max[k], q);
+        }
+      }
+    }
+    for (const c of n.children || []) walk(c, here);
+  };
+  for (const r of g.scenes[g.scene ?? 0].nodes) walk(r, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  return { min, max };
+}
+
+test("every pilot model of every universe rides in its universe's car: its head under the ceiling and in view, its feet in the car", () => {
+  const S = L.seating;
+  const map = (path) => [new URL(path, import.meta.url), JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"))];
+  const house = map("../fleecefall/models.json");
+  const file = ([at], entry) => new URL(entry.url.split("?")[0], at);
+  let seen = 0;
+  const sunk = {};
+  for (const id of universes) {
+    const kit = L.flavours[id].kit, cab = L.cabs[kit.car], upright = kit.pilot === "upright";
+    const own = id === "rocketsheep" ? house : map(`../fleecefall/universes/${id}/models.json`);
+    // A universe's own map wins for the names it lists; it brings its own rocket pack too.
+    const packFrom = own[1]["ff.pack"]?.url ? own : house;
+    const pack = glbBox(file(packFrom, packFrom[1]["ff.pack"])), packScale = +packFrom[1]["ff.pack"].scale || 1;
+    sunk[id] = 0;
+    for (const [name, entry] of Object.entries(own[1])) {
+      if (!name.startsWith("ff.sheep.") || !entry.url) continue;
+      const box = glbBox(file(own, entry)), scale = +entry.scale || 1, at = entry.rig?.pack;
+      // With the twin-rocket pack on its back, as the pilot at the wheel and a fare wear it.
+      const min = box.min.map((v, k) => (at ? Math.min(v, pack.min[k] * packScale + at[k]) : v));
+      const max = box.max.map((v, k) => (at ? Math.max(v, pack.max[k] * packScale + at[k]) : v));
+      const shape = { w: (max[0] - min[0]) * scale, h: (max[1] - min[1]) * scale };
+      assert.ok(shape.w > 0.3 && shape.w < 2 && shape.h > 0.8 && shape.h < 2, `${id} ${name}: ${shape.w} by ${shape.h}`);
+      // At the wheel (0.62 of a round sheep's size) and as a fare beside the driver (0.58).
+      for (const round of [0.62, 0.58]) {
+        const f = L.seatFit(shape, cab, round, upright), tall = shape.h * f.scale, head = f.y + tall;
+        const who = `${id} ${name} at ${round}`;
+        assert.equal(f.upright, upright, who);
+        assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${who}: head under the ceiling, at ${head}`);
+        assert.ok(head - cab.side >= 0.4 * tall, `${who}: its top two fifths show over the car's side (${((head - cab.side) / tall).toFixed(2)})`);
+        assert.ok(f.y >= 0.25 && f.y <= cab.bench, `${who}: feet in the car, at ${f.y}`);
+        if (upright) assert.ok(f.scale >= 0.7 && f.scale <= 1, `${who}: not a doll (${f.scale})`);
+        else assert.equal(f.scale, round, who);
+        if (round === 0.62 && f.y < cab.bench - 1e-9 && !upright) sunk[id]++;
+      }
+      seen++;
+    }
+  }
+  // The house's sixty and a hundred in each of the three art universes (more as the cast grows).
+  assert.ok(seen >= 60 + 3 * 100, "pilot models seated: " + seen);
+  // The house's models are the tallest for their car: many of them sit low under the glide car's roof.
+  assert.ok(sunk.rocketsheep > 10, JSON.stringify(sunk));
 });

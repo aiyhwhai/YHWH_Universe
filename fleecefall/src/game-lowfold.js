@@ -22,8 +22,8 @@ import {
   fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
   carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
-  taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit,
-} from "./lowfold-data.js?v=df25012453fc";
+  taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
+} from "./lowfold-data.js?v=28216ed7fe72";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches } from "./lowfold-story.js?v=00491b6400da";
 import { label, dispose as release } from "./models.js?v=792acada311a";
 import { wearOutfit, partColors } from "./looks.js?v=163a4c25cc37";
@@ -120,9 +120,12 @@ export async function create(api, start) {
     sit(driver, c, job.cab === c && job.taxi?.aboard ? BENCH : 0, 0.62);
     driver.visible = true;
   }
-  // A pilot rides by its own shape (seatFit in lowfold-data.js): a round sheep
-  // whole on the bench at `round` of its size, an upright one (The Real
-  // Sheep's are half human) at full size, sunk into the seat.
+  // A pilot rides as its universe builds its pilots (seatFit in lowfold-data.js):
+  // a round sheep on the bench at `round` of its size, lower when a hat or
+  // horns would meet the roof; an upright one (The Real Sheep's are half
+  // human) at full size, sunk into the seat. The stand-in every pilot starts
+  // as is a round sheep in every universe.
+  const uprightPilots = F.kit.pilot === "upright";
   const sitBox = new T.Box3(), sitPart = new T.Box3(), sitInv = new T.Matrix4(), sitSize = new T.Vector3();
   function shapeOf(node) {
     // Measured for the stand-in, and again once the universe's own model has arrived.
@@ -140,7 +143,9 @@ export async function create(api, start) {
     return (u.sat = { standIn: !!u.placeholder, w, h });
   }
   function sit(node, c, x, round) {
-    const u = c.node.userData, fit = seatFit(shapeOf(node), u, round);
+    const u = c.node.userData, shape = shapeOf(node);
+    const fit = seatFit(shape, u, round, uprightPilots && !node.userData.placeholder);
+    shape.upright = fit.upright;
     node.scale.setScalar(fit.scale);
     node.position.set(x, fit.y, u.seat + 0.1);
     node.rotation.set(0, 0, 0);
@@ -605,9 +610,10 @@ export async function create(api, start) {
       story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length, marks: lifeMarks.map((m) => m.event) },
       drop: job.drop ? { bales: [...job.drop.bales], load: job.drop.load.length, vans: job.drop.vans.map((v) => [v.x, v.z]) } : null,
       loft: job.route ? { start: job.route.start, stops: job.route.stops } : null,
-      // How the pilot at the wheel is drawn: its size, the height of its feet, the car's bench and roof, the
-      // shape it was measured at, and whether that is the universe's own model yet (not the stand-in).
-      seat: P.car ? { size: driver.scale.x, y: driver.position.y, bench: P.car.node.userData.bench, top: P.car.node.userData.top, shape: driver.userData.sat ? [driver.userData.sat.w, driver.userData.sat.h] : null, model: !driver.userData.placeholder && !reshaped(driver) } : null,
+      // How the pilot at the wheel is drawn: its size, the height of its feet, the car's bench, ceiling and
+      // roof, the shape it was measured at, whether it sits as an upright pilot, and whether that is the
+      // universe's own model yet (not the stand-in).
+      seat: P.car ? { size: driver.scale.x, y: driver.position.y, bench: P.car.node.userData.bench, ceiling: P.car.node.userData.ceiling, top: P.car.node.userData.top, shape: driver.userData.sat ? [driver.userData.sat.w, driver.userData.sat.h] : null, upright: !!driver.userData.sat?.upright, model: !driver.userData.placeholder && !reshaped(driver) } : null,
       taxi: job.taxi ? { n: job.taxi.n, aboard: job.taxi.aboard, jolts: job.taxi.jolts, who: job.fare?.who ?? null, goal: taxiGoal(job.taxi), stop: taxiGoal(job.taxi) && taxiStop(taxiGoal(job.taxi)) } : null,
       due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null } : null,
     }),
@@ -1462,10 +1468,11 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
   const lampF = mat(T, lamp, { glow: lamp, glowI: 0.8 });
   const lampR = mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 });
   // Where the driver sits (z), how high the bench is (a seated sheep's hooves:
-  // head and shoulders show over the body where the cabin is clear or open)
-  // and how high the cabin's roof is; the flanks (width, bottom, height,
+  // head and shoulders show over the body where the cabin is clear or open),
+  // how high the cabin's ceiling and the roof's top are (lowfold-data's `cabs`,
+  // for the cabins a pilot is seen in); the flanks (width, bottom, height,
   // length) and the deck a wing stands on (y, z).
-  let seat = -0.25, bench = 0.35, top = 1.48, wheel = 1, wheelW = 1;
+  let seat = -0.25, bench = 0.35, ceiling = 1.42, top = 1.48, wheel = 1, wheelW = 1;
   let flank = [2.0, 0.32, 0.62, 4.1], deck = [0.94, -1.72];
   if (style === "bubble") {
     add(b, body, 0, 0.3, 0, 2.0, 0.72, 3.8);
@@ -1473,8 +1480,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     for (const sx of [-1, 1]) add(new T.SphereGeometry(0.24, 12, 10), lampF, sx * 0.62, 0.72, 1.86, 1, 1, 0.6);
     add(b, lampR, 0, 0.6, -1.92, 1.5, 0.16, 0.06);
     seat = -0.2;
-    bench = 0.72;
-    top = 1.78;
+    ({ bench, ceiling, top } = cabs.bubble);
     wheel = 1.28;
     wheelW = 1.2;
     flank = [2.0, 0.3, 0.72, 3.8];
@@ -1490,8 +1496,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     add(b, lampF, 0, 0.62, 2.01, 1.3, 0.2, 0.06);
     add(b, lampR, 0, 0.6, -2.01, 1.4, 0.14, 0.06);
     seat = -0.35;
-    bench = 1.1;
-    top = 2.0;
+    ({ bench, ceiling, top } = cabs.wagon);
     wheel = 1.18;
     wheelW = 0.6;
     flank = [1.9, 0.42, 0.44, 4.0];
@@ -1507,8 +1512,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     add(b, lampF, 0, 0.6, 2.16, 1.6, 0.16, 0.06);
     add(b, lampR, 0, 0.6, -2.16, 1.6, 0.14, 0.06);
     seat = 0.45;
-    bench = 0.85;
-    top = 1.82;
+    ({ bench, ceiling, top } = cabs.pickup);
     wheel = 1.1;
     flank = [2.0, 0.34, 0.6, 4.3];
     deck = [1.26, -2.08];
@@ -1518,8 +1522,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     if (own.driven) {
       add(b, clear, 0, 0.92, -0.25, 1.7, 0.55, 2.0).castShadow = false;
       add(b, body, 0, 1.45, -0.25, 1.74, 0.06, 2.04);
-      bench = 0.6;
-      top = 1.51;
+      ({ bench, ceiling, top } = cabs.glide);
     } else add(b, glass, 0, 0.92, -0.25, 1.7, 0.55, 2.0);
     add(b, lampF, 0, 0.55, 2.06, 1.6, 0.16, 0.06);
     add(b, lampR, 0, 0.55, -2.06, 1.6, 0.14, 0.06);
@@ -1583,6 +1586,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
   g.userData.wheels = wheels;
   g.userData.seat = seat;
   g.userData.bench = bench;
+  g.userData.ceiling = ceiling;
   g.userData.top = top;
   g.userData.style = style;
   g.userData.look = look;

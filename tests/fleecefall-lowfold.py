@@ -127,6 +127,28 @@ def in_game(page, event):
     wait(page, f'fleecefall.play.state && fleecefall.play.state.event === "{event}" && !!fleecefall.play.state.info')
 
 
+def seated(page, universe):
+    """The pilot at the wheel sits as its universe builds its pilots (seatFit
+    in lowfold-data.js), measured from that universe's model once it has
+    loaded: a round sheep keeps its size, on the bench or lower by what its
+    head needs under the roof; The Real Sheep's half-human pilot rides at full
+    size with its legs in the seat. No head meets the roof."""
+    wait(page, 'fleecefall.play.state.info.seat.model')
+    seat = info(page)['seat']
+    wide, tall = seat['shape']
+    roof = seat['ceiling'] - 0.02
+    head = seat['y'] + tall * seat['size']
+    assert seat['ceiling'] < seat['top'] and seat['bench'] + 0.3 < head <= roof + 1e-6, (universe, seat)
+    if universe == 'real-sheep':
+        assert seat['upright'] and seat['size'] == 1, seat
+        assert 0 < seat['y'] < seat['bench'] - 0.3 and head > seat['bench'] + 0.5, seat
+    else:
+        fits = seat['bench'] + tall * 0.62 <= roof
+        assert not seat['upright'] and seat['size'] == 0.62, (universe, seat)
+        assert abs(seat['y'] - (seat['bench'] if fits else roof - tall * 0.62)) < 1e-6, (universe, seat)
+    return seat
+
+
 def loft_run(page):
     """The Loft Run over the roofs this universe has: off the loft with a
     skein, a drop onto each skylight in turn, and Kiri's word on the results."""
@@ -274,6 +296,11 @@ with sync_playwright() as pw:
     time.sleep(0.5)
     page.keyboard.press('e')
     wait(page, 'fleecefall.play.state.info.car === "hop"')
+    # The first pilot's own model wears a halo: too tall for the glide car's
+    # roof from the bench, so it sits lower, its head under the roof.
+    seat = seated(page, 'rocketsheep')
+    assert seat['shape'][1] > 1.5 and seat['y'] < seat['bench'] - 0.1, seat
+    snap(page, 'rocketsheep-seat')
     page.keyboard.down('KeyW')
     wait(page, 'fleecefall.play.state.info.speed > 5')
     page.keyboard.up('KeyW')
@@ -398,23 +425,16 @@ with sync_playwright() as pw:
         i = info(page)
         assert -141.5 < i['z'] < -136.2 and i['grounded'], (universe, i)
         assert abs(i['y'] - roof_y(kind, i['z'])) < 0.05, (universe, i, roof_y(kind, i['z']))
-        # A pilot sits in a car by its own shape, measured from this universe's
-        # model once it has loaded: a round sheep whole on the bench, The Real
-        # Sheep's half-human pilot at full size, its legs in the seat and its
-        # head under the roof.
+        # A pilot sits in a car as its universe builds its pilots, measured
+        # from this universe's model once it has loaded: a round sheep on the
+        # bench, The Real Sheep's half-human pilot at full size, its legs in
+        # the seat and its head under the roof.
         page.evaluate('fleecefall.play.teleport(-8.5, -30, 0)')
         wait(page, 'fleecefall.play.state.info.y === 0 && fleecefall.play.state.info.grounded')
         page.keyboard.press('e')
         wait(page, 'fleecefall.play.state.info.car === "hop"')
-        wait(page, 'fleecefall.play.state.info.seat.model')
-        seat = info(page)['seat']
-        wide, tall = seat['shape']
-        if universe == 'real-sheep':
-            assert tall > 1.8 * wide and seat['size'] == 1, seat
-            assert 0 < seat['y'] < seat['bench'] - 0.3 and seat['bench'] + 0.5 < seat['y'] + tall < seat['top'], seat
-            snap(page, 'real-sheep-seat')
-        else:
-            assert tall < 1.8 * wide and seat['size'] == 0.62 and seat['y'] == seat['bench'], (universe, seat)
+        seated(page, universe)
+        snap(page, universe + '-seat')
         if universe == 'real-sheep':
             loft_run(page)
         page.evaluate('fleecefall.play.leave()')
