@@ -16,10 +16,14 @@ word for a runner who walks up to Brimstone Mill. The story's later jobs open
 with medals and run to their results: the Loft Run over The Real Sheep's
 gables, the Harbour Drop out of the fog into Warehouse 7, and Devil's Due,
 the chase that takes four pages off Sheep Devil's van and tells the last
-chapter. No page errors anywhere.
+chapter. Beside the story, Flock Taxi is taken at the Hop rank from the first
+day: six fares are taken aboard and set down by stops at their kerbs, a bump
+drops a stitch, and its medal pays Wool and opens no chapter. No page errors
+anywhere.
 Serve the repository root, then run
 python tests/fleecefall-lowfold.py http://localhost:8021/"""
 import json
+import math
 import os
 import sys
 import time
@@ -123,6 +127,28 @@ def in_game(page, event):
     wait(page, f'fleecefall.play.state && fleecefall.play.state.event === "{event}" && !!fleecefall.play.state.info')
 
 
+def seated(page, universe):
+    """The pilot at the wheel sits as its universe builds its pilots (seatFit
+    in lowfold-data.js), measured from that universe's model once it has
+    loaded: a round sheep keeps its size, on the bench or lower by what its
+    head needs under the roof; The Real Sheep's half-human pilot rides at full
+    size with its legs in the seat. No head meets the roof."""
+    wait(page, 'fleecefall.play.state.info.seat.model')
+    seat = info(page)['seat']
+    wide, tall = seat['shape']
+    roof = seat['ceiling'] - 0.02
+    head = seat['y'] + tall * seat['size']
+    assert seat['ceiling'] < seat['top'] and seat['bench'] + 0.3 < head <= roof + 1e-6, (universe, seat)
+    if universe == 'real-sheep':
+        assert seat['upright'] and seat['size'] == 1, seat
+        assert 0 < seat['y'] < seat['bench'] - 0.3 and head > seat['bench'] + 0.5, seat
+    else:
+        fits = seat['bench'] + tall * 0.62 <= roof
+        assert not seat['upright'] and seat['size'] == 0.62, (universe, seat)
+        assert abs(seat['y'] - (seat['bench'] if fits else roof - tall * 0.62)) < 1e-6, (universe, seat)
+    return seat
+
+
 def loft_run(page):
     """The Loft Run over the roofs this universe has: off the loft with a
     skein, a drop onto each skylight in turn, and Kiri's word on the results."""
@@ -164,6 +190,64 @@ def loft_run(page):
     snap(page, 'loft-results')
 
 
+def flock_taxi(page):
+    """Flock Taxi, taken on foot at the Hop rank's marker: a shift in the
+    runner's own car. A stop at each fare's kerb takes them aboard and a stop
+    where they asked sets them down, a bump on the way drops a stitch, Halo
+    briefs the shift and has a word on the results, and no chapter opens."""
+    # A few steps down the pavement from the square's Hop car, E means the
+    # job (at the car itself it opened the door, earlier in this suite).
+    page.evaluate('fleecefall.play.teleport(-8.5, -25)')
+    wait(page, 'document.querySelector("#play .pHint").textContent.includes("Six fares")')
+    page.keyboard.press('e')
+    in_game(page, 'flock-taxi')
+    i = info(page)
+    # In the runner's own car, with the first fare a few lengths ahead.
+    assert i['car'] == 'own' and i['taxi']['n'] == 0 and not i['taxi']['aboard'] and i['taxi']['jolts'] == 0 and i['taxi']['who'] == 'truffle', i
+    assert 'Hop dispatch' in i['story']['said'] and heard(page, 'Halo', 'Six fares are waiting'), (i['story'], toasts(page))
+    page.evaluate('fleecefall.play.fast(8)')
+    wait(page, 'fleecefall.play.state.info.time > 0')
+    wool = page.evaluate('fleecefall.save.wool.local')
+    fares = [('Truffle', 'Neon Row'), ('Aria', 'Brimstone Mill'), ('Kepler', 'Ridge Park'), ('Pogo', 'Groundlift'), ('Morel', 'golden reel'), ('Postie', 'Harbour start line')]
+    for n, (name, asks) in enumerate(fares, 1):
+        # A stop in the lane beside the fare's kerb takes them aboard, and they say where to.
+        stop = info(page)['taxi']['stop']
+        page.evaluate(f'fleecefall.play.teleport({stop["x"]}, {stop["z"]}, {stop["yaw"]})')
+        wait(page, 'fleecefall.play.state.info.taxi.aboard')
+        assert heard(page, name, asks), toasts(page)
+        if n == 1:
+            # The HUD names the fare aboard.
+            wait(page, 'document.querySelector("#play .pStats").textContent.includes("Truffle")')
+            snap(page, 'taxi-aboard')
+            # A bump with a fare aboard drops a stitch, once: across the market
+            # square (no trees, no traffic) into the wall of a corner shop.
+            page.evaluate(f'fleecefall.play.teleport(-32.5, -39.5, {math.pi / 2})')
+            page.keyboard.down('KeyW')
+            wait(page, 'fleecefall.play.state.info.taxi.jolts > 0')
+            page.keyboard.up('KeyW')
+            assert heard(page, 'Truffle', 'dropped a stitch'), toasts(page)
+        # A stop where they asked sets them down, and the next fare is waiting.
+        stop = info(page)['taxi']['stop']
+        page.evaluate(f'fleecefall.play.teleport({stop["x"]}, {stop["z"]}, {stop["yaw"]})')
+        wait(page, f'fleecefall.play.state.info.taxi.n >= {n}')
+        if n == 3:
+            # Half the shift done, Sheep Devil cuts in: free cars are beyond him.
+            assert heard(page, 'Sheep Devil', 'Free cars'), toasts(page)
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
+    card = page.inner_text('#panel')
+    assert page.inner_text('#panel .storyLine').startswith('Halo'), card
+    assert '6 of 6 fares' in card and 'Dropped stitches' in card and '1 · +3 s' in card, card
+    # A job beside the story: its medal pays Wool and opens no chapter.
+    assert 'The Wool Run ·' not in card, card
+    assert page.evaluate('fleecefall.save.medals["lowfold/flock-taxi"].tier') >= 1
+    assert page.evaluate('fleecefall.save.wool.local') > wool, 'the shift paid Wool'
+    snap(page, 'taxi-results')
+    page.click('[data-play="resume-event"]')
+    in_game(page, 'roam')
+    i = info(page)
+    assert i['car'] == 'own' and i['story']['count'] == 2 and i['story']['next'] == 'park', i
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width': 1280, 'height': 720})
@@ -193,9 +277,9 @@ with sync_playwright() as pw:
     # Devil stands at his mill, two red vans are out, and Flint hails the newcomer.
     story = i['story']
     assert story['count'] == 1 and story['next'] == 'first-run', story
-    assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'urze', 'devil'] and story['vans'] == 2, story
-    # The later jobs are not on the street yet.
-    assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts'], story
+    assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'halo', 'urze', 'devil'] and story['vans'] == 2, story
+    # The later jobs are not on the street yet; Flock Taxi, a job beside the story, is.
+    assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts', 'flock-taxi'], story
     wait(page, '(window.__toasts || []).some((line) => line.includes("Find me at the post depot"))')
     assert heard(page, 'Flint', 'Find me at the post depot'), toasts(page)
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Post depot")')
@@ -212,6 +296,11 @@ with sync_playwright() as pw:
     time.sleep(0.5)
     page.keyboard.press('e')
     wait(page, 'fleecefall.play.state.info.car === "hop"')
+    # The first pilot's own model wears a halo: too tall for the glide car's
+    # roof from the bench, so it sits lower, its head under the roof.
+    seat = seated(page, 'rocketsheep')
+    assert seat['shape'][1] > 1.5 and seat['y'] < seat['bench'] - 0.1, seat
+    snap(page, 'rocketsheep-seat')
     page.keyboard.down('KeyW')
     wait(page, 'fleecefall.play.state.info.speed > 5')
     page.keyboard.up('KeyW')
@@ -263,6 +352,11 @@ with sync_playwright() as pw:
     assert i['story']['count'] == 2 and i['story']['next'] == 'park', i['story']
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Lamb pen")')
 
+    # Flock Taxi from its marker: out of the car, and on foot to the Hop rank.
+    page.keyboard.press('e')
+    wait(page, 'fleecefall.play.state.info.car === null')
+    flock_taxi(page)
+
     # Leave: back up to the Skyport, with the city's card.
     page.evaluate('fleecefall.play.leave()')
     wait(page, '!fleecefall.play.state')
@@ -271,8 +365,10 @@ with sync_playwright() as pw:
     # The card tells the story so far and how to open the next chapter.
     card = page.inner_text('#panel')
     assert 'The Wool Run' in card and '2 of 8 chapters' in card and 'Fernwick waits at the lamb pen' in card, card
-    # The later jobs are on the card, closed, each saying what opens it.
-    assert page.locator('#panel [data-play-start]:not([disabled])').count() == 5
+    # Flock Taxi is open like the first jobs; the later jobs are on the card,
+    # closed, each saying what opens it.
+    assert page.locator('#panel [data-play-start]:not([disabled])').count() == 6
+    assert page.locator('#panel [data-play-start="flock-taxi"]:not([disabled])').count() == 1
     for job, medal in [('harbour-drop', 'Harbour Sprint'), ('loft-run', 'Ridge Stunts'), ('devils-due', 'Harbour Drop and Loft Run')]:
         row = page.locator(f'#panel [data-play-start="{job}"][disabled]')
         assert row.count() == 1 and medal in row.inner_text() and 'Opens when' in row.inner_text(), job
@@ -329,6 +425,16 @@ with sync_playwright() as pw:
         i = info(page)
         assert -141.5 < i['z'] < -136.2 and i['grounded'], (universe, i)
         assert abs(i['y'] - roof_y(kind, i['z'])) < 0.05, (universe, i, roof_y(kind, i['z']))
+        # A pilot sits in a car as its universe builds its pilots, measured
+        # from this universe's model once it has loaded: a round sheep on the
+        # bench, The Real Sheep's half-human pilot at full size, its legs in
+        # the seat and its head under the roof.
+        page.evaluate('fleecefall.play.teleport(-8.5, -30, 0)')
+        wait(page, 'fleecefall.play.state.info.y === 0 && fleecefall.play.state.info.grounded')
+        page.keyboard.press('e')
+        wait(page, 'fleecefall.play.state.info.car === "hop"')
+        seated(page, universe)
+        snap(page, universe + '-seat')
         if universe == 'real-sheep':
             loft_run(page)
         page.evaluate('fleecefall.play.leave()')
@@ -528,5 +634,5 @@ with sync_playwright() as pw:
     assert page.locator('#panel [data-play-start][disabled]').count() == 0
 
     assert not errors, errors
-    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, and its later jobs: Loft Run, Harbour Drop and Devil\'s Due')
+    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, its later jobs (Loft Run, Harbour Drop and Devil\'s Due), and a Flock Taxi shift of six fares')
     browser.close()

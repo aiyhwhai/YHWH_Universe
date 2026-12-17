@@ -124,6 +124,40 @@ and runs on bare hooves, as before.
   card's help lists the worn gear that does something.
 - **Your rocket's trail** colours the two boost flames at the tail of your
   own car.
+- **Your pilot is at the wheel.** The pilot the player flies drives the car
+  and can be seen doing it: a car the player can drive (their own, or a Hop
+  car) has clear glass under its roof in The RocketSheep, a glass dome in
+  CartoonSheep, an open canopy in Hand of YHWH and a clear cab in The Real
+  Sheep. Each kind of car has a bench height (`userData.bench` from
+  `carMesh`), set so that head and shoulders show over the body. The cars of
+  the traffic keep their tinted glass and a puff of wool for a driver.
+- **A pilot sits as its universe builds its pilots** (`seatFit` in
+  `lowfold-data.js`). Each universe's kit says how its own pilot models are
+  built (`kit.pilot`): round sheep on four legs, or upright, which only The
+  Real Sheep's half-human pilots are. The box of a model cannot tell: Hand
+  of YHWH's Party is a round sheep twice as tall as wide, and The Real
+  Sheep's Puddle a half-human pilot less than 1.8 times as tall as wide. The
+  city measures the model it is given, once for the stand-in (a round sheep
+  in every universe) and again when the universe's own model has loaded.
+  - A round sheep rides at 0.62 of its size, or 0.58 beside a fare, with its
+    feet on the bench. One too tall for the roof from there (a halo, a party
+    hat, a crown) keeps its size and sits lower, its head just under the
+    ceiling. The bench of the glide car suits the stand-in sheep, and the
+    house's own models are taller: nearly all of them sit lower in it, by up
+    to 30 cm, the first pilot among them. A few of Hand of YHWH's sit a
+    little lower under the wagon's canopy.
+  - An upright pilot would be a doll at that size. It rides at full size
+    (The Real Sheep's are 0.44 to 0.67 m wide and 1.10 to 1.27 m tall), sunk
+    0.4 of its height into the seat so the car's side hides its legs. It is
+    scaled down only if it is wider than half a metre, so two still fit side
+    by side: a few are, Puddle the most, to three quarters.
+  - No head meets the roof. Each kit's cabin (`cabs`: bench, the car's
+    side, the ceiling, the roof's top) is data, and a Node test seats every
+    pilot model of every universe in its universe's car, at the wheel and as
+    a fare: head under the ceiling, the top two fifths of the pilot in view
+    over the car's side, feet in the car. The browser suite takes a Hop car
+    in all four universes and checks the seat against that universe's own
+    model.
 
 ![The pilot's own garage car, boosting with its rocket trail's flames, in the four universes](style/lowfold-own.jpg)
 
@@ -139,6 +173,7 @@ and runs on bare hooves, as before.
 | `harbour-drop` | Big jobs | Fetch six bales out of the fog, three to a car, into Warehouse 7 | All six for bronze; silver in 115 s, gold in 85 s |
 | `loft-run` | Big jobs | Carry six skeins over the roofs to six skylights, on foot with the jetpack | All six for bronze; silver in 85 s, gold in 60 s |
 | `devils-due` | Big jobs | Stay on Sheep Devil's bumper until four pages of his ledger shake loose, before he reaches his boat | All four for bronze; silver in 60 s, gold in 42 s |
+| `flock-taxi` | Street events | Drive six fares, one after another, from their kerb to the kerb they ask for, without bumps | All six for bronze; silver in 160 s, gold in 120 s |
 
 The three **Big jobs** are the story's later chapters and open by playing:
 Harbour Drop with a medal in Harbour Sprint, Loft Run with a medal in Ridge
@@ -147,8 +182,11 @@ city's card shows the job greyed out with the reason ("Opens when you win a
 medal in Harbour Sprint.") and the city has no marker for it. Their rules
 are under *The later jobs* below.
 
-Later slices: `flock-taxi` (drive passengers to places), the patrol's own
-chase event, and passport stamps for the Golden Bells.
+**Flock Taxi** is a job beside the story: open from the first day, and no
+chapter hangs on it. Its rules are under *Flock Taxi* below.
+
+Later slices: the patrol's own chase event, and passport stamps for the
+Golden Bells.
 
 ## The Wool Run (the city's story)
 
@@ -327,6 +365,65 @@ Run on every kind of roof.
 
 Later slices: Sheep Devil on the character list.
 
+### Flock Taxi
+
+![The cab in the four universes, a lit sign on its roof: the fare on the kerb side of the bench, the pilot at the wheel beside them](style/lowfold-taxi.jpg)
+
+![A shift: a fare waits at the kerb under their name, says where to over the radio once aboard, a bump drops a stitch, and the results count the stitches](style/lowfold-taxi-shift.jpg)
+
+**Flock Taxi** (in the player's car, 240 seconds) is a shift on the city's
+cabs, taken at the Hop rank on the east side of the market square, where
+Halo runs dispatch. It is a job beside the story (`aside` in
+`lowfold-story.js`): it needs no medal, opens no chapter and is the same
+job before and after The Wool Run is told. For the shift the player's car
+wears a lit sign on its roof.
+
+The marker stands eight metres down the pavement from the rank's Hop car.
+*Use* starts a job within 3 m of its marker and opens a car's door within
+3.2 m of the car, so no marker may stand where the same key could mean
+either: every marker keeps more than 7 m from every Hop rank (tested).
+
+Six fares ride, one after another, always the same six in the same order,
+and between them they see all five quarters:
+
+| # | Fare | Waits | Asks for |
+|---|---|---|---|
+| 1 | Truffle, with a bowl of molten chocolate | The market square, a few lengths ahead of the start | Neon Row |
+| 2 | Aria, booked to sing at the mill | Neon Row | The gate of Brimstone Mill |
+| 3 | Kepler, off to watch Saturn rise | The ring road east of the mill | Ridge Park |
+| 4 | Pogo, who cannot sit still | The west side of Ridge Park | The Groundlift |
+| 5 | Morel, with robes for the wash | The north side of the Launch Yard | The Bobbin |
+| 6 | Postie, with a parcel for Captain Brine | The south side of the market square | The harbour start line |
+
+- **A stop.** A fare waits at the edge of the pavement under the pink
+  marker, which carries their name, and hops when the cab comes near. The
+  cab takes them aboard when it is within 6.5 m of that kerb and slower
+  than 3 m/s (about 11 km/h): a stop, not a drive-by. The fare sits on the
+  kerb side of the bench and the pilot moves over to the left, the fare
+  says where to over the radio, and the marker moves to that kerb under the
+  place's name. Stopping there in the same way sets them down: they wave
+  the cab off, and the next fare is waiting.
+- **Always on the cab's side of the road.** The traffic keeps right, and
+  every kerb in the job is on the right of a car that comes to it with the
+  traffic, clear of the crossings, so no fare asks for a stop on the wrong
+  side (tested against the traffic's own lanes).
+- **A dropped stitch.** The fares knit as they ride. With a fare aboard, a
+  bump into a wall at more than 6 m/s or into another car at more than
+  5 m/s adds three seconds to the clock, at most once in 1.5 seconds, and
+  the fare says so once a ride. An empty cab loses nothing by a bump.
+- **One cab a fare.** A fare is set down only by the car they ride in: a
+  runner who gets out and borrows another car leaves the fare waiting in
+  the first one.
+- **The medal.** All six fares inside 240 seconds is bronze; the clock that
+  is graded is the time driven plus the stitches, 160 seconds for silver
+  and 120 for gold. The bot that drives the shift by its guide in Node,
+  turning round across the road and stopping at every kerb, takes 106
+  seconds without a stitch.
+- **On the radio.** Halo briefs the shift, Sheep Devil cuts in after the
+  third fare (free cars are beyond him), and Halo has a line for the
+  result. The fares are pilots of the character list, each in that
+  universe's model; none of them is new.
+
 ## Saves, ids and server
 
 - `lowfold` is a new game id in `src/save/catalog.js` (append-only, its own
@@ -374,11 +471,13 @@ hangars and the depot are flat everywhere.
 - `fleecefall/src/lowfold-data.js`: pure layout, lanes, markers, events'
   rules and grading, roof shapes, universe flavours and kits, the player's
   own car and gear (`carSpec`, `carLook`, `ownBuild`, `driveStep`, `perks`),
-  the sheep on foot (`footStep`), the story's places and the later jobs'
-  rules (`dropStep`, `loftRoute`, `dueStep`), all of it tested in Node.
+  the sheep on foot (`footStep`), the story's places, the later jobs'
+  rules (`dropStep`, `loftRoute`, `dueStep`) and Flock Taxi's (`taxiStep`,
+  `taxiStop`, `taxiJolt`), all of it tested in Node.
 - `fleecefall/src/lowfold-story.js`: The Wool Run: the cast, each job's
   radio lines and what must be won before it is offered, the chapters and
-  the state worked out from medals (pure data, tested in Node).
+  the state worked out from medals, and Flock Taxi's people and lines (pure
+  data, tested in Node).
 - `fleecefall/src/game-lowfold.js`: the game module on the common frame:
   city meshes, the sheep on foot, cars, traffic, pedestrians, patrol,
   missions, the story's people and houses, minimap and camera.
