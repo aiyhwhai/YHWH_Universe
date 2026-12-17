@@ -1,7 +1,7 @@
-// The hundred pilots: the twenty the game shipped with and the eighty of the
-// 2026 gallery (docs/fleecefall/pilots.md). Checks the save IDs, the rules
-// that open each earned pilot, the wardrobe groups and text, the battle
-// powers, and the roster data the art is built from.
+// The 101 pilots: the twenty the game shipped with, the eighty of the 2026
+// gallery and Lowfold's Sheep Devil (docs/fleecefall/pilots.md). Checks the
+// save IDs, the rules that open each earned pilot, the wardrobe groups and
+// text, the battle powers, and the roster data the art is built from.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,9 +17,9 @@ const medal = (save, game, tier) => {
   return save;
 };
 
-test("the hundred save IDs: the classic twenty first, then the gallery's eighty in its order", () => {
-  assert.equal(sheep.length, 100);
-  assert.equal(new Set(sheep).size, 100, "no ID twice");
+test("the 101 save IDs: the classic twenty first, then the gallery's eighty in its order, then Sheep Devil", () => {
+  assert.equal(sheep.length, 101);
+  assert.equal(new Set(sheep).size, 101, "no ID twice");
   assert.equal(starters, 8);
   assert.deepEqual(
     sheep.slice(20),
@@ -27,8 +27,9 @@ test("the hundred save IDs: the classic twenty first, then the gallery's eighty 
   );
   assert.deepEqual(
     roster.pilots.map((p) => p.n),
-    Array.from({ length: 80 }, (_, i) => 21 + i),
+    Array.from({ length: 81 }, (_, i) => 21 + i),
   );
+  assert.equal(sheep.at(-1), "devil", "new pilots join at the end: save IDs never move");
   for (const id of sheep) assert.match(id, /^[a-z][a-z0-9-]*$/, id);
   // Pilot and vehicle IDs are separate lists: a shared word (manta, halo) is fine.
   assert.ok(vehicles.length && freeVehicles.street);
@@ -43,8 +44,9 @@ test("the Wild Flock is the first twelve wild sheep and the ten new ones, and on
   for (const id of wildFlock) assert.equal(earnRules[id], undefined, id + " is caught, not earned");
 });
 
-test("every earn rule names a real game, district, stage or milestone, and matches the roster", () => {
-  const kinds = { medal: 0, rank: 0, stage: 0, other: 0 };
+test("every earn rule names a real game, event, district, stage or milestone, and matches the roster", async () => {
+  const { catalogue } = await import("../fleecefall/src/play-events.js");
+  const kinds = { medal: 0, event: 0, rank: 0, stage: 0, other: 0 };
   for (const p of roster.pilots) {
     const r = earnRules[p.id];
     const u = p.unlock;
@@ -54,6 +56,12 @@ test("every earn rule names a real game, district, stage or milestone, and match
       kinds.medal++;
       assert.deepEqual(r, { game: u.game, tier: u.tier }, p.id);
       assert.ok(gameIds.includes(r.game) && r.game !== "snooker-practice", p.id);
+    } else if (u.kind === "event") {
+      // One event of one game, by its medal id: Sheep Devil and Devil's Due.
+      kinds.event++;
+      assert.deepEqual(r, { event: u.event, tier: u.tier }, p.id);
+      const [game, event] = r.event.split("/");
+      assert.ok(gameIds.includes(game) && catalogue[game].some((e) => e.id === event && !e.practice), p.id);
     } else if (u.kind === "rank") {
       kinds.rank++;
       assert.deepEqual(r, { district: u.district, tier: u.tier }, p.id);
@@ -69,7 +77,7 @@ test("every earn rule names a real game, district, stage or milestone, and match
     }
     assert.ok([1, 2, 3].includes(r.tier ?? 1), p.id);
   }
-  assert.deepEqual(kinds, { medal: 42, rank: 13, stage: 9, other: 6 });
+  assert.deepEqual(kinds, { medal: 42, event: 1, rank: 13, stage: 9, other: 6 });
   // Each medal game opens one pilot per tier, and no two pilots share a rule.
   const seen = new Set(Object.values(earnRules).map((r) => JSON.stringify(r)));
   assert.equal(seen.size, Object.keys(earnRules).length);
@@ -134,6 +142,14 @@ test("a fresh save flies the eight starters; medals, ranks, growth and milestone
   save.island.aureus = { sky: "dawn" };
   assert.ok(canFly(save, "aureus"));
   assert.ok(met(save, earnRules.aureus));
+
+  // Sheep Devil opens with his own event, not with any medal in the city.
+  assert.equal(canFly(save, "devil"), false);
+  medal(save, "lowfold", 3);
+  save.medals["lowfold/harbour-drop"] = { ...save.medals["lowfold/test-3"] };
+  assert.equal(canFly(save, "devil"), false, "gold elsewhere in Lowfold is not his due");
+  save.medals["lowfold/devils-due"] = { ...save.medals["lowfold/test-3"], tier: 1 };
+  assert.ok(canFly(save, "devil"), "any medal in Devil's Due");
 });
 
 test("the save keeps a worn pilot only while it can fly, so a hand-edited save cannot wear a locked one", () => {
@@ -160,7 +176,7 @@ test("Fleecefall knows every pilot: a look, a wardrobe group, earn text and a ba
   const { effects } = await import("../src/wild.js");
   const grouped = pilotGroups.flatMap((g) => g.ids);
   assert.deepEqual([...grouped].sort(), [...sheep].sort(), "every pilot in exactly one group");
-  assert.equal(grouped.length, 100);
+  assert.equal(grouped.length, 101);
   const byId = Object.fromEntries(roster.pilots.map((p) => [p.id, p]));
   for (const id of sheep) {
     const l = sheepLooks[id];
@@ -173,7 +189,7 @@ test("Fleecefall knows every pilot: a look, a wardrobe group, earn text and a ba
     assert.deepEqual(powers[id], [p.power.type, p.power.move, p.power.effect], id);
     assert.ok(Object.hasOwn(effects, p.power.effect), id);
   }
-  assert.equal(Object.keys(powers).length, 80);
+  assert.equal(Object.keys(powers).length, 81);
   setLanguage("en");
   assert.equal(earnText("god"), "");
   assert.equal(earnText("bonbon"), "Catch in Wild Flock");
@@ -185,9 +201,18 @@ test("Fleecefall knows every pilot: a look, a wardrobe group, earn text and a ba
   assert.equal(earnText("rocket"), "Your first launch");
   assert.equal(earnText("vinyl"), "Buy a part for your rocket");
   assert.equal(earnText("rivet"), "A vehicle part at rank 3");
+  assert.equal(earnText("devil"), "Bronze medal in Devil's Due, Lowfold");
+  // A rule that names one event tells it by the play menu's own name for it.
+  const { catalogue } = await import("../fleecefall/src/play-events.js");
+  for (const [id, r] of Object.entries(earnRules)) {
+    if (!r.event) continue;
+    const [game, event] = r.event.split("/");
+    assert.ok(earnText(id).includes(catalogue[game].find((e) => e.id === event).name + ", "), id);
+  }
   for (const id of sheep.slice(starters)) assert.ok(earnText(id), id + " says how it is earned");
   setLanguage("pt-PT");
   assert.equal(earnText("frost"), "Medalha de Prata em Snowboard Downhill");
+  assert.equal(earnText("devil"), "Medalha de Bronze em Devil's Due, Lowfold");
   setLanguage("en");
   assert.deepEqual(Object.keys(wildLevels).sort(), [...wildFlock.slice(12)].sort());
 });

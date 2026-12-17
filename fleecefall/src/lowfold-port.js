@@ -3,10 +3,10 @@
 // Groundlift, a beam of light down through the clouds, drops the sheep into
 // the city's free roam; a kiosk opens the city's card (events, medals); the
 // rocket flies home. Far below, the city's lights show through the haze.
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=90a554a841dc";
-import { decorateRocket } from "./looks.js?v=64679afe581a";
-import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { t as tr } from "./strings.js?v=51074b2d68ec";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=f8cf16bd8305";
+import { decorateRocket } from "./looks.js?v=bff18585911c";
+import { gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
+import { t as tr } from "./strings.js?v=4b49f7192471";
 
 export function buildSkyport(save, { drop } = {}) {
   const group = new T.Group();

@@ -35,7 +35,7 @@ import {
   routineTier,
   matchTier,
 } from "./snooker-challenges.js?v=215312b745ec";
-import { award, balance, tierOf, WIN_WOOL } from "./moonpool-rewards.js?v=6285224528ee";
+import { award, balance, tierOf, WIN_WOOL } from "./moonpool-rewards.js?v=1a0cccf1843f";
 import { connect, roomCode, validRoom, seatNames } from "./snooker-online.js?v=b23076ea11b1";
 
 const R = RADIUS;

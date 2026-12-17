@@ -130,7 +130,9 @@ and runs on bare hooves, as before.
   CartoonSheep, an open canopy in Hand of YHWH and a clear cab in The Real
   Sheep. Each kind of car has a bench height (`userData.bench` from
   `carMesh`), set so that head and shoulders show over the body. The cars of
-  the traffic keep their tinted glass and a puff of wool for a driver.
+  the traffic keep their tinted glass and a puff of wool for a driver. One
+  other car has the clear cabin: Sheep Devil's own van in Devil's Due, where
+  he is seen at the wheel, seated by the same rule as any pilot.
 - **A pilot sits as its universe builds its pilots** (`seatFit` in
   `lowfold-data.js`). Each universe's kit says how its own pilot models are
   built (`kit.pilot`): round sheep on four legs, or upright, which only The
@@ -234,12 +236,20 @@ fleece is simply nicer than polyester.
 | Axle | Keeps Warehouse 7; gives Harbour Drop at its door | Pilot `axle` |
 | Kiri | Runs the roofs; gives Loft Run at the loft's street door | Pilot `kiri` |
 | Inspector Collie | Leads the Sheepdog Patrol; gives Devil's Due at the gate of Brimstone Mill | The Inspector's own figure (`collieMesh`): a black and white border collie in a navy patrol cap with a gold badge, a blue collar and a plume of a tail |
-| Sheep Devil | Owns Brimstone Mill | His own figure: crimson wool, hooked black horns, yellow eyes, a goatee, a cape and an arrow tail |
+| Sheep Devil | Owns Brimstone Mill | Pilot `devil` (number 101): crimson wool, hooked black horns, yellow eyes, a goatee, a cape and an arrow tail |
 
-Sheep Devil joins the character list as pilot 101 in a later slice, with a
-model and a portrait in every universe. Until then the city draws its own
-figure for him (`devilMesh`), because every pilot on the list must have its
-art in all the art universes (`tests/fleecefall-universes.test.mjs`).
+Sheep Devil is pilot 101 of the character list (`docs/fleecefall/pilots.md`),
+in a wardrobe group of his own, Lowfold. Any medal in Devil's Due opens him:
+his is the one earn rule that names a single event (`{ event:
+"lowfold/devils-due", tier: 1 }` in `src/save/pilots.js`). The city draws his
+pilot model like the crew's: each art universe's own model of him, and in The
+RocketSheep the stand-in sheep in his own pieces (`devilParts` in
+`models.js`), whose tail the city swishes. Down here he walks and drives, so
+he is made without the rocket pack (`make("ff.sheep", { look, pack: false
+})`), and he stands a head taller than the flock. A runner who walks up to
+the mill dressed as him gets a line for it.
+
+![Sheep Devil as a pilot, worn on the home island in the four universes: the house's stand-in in his own pieces, and each art universe's model of him](style/lowfold-devil-pilot.jpg)
 
 **Chapters.** Like the island story, The Wool Run is told in chapters that
 open by playing, never by buying.
@@ -319,6 +329,8 @@ in every universe (tested) and are restyled like the rest of the city.
 
 ![Harbour Drop in the fog in The Real Sheep, Loft Run over the roofs in Hand of YHWH, Devil's Due on his bumper in The RocketSheep, and Inspector Collie beside Sheep Devil at the mill gate in CartoonSheep](style/lowfold-jobs.jpg)
 
+![Sheep Devil at the wheel of his van in Devil's Due in the four universes, behind clear glass, a runner dressed as him on the road beside it](style/lowfold-devil-van.jpg)
+
 **Harbour Drop** (in the player's car, 170 seconds). The fog is in: the
 harbour can be seen for about a hundred metres. Six bales lie along it, one
 at the head of each of the four piers and two in the lane behind the
@@ -345,7 +357,8 @@ any roof, and nothing stops a sheep that drops to the street from flying
 up again; it only costs time.
 
 **Devil's Due** (in the player's car). Sheep Devil leaves the mill gate 42 m
-ahead, at the wheel of a red van, the long way round to his boat: once
+ahead, at the wheel of a red van (his pilot model behind clear glass, horns
+under the roof and two more on top of it), the long way round to his boat: once
 round the city's inner roads, most of the way round again and out along
 the quay to the east pier, 1,868 m. Each time the player's car comes within
 3.6 m of his van a page of the ledger flies out and he finds more speed: a
@@ -362,8 +375,6 @@ In all three, the medal is bronze for the whole job (six bales, six skeins,
 four pages) with silver and gold by time, like Wool Express. A bot that
 plays each job by its guide alone, in Node, wins at least silver, in Loft
 Run on every kind of roof.
-
-Later slices: Sheep Devil on the character list.
 
 ### Flock Taxi
 
