@@ -11,7 +11,7 @@
 // medals, so it needs no save field, follows a save to another device and is
 // the same story in every universe. Pure data, so
 // tests/fleecefall-lowfold.test.mjs can read it in Node.
-import { N_ } from "./strings.js?v=4b49f7192471";
+import { N_ } from "./strings.js?v=4163687e5bdf";
 
 export const title = N_("The Wool Run");
 /** What the card says once every chapter is open. */
@@ -22,7 +22,8 @@ const tier = (save, event) => save?.medals?.["lowfold/" + event]?.tier | 0;
 // Who is in it. Names are product names and stay in English, like the pilots'.
 // `look` is a pilot of the character list (models.js): the crew, and Sheep
 // Devil himself, who is number 101 and joins the wardrobe once he is caught.
-// The Patrol's inspector, a sheepdog, has a figure of the city's own.
+// The Patrol's inspector and its training sergeant, sheepdogs both, have
+// figures of the city's own.
 export const cast = Object.freeze({
   flint: Object.freeze({ name: "Flint", look: "flint", role: N_("Runs the routes") }),
   urze: Object.freeze({ name: "Urze", look: "urze", role: N_("Spins the fleece") }),
@@ -41,6 +42,8 @@ export const cast = Object.freeze({
   pogo: Object.freeze({ name: "Pogo", look: "pogo", role: N_("A fare") }),
   morel: Object.freeze({ name: "Morel", look: "morel", role: N_("A fare") }),
   postie: Object.freeze({ name: "Postie", look: "postie", role: N_("A fare") }),
+  // The Runaround, the other job outside the story: the sergeant who trains the Patrol's rookies.
+  sheltie: Object.freeze({ name: "Sergeant Sheltie", role: N_("Trains the Patrol's rookies") }),
 });
 
 // What each job is in the story: who gives it (and waits by its marker) and
@@ -113,6 +116,15 @@ export const jobs = Object.freeze({
     mid: Object.freeze(["devil", N_("Free cars. Free! Will somebody explain to me how that is a business?")]),
     win: N_("Six fares, six doors, and hardly a dropped stitch. The rank is yours whenever you like."),
     lose: N_("The fares are still at the kerb and the clock has gone home. Come back when the roads are kinder."),
+  }),
+  // The Patrol's training drill, beside the story too: the runner is what the rookies practise on.
+  runaround: Object.freeze({
+    who: "sheltie",
+    aside: true,
+    brief: N_("Sergeant Sheltie, Patrol training. My three rookies could not herd a sofa. Give them the runaround for eighty seconds, runner. No hard feelings, and no bumping."),
+    mid: Object.freeze(["collie", N_("Rookie two, the runner went left. Your other left.")]),
+    win: N_("That is what I call a runaround. They will sleep like puppies tonight. Same time tomorrow?"),
+    lose: N_("Rounded up like a Sunday flock. The rookies are very pleased with themselves. Come back and give them a harder day."),
   }),
 });
 

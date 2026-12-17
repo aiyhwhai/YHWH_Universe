@@ -18,13 +18,17 @@ gables, the Harbour Drop out of the fog into Warehouse 7, and Devil's Due,
 the chase that takes four pages off Sheep Devil's van and tells the last
 chapter. Beside the story, Flock Taxi is taken at the Hop rank from the first
 day: six fares are taken aboard and set down by stops at their kerbs, a bump
-drops a stitch, and its medal pays Wool and opens no chapter. No page errors
-anywhere.
+drops a stitch, and its medal pays Wool and opens no chapter. And The
+Runaround is taken at the Patrol's kennel: Sergeant Sheltie's rookies herd a
+runner who sits still, a hundred points a time, the door stays shut until the
+drill is over, and the results count the herds and pay for the finish. No page
+errors anywhere.
 Serve the repository root, then run
 python tests/fleecefall-lowfold.py http://localhost:8021/"""
 import json
 import math
 import os
+import re
 import sys
 import time
 from playwright.sync_api import sync_playwright
@@ -93,9 +97,11 @@ def boot(page):
 # have gone. So the page keeps a log of every toast as it is shown (this
 # script runs in each document before the game's own, and hooks the box as
 # soon as it exists), and the suite reads the log: who spoke, and what they
-# said. A toast is logged as "who | what they said".
+# said. A toast is logged as "who | what they said". The call over the road (a
+# herd in the Patrol's drill) shows for a second or two, so each is kept too.
 TOAST_LOG = """(() => {
   window.__toasts = [];
+  window.__calls = [];
   const hook = () => {
     const box = document.querySelector('#toasts');
     if (!box) return void setTimeout(hook, 20);
@@ -104,6 +110,12 @@ TOAST_LOG = """(() => {
     }).observe(box, { childList: true });
   };
   hook();
+  const calls = () => {
+    const call = document.querySelector('#play .pCall');
+    if (!call) return void setTimeout(calls, 20);
+    new MutationObserver(() => call.textContent && window.__calls.push(call.textContent)).observe(call, { childList: true, characterData: true, subtree: true });
+  };
+  calls();
 })()"""
 
 
@@ -265,6 +277,72 @@ def flock_taxi(page):
     assert i['car'] == 'own' and i['story']['count'] == 2 and i['story']['next'] == 'park', i
 
 
+def runaround(page):
+    """The Runaround, taken on foot at the Patrol kennel's marker: Sergeant
+    Sheltie's drill, in the runner's own car. The first rookie waits a few
+    lengths behind, the door stays shut, a rookie that reaches the bumper has
+    herded the runner for a hundred points, the other two drive in, the
+    Inspector has a word, and the results count the herds, pay Wool for the
+    finish and open no chapter. The runner here never drives off: the worst
+    drill there is, and the same on any machine."""
+    page.evaluate('fleecefall.play.teleport(-35.5, 62.5)')
+    wait(page, 'document.querySelector("#play .pHint").textContent.includes("Three rookies")')
+    page.keyboard.press('e')
+    in_game(page, 'runaround')
+    i = info(page)
+    # At the wheel in the lane outside the kennel, the first rookie forty metres behind in the same lane.
+    drill = i['drill']
+    assert i['car'] == 'own' and abs(i['x'] + 31.5) < 0.5 and abs(i['z'] - 57.5) < 0.5, i
+    assert drill['herds'] == 0 and len(drill['cars']) == 1, drill
+    assert abs(drill['cars'][0]['x'] + 71.5) < 0.5 and abs(drill['cars'][0]['z'] - 57.5) < 0.5, drill
+    assert 'herd a sofa' in i['story']['said'] and heard(page, 'Sergeant Sheltie', 'herd a sofa'), (i['story'], toasts(page))
+    page.evaluate('fleecefall.play.fast(8)')
+    wait(page, 'fleecefall.play.state.info.time > 0')
+    wool = page.evaluate('fleecefall.save.wool.local')
+    # The runner stays at the wheel: E opens no door in the drill.
+    page.keyboard.press('e')
+    wait(page, '(window.__toasts || []).some((line) => line.includes("Stay at the wheel"))')
+    assert info(page)['car'] == 'own'
+    # A runner who sits still is herded: the rookie pulls up at the bumper,
+    # the HUD counts the points down, and the call says who and what it cost.
+    wait(page, 'fleecefall.play.state.info.drill.herds >= 1')
+    herds, near, hud = page.evaluate('[fleecefall.play.state.info.drill.herds, fleecefall.play.state.info.drill.near, document.querySelector("#play .pStats").textContent]')
+    assert 4.2 < near < 4.8, near
+    assert f'Points{1000 - 100 * herds}' in hud and 'Nearest rookie' in hud and 'Time left' in hud, (herds, hud)
+    calls = page.evaluate('window.__calls')
+    assert any('Herded by rookie 1' in c and '100 points' in c for c in calls), calls
+    snap(page, 'runaround-herded')
+    # Nothing is left to look at until the results, and the city is drawn in
+    # software here: a small window draws four times as fast. So the rest of
+    # the drill runs in one, and the window is back at its size for the card.
+    page.set_viewport_size({'width': 320, 'height': 180})
+    # The second and third rookies drive in, each called as it does, and the Inspector has a word over the radio.
+    wait(page, 'fleecefall.play.state.info.drill.cars.length === 3')
+    calls = page.evaluate('window.__calls')
+    assert all(any(f'Rookie {n} joins the drill' in c for c in calls) for n in (2, 3)), calls
+    wait(page, '(window.__toasts || []).some((line) => line.includes("Your other left"))')
+    assert heard(page, 'Inspector Collie', 'Your other left'), toasts(page)
+    # Eighty seconds, and the drill is over.
+    wait(page, '!!document.querySelector(\'#panel:not([hidden]) [data-play="resume-event"]\')', timeout=180)
+    page.set_viewport_size({'width': 1280, 'height': 720})
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
+    card = page.inner_text('#panel')
+    assert page.inner_text('#panel .storyLine').startswith('Sergeant Sheltie'), card
+    herded = re.search(r'Times herded\s+(\d+)', card)
+    assert herded and int(herded.group(1)) >= 9, card
+    assert f'{max(0, 1000 - 100 * int(herded.group(1)))} pts' in card and 'Rounded up like a Sunday flock' in card, card
+    assert '400 points for bronze' in card, card
+    # A job beside the story: no chapter; and a finish with no medal still pays its Wool.
+    assert 'The Wool Run ·' not in card, card
+    assert not page.evaluate('(fleecefall.save.medals["lowfold/runaround"] || {}).tier')
+    assert page.evaluate('fleecefall.save.wool.local') > wool, 'the finish paid Wool'
+    snap(page, 'runaround-results')
+    page.click('[data-play="resume-event"]')
+    in_game(page, 'roam')
+    i = info(page)
+    assert i['car'] == 'own' and i['story']['count'] == 2 and i['story']['next'] == 'park' and i['drill'] is None, i
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width': 1280, 'height': 720})
@@ -294,9 +372,9 @@ with sync_playwright() as pw:
     # Devil stands at his mill, two red vans are out, and Flint hails the newcomer.
     story = i['story']
     assert story['count'] == 1 and story['next'] == 'first-run', story
-    assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'halo', 'urze', 'devil'] and story['vans'] == 2, story
-    # The later jobs are not on the street yet; Flock Taxi, a job beside the story, is.
-    assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts', 'flock-taxi'], story
+    assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'halo', 'sheltie', 'urze', 'devil'] and story['vans'] == 2, story
+    # The later jobs are not on the street yet; Flock Taxi and The Runaround, jobs beside the story, are.
+    assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts', 'flock-taxi', 'runaround'], story
     wait(page, '(window.__toasts || []).some((line) => line.includes("Find me at the post depot"))')
     assert heard(page, 'Flint', 'Find me at the post depot'), toasts(page)
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Post depot")')
@@ -374,6 +452,12 @@ with sync_playwright() as pw:
     wait(page, 'fleecefall.play.state.info.car === null')
     flock_taxi(page)
 
+    # The Runaround from its marker: out of the car again, and on foot to the Patrol's kennel.
+    wait(page, 'Math.abs(fleecefall.play.state.info.speed) < 1')
+    page.keyboard.press('e')
+    wait(page, 'fleecefall.play.state.info.car === null')
+    runaround(page)
+
     # Leave: back up to the Skyport, with the city's card.
     page.evaluate('fleecefall.play.leave()')
     wait(page, '!fleecefall.play.state')
@@ -382,10 +466,11 @@ with sync_playwright() as pw:
     # The card tells the story so far and how to open the next chapter.
     card = page.inner_text('#panel')
     assert 'The Wool Run' in card and '2 of 8 chapters' in card and 'Fernwick waits at the lamb pen' in card, card
-    # Flock Taxi is open like the first jobs; the later jobs are on the card,
-    # closed, each saying what opens it.
-    assert page.locator('#panel [data-play-start]:not([disabled])').count() == 6
-    assert page.locator('#panel [data-play-start="flock-taxi"]:not([disabled])').count() == 1
+    # Flock Taxi and The Runaround are open like the first jobs; the later jobs
+    # are on the card, closed, each saying what opens it.
+    assert page.locator('#panel [data-play-start]:not([disabled])').count() == 7
+    for job in ['flock-taxi', 'runaround']:
+        assert page.locator(f'#panel [data-play-start="{job}"]:not([disabled])').count() == 1, job
     for job, medal in [('harbour-drop', 'Harbour Sprint'), ('loft-run', 'Ridge Stunts'), ('devils-due', 'Harbour Drop and Loft Run')]:
         row = page.locator(f'#panel [data-play-start="{job}"][disabled]')
         assert row.count() == 1 and medal in row.inner_text() and 'Opens when' in row.inner_text(), job
@@ -658,5 +743,5 @@ with sync_playwright() as pw:
     assert page.locator('#panel [data-play-start][disabled]').count() == 0
 
     assert not errors, errors
-    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, its later jobs (Loft Run, Harbour Drop and Devil\'s Due), and a Flock Taxi shift of six fares')
+    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, its later jobs (Loft Run, Harbour Drop and Devil\'s Due), a Flock Taxi shift of six fares, and The Runaround\'s drill to its results')
     browser.close()
