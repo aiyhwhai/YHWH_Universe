@@ -70,16 +70,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 
 | # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
 |---|---|---|---|---|---|---|---|
-| 061 | Sporeling | `sporeling` | Moss-green curls under a red toadstool cap with white spots, little mushrooms, a fern | `#9CC84A` / `#F7D9BC` / `#E8383C` | Shy, then suddenly everywhere | Bloom · Spore Puff · drain | Catching it in Wild Flock, on the new Fernlight Hollow trail |
-| 062 | Puddle | `puddle` | Lilac-and-blue rain curls, a lily-pad hat, a yellow umbrella, teary blue eyes, a raindrop tail | `#B8A8F0` / `#F7D9BC` / `#FFD23F` | Cries at sad songs and happy ones | Mist · Drizzle · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
-| 063 | Bramble | `bramble` | A round pinecone body of brown scales, cream face wool, little antlers with autumn leaves, acorns | `#8A5A34` / `#6B4A36` / `#C89A5A` | Prickly outside, cosy inside | Bloom · Pinecone Roll · shield | Catching it in Wild Flock, on the new Fernlight Hollow trail |
-| 064 | Gloam | `gloam` | Midnight-blue curls with yellow moon spots, pale green luna-moth wings, feathery antennae, holding a glowing star | `#2A2E6A` / `#F7D9BC` / `#CFF2B0` | Only comes out at dusk | Mist · Moth Glow · stun | Catching it in Wild Flock, on the new Fernlight Hollow trail |
-| 065 | Dune | `dune` | Sand-gold curls, spiral ram horns like shells, green eyes, a swirl of desert sand | `#E8C07A` / `#F3CFA8` / `#A0603A` | Restless as the wind on the dunes | Spark · Sandstorm · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
-| 066 | Nori | `nori` | Cloud-white curls tangled with seaweed and sprouts, starry blue eyes, hugging a smiling starfish, bubbles | `#F4F8FF` / `#F7D9BC` / `#3FA84A` | Best friends with every starfish | Mist · Tide Hug · drain | Catching it in Wild Flock, on the new Tidewind Cove trail |
-| 067 | Opaline | `opaline` | Iridescent pearl-pink curls, pearl spiral horns, a pearl necklace, sitting in an opal shell | `#F6D8E8` / `#F7D9BC` / `#F2E6F8` | Shimmers with every laugh | Mist · Pearl Shine · shield | Catching it in Wild Flock, on the new Tidewind Cove trail |
-| 068 | Cumulus | `cumulus` | A storm-cloud sheep of grey wool with a tornado tail, blowing a gust, autumn leaves | `#A8A0B8` / `#6A6278` / `#E8E8F0` | Moody, gusty, secretly soft | Mist · Gust · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
-| 069 | Crackle | `crackle` | A baby dragon-sheep: leafy green curls, little horns, orange wings, a spiked tail, hatching from a speckled egg | `#5AB83A` / `#F7D9BC` / `#FF8A2A` | Tiny roar, huge heart | Spark · Hatchling Roar · burst | Catching it in Wild Flock, on the new Fernlight Hollow trail |
-| 070 | Flicker | `flicker` | Glowing yellow curls, a dark face, firefly wings, star antennae, a glowing tail light | `#FFE04A` / `#2E2A3A` / `#FFF2A0` | Lights the way home | Spark · Firefly Trail · echo | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 061 | Sporeling | `sporeling` | Moss-green curls under a big red toadstool cap with white spots, freckles, little mushrooms in the fleece, a fern | `#9CC84A` / `#F7D9BC` / `#E8383C` | Shy, then suddenly everywhere | Bloom · Spore Puff · drain | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 062 | Puddle | `puddle` | Lilac-and-blue rain curls, a lily-pad hat, a mint muzzle, teary blue eyes, a yellow umbrella, a striped raindrop tail, falling drops | `#B8A8F0` / `#F7D9BC` / `#FFD23F` | Cries at sad songs and happy ones | Mist · Drizzle · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 063 | Bramble | `bramble` | Cream fleece over a round pinecone back of brown scales, a brown face with a cream patch by one eye, twig antlers with two autumn leaves, a star pendant, acorns | `#8A5A34` / `#6B4A36` / `#C89A5A` | Prickly outside, cosy inside | Bloom · Pinecone Roll · shield | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 064 | Gloam | `gloam` | Midnight-blue curls with yellow moons and stars, a cream ruff, pale green luna-moth wings with long tails, feathery antennae, holding a glowing star | `#2A2E6A` / `#F7D9BC` / `#CFF2B0` | Only comes out at dusk | Mist · Moth Glow · stun | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 065 | Dune | `dune` | Sand-gold curls in swirls, striped spiral ram horns like shells, green eyes, a turquoise star gem, a swirl of desert sand | `#E8C07A` / `#F3CFA8` / `#A0603A` | Restless as the wind on the dunes | Spark · Sandstorm · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 066 | Nori | `nori` | Cloud-white curls, a navy mask round a white muzzle with gold star freckles, seaweed sprouts on the head and a kelp belt, sea-blue eyes, hugging a smiling starfish, bubbles | `#F4F8FF` / `#F7D9BC` / `#3FA84A` | Best friends with every starfish | Mist · Tide Hug · drain | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 067 | Opaline | `opaline` | Iridescent pearl curls in pastel tints, pearl spiral horns, violet eyes with long lashes, a ruffled collar and strings of pearls with a pink star, an opal shell open behind her | `#F6D8E8` / `#F7D9BC` / `#F2E6F8` | Shimmers with every laugh | Mist · Pearl Shine · shield | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 068 | Cumulus | `cumulus` | A storm-cloud sheep: fog-grey wool under a dark thundercloud, a dark face with one eye shut and red cheeks blowing a gust, a whirlwind where the legs would be, autumn leaves | `#A8A0B8` / `#6A6278` / `#E8E8F0` | Moody, gusty, secretly soft | Mist · Gust · slow | Catching it in Wild Flock, on the new Tidewind Cove trail |
+| 069 | Crackle | `crackle` | A baby dragon-sheep: bright green curls with a leaf crest, little mint horns, a piece of eggshell for a hat, two small fangs, orange wings, a long curled tail with a gold tip, hatching from a speckled egg | `#5AB83A` / `#F7D9BC` / `#FF8A2A` | Tiny roar, huge heart | Spark · Hatchling Roar · burst | Catching it in Wild Flock, on the new Fernlight Hollow trail |
+| 070 | Flicker | `flicker` | Glowing yellow curls, a dark face and limbs, green eyes, firefly wings, star antennae, a glowing lantern tail, a trail of lights | `#FFE04A` / `#2E2A3A` / `#FFF2A0` | Lights the way home | Spark · Firefly Trail · echo | Catching it in Wild Flock, on the new Fernlight Hollow trail |
 
 ## Heroes & adventurers · 071–080
 
@@ -152,11 +152,11 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
 - The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
-  batch: `gallery_b2.py`, `gallery_b3.py`, `gallery_b4.py`). Batch 1, pilots 021 to 030 (RocketSheep to
-  Mochi), batch 2, pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), and batch 4,
-  pilots 051 to 060 (Axle to Tachyon), have landed: each is a Blender model with its phone version and a
-  wardrobe portrait. Until a later pilot's batch lands it flies as the simple placeholder sheep in its own
-  colours.
+  batch: `gallery_b2.py` to `gallery_b5.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
+  pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), batch 4, pilots 051 to 060
+  (Axle to Tachyon), and batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep), have
+  landed: each is a Blender model with its phone version and a wardrobe portrait. Until a later pilot's batch
+  lands it flies as the simple placeholder sheep in its own colours.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
@@ -164,8 +164,11 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   and from the island sports flock, Mare's and Toru's surfboards and Mare's wave, Slush's snowboard and rail,
   Solstice's ice trail, Clementine's clay dust, the pool balls round Mint and Rose, Skippa's skateboard and
   Gale's mountain bike; and from the racing and workshop flock, Axle's wheel, Vinyl's paint drops, Vesper's
-  confetti and Tachyon's trail of pixels. In the game they keep what they hold and wear: rackets, cues,
-  skates, helmets, Vinyl's holographic wrap, Vesper's trophy and Rivet's spanner.
+  confetti and Tachyon's trail of pixels; and from the new Wild Flock, Sporeling's fern, Puddle's falling
+  raindrops, Bramble's acorns, Dune's swirl of sand, Nori's bubbles, Opaline's opal shell, Cumulus's gust and
+  leaves, Crackle's egg and Flicker's trail of lights. In the game they keep what they hold and wear: rackets,
+  cues, skates, helmets, Vinyl's holographic wrap, Vesper's trophy, Rivet's spanner, Puddle's umbrella,
+  Gloam's star and Nori's starfish.
 - The racing flock's vehicles are not modelled yet: Drift's car, Piston's rally truck, Wooldart's jet dart and
   Rivet's turbine on its toolbox. Drift holds her steering wheel and Rivet her spanner instead.
 - Toru's portrait shows him standing with his board rather than mid-wipeout, and Rose's fleece is cream under
@@ -177,6 +180,17 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   colour rows, which the game reads, are unchanged.
 - Vinyl's goggles are the one lens in the flock you can see through, since they sit over her eyes, and
   Tachyon's fleece shines like glass in the game: both are written into the style guide.
+- Four of the new Wild Flock follow their reference art where it shows more than three colours can say:
+  Bramble's fleece is cream (his brown is the pinecone on his back), Nori's face is a navy mask round a white
+  muzzle, Cumulus's face is a darker, warmer storm grey, and Dune's face is a deeper sand. The colour rows,
+  which the game reads, are unchanged.
+- Each of the new Wild Flock wears a star somewhere, the flock's mark: a badge, a pendant, a brooch, a gem,
+  freckles, antennae, or one held in the hooves.
+- Cumulus has no legs: a whirlwind carries him, with his hooves riding round in it, and in the game its tip
+  rests on the ground like any pilot's hooves. His thundercloud rides on his head, which makes him the tallest
+  pilot. Crackle has hatched in the game and keeps a piece of his shell as a hat; his portrait shows him still
+  in the egg. Opaline's fleece shines like pearl in the game (the glossy fleece the style guide describes), and
+  Flicker's glows a little in his portrait, where the stage's pink light would turn his yellow tan.
 - Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
@@ -186,3 +200,5 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 3, pilots 041 to 050: the game models in three.js and their Blender portraits](style/pilots-batch-3.jpg)
 
 ![Gallery batch 4, pilots 051 to 060: the game models in three.js and their Blender portraits](style/pilots-batch-4.jpg)
+
+![Gallery batch 5, pilots 061 to 070: the game models in three.js and their Blender portraits](style/pilots-batch-5.jpg)

@@ -4,8 +4,8 @@
 // anything hot, a gentle lens: vignette, a touch of chromatic fringe at the
 // corners and fine film grain. Districts keep their mood, graded toward
 // natural daylight.
-import { T } from "../../src/models.js?v=792acada311a";
-import { keep, kindOf, carry, restyler, patch, createFinisher, createBloom, finishMaterial, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=adaede0728b9";
+import { T } from "../../src/models.js?v=e47057246c5f";
+import { keep, kindOf, carry, restyler, patch, createFinisher, createBloom, finishMaterial, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=4121854d5fbf";
 
 // Physical presets per material class (from the Blender sources' ff_kind).
 const PRESET = {

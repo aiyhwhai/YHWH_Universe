@@ -71,7 +71,7 @@ in `art/fleecefall/sheep/cast.py` sorts each look-dev material into its class.
 | Satin | 0.42 | 0 | Painted wood, plastic, faces, skin | `FFH GLB satin` |
 | Paint | 0.30 | 0 | The rocket hull, which the garage paints | `FFH GLB paint` |
 | Gloss | 0.18 | 0 | Hulls, helmets, visors, candy, eyes | `FFH GLB gloss` |
-| Gloss fleece | 0.12 | 0 | A fleece of glass: Tachyon's | `FFH GLB gloss fleece` |
+| Gloss fleece | 0.12 | 0 | A fleece of glass or pearl: Tachyon's, Opaline's | `FFH GLB gloss fleece` |
 | Metal | 0.25 | 1 | Chains, bolts, coins, hinges, trims | `FFH GLB metal` |
 | Emit | 0.20 | 0 | Lights, flames, screens, eye catch-lights | `FFH GLB emit <part>` |
 | Glass | 0.06 | 0 | Only clear parts over a pilot's face: a dome, Vinyl's goggles | `FFH GLB glass` |
@@ -83,8 +83,15 @@ in `art/fleecefall/sheep/cast.py` sorts each look-dev material into its class.
   pilot's matte materials, and the phone copies thin them. A fleece that
   shines names its class itself, with the custom property `ffh_class` on its
   look-dev material (`gallery_b4.py`). **Gloss fleece** is the only one so
-  far, Tachyon's blown-glass wool: a little glassier than gloss, and still
-  dyed and thinned as wool, because both go by the word fleece in the name.
+  far, Tachyon's blown-glass wool and Opaline's pearl: a little glassier
+  than gloss, and still dyed and thinned as wool, because both go by the
+  word fleece in the name.
+- A fleece's look-dev material may carry a faint light of its own for the
+  renders: under an emission strength of 0.3 the export still calls it matte
+  and bakes only its colour, so in the game it is plain wool. Flicker's
+  firefly yellow glows at 0.28 in his portrait, where the stage's pink and
+  lilac light would turn it tan. From 0.3 up a material is a glow in the
+  game too, and a glow is never dyed or thinned.
 - **Emit** materials are the only ones that glow, one per glow colour, each
   named after its part. Every pilot's eyes carry a small emit catch-light so
   they read in shadow and at phone size.

@@ -7,8 +7,8 @@
 // and gamepad, results and the finish claim.
 import { startEvent, medals, gameAt, riding, targetFor } from "../../src/festival.js?v=853baad2ba69";
 import { eventView } from "../../src/festival-view.js?v=6b01e1ad7d99";
-import { sheep, group } from "./classic-sheep.js?v=0b225b89d506";
-import { skyDome, starField } from "./engine.js?v=bf1f8d48d065";
+import { sheep, group } from "./classic-sheep.js?v=440f19da47f8";
+import { skyDome, starField } from "./engine.js?v=dbb70ee5844c";
 import { t } from "./strings.js?v=3503204c4125";
 
 const sheets = [new URL("../../src/experience.css?v=4420b8d998f8", import.meta.url).href];
