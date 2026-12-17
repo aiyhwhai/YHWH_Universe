@@ -20,8 +20,8 @@ import {
   carSpec, ownBuild, driveStep, perks, foot, storyPlaces, stands, redVans,
 } from "./lowfold-data.js?v=db0bba4d36a6";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=481a1462f11e";
-import { label, dispose as release } from "./models.js?v=126c921198ff";
-import { wearOutfit, partColors } from "./looks.js?v=312e53ff71c0";
+import { label, dispose as release } from "./models.js?v=792acada311a";
+import { wearOutfit, partColors } from "./looks.js?v=163a4c25cc37";
 import { t } from "./strings.js?v=9bca1473af35";
 
 const GRAV = 22;

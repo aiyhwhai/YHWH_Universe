@@ -55,16 +55,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 
 | # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
 |---|---|---|---|---|---|---|---|
-| 051 | Axle | `axle` | A burly ram with big bronze horns, a grey beard and moustache, a red cap on backwards, an olive mechanic's jumpsuit, a chrome wheel | `#B8B2AA` / `#F3D2B8` / `#A0602E` | The garage's gruff, kind old hand | Bloom · Torque Wrench · shield | Owning a street car besides the free Merino |
-| 052 | Vinyl | `vinyl` | Lilac-and-mint curls, pink goggles on the head, paint-splashed teal overalls over a checkered shirt, a roll of holographic wrap | `#E6C8F2` / `#F7D9BC` / `#FF4FB8` | Paints anything that stands still | Bloom · Holo Wrap · echo | Buying a part for your rocket in the shop |
+| 051 | Axle | `axle` | A burly ram with big bronze horns, a grey beard and a brown handlebar moustache, a red cap on backwards, an olive mechanic's jumpsuit with a red rag and a spanner in its pocket, a chrome wheel | `#B8B2AA` / `#F3D2B8` / `#A0602E` | The garage's gruff, kind old hand | Bloom · Torque Wrench · shield | Owning a street car besides the free Merino |
+| 052 | Vinyl | `vinyl` | Lilac wool with lilac-and-mint curls on top, see-through pink safety goggles over her eyes, three small hoops in one ear, paint-splashed teal overalls over a checkered tee, a sheet of holographic wrap off its roll | `#E6C8F2` / `#F7D9BC` / `#FF4FB8` | Paints anything that stands still | Bloom · Holo Wrap · echo | Buying a part for your rocket in the shop |
 | 053 | Drift | `drift` | Purple curls with a white streak, small horns, a purple checkered racing jacket, in a lilac drift car smoking its tyres | `#4A2A7A` / `#F3D2C4` / `#E8E0F0` | Corners sideways on purpose | Spark · Handbrake Turn · slow | A bronze medal in Fleece Speed |
 | 054 | Piston | `piston` | Cream wool with brown cow spots, a leather aviator cap with gold goggles, a red scarf, driving a green rally truck | `#FFF4E6` / `#F7D9BC` / `#7A4A2A` | Happiest in the mud | Bloom · Mud Slinger · slow | A bronze medal in Rocket Circuit |
-| 055 | Vesper | `vesper` | Long crimson braids, a black racing suit with gold laurels, a gold trophy held high, confetti | `#B8203A` / `#6B4A3A` / `#F2C640` | Wins, and makes it look easy | Spark · Victory Lap · burst | A gold medal in Fleece Speed |
-| 056 | Wooldart | `wooldart` | Golden curls, a dark face, a winged racing helmet with an orange visor, a yellow suit, a yellow jet dart | `#FFD23F` / `#3A2A2E` / `#F2F2F2` | Faster than a shadow | Spark · Afterburner · burst | A gold medal in Rocket Circuit |
-| 057 | Manta | `manta` | Magenta wool, black horns, a dark face, teal goggles, a black-and-magenta wingsuit with glowing seams | `#D63F9A` / `#2E2230` / `#222028` | Glides where others fall | Mist · Wingsuit Dive · stun | A gold medal in Comet Wing |
+| 055 | Vesper | `vesper` | Crimson waves and one long crimson plait over brown fleece, a black racing suit with gold laurels, a gold trophy held high, confetti | `#B8203A` / `#6B4A3A` / `#F2C640` | Wins, and makes it look easy | Spark · Victory Lap · burst | A gold medal in Fleece Speed |
+| 056 | Wooldart | `wooldart` | Golden curls from head to hoof, a dark face, a white racing helmet with gold wings and an orange visor, riding a yellow jet dart | `#FFD23F` / `#3A2A2E` / `#F2F2F2` | Faster than a shadow | Spark · Afterburner · burst | A gold medal in Rocket Circuit |
+| 057 | Manta | `manta` | Magenta wool, silver horns, a white muzzle in a dark mask, flight goggles pushed up, a black-and-magenta wingsuit with glowing seams | `#D63F9A` / `#2E2230` / `#222028` | Glides where others fall | Mist · Wingsuit Dive · stun | A gold medal in Comet Wing |
 | 058 | Halo | `halo` | Cream curls, a gold visor, a white flight suit, a glowing halo ring around the waist | `#FFF4DE` / `#F7D9BC` / `#F2C640` | Calm, precise, always on time | Mist · Halo Ring · shield | A bronze medal in Sky Mail |
-| 059 | Rivet | `rivet` | Auburn curls with small horns, a welding mask pushed up, navy overalls with a leather tool apron, a turbine engine on a red toolbox | `#B85A30` / `#F3CFA8` / `#C8C0B0` | Can fix anything with a grin and a spanner | Spark · Spot Weld · stun | Raising any vehicle part to rank 3 |
-| 060 | Tachyon | `tachyon` | A cyber sheep: glowing blue circuit wool, a navy face, green eyes, chrome horns and robotic legs | `#3FA8FF` / `#1E2A6A` / `#C8D8F0` | Arrives before it leaves | Spark · Lightspeed · burst | A gold medal in Ring Rally |
+| 059 | Rivet | `rivet` | Auburn wool with dark curls on top, curled cream horns, a blue welding mask pushed up, navy overalls with a leather tool apron, a turbine engine on a red toolbox | `#B85A30` / `#F3CFA8` / `#C8C0B0` | Can fix anything with a grin and a spanner | Spark · Spot Weld · stun | Raising any vehicle part to rank 3 |
+| 060 | Tachyon | `tachyon` | A cyber sheep: glowing blue circuit wool, a navy face, green eyes, dark horns with lit tips, robotic legs, a trail of pixels | `#3FA8FF` / `#1E2A6A` / `#C8D8F0` | Arrives before it leaves | Spark · Lightspeed · burst | A gold medal in Ring Rally |
 
 ## Wild Flock · 061–070
 
@@ -152,19 +152,31 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
 - The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
-  batch: `gallery_b2.py`, `gallery_b3.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
-  pilots 031 to 040 (Blaze to Pip), and batch 3, pilots 041 to 050 (Mare to Gale), have landed: each is a
-  Blender model with its phone version and a wardrobe portrait. Until a later pilot's batch lands it flies as
-  the simple placeholder sheep in its own colours.
+  batch: `gallery_b2.py`, `gallery_b3.py`, `gallery_b4.py`). Batch 1, pilots 021 to 030 (RocketSheep to
+  Mochi), batch 2, pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), and batch 4,
+  pilots 051 to 060 (Axle to Tachyon), have landed: each is a Blender model with its phone version and a
+  wardrobe portrait. Until a later pilot's batch lands it flies as the simple placeholder sheep in its own
+  colours.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
   standing still: Blaze's speed hull, Crown of Lyra's sea spray, Rimewing's aurora and Kumo's paper cranes;
   and from the island sports flock, Mare's and Toru's surfboards and Mare's wave, Slush's snowboard and rail,
   Solstice's ice trail, Clementine's clay dust, the pool balls round Mint and Rose, Skippa's skateboard and
-  Gale's mountain bike. In the game they keep what they hold and wear: rackets, cues, skates, helmets.
+  Gale's mountain bike; and from the racing and workshop flock, Axle's wheel, Vinyl's paint drops, Vesper's
+  confetti and Tachyon's trail of pixels. In the game they keep what they hold and wear: rackets, cues,
+  skates, helmets, Vinyl's holographic wrap, Vesper's trophy and Rivet's spanner.
+- The racing flock's vehicles are not modelled yet: Drift's car, Piston's rally truck, Wooldart's jet dart and
+  Rivet's turbine on its toolbox. Drift holds her steering wheel and Rivet her spanner instead.
 - Toru's portrait shows him standing with his board rather than mid-wipeout, and Rose's fleece is cream under
   her tailcoat so her crimson rose curls stand out, as in her reference art.
+- Three of the racing flock follow their reference art where it shows more than three colours can say:
+  Vinyl's face is lilac pink like her fleece, Vesper's fleece is brown under her crimson hair and her face is
+  peach, and Rivet's face is a warm rust tan. Vinyl's lilac, Wooldart's gold and Manta's magenta are a step
+  deeper in Blender than in their colour rows, so they hold their colour in the portraits' pale light. The
+  colour rows, which the game reads, are unchanged.
+- Vinyl's goggles are the one lens in the flock you can see through, since they sit over her eyes, and
+  Tachyon's fleece shines like glass in the game: both are written into the style guide.
 - Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
@@ -172,3 +184,5 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 2, pilots 031 to 040: the game models in three.js and their Blender portraits](style/pilots-batch-2.jpg)
 
 ![Gallery batch 3, pilots 041 to 050: the game models in three.js and their Blender portraits](style/pilots-batch-3.jpg)
+
+![Gallery batch 4, pilots 051 to 060: the game models in three.js and their Blender portraits](style/pilots-batch-4.jpg)

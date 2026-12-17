@@ -1,8 +1,8 @@
 // CartoonSheep: a Saturday-morning cartoon. Two hard light bands and a rim
 // band, flat saturated colour, thick violet outlines that thin with distance,
 // a bright day sky with cotton-ball clouds, solid cartoon puffs for smoke.
-import { T } from "../../src/models.js?v=126c921198ff";
-import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, EDGE_GLSL, rampTexture, canvasTexture, useStyleSheet } from "../look-common.js?v=a60d73e9a9ec";
+import { T } from "../../src/models.js?v=792acada311a";
+import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, EDGE_GLSL, rampTexture, canvasTexture, useStyleSheet } from "../look-common.js?v=adaede0728b9";
 
 const OUTLINE = "#2b1a4c";
 

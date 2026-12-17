@@ -29,6 +29,9 @@
 //   triangles nobody sees on a phone.
 // - Eyes, shades, teeth, tongues, anything that glows and any part under 500
 //   triangles keep every triangle: the face is what players look at.
+// - A glossy fleece is wool all the same. Its material's name ends in
+//   "fleece" (Tachyon's blown-glass wool is "FFH GLB gloss fleece"), and it is
+//   thinned like matte wool instead of kept whole with the other glossy parts.
 import { readFileSync, mkdirSync, statSync } from "node:fs";
 import { dirname, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,10 +76,11 @@ async function phone(src, out) {
     const tris = idx.length / 3;
     const mat = p.getMaterial()?.getName() || "";
     const head = /_Head$/.test(meshOf.get(p) || "");
-    if (tris < SMALL || /emit|gloss/.test(mat) || (head && /satin/.test(mat))) continue;
+    const fleece = /fleece$/.test(mat);
+    if (tris < SMALL || (/emit|gloss/.test(mat) && !fleece) || (head && /satin/.test(mat))) continue;
     const pos = p.getAttribute("POSITION").getArray();
     const attrs = attributes(p, pos.length / 3);
-    const partErr = (tris < MID || (head && /matte/.test(mat)) ? ERROR / 2 : ERROR) * diagonal(idx, pos);
+    const partErr = (tris < MID || (head && (fleece || /matte/.test(mat))) ? ERROR / 2 : ERROR) * diagonal(idx, pos);
     const kept = [];
     for (const piece of pieces(idx, pos)) {
       const target = Math.max(3, Math.floor((piece.idx.length / 3) * RATIO) * 3);

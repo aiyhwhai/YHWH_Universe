@@ -1,16 +1,16 @@
 // The star map (D1): the Fleece Belt around the Loom. Pick an island to see
 // its games and medals, then fly or warp there (D2). Classic destinations open
 // in RocketSheep Odyssey with a link back home.
-import { T, make, mat, ball, cone } from "./models.js?v=126c921198ff";
-import { decorateRocket } from "./looks.js?v=312e53ff71c0";
+import { T, make, mat, ball, cone } from "./models.js?v=792acada311a";
+import { decorateRocket } from "./looks.js?v=163a4c25cc37";
 import { search } from "./finder.js?v=03b755965d03";
-import { skyDome, starField, glowSprite } from "./engine.js?v=40a5328f06ee";
+import { skyDome, starField, glowSprite } from "./engine.js?v=bf1f8d48d065";
 import { $, $$, esc, fmt, medalDots, tierTag, t as tr } from "./ui.js?v=2a9572a9bde2";
 import { localise } from "./strings.js?v=9bca1473af35";
 import { districts, destinations, games, ranks } from "./data.js?v=0aad7c985257";
 import { districtRank, districtPoints, nextRank } from "./rules.js?v=e1595c1b06bf";
 import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
-import { wallsheepOpen } from "./wallsheep.js?v=87945e654b0a";
+import { wallsheepOpen } from "./wallsheep.js?v=74c8440f3a90";
 
 const RING = 46;
 export function createStarMap(ctx) {
