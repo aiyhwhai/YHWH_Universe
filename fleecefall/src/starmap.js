@@ -274,9 +274,22 @@ export function createStarMap(ctx) {
     // No label goes under the title row (its search box and Close button):
     // a pin drawn there would be partly covered (J5). Pins sit 12 px below `top`.
     const floor = $("#starmap .mapTop").getBoundingClientRect().bottom - 8;
+    // Nor under the place card: a pin it would cover moves to the card's left,
+    // or, with no room there, waits until the card closes (the card names it).
+    const cardBox = $("#mapCard");
+    const card = cardBox && cardBox.childElementCount ? cardBox.getBoundingClientRect() : null;
     for (const b of shown) {
       let top = Math.max(floor, parseFloat(b.style.top));
-      const left = parseFloat(b.style.left), wd = b.offsetWidth, ht = b.offsetHeight;
+      let left = parseFloat(b.style.left);
+      const wd = b.offsetWidth, ht = b.offsetHeight;
+      if (card && left + wd / 2 > card.left - 4 && top + ht + 12 > card.top - 4 && top + 12 < card.bottom) {
+        left = card.left - wd / 2 - 8;
+        if (left < wd / 2 + 6) {
+          b.style.display = "none";
+          continue;
+        }
+        b.style.left = left + "px";
+      }
       for (let tries = 0; tries < 8; tries++) {
         const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
         if (!hit) break;

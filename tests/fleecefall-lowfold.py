@@ -84,6 +84,18 @@ def boot(page):
     wait(page, 'fleecefall.save.flags.includes("tutorial")')
 
 
+TOAST_LOG = '''addEventListener("DOMContentLoaded", () => {
+  const box = document.querySelector("#toasts");
+  window.__toasts = [];
+  if (box) new MutationObserver((list) => { for (const m of list) for (const n of m.addedNodes) window.__toasts.push(n.textContent || ""); }).observe(box, { childList: true });
+});'''
+
+
+def toasts(page):
+    """The toasts shown since the last check, and the ones showing now."""
+    return page.evaluate('(window.__toasts || []).splice(0).join("\\n")') + '\n' + page.inner_text('#toasts')
+
+
 def info(page):
     return page.evaluate('fleecefall.play.state && fleecefall.play.state.info')
 
@@ -102,7 +114,7 @@ def loft_run(page):
     # On the loft's roof, 24 m up; the skylights are on the ridges below.
     assert [i['x'], i['y'], i['z']] == loft['start'] and i['y'] == 24 and i['car'] is None, i
     assert len(loft['stops']) == 6 and all(8 < s[1] < 24 for s in loft['stops']), loft
-    assert 'over the roofs' in i['story']['said'] and 'Kiri' in page.inner_text('#toasts'), i['story']
+    assert 'over the roofs' in i['story']['said'] and 'Kiri' in toasts(page), i['story']
     page.evaluate('fleecefall.play.fast(8)')
     wait(page, 'fleecefall.play.state.info.time > 0')
     # The guide points down from the loft to the first skylight.
@@ -121,7 +133,7 @@ def loft_run(page):
             snap(page, 'loft-run')
         if n == 3:
             wait(page, 'fleecefall.play.state.info.story.said.includes("mittens")')
-            assert 'Urze' in page.inner_text('#toasts')
+            assert 'Urze' in toasts(page)
     page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
     card = page.inner_text('#panel')
     assert page.inner_text('#panel .storyLine').startswith('Kiri'), card
@@ -133,6 +145,9 @@ def loft_run(page):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width': 1280, 'height': 720})
+    # Toasts last about three seconds and at most three show at once, so a
+    # slow runner can miss one between two checks. Keep every toast's text.
+    page.add_init_script(TOAST_LOG)
     errors = watch(page)
     boot(page)
 
@@ -160,7 +175,7 @@ with sync_playwright() as pw:
     # The later jobs are not on the street yet.
     assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts'], story
     wait(page, 'document.querySelector("#toasts").textContent.includes("Find me at the post depot")')
-    assert 'Flint' in page.inner_text('#toasts')
+    assert 'Flint' in toasts(page)
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Post depot")')
 
     # Walk: the sheep moves.
@@ -194,7 +209,7 @@ with sync_playwright() as pw:
     page.evaluate('fleecefall.play.fast(8)')
     # Flint briefs the run over the radio.
     assert 'SOCKS' in info(page)['story']['said'], info(page)['story']
-    assert 'Flint' in page.inner_text('#toasts')
+    assert 'Flint' in toasts(page)
     wait(page, 'fleecefall.play.state.info.time > 0')
     assert info(page)['car'] == 'own'
     wool = page.evaluate('fleecefall.save.wool.local')
@@ -204,7 +219,7 @@ with sync_playwright() as pw:
         if n == 3:
             # Three doors in, Sheep Devil cuts in.
             wait(page, 'fleecefall.play.state.info.story.said.includes("lanolin")')
-            assert 'Sheep Devil' in page.inner_text('#toasts')
+            assert 'Sheep Devil' in toasts(page)
     page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
     snap(page, 'results')
     # The results say what Flint makes of the run and tell the chapter it opened.
@@ -343,7 +358,7 @@ with sync_playwright() as pw:
     # runner who walks up to him.
     page.evaluate('fleecefall.play.teleport(129, 114.5, 0)')
     wait(page, 'fleecefall.play.state.info.story.said.includes("blended")')
-    assert 'Sheep Devil' in page.inner_text('#toasts')
+    assert 'Sheep Devil' in toasts(page)
     snap(page, 'sheep-devil')
     # The car in its bay wears the build; boosting, it burns its tank and
     # trails two flames, which go out when the boost is let go.
@@ -390,7 +405,7 @@ with sync_playwright() as pw:
     in_game(page, 'harbour-drop')
     i = info(page)
     assert i['car'] == 'own' and i['drop']['bales'] == ['out'] * 6 and len(i['drop']['vans']) == 3, i
-    assert 'Warehouse 7' in i['story']['said'] and 'Axle' in page.inner_text('#toasts'), i['story']
+    assert 'Warehouse 7' in i['story']['said'] and 'Axle' in toasts(page), i['story']
     # The vans wait at their starts, away from the door, until the lights go out.
     assert all(abs(x - i['x']) + abs(z - i['z']) > 30 for x, z in i['drop']['vans']), i['drop']
     snap(page, 'harbour-drop')
@@ -417,7 +432,7 @@ with sync_playwright() as pw:
             wait(page, f'fleecefall.play.state.info.n > {i["n"]} || fleecefall.play.state.info.drop.load < {d["load"]}', 20)
             if info(page)['n'] == 3:
                 wait(page, 'fleecefall.play.state.info.story.said.includes("pier two")')
-                assert 'Captain Brine' in page.inner_text('#toasts')
+                assert 'Captain Brine' in toasts(page)
     assert most == 3, 'a car carried three bales'
     page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
     card = page.inner_text('#panel')
@@ -441,7 +456,7 @@ with sync_playwright() as pw:
     i = info(page)
     # His van is 42 m up the road while the lights count down, and he is not at his mill.
     assert i['car'] == 'own' and i['due']['pages'] == 0 and abs(i['due']['s'] - 42) < 1e-6 and abs(i['due']['x'] - 66) < 1e-6, i
-    assert 'devil' not in i['story']['folk'] and 'Inspector Collie' in page.inner_text('#toasts') and 'ledger' in i['story']['said'], i['story']
+    assert 'devil' not in i['story']['folk'] and 'Inspector Collie' in toasts(page) and 'ledger' in i['story']['said'], i['story']
     snap(page, 'devils-due')
     wait(page, 'fleecefall.play.state.info.time > 0')
     wait(page, 'fleecefall.play.state.info.due.s > 50')
@@ -462,7 +477,7 @@ with sync_playwright() as pw:
             snap(page, 'page')
         if n == 2:
             wait(page, 'fleecefall.play.state.info.story.said.includes("ledger is private")')
-            assert 'Sheep Devil' in page.inner_text('#toasts')
+            assert 'Sheep Devil' in toasts(page)
     page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
     card = page.inner_text('#panel')
     assert page.inner_text('#panel .storyLine').startswith('Inspector Collie'), card
