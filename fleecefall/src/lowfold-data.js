@@ -9,7 +9,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=3503204c4125";
+import { N_ } from "./strings.js?v=51074b2d68ec";
 import { fleet, handling, buildSpec } from "../../src/paddock.js?v=5be989b87c42";
 
 export const BLOCKS = 6;
@@ -265,12 +265,16 @@ export const BOBBIN = [3, 2];
 const warehouseDoor = Object.freeze(side(WAREHOUSE[0], WAREHOUSE[1], "s", 8.5));
 const loftDoor = Object.freeze(side(LOFT[0], LOFT[1], "w", -8.5));
 const millGate = Object.freeze(side(MILL[0], MILL[1], "n", -14));
+// Flock Taxi is taken at the Hop rank by the market square: a few steps down
+// the pavement from the Hop car there, so E at the marker is not E at the car.
+const taxiRank = Object.freeze(side(PLAZA[0], PLAZA[1], "e", 2));
 // Mission markers in free roam: event id and where it starts.
 export const markers = Object.freeze([
   { event: "wool-express", at: places.depot, name: N_("Post depot"), icon: "✉" },
   { event: "lamb-roundup", at: places.park, name: N_("Lamb pen"), icon: "🐑" },
   { event: "harbour-sprint", at: [line(1) + 4, line(6) - 10], name: N_("Harbour start line"), icon: "🏁" },
   { event: "ridge-stunts", at: places.bowl, name: N_("Stunt bowl"), icon: "★" },
+  { event: "flock-taxi", at: taxiRank, name: N_("Hop rank"), icon: "🚕" },
   { event: "harbour-drop", at: warehouseDoor, name: N_("Warehouse 7"), icon: "📦" },
   { event: "loft-run", at: loftDoor, name: N_("Loft door"), icon: "🧶" },
   { event: "devils-due", at: millGate, name: N_("Brimstone Mill gate"), icon: "📜" },
@@ -319,6 +323,7 @@ export const stands = Object.freeze({
   "harbour-drop": Object.freeze([warehouseDoor[0] + 2.6, warehouseDoor[1] - 1.3]),
   "loft-run": Object.freeze([loftDoor[0] + 1.3, loftDoor[1] + 2.6]),
   "devils-due": Object.freeze([millGate[0] + 2.6, millGate[1] + 1.9]),
+  "flock-taxi": Object.freeze([taxiRank[0] - 2.6, taxiRank[1] + 1.6]),
 });
 // Two of the cars in traffic are Brimstone's red vans.
 export const redVans = Object.freeze([3, 11]);
@@ -704,6 +709,91 @@ export function dueTier(pages, time) {
   return time <= due.gold ? 3 : time <= due.silver ? 2 : 1;
 }
 
+// ---- Flock Taxi ------------------------------------------------------------------
+// Six fares in a fixed order, each from one kerb to another, round all five
+// quarters. Traffic keeps right, and every kerb is on the right of a car that
+// comes to it with the traffic, so no fare asks for a stop on the wrong side
+// of the road. A stop is the car within `reach` of the kerb and nearly still.
+// With a fare aboard a bump costs `jolt` seconds on the clock: passengers
+// knit, and a jolt drops a stitch.
+export const taxi = Object.freeze({
+  limit: 240,
+  silver: 160,
+  gold: 120,
+  reach: 6.5,
+  stopSpeed: 3,
+  jolt: 3,
+  calm: 1.5,
+  edge: 1.15,
+  rank: taxiRank,
+  // In the southbound lane up the road from the rank, the first fare a few lengths ahead.
+  start: Object.freeze({ x: line(PLAZA[0] + 1) - LANE, z: taxiRank[1] - 15, yaw: 0 }),
+  fares: Object.freeze(
+    [
+      { who: "truffle", from: side(2, 2, "e", 4), to: side(4, 2, "w", 4), place: N_("Neon Row") },
+      { who: "aria", from: side(4, 2, "n", -4), to: millGate, place: N_("Brimstone Mill gate") },
+      { who: "kepler", from: side(5, 5, "e", 0), to: side(1, 1, "s", 8), place: N_("Ridge Park") },
+      { who: "pogo", from: side(1, 1, "w", -6), to: side(4, 0, "w", 4), place: N_("Groundlift") },
+      { who: "morel", from: side(4, 0, "n", 0), to: side(3, 2, "s", -8.5), place: N_("The Bobbin") },
+      { who: "postie", from: side(2, 2, "s", 6), to: side(1, 5, "s", -10), place: N_("Harbour start line") },
+    ].map((f) => Object.freeze({ ...f, from: Object.freeze(f.from), to: Object.freeze(f.to) })),
+  ),
+});
+/** A shift that has not started: `n` fares done, nobody aboard, no jolts yet. */
+export const taxiStart = () => ({ n: 0, aboard: false, jolts: 0, calm: 0 });
+/** Where the cab is wanted now: the next fare's kerb, or where the fare aboard is going. Null when the shift is done. */
+export function taxiGoal(s) {
+  const f = taxi.fares[s.n];
+  return f ? (s.aboard ? f.to : f.from) : null;
+}
+/** The lane beside a kerb: where a car that keeps right stops for it, and the way it faces there. */
+export function taxiStop(kerb) {
+  const [ix, dx] = nearestLine(kerb[0]), [iz, dz] = nearestLine(kerb[1]);
+  // The kerb's road is the nearer one; the lane is the half of it on the kerb's side.
+  if (dx < dz) {
+    const west = kerb[0] < line(ix);
+    return { x: line(ix) + (west ? -LANE : LANE), z: kerb[1], yaw: west ? 0 : Math.PI };
+  }
+  const north = kerb[1] < line(iz);
+  return { x: kerb[0], z: line(iz) + (north ? -LANE : LANE), yaw: north ? -Math.PI / 2 : Math.PI / 2 };
+}
+/**
+ * Where a fare stands at a kerb: `edge` metres toward the lane, at the
+ * pavement's edge and off the line the walkers keep, facing the road.
+ */
+export function taxiWait(kerb) {
+  const stop = taxiStop(kerb), d = Math.hypot(stop.x - kerb[0], stop.z - kerb[1]);
+  const ux = (stop.x - kerb[0]) / d, uz = (stop.z - kerb[1]) / d;
+  return { x: kerb[0] + ux * taxi.edge, z: kerb[1] + uz * taxi.edge, yaw: Math.atan2(ux, uz) };
+}
+/**
+ * One step of the shift: `car` is { x, z, speed } (null on foot). A cab that
+ * stops at the kerb it is wanted at takes the fare aboard or sets it down.
+ * Returns what happened: [{ pick: n }] or [{ drop: n }].
+ */
+export function taxiStep(s, dt, car) {
+  s.calm = Math.max(0, s.calm - dt);
+  const goal = taxiGoal(s);
+  if (!goal || !car) return [];
+  if (Math.hypot(car.x - goal[0], car.z - goal[1]) > taxi.reach || Math.abs(car.speed) > taxi.stopSpeed) return [];
+  if (!s.aboard) return (s.aboard = true), [{ pick: s.n }];
+  s.aboard = false;
+  return [{ drop: s.n++ }];
+}
+/** The cab bumped into something: with a fare aboard that is a dropped stitch, unless the last one was a moment ago. */
+export function taxiJolt(s) {
+  if (!s.aboard || s.calm > 0) return false;
+  s.jolts++;
+  s.calm = taxi.calm;
+  return true;
+}
+/** The clock a shift is graded on: the time driven and `jolt` seconds for every dropped stitch. */
+export const taxiTime = (s, time) => time + s.jolts * taxi.jolt;
+export function taxiTier(fares, time) {
+  if (fares < taxi.fares.length) return 0;
+  return time <= taxi.gold ? 3 : time <= taxi.silver ? 2 : 1;
+}
+
 // ---- Fuss and the Sheepdog Patrol (free roam) ----------------------------------
 export const fuss = Object.freeze({ max: 3, bump: 0.6, pavement: 0.25, cool: 8, decay: 0.2, catch: 3 });
 /** Add fuss, kept between 0 and the maximum. */
@@ -835,6 +925,27 @@ export function driveStep(c, dt, i, spec) {
   c.x += Math.sin(dir) * c.speed * dt;
   c.z += Math.cos(dir) * c.speed * dt;
   return c;
+}
+
+// How a pilot rides in a car. `upright`: a model more than this many times as
+// tall as wide is an upright one. `width`: the room one of two has on the
+// bench. `sunk`: how much of an upright pilot's height the seat takes.
+// `headroom`: the gap kept under the roof.
+export const seating = Object.freeze({ upright: 1.8, width: 0.5, sunk: 0.4, headroom: 0.08 });
+/**
+ * A pilot's place in a car, by its own shape: `shape` is { w, h }, the model's
+ * width and height standing at full size; `car` is { bench, top }, the height
+ * of the car's bench and of its roof. A round sheep (the house's, and most
+ * universes') sits whole on the bench at `round` of its size. An upright pilot
+ * (The Real Sheep's are half human) would be a doll at that size: it rides at
+ * full size, no wider than its half of the bench, sunk into the seat so the
+ * car's side hides its legs, its head under the roof.
+ * Returns { upright, scale, y }: `y` is the height its feet are put at.
+ */
+export function seatFit(shape, car, round) {
+  if (!(shape.h > shape.w * seating.upright)) return { upright: false, scale: round, y: car.bench };
+  const scale = Math.min(1, seating.width / shape.w), tall = shape.h * scale;
+  return { upright: true, scale, y: Math.min(car.bench - seating.sunk * tall, car.top - seating.headroom - tall) };
 }
 
 // On foot: metres a second walking and running, the jump, the jetpack's tank.
@@ -1009,5 +1120,6 @@ export const eventText = Object.freeze({
   "harbour-drop": N_("Six bales lie along the harbour in the fog. Drive over each one, three to a car, and unload at Warehouse 7. Keep clear of the red vans."),
   "loft-run": N_("Six skeins, six skylights, over the roofs on foot. Jump, hold the jetpack, land soft."),
   "devils-due": N_("Sheep Devil has bolted with the licence. Stay on his bumper until four pages of the ledger shake loose, before he reaches his boat."),
+  "flock-taxi": N_("Six fares wait at six kerbs. Stop beside each sheep, drive them where they ask, and mind the bumps: they are knitting."),
   roam: N_("Explore the city. Find Golden Bells, start jobs from the glowing markers."),
 });
