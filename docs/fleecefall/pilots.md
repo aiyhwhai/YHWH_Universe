@@ -157,10 +157,15 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 
 ## Notes
 
-- Sheep Devil (101) has a model and a portrait in CartoonSheep, Hand of YHWH and The Real Sheep. In The
-  RocketSheep he has no gallery model yet, so he flies as the placeholder sheep in his own pieces (`devilParts`
-  in `fleecefall/src/models.js`: hooked horns, mean brows over yellow eyes, a goatee, a cape with a high collar,
-  a gold chain with a bobbin, and an arrow tail), which is also how Lowfold draws him there.
+- Sheep Devil (101) has a model and a portrait in all four universes. The house's is built in Blender like
+  the gallery's pilots (`art/fleecefall/sheep/lowfold.py`), in the look the three art universes share: crimson
+  curls, a dark face with a smirk, yellow eyes with slit pupils, tall black horns hooked at a round tip, a
+  black goatee, a black cape with gold piping and a high collar, a gold chain with a bobbin of his own red
+  wool, a rolled contract in one hoof and a whip tail with an arrowhead. His tail is a part of its own in the
+  game model, so it swishes at rest and flicks at a run as it does in the art universes; the rocket pack sits
+  on his cape; and Lowfold draws the same model at Brimstone Mill and at the wheel of his van. While the model
+  downloads he is the placeholder sheep in his own pieces (`devilParts` in `fleecefall/src/models.js`), tail
+  and all, so he is never a plain sheep.
 - `nova` is Supernova's ID, so the new Nova is `streak`. Nova and Supernova are close; a new display name is easy.
 - `candy` is free in the catalog: an early Candy Sheep was modelled for the starters but never shipped
   (BeetjiceeSheep took the slot), so the new Candy Sheep builds on it.
@@ -171,8 +176,9 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), batch 4, pilots 051 to 060
   (Axle to Tachyon), batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep), and
   batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), have landed: each is a Blender
-  model with its phone version and a wardrobe portrait. Until a later pilot's batch lands it flies as the
-  simple placeholder sheep in its own colours.
+  model with its phone version and a wardrobe portrait. Sheep Devil (101) came on his own after batch 6
+  (`lowfold.py`). Until a later pilot's batch lands it flies as the simple placeholder sheep in its own
+  colours.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
@@ -235,3 +241,5 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 5, pilots 061 to 070: the game models in three.js and their Blender portraits](style/pilots-batch-5.jpg)
 
 ![Gallery batch 6, pilots 071 to 080: the game models under the game's own light and their Blender portraits](style/pilots-batch-6.jpg)
+
+![Sheep Devil, pilot 101: his Blender portrait, four sides of the model, and the game model in the game itself: worn on the home island from the front and from the back with the rocket pack on his cape, at Brimstone Mill in Lowfold, and at the wheel of his van in Devil's Due](style/pilot-sheep-devil.jpg)

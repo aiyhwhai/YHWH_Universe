@@ -159,11 +159,10 @@ def seated(page, universe):
 
 def boss_seated(page, universe):
     """Sheep Devil at the wheel of his own van in Devil's Due: pilot 101 sits
-    by the same rule as any pilot, behind clear glass. An art universe draws
-    its own model of him, so the check waits for that one; the house draws
-    its figure of him in his own pieces, which is there from the start."""
-    if universe != 'rocketsheep':
-        wait(page, 'fleecefall.play.state.info.due.boss.model')
+    by the same rule as any pilot, behind clear glass. Every universe draws
+    a model of its own of him, the house's from Blender like its other
+    pilots, so the check waits for that model and measures it."""
+    wait(page, 'fleecefall.play.state.info.due.boss.model')
     return sits(info(page)['due']['boss'], universe)
 
 

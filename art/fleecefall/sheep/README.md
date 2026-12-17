@@ -23,6 +23,7 @@ builder.
 | `gallery_b4.py` | Gallery batch 4 (51 to 60), the racing and workshop flock, loaded after `gallery_b3.py`: Axle's striped ram horns, backwards red cap, bushy grey beard and handlebar moustache, grease smudges, olive jumpsuit open over a dark tee with rolled sleeves, a pocket of tools and a knotted belt, and a chrome wheel; Vinyl's lilac and mint curls, see-through pink safety goggles, hoop earrings, chequered tee, paint-splashed teal dungarees with brushes in the pocket, a roll of holographic wrap with a flame print, and flying paint drops; Drift's purple mane with a white streak, nub horns, purple race suit with a chequered yoke and arm bands, harness straps, chequered legs and steering wheel; Piston's cow-spotted fleece, face and ears, cream leather aviator cap with ear flaps and red stripes, amber goggles, blond fringe and long red scarf; Vesper's crimson waves and long plait tied in gold, brown fleece cuffs, black winner's suit with magenta panels piped in gold, laurel collar and thigh print, gold trophy and confetti; Wooldart's golden fleece and dark face, white racing helmet with an orange visor, gold wings at the ears and a gold bolt down the back; Manta's magenta fleece, dark mask round a white muzzle, silver nub horns, mirrored goggles pushed up, chest harness and wingsuit membranes with glowing vents; Halo's cream topknot, opaque gold visor with a blade at each temple, white armoured flight suit with a tinted breastplate, and the hover ring with thruster pods round the waist; Rivet's dark curls, cream ram horns, auburn fleece and side puffs, freckles, welding mask flipped up, navy shirt and rolled trousers, leather tool apron with stitching, and wrench; Tachyon's blown-glass blue fleece with glowing circuit traces, navy face, lime eyes and cheek marks, dark horns with lit tips, robot limbs and a trail of pixels. Also `ffh_class`, a material that names its own game class (see below) |
 | `gallery_b5.py` | Gallery batch 5 (61 to 70), the ten new Wild Flock sheep of Fernlight Hollow and Tidewind Cove, loaded after `gallery_b4.py`. Each wears a star somewhere, the flock's mark: Sporeling's moss curls, big red toadstool cap with white spots, freckles, little mushrooms in the fleece and fern; Puddle's lilac and blue rain curls, lily-pad hat, mint muzzle, worried brows and tears, yellow umbrella, striped raindrop tail and falling drops; Bramble's cream fleece, brown face with a cream patch by one eye and fierce brows, twig antlers with two autumn leaves, pinecone back of brown scales, star pendant and acorns; Gloam's midnight curls with gold moons and stars, feathered antennae, cream ruff and leg tufts, luna-moth wings with eye spots and long tails, and a glowing star held in both hooves; Dune's sand curls in four swirls, striped spiral horns like shells, turquoise star gem, sand spray and pebbles; Nori's cloud-white fleece, navy mask round a white muzzle with a white blaze and gold star freckles, kelp sprouts on the head, kelp belt, smiling starfish and bubbles; Opaline's pearl fleece in six pastel tints, striped pearl spiral horns, swirl of curls, lashes and eye sparkles, ruffled collar, two strings of pearls with a pink star brooch, and the ribbed opal shell open behind her; Cumulus's fog-grey fleece and dark storm face, thundercloud overhead, white tuft on the brow, one eye shut and red cheeks blowing a gust of wind, a whirlwind in place of his legs with his hooves riding round in it, and blown leaves; Crackle's hatchling-green curls, leaf crest, mint nub horns, piece of eggshell for a hat, two little fangs, orange dragon wings, long curled tail with a gold tip, and the speckled egg he hatches from; Flicker's glowing yellow curls, dark face and limbs, star antennae, firefly wings in three tints, lantern tail, a spark on one hoof and a trail of lights. Also the helpers they share: surfaces of revolution with ripples, lobed and oak leaves, fronds, kelp ribbons, flat wind streams, curls under a hat's brim, and `acc_glow_wool`, a fleece with a faint glow of its own (see below) |
 | `gallery_b6.py` | Gallery batch 6 (71 to 80), the heroes and adventurers, loaded after `gallery_b5.py`; the most dressed batch of the gallery: Kiri's swept white mane with a standing flick, dark ridged ram horns, stern brows, teal mask and long wind scarf, navy baggy trousers, knotted rope belt, mist and blown leaves; Tsubaki's two cloud buns with camellia bows, lashes, brown ear tips, wine dress with gold peonies, pink sash, two red folding fans and petals; Sumi's ink-patched fleece, striped ram horns, one ink-black ear, ink mark under one eye, navy kimono with white waves, gold obi, giant calligraphy brush and stroke of ink; Ryoku's mane of green curls, woolly brows, nub horns, cheek fluff, kung-fu jacket with knotted buttons and swirls, baggy white trousers, red knotted rope, wrapped forearms and ankles, and jade swirl; Lotus's topknot bound with a red cord, brow pearl, closed eyes, orange wrap robe with a red drape, jade prayer beads, palm orbs, lotus and petals; Orion's star mane, black bull horns, navy gi edged in silver with a plum panel, purple sash, silver bracers with four-pointed stars, puff tail and galaxy; Fernwick's bent ranger hat with a buckle, a feather and two leafy twigs, freckles, wind cape with gold sprigs and a leaf clasp, satchel of scrolls, brass compass and treasure map; Iona's pink ridged ram horns and curls, lashes, knight's plate in silver and blue with fleurs-de-lis, vambraces, greaves, red wind cape, winged sapphire brooch and round lily shield; Morel's bent wizard hat with moons, a gem and tassels, bushy brows, round gold spectacles (rims only, so his eyes stay clear), long beard and curled moustache, robe with a hem of moons, belt, open spellbook, moth of light and flying page; Zephyr's patched fleece and face, mane, leaf behind one ear, vest, wind scarf and leaf glider with dewdrops. Also the helpers they share (bands of cloth, tassels, gowns with a shaped hem, hanging sleeves, sashes, belts, wind capes, bent hats, motifs laid on a garment), the export's tidy step and the game colours (both below) |
+| `lowfold.py` | Lowfold's pilot, number 101 (part 32), loaded after `gallery_b6.py`: Sheep Devil, the wool baron of Brimstone Mill, in the look the three art universes share (`art/fleecefall/universes/sheep.py`), built in the gallery's own style: crimson curls, a dark face with a smirk, yellow eyes with slit pupils under heavy lids and mean brows, tall glossy black horns hooked in at a round tip, a black goatee, a black cape with gold piping and a high collar, a gold chain with a bobbin of his own red wool for a medallion, a rolled contract with a wax seal in one hoof, and a whip tail that ends in an arrowhead. Also what came with him: slit eyes (`lf_slit_eyes`), a pilot's own copy of the wool for a deep fleece (`lf_rich_wool`) and game models with more moving parts than a head (`GLB_NODES`), all below |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -33,7 +34,7 @@ In Blender's Python console, with an output folder of your choice:
 import os
 OUT = r"C:\path\to\output"            # renders go here, GLBs to OUT\glb
 SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
-for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py"):
+for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
 c_lineup_build()                       # all pilots, on the cast scene
@@ -76,7 +77,12 @@ ga_build(batch=6)                      # batch 6, the heroes and adventurers
 ga_shots(GAL_BATCH[6], tag="t6")
 ga_portraits(GAL_BATCH[6])
 ga_export(GAL_BATCH[6])                # builds each in its game colours, exports it,
-g_cleanup()                            # and builds its portrait colours again
+                                       # and builds its portrait colours again
+ga_build(batch="lowfold")              # Sheep Devil, pilot 101 (lowfold.py)
+ga_shots(GAL_BATCH["lowfold"], tag="t101", sides=(0.0, 0.62, 3.14159, -1.5708))
+ga_portraits(GAL_BATCH["lowfold"])     # lowfold.py raises his camera for the horns
+ga_export(GAL_BATCH["lowfold"])        # his tail is a node of its own, Devil_Tail
+g_cleanup()
 ```
 
 Cycles bakes the shaded colours into vertex colours, so the GLBs need no
@@ -105,6 +111,18 @@ header says what to install and why each rule is there.
 - Each pilot GLB has a root node named after the pilot with two children,
   `<Name>_Body` and `<Name>_Head`. The head node sits at the neck pivot, so the
   game can nod it.
+- A pilot may have more moving parts. `GLB_NODES` in `lowfold.py` names them,
+  node name to the endings of the parts that go in it: Sheep Devil's is
+  `{'Tail': (' Tail',)}`, so his whip tail and its arrowhead are a third
+  child, `Devil_Tail`. The part's builder says where the node hinges
+  (`lf_arrow_tail` writes the tail's root on its object as `ffh_pivot`), the
+  export puts the node's origin there, and the pilot's entry in
+  `fleecefall/models.json` names the node (`"tail": "Devil_Tail"` in its
+  `rig`), which is all the game needs to swish it (`swishTail` in
+  `models.js`). A node's parts are slimmed at the same ratio as the head
+  and the body, and the parts listed in `GLB_KEEP_PART` or `GLB_UNSUB` are
+  kept as they are, in their node: all of his tail is, at 344 triangles. The
+  phone copy keeps the nodes.
 - The pilot faces +Z, stands on y = 0, and is in Blender metres. The game scales
   it with `scale` in `fleecefall/models.json`.
 - The pack's origin is the middle of the face that rests on the wool; its back
@@ -213,6 +231,27 @@ header says what to install and why each rule is there.
 - A garment worn under another stops behind the outer one's belt or hem and
   sits 2 cm inside it (Vinyl's tee under her dungarees). Slimming moves both
   surfaces, and a layer only 1 cm inside shows through in white slivers.
+- A deep, strong fleece needs its own wool in the stills. The shared wool
+  material has a white sheen (weight 0.75), which is what makes a pastel
+  fleece soft, and it frosts a crimson one pink however dark the palette:
+  three darker palettes barely moved Sheep Devil's. `lf_rich_wool` in
+  `lowfold.py` gives a pilot its own copy of the wool with a low sheen in the
+  fleece's own hue (0.18, tinted red, for his curls; a second copy in ink for
+  his goatee) and leaves the shared material alone. The game model is not
+  affected: the export bakes the colour, not the sheen.
+- Eyes with a shape of their own keep it in the game. `ga_game_eyes` builds
+  a round pupil; Sheep Devil's slit is named `Slit`, not `Pupil`, and
+  `lowfold.py` moves it out to the game pupil's gap and keeps it whole. His
+  eyeballs carry a little light of their own (0.32, just over the 0.3 at
+  which a part becomes an emit material), so the game shows them lit at
+  night.
+- A cape hangs from the collar over the place the pack is seated, so the
+  pack sits on the cape: measure `rig.pack` on the finished GLB as for any
+  pilot (the cape is then the back's deepest point), and keep collar and cape
+  from flaring out behind the back's centre line there. A tail that swings
+  is measured at the ends of its swing, on the GLB (0.46 rad either way and
+  0.1 of roll, the most `swishTail` turns it): his clears the arm, the cape
+  and the wool by 5 cm or more and the ground by 11 cm.
 - A pilot's own material can name its game class with the custom property
   `ffh_class` (`gallery_b4.py`). Tachyon's blown-glass fleece is `gloss
   fleece`: as shiny as gloss, and wool by its name, so the game's fleece dye

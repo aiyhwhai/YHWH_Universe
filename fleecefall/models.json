@@ -87,5 +87,6 @@
   "ff.sheep.fernwick": {"url": "../assets/fleecefall/sheep/fernwick.glb?v=15c4584c29ca", "phone": "../assets/fleecefall/sheep/phone/fernwick.glb?v=51708cc85f28", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Fernwick_Head", "pack": [0, 1.18, -0.53]}},
   "ff.sheep.iona": {"url": "../assets/fleecefall/sheep/iona.glb?v=35a0016b15fa", "phone": "../assets/fleecefall/sheep/phone/iona.glb?v=4f39881d459f", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Iona_Head", "pack": [0, 1.18, -0.5]}},
   "ff.sheep.morel": {"url": "../assets/fleecefall/sheep/morel.glb?v=05a5272f4e56", "phone": "../assets/fleecefall/sheep/phone/morel.glb?v=5fd42915e90c", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Morel_Head", "pack": [0, 1.18, -0.43]}},
-  "ff.sheep.zephyr": {"url": "../assets/fleecefall/sheep/zephyr.glb?v=a4e88daedd7c", "phone": "../assets/fleecefall/sheep/phone/zephyr.glb?v=ece41f9f0b7e", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Zephyr_Head", "pack": [0, 1.18, -0.37]}}
+  "ff.sheep.zephyr": {"url": "../assets/fleecefall/sheep/zephyr.glb?v=a4e88daedd7c", "phone": "../assets/fleecefall/sheep/phone/zephyr.glb?v=ece41f9f0b7e", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Zephyr_Head", "pack": [0, 1.18, -0.37]}},
+  "ff.sheep.devil": {"url": "../assets/fleecefall/sheep/devil.glb?v=4d32536baa3a", "phone": "../assets/fleecefall/sheep/phone/devil.glb?v=cee2ebb07d61", "scale": 0.58, "y": 0, "lazy": true, "rig": {"head": "Devil_Head", "pack": [0, 1.18, -0.44], "tail": "Devil_Tail"}}
 }

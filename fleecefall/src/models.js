@@ -202,8 +202,9 @@ export const sheepLooks = Object.freeze({
   astral: { name: "Astral Crown", wool: "#8fd8ff", face: "#1e1a4a", horn: "#f2c640", ornament: "orbit" },
   // Number 101: the villain of Lowfold's story (lowfold-story.js), worn once
   // he has been caught in Devil's Due. His stand-in wears his own pieces
-  // (devilParts), so he is himself in the wardrobe and in the city alike.
-  devil: { name: "Sheep Devil", wool: "#b3202a", face: "#2a1418", horn: "#15111a", extra: "devil", ornament: "flame", eyes: "#ffd23f" },
+  // (devilParts), so he is himself in the wardrobe and in the city alike
+  // while his Blender model (art/fleecefall/sheep/lowfold.py) downloads.
+  devil: { name: "Sheep Devil", wool: "#b3202a", face: "#2a1418", horn: "#15111a", extra: "devil", ornament: "flame", eyes: "#ffd23f", art: "devil" },
 });
 
 // Sheep Devil's own pieces on the stand-in sheep: yellow eyes with slit pupils
