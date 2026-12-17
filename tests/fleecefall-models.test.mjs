@@ -204,6 +204,57 @@ test("pilots load only when shown, and dress in place with a working rig", async
   assert.ok(!fetched.some((f) => /beetjicee|supernova|island\//.test(f)), "models nobody shows stay on the server");
 });
 
+test("a universe's pilot brings a part of its own into the rig: Sheep Devil's tail swishes", async () => {
+  // A copy of the module that plays in CartoonSheep: its map over the game's.
+  const cs = await import("../fleecefall/src/models.js?cartoonsheep");
+  await cs.loadOverrides(mapUrl.href, new URL("fleecefall/universes/cartoonsheep/models.json", root).href);
+  const devil = cs.make("ff.sheep", { look: "devil" });
+  const rig = devil.userData.rig;
+  await until(() => !devil.userData.placeholder, "Sheep Devil dressed");
+  assert.equal(devil.userData.rig, rig, "the rig object the game holds is kept");
+  assert.equal(rig.head?.name, "SheepDevil_Head");
+  assert.equal(rig.tail?.name, "SheepDevil_Tail", "the tail is its own part");
+  let inside = false;
+  for (let p = rig.tail; p; p = p.parent) inside ||= p === devil;
+  assert.ok(inside, "the tail belongs to him");
+  // Pivoted where it leaves the body: the game's swish swings the arrowhead
+  // to both sides and leaves the root where it was.
+  devil.updateMatrixWorld(true);
+  const root0 = rig.tail.getWorldPosition(new cs.T.Vector3());
+  const side = () => (devil.updateMatrixWorld(true), new cs.T.Box3().setFromObject(rig.tail).getCenter(new cs.T.Vector3()).x);
+  const rest = side();
+  const drawn = rig.tail.rotation.clone();
+  const sway = [];
+  for (let t = 0; t < 3; t += 0.1) cs.swishTail(rig, t), sway.push(side() - rest);
+  assert.ok(Math.max(...sway) > 0.03 && Math.min(...sway) < -0.03, "the tail swings both ways: " + Math.min(...sway) + " to " + Math.max(...sway));
+  assert.ok(rig.tail.getWorldPosition(new cs.T.Vector3()).distanceTo(root0) < 1e-6, "from its root");
+  assert.ok(root0.z < 0 && root0.y > 0.3, "behind him, off the ground: " + root0.toArray());
+  // At a run it flicks wider than it sways standing still.
+  const reach = (pace) => {
+    let far = 0;
+    for (let t = 0; t < 6; t += 0.05) cs.swishTail(rig, t, t * 7, pace), (far = Math.max(far, Math.abs(rig.tail.rotation.y - drawn.y)));
+    return far;
+  };
+  assert.ok(reach(9) > reach(0) + 0.1, "a run flicks it wider: " + reach(0) + " standing, " + reach(9) + " running");
+  // Reduced motion holds it exactly as the model drew it.
+  cs.swishTail(rig, 1.3, 2, 9, true);
+  assert.deepEqual(rig.tail.rotation.toArray().slice(0, 3), drawn.toArray().slice(0, 3), "reduced motion: the tail rests");
+  // A copy of him made mid-swing (a statue, a mirror) rests where he does.
+  cs.swishTail(rig, 0.4, 1, 6);
+  const twin = devil.clone(true).getObjectByName("SheepDevil_Tail");
+  cs.swishTail({ tail: twin }, 0, 0, 0, true);
+  assert.ok(Math.abs(twin.rotation.y - drawn.y) < 1e-9 && Math.abs(twin.rotation.z - drawn.z) < 1e-9, "a copy's tail rests as drawn: " + twin.rotation.toArray());
+  cs.swishTail({ tail: twin }, 0.75);
+  assert.ok(Number.isFinite(twin.rotation.y) && Math.abs(twin.rotation.y - drawn.y) > 0.1, "and swings: " + twin.rotation.y);
+  // A pilot with no such part gets none, and the swish leaves it alone.
+  const god = cs.make("ff.sheep", { look: "god" });
+  await until(() => !god.userData.placeholder, "CartoonSheep's GodSheep dressed");
+  assert.equal(god.userData.rig.tail, undefined);
+  cs.swishTail(god.userData.rig, 1);
+  cs.swishTail(undefined, 1);
+  assert.equal(god.userData.rig.tail, undefined);
+});
+
 test("the Blender rocket keeps its launch flame and the player's paint, and the pad runs its own lights", async () => {
   const { make, T } = await import("../fleecefall/src/models.js");
   const red = make("ff.rocket", { paint: "#ff3366" });

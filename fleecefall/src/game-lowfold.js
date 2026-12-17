@@ -25,8 +25,8 @@ import {
   taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
 } from "./lowfold-data.js?v=28216ed7fe72";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches } from "./lowfold-story.js?v=00491b6400da";
-import { label, dispose as release } from "./models.js?v=792acada311a";
-import { wearOutfit, partColors } from "./looks.js?v=163a4c25cc37";
+import { label, dispose as release } from "./models.js?v=90a554a841dc";
+import { wearOutfit, partColors } from "./looks.js?v=64679afe581a";
 import { t } from "./strings.js?v=51074b2d68ec";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.

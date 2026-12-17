@@ -21,6 +21,7 @@ builder.
 | `gallery_b2.py` | Gallery batch 2 (31 to 40), loaded after `gallery.py`: Blaze's swept horns, striped racing jacket and speed hull; Rally's headband, polo, pleated skirt, striped socks, racket and ball; WallSheep's powdered curls, monocle on a chain, pinstripe suit, cravat, gold coin and chart tablet (a plain star on the coin, no logos); Crown of Lyra's coral crown, patterned cape with tassels, satchel of scrolls, golden lyre, seashell and sea spray; Cinder Regent's flame curls, lava-rock horns with glowing grooves, gi, wrapped hooves and fireball; Rimewing's silver horns, ice-crystal wings, crystal collar and aurora; The Night Weaver's hood, horns hung with chains of stars, moon on the brow, cloak of moons and a woven constellation; Kumo's mask, gi, rope belt, scroll, long scarf, hoof wraps and paper cranes; Flint's ridged ram horns, white brows and beard, shaggy fleece and mail satchel; Pip's red scarf and bell |
 | `gallery_b3.py` | Gallery batch 3 (41 to 50), the island sports flock, loaded after `gallery_b2.py`: Mare's golden curls, hibiscus, zipped rash vest with a wave band, shorts, flame surfboard and breaking wave; Toru's teal fringe, pointed beard and ear hoop, leaf-print board shorts and striped surfboard; Slush's snowflake trapper hat with ear flaps, braided ties and pompoms, puffer snow jacket, cargo pants, snow boots, striped snowboard and grind rail; Solstice's bun with a snowflake pin, three-tier skating dress, lace-up skates and ice trail; Topspin's ram horns, sun visor, polo, shorts, striped socks, racket and ball; Clementine's braid in a ribbon, freckles and fierce brows, polo and pleated skirt, wristbands, racket and clay dust; Mint's pompadour, rolled-sleeve shirt, waistcoat, bow tie, trousers, cue and pool balls; Rose's rose-bud curls, cut-away tailcoat over a waistcoat, bow tie, boutonniere, baton cue and pool balls; Skippa's bucket hat, neck headphones, hoodie, baggy pants, knee pads and star skateboard; Gale's patched fleece, vented trail helmet, pushed-up goggles, panelled jersey, elbow and knee guards, gloves and mountain bike |
 | `gallery_b4.py` | Gallery batch 4 (51 to 60), the racing and workshop flock, loaded after `gallery_b3.py`: Axle's striped ram horns, backwards red cap, bushy grey beard and handlebar moustache, grease smudges, olive jumpsuit open over a dark tee with rolled sleeves, a pocket of tools and a knotted belt, and a chrome wheel; Vinyl's lilac and mint curls, see-through pink safety goggles, hoop earrings, chequered tee, paint-splashed teal dungarees with brushes in the pocket, a roll of holographic wrap with a flame print, and flying paint drops; Drift's purple mane with a white streak, nub horns, purple race suit with a chequered yoke and arm bands, harness straps, chequered legs and steering wheel; Piston's cow-spotted fleece, face and ears, cream leather aviator cap with ear flaps and red stripes, amber goggles, blond fringe and long red scarf; Vesper's crimson waves and long plait tied in gold, brown fleece cuffs, black winner's suit with magenta panels piped in gold, laurel collar and thigh print, gold trophy and confetti; Wooldart's golden fleece and dark face, white racing helmet with an orange visor, gold wings at the ears and a gold bolt down the back; Manta's magenta fleece, dark mask round a white muzzle, silver nub horns, mirrored goggles pushed up, chest harness and wingsuit membranes with glowing vents; Halo's cream topknot, opaque gold visor with a blade at each temple, white armoured flight suit with a tinted breastplate, and the hover ring with thruster pods round the waist; Rivet's dark curls, cream ram horns, auburn fleece and side puffs, freckles, welding mask flipped up, navy shirt and rolled trousers, leather tool apron with stitching, and wrench; Tachyon's blown-glass blue fleece with glowing circuit traces, navy face, lime eyes and cheek marks, dark horns with lit tips, robot limbs and a trail of pixels. Also `ffh_class`, a material that names its own game class (see below) |
+| `gallery_b5.py` | Gallery batch 5 (61 to 70), the ten new Wild Flock sheep of Fernlight Hollow and Tidewind Cove, loaded after `gallery_b4.py`. Each wears a star somewhere, the flock's mark: Sporeling's moss curls, big red toadstool cap with white spots, freckles, little mushrooms in the fleece and fern; Puddle's lilac and blue rain curls, lily-pad hat, mint muzzle, worried brows and tears, yellow umbrella, striped raindrop tail and falling drops; Bramble's cream fleece, brown face with a cream patch by one eye and fierce brows, twig antlers with two autumn leaves, pinecone back of brown scales, star pendant and acorns; Gloam's midnight curls with gold moons and stars, feathered antennae, cream ruff and leg tufts, luna-moth wings with eye spots and long tails, and a glowing star held in both hooves; Dune's sand curls in four swirls, striped spiral horns like shells, turquoise star gem, sand spray and pebbles; Nori's cloud-white fleece, navy mask round a white muzzle with a white blaze and gold star freckles, kelp sprouts on the head, kelp belt, smiling starfish and bubbles; Opaline's pearl fleece in six pastel tints, striped pearl spiral horns, swirl of curls, lashes and eye sparkles, ruffled collar, two strings of pearls with a pink star brooch, and the ribbed opal shell open behind her; Cumulus's fog-grey fleece and dark storm face, thundercloud overhead, white tuft on the brow, one eye shut and red cheeks blowing a gust of wind, a whirlwind in place of his legs with his hooves riding round in it, and blown leaves; Crackle's hatchling-green curls, leaf crest, mint nub horns, piece of eggshell for a hat, two little fangs, orange dragon wings, long curled tail with a gold tip, and the speckled egg he hatches from; Flicker's glowing yellow curls, dark face and limbs, star antennae, firefly wings in three tints, lantern tail, a spark on one hoof and a trail of lights. Also the helpers they share: surfaces of revolution with ripples, lobed and oak leaves, fronds, kelp ribbons, flat wind streams, curls under a hat's brim, and `acc_glow_wool`, a fleece with a faint glow of its own (see below) |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -31,7 +32,7 @@ In Blender's Python console, with an output folder of your choice:
 import os
 OUT = r"C:\path\to\output"            # renders go here, GLBs to OUT\glb
 SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
-for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py"):
+for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
 c_lineup_build()                       # all pilots, on the cast scene
@@ -66,6 +67,10 @@ ga_build(batch=4)                      # batch 4, the racing and workshop flock
 ga_shots(GAL_BATCH[4], tag="t4")
 ga_portraits(GAL_BATCH[4])
 ga_export(GAL_BATCH[4])
+ga_build(batch=5)                      # batch 5, the ten new Wild Flock sheep;
+ga_shots(GAL_BATCH[5], tag="t5")       # gallery_b5.py raises Cumulus's cameras
+ga_portraits(GAL_BATCH[5])             # for the cloud over his head
+ga_export(GAL_BATCH[5])
 g_cleanup()
 ```
 
@@ -115,9 +120,18 @@ header says what to install and why each rule is there.
   Solstice's ice trail, Clementine's clay dust, the pool balls round Mint and
   Rose, Skippa's skateboard and Gale's mountain bike; and from the racing and
   workshop flock, Axle's wheel, Vinyl's flying paint drops, Vesper's confetti
-  and Tachyon's pixel trail. The renders keep them. A
+  and Tachyon's pixel trail; and from the new Wild Flock, Sporeling's fern,
+  Puddle's falling raindrops, Bramble's acorns, Dune's sand spray and pebbles,
+  Nori's bubbles, Opaline's opal shell, Cumulus's gust, leaves and the cloud's
+  trailing puffs (which would make him three metres wide), Crackle's egg and
+  shell bits, and Flicker's trail of lights. The renders keep them. A
   pilot built standing on a board is lifted in Blender (`body.lift`); the
   export puts its hooves back on y = 0.
+- The export also raises a model whose lowest point is under the ground, so
+  nothing may hang below the hooves: Gloam's wing tails stop 9 cm above the
+  ground for that reason. Cumulus has no legs to stand on: his whirlwind
+  replaces them (`acc_twister` hides the legs and hooves and carries two
+  small hooves round in the funnel), and its tip rests on y = 0.
 - Slimming a pilot to 16,000 triangles melts colour patterns into blotches:
   the decimator moves vertices without looking at the baked colours. Patterns
   that matter are therefore made of faces in two materials (Blaze's jacket
@@ -125,11 +139,13 @@ header says what to install and why each rule is there.
   whose material borders the export cuts apart before slimming: Blaze's jacket,
   sleeves and horn tips, Rally's skirt band, the ridged horns of Cinder
   Regent, Rimewing, Flint and Topspin, Mare's rash vest, Gale's jersey,
-  Vinyl's chequered tee, Drift's and Vesper's race suits and Manta's wing
-  membranes. The decimator keeps an open border's line, so the
+  Vinyl's chequered tee, Drift's and Vesper's race suits, Manta's wing
+  membranes, Dune's and Opaline's striped shell horns, Gloam's and Flicker's
+  wings, Puddle's raindrop tail and the bands of Cumulus's whirlwind. The
+  decimator keeps an open border's line, so the
   stripes stay straight, and still thins the border, so the triangle count is
-  the same. Use it for garments over the body and ridged horns, checked in
-  three.js, and never for faces or ears, where a hairline gap between the
+  the same. Use it for garments over the body, ridged horns, wings and tails,
+  checked in three.js, and never for faces or ears, where a hairline gap between the
   two sides would show. The Night Weaver's dark horns stay whole, which keeps
   his phone copy inside its 14,000 triangles.
 - Small prints are one-sided decals laid on the surface under them (`ga_decal`
@@ -142,7 +158,8 @@ header says what to install and why each rule is there.
   print, the painted cheek marks, the scratches on Rivet's mask, the stitching
   on her apron and Tachyon's circuit traces. Vinyl's chequered sleeve cuffs
   are kept whole too: at six triangles a check they are already as light as
-  they can be.
+  they can be. Batch 5 adds the spots on Sporeling's cap, Nori's blaze and
+  star freckles and the sparkles in Opaline's eyes.
 - A garment worn under another stops behind the outer one's belt or hem and
   sits 2 cm inside it (Vinyl's tee under her dungarees). Slimming moves both
   surfaces, and a layer only 1 cm inside shows through in white slivers.
@@ -152,6 +169,15 @@ header says what to install and why each rule is there.
   colours it and `phone.mjs` thins it like other wool. A named class needs a
   value of its own (this one's roughness is 0.12, a little glassier than
   gloss): `quantize.mjs` merges materials that are equal, whatever their names.
+  Opaline's pearl fleece is the second gloss fleece (`acc_glass_wool`, from
+  `gallery_b4.py`, with her own tints).
+- A fleece may glow a little in the renders and still be plain wool in the
+  game. Flicker's yellow goes tan under the stage's pink and lilac light, so
+  `acc_glow_wool` (`gallery_b5.py`) gives him his own copy of the wool
+  material with an emission of 0.28. The export bakes only a material's
+  colour and calls it a glow from 0.3 up, so his fleece stays matte in the
+  game, where the dye and the phone copies treat it as wool. Keep such a
+  glow under 0.3.
 - Pip is built at 0.88 of the others' size, but the export measures each
   pilot from its own root, so his GLB has the common rig (head pivot, pack
   seat) and `fleecefall/models.json` gives him `scale` 0.51 (0.58 times 0.88).
@@ -161,7 +187,7 @@ header says what to install and why each rule is there.
 
 ## Still to come
 
-Gallery batches 5 to 8 (pilots 61 to 100); until each lands, those pilots fly
+Gallery batches 6 to 8 (pilots 71 to 100); until each lands, those pilots fly
 as placeholders in their own colours. The first cast's album-art Candy Sheep,
 whose game export never shipped, gave way to the gallery's Candy Sheep (pilot
 23): `gallery.py` redefines `CAST["Candy"]`, so once it is loaded the starters'

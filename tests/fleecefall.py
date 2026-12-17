@@ -725,36 +725,47 @@ with sync_playwright() as pw:
         assert page.locator('#loomPins form').count() == 1, 'adults can pin links'
         snap(page, 'loomworks')
         print('Loomworks: a room by code, text both ways, members, owner tools and a focus block')
-        # Leaving needs a second press. The button's promise lasts ten seconds
-        # by the page's clock, and a slow runner uses those up from out here:
-        # a click waits for several drawn frames, and two games are drawing in
-        # software. Twice a run failed with the note already on screen, because
-        # the page took longer than a five-second wait to say so. So nothing in
-        # this step is timed from outside: the page keeps what the button said,
-        # and makes the deciding presses itself.
+        # Leaving needs a second press.
         page2.click('#panelClose')
         page2.keyboard.press('Escape')
         page2.click('[data-act=loom]')
         page2.click('[data-act=loom-open]')
         page2.wait_for_selector('#loomRoom')
+        # The button's promise lasts ten seconds by the page's clock, and on a
+        # slow runner most of them are gone before a question from out here
+        # gets its answer (six of the ten, on one core shared with two busy
+        # loops). So the page keeps what the button said.
         page2.evaluate('''() => {
-            const b = document.querySelector('[data-act=loom-leave]');
-            window.leaveSaid = [];
-            new MutationObserver(() => window.leaveSaid.push(b.textContent)).observe(b, { childList: true });
+          const b = document.querySelector("[data-act=loom-leave]");
+          window.leaveSaid = [];
+          new MutationObserver(() => window.leaveSaid.push(b.textContent)).observe(b, { childList: true });
         }''')
         page2.click('[data-act=loom-leave]')
         page2.wait_for_function('window.leaveSaid.length > 0')
         assert 'again' in page2.evaluate('window.leaveSaid[0]'), 'the first press only asks'
         assert page2.locator('#loomRoom').count() == 1
-        # Two presses in one go. Inside the ten seconds the first of them
-        # leaves and the second only asks again; after the ten seconds the
-        # first asks again and the second leaves. Either way the room is left,
-        # and left once.
-        page2.evaluate('() => { const b = document.querySelector("[data-act=loom-leave]"); b.click(); b.click(); }')
+        # The confirmation lasts ten seconds. A click waits for several drawn
+        # frames, and with two games drawing in software a slow runner's
+        # second press can land after the ten seconds and only ask again;
+        # every Playwright wait also takes several trips to a busy page. So
+        # the page waits for itself: it presses again every 4 s while the
+        # button is still there, until the note shows (90 s at most).
+        page2.click('[data-act=loom-leave]')
+        page2.evaluate('''() => new Promise((done, fail) => {
+          const t0 = Date.now();
+          const look = () => {
+            if (document.querySelector(".okNote")) return done();
+            if (Date.now() - t0 > 90000) return fail(new Error("never left the room"));
+            document.querySelector("[data-act=loom-leave]")?.click();
+            setTimeout(look, 4000);
+          };
+          setTimeout(look, 4000);
+        })''')
         page2.wait_for_selector('.okNote')
+        # The room is gone from the panel and from the server's list.
         assert page2.inner_text('.okNote') == 'You left the room.'
         assert page2.locator('#loomRoom').count() == 0
-        assert page2.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms.length)') == 0, 'the server agrees'
+        assert page2.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms.length)') == 0
         assert not errors, errors
         assert not errors2, errors2
         ctx.close()

@@ -80,6 +80,29 @@ def axe(page, screen):
     return out
 
 
+def map_settled(page):
+    """After a pick the star map's camera glides to the place for a second or
+    so, and its labels follow, one layout per frame. The map never stands
+    quite still (it turns slowly and the islands bob), so wait until two
+    frames in a row show the same labels, none moved by a pixel or more, and
+    axe reads the layout a player would see. A slow runner draws a frame in
+    up to a second; the wait gives up after 15 s."""
+    page.evaluate('''() => new Promise((done) => {
+      const read = () => new Map([...document.querySelectorAll("#starmap .pin")].filter((b) => b.style.display !== "none").map((b) => [b.dataset.place, [parseFloat(b.style.left), parseFloat(b.style.top)]]));
+      const still = (a, b) => a.size === b.size && [...a].every(([k, [x, y]]) => b.has(k) && Math.abs(b.get(k)[0] - x) < 1 && Math.abs(b.get(k)[1] - y) < 1);
+      let last = read(), same = 0;
+      const t0 = performance.now();
+      const step = () => {
+        const now = read();
+        same = still(last, now) ? same + 1 : 0;
+        last = now;
+        if (same >= 2 || performance.now() - t0 > 15000) return done();
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    })''')
+
+
 def focus_ring(page, screen, selector='#panel'):
     """Tab through every control in the open panel; each must show a ring, Tab must wrap."""
     count = page.evaluate(f'''() => [...document.querySelectorAll("{selector} button:not([disabled]), {selector} input, {selector} select, {selector} textarea, {selector} a[href], {selector} [tabindex]:not([tabindex='-1'])")]
@@ -251,7 +274,7 @@ def guest_screens(page, label, scale_check=False):
     page.wait_for_timeout(400)
     for place in page.evaluate('[...document.querySelectorAll(".pin")].map(p => p.dataset.place)'):
         page.evaluate(f'fleecefall.map.pick("{place}")')
-        page.wait_for_timeout(150)
+        map_settled(page)
         axe(page, s(f'star map, {place}'))
     if scale_check:
         overflow(page, s('star map'))
@@ -291,6 +314,7 @@ def guest_screens(page, label, scale_check=False):
     page.keyboard.press('m')
     page.wait_for_selector('#starmap:not([hidden])')
     page.evaluate('fleecefall.map.pick("wallsheep")')
+    map_settled(page)
     axe(page, s('WallSheep gate'))
     page.click('#mapCard [data-act-map="wallsheepOn"]')
     page.click('#mapCard [data-warp="wallsheep"]')

@@ -160,16 +160,16 @@ export const sheepLooks = Object.freeze({
   halo: { name: "Halo", wool: "#fff4de", face: "#f7d9bc", horn: "#f2c640", extra: "sunglasses", ornament: "orbit", art: "halo" },
   rivet: { name: "Rivet", wool: "#b85a30", face: "#f3cfa8", horn: "#c8c0b0", art: "rivet" },
   tachyon: { name: "Tachyon", wool: "#3fa8ff", face: "#1e2a6a", horn: "#c8d8f0", ornament: "thunder", eyes: "#36a65b", art: "tachyon" },
-  sporeling: { name: "Sporeling", wool: "#9cc84a", face: "#f7d9bc", horn: "#e8383c", ornament: "leaf" },
-  puddle: { name: "Puddle", wool: "#b8a8f0", face: "#f7d9bc", horn: "#ffd23f", ornament: "leaf", eyes: "#3d8fe0" },
-  bramble: { name: "Bramble", wool: "#8a5a34", face: "#6b4a36", horn: "#c89a5a", ornament: "leaf" },
-  gloam: { name: "Gloam", wool: "#2a2e6a", face: "#f7d9bc", horn: "#cff2b0", ornament: "moon" },
-  dune: { name: "Dune", wool: "#e8c07a", face: "#f3cfa8", horn: "#a0603a", ornament: "gem", eyes: "#36a65b" },
-  nori: { name: "Nori", wool: "#f4f8ff", face: "#f7d9bc", horn: "#3fa84a", ornament: "coral", eyes: "#3d8fe0" },
-  opaline: { name: "Opaline", wool: "#f6d8e8", face: "#f7d9bc", horn: "#f2e6f8", ornament: "gem" },
-  cumulus: { name: "Cumulus", wool: "#a8a0b8", face: "#6a6278", horn: "#e8e8f0", ornament: "thunder" },
-  crackle: { name: "Crackle", wool: "#5ab83a", face: "#f7d9bc", horn: "#ff8a2a", ornament: "flame" },
-  flicker: { name: "Flicker", wool: "#ffe04a", face: "#2e2a3a", horn: "#fff2a0", ornament: "bee" },
+  sporeling: { name: "Sporeling", wool: "#9cc84a", face: "#f7d9bc", horn: "#e8383c", ornament: "leaf", art: "sporeling" },
+  puddle: { name: "Puddle", wool: "#b8a8f0", face: "#f7d9bc", horn: "#ffd23f", ornament: "leaf", eyes: "#3d8fe0", art: "puddle" },
+  bramble: { name: "Bramble", wool: "#8a5a34", face: "#6b4a36", horn: "#c89a5a", ornament: "leaf", art: "bramble" },
+  gloam: { name: "Gloam", wool: "#2a2e6a", face: "#f7d9bc", horn: "#cff2b0", ornament: "moon", art: "gloam" },
+  dune: { name: "Dune", wool: "#e8c07a", face: "#f3cfa8", horn: "#a0603a", ornament: "gem", eyes: "#36a65b", art: "dune" },
+  nori: { name: "Nori", wool: "#f4f8ff", face: "#f7d9bc", horn: "#3fa84a", ornament: "coral", eyes: "#3d8fe0", art: "nori" },
+  opaline: { name: "Opaline", wool: "#f6d8e8", face: "#f7d9bc", horn: "#f2e6f8", ornament: "gem", art: "opaline" },
+  cumulus: { name: "Cumulus", wool: "#a8a0b8", face: "#6a6278", horn: "#e8e8f0", ornament: "thunder", art: "cumulus" },
+  crackle: { name: "Crackle", wool: "#5ab83a", face: "#f7d9bc", horn: "#ff8a2a", ornament: "flame", art: "crackle" },
+  flicker: { name: "Flicker", wool: "#ffe04a", face: "#2e2a3a", horn: "#fff2a0", ornament: "bee", art: "flicker" },
   kiri: { name: "Kiri", wool: "#8a8494", face: "#5a5262", horn: "#3a3440", eyes: "#36a65b" },
   tsubaki: { name: "Tsubaki", wool: "#ffb0c8", face: "#f7d9bc", horn: "#d8203a", ornament: "bow" },
   sumi: { name: "Sumi", wool: "#f4f2ee", face: "#f7d9bc", horn: "#2a2228" },
@@ -1577,7 +1577,8 @@ function paintCopy(clone, name, color) {
 }
 // A pilot GLB keeps the moving parts the game drives: a body to bob, lean and
 // flip, the head, and jet flames under the pack. The rig object is updated in
-// place, so code holding it keeps working.
+// place, so code holding it keeps working. A map may name one more part by
+// its node (Sheep Devil's `tail`): it joins the rig under that name.
 function dressPilot(group, rig, clone, o) {
   const body = new T.Group();
   body.name = "body";
@@ -1603,6 +1604,22 @@ function dressPilot(group, rig, clone, o) {
     return f;
   });
   Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
+  for (const [part, node] of Object.entries(o.rig)) if (part !== "head" && typeof node === "string") rig[part] = clone.getObjectByName(node) || null;
+}
+/** A pilot that brings a tail of its own (Sheep Devil) swishes it: a lazy sway
+ * standing still, and a flick in step with the walk. `t` is seconds, `stride`
+ * the walk-cycle angle and `pace` the speed over the ground. `still` (the
+ * reduced-motion setting) holds the tail where the model drew it. A rig with
+ * no tail is left alone, so any loop that moves a pilot can call this. */
+export function swishTail(rig, t, stride = 0, pace = 0, still = false) {
+  const tail = rig?.tail;
+  if (!tail) return;
+  // The drawn pose, as plain numbers: a copy of the pilot keeps it (three
+  // copies userData as JSON) and swings from the same rest.
+  const rest = (tail.userData.rest ??= [tail.rotation.y, tail.rotation.z]);
+  const k = still ? 0 : 1;
+  tail.rotation.y = rest[0] + k * (Math.sin(t * 2.1) * 0.26 + Math.sin(stride) * Math.min(0.2, pace * 0.03));
+  tail.rotation.z = rest[1] + k * Math.sin(t * 2.1 + 0.9) * 0.1;
 }
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
  * moving parts; a GLB override replaces the placeholder in place, and a pilot
