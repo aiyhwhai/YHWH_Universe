@@ -735,6 +735,314 @@ with sync_playwright() as pw:
         page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
         assert page2.locator('#loomRoom').count() == 1
         # The confirmation lasts ten seconds. A click waits for several drawn
+        # frames, and with two games drawing in software a slow runner's
+        # second press can land after the ten seconds and only ask again;
+        # every Playwright wait also takes several trips to a busy page. So
+        # the page waits for itself: it presses again every 4 s while the
+        # button is still there, until the note shows (90 s at most).
+        page2.click('[data-act=loom-leave]')
+        page2.evaluate('''() => new Promise((done, fail) => {
+          const t0 = Date.now();
+          const look = () => {
+            if (document.querySelector(".okNote")) return done();
+            if (Date.now() - t0 > 90000) return fail(new Error("never left the room"));
+            document.querySelector("[data-act=loom-leave]")?.click();
+            setTimeout(look, 4000);
+          };
+          setTimeout(look, 4000);
+        })''')
+        page2.wait_for_selector('.okNote')
+        assert not errors, errors
+        assert not errors2, errors2
+        ctx.close()
+        ctx2.close()
+    finally:
+        dev.kill()
+
+    # 11. Languages (J7, J8): a Portuguese browser gets European Portuguese from
+    # the first caption; the setting switches at once and sticks.
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720}, locale='pt-PT')
+    page = ctx.new_page()
+    errors = watch(page)
+    boot(page)
+    page.wait_for_function('fleecefall.opening')
+    assert page.evaluate('document.documentElement.lang') == 'pt-PT'
+    page.wait_for_function('document.querySelector("#caption").textContent.includes("Fleece") || document.querySelector("#caption").textContent.includes("Velo")')
+    assert 'Velo' in page.inner_text('#caption'), page.inner_text('#caption')
+    assert page.inner_text('#skip').startswith('Saltar')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!fleecefall.opening')
+    page.wait_for_function('document.querySelector("#teach").textContent.includes("Anda")')
+    finish_tutorial(page)
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#panel:not([hidden])')
+    assert page.inner_text('#panelTitle') == 'Em pausa'
+    page.click('[data-act="settings"]')
+    assert page.inner_text('#panelTitle') == 'Definições'
+    snap(page, 'settings-pt')
+    page.click('[data-act="help"]')
+    assert page.inner_text('#panelTitle') == 'Como jogar'
+    page.click('[data-act="settings"]')
+    page.select_option('#lang', 'en')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Settings"')
+    assert page.evaluate('[fleecefall.language, fleecefall.save.settings.language, document.documentElement.lang]') == ['en', 'en', 'en']
+    assert page.get_attribute('#pauseBtn', 'aria-label') == 'Pause menu'
+    page.reload()
+    page.wait_for_function('window.fleecefall && !fleecefall.opening')
+    assert page.evaluate('fleecefall.language') == 'en', 'the choice beats the browser language'
+    page.keyboard.press('Escape')
+    page.click('[data-act="settings"]')
+    page.select_option('#lang', '')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Definições"')
+    assert page.evaluate('fleecefall.save.settings.language') is None
+    print('European Portuguese from the first caption; the language setting switches at once and sticks')
+    assert not errors, errors
+    ctx.close()
+
+    # 12. WallSheep (H1, H2): opt-in, market code only on arrival, truthful
+    # states, venues as outside links. Then captions (J6), diagnostics (K6),
+    # the network chip and an offline reload (K5).
+    MINT = '2jw72Az3i6TqcGcFcd61ZB1JtmpKCHrKjpt7udajpump'
+    feed = {'mode': 'live'}
+    pool = {'chainId': 'solana', 'dexId': 'raydium', 'pairAddress': 'P' * 44, 'baseToken': {'address': MINT},
+            'priceUsd': '0.0123', 'priceChange': {'h1': 0.5, 'h24': -3.2}, 'liquidity': {'usd': 51234},
+            'volume': {'h24': 9100}, 'marketCap': 1230000, 'txns': {'h24': {'buys': 40, 'sells': 31}}}
+
+    def dex(route):
+        if feed['mode'] == 'live':
+            route.fulfill(status=200, content_type='application/json', body=json.dumps([pool]), headers={'access-control-allow-origin': '*'})
+        else:
+            route.abort()
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 720})
+    ctx.route('https://api.dexscreener.com/**', dex)
+    page = ctx.new_page()
+    errors = watch(page)
+    asked = []
+    page.on('request', lambda r: asked.append(r.url))
+    boot(page)
+    page.wait_for_function('fleecefall.opening')
+    page.keyboard.press('Escape')
+    page.wait_for_function('!fleecefall.opening')
+    finish_tutorial(page)
+    assert not [u for u in asked if 'market.js' in u or 'dexscreener' in u], 'no market code before WallSheep'
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.evaluate('fleecefall.map.pick("wallsheep")')
+    assert 'Opt-in' in page.inner_text('[data-place="wallsheep"]')
+    assert page.locator('#mapCard [data-go="wallsheep"]').count() == 0, 'no way in before opting in'
+    snap(page, 'wallsheep-gate')
+    page.click('#mapCard [data-act-map="wallsheepOn"]')
+    page.wait_for_selector('#mapCard [data-warp="wallsheep"]')
+    assert 'wallsheep' in page.evaluate('fleecefall.save.flags')
+    page.click('#mapCard [data-warp="wallsheep"]')
+    page.wait_for_function('fleecefall.where === "wallsheep" && fleecefall.wallsheep.loaded')
+    page.wait_for_function('fleecefall.wallsheep.read()?.state === "live"')
+    assert [u for u in asked if 'market.js' in u], 'market code loads on arrival'
+    page.evaluate('fleecefall.teleport(0, 0.2, -4.0)')
+    page.wait_for_selector('#prompt:not([hidden])')
+    assert 'market' in page.inner_text('#prompt').lower()
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody [data-state="live"]')
+    body = page.inner_text('#panelBody')
+    assert '0.0123' in body and 'Live' in body and 'never asks for a wallet' in body, body
+    snap(page, 'wallsheep-market')
+    page.keyboard.press('Escape')
+    snap(page, 'wallsheep')
+    # The pump.fun building: an outside link in a new tab, nothing more.
+    yaw = math.atan2(6.5, 4 - 3.5)
+    page.evaluate(f'fleecefall.teleport({-6.5 + math.sin(yaw) * 2.6}, 0.2, {3.5 + math.cos(yaw) * 2.6})')
+    page.wait_for_function('document.querySelector("#prompt:not([hidden])")?.textContent.includes("pump.fun")')
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody a[target="_blank"]')
+    link = page.eval_on_selector('#panelBody a[target="_blank"]', 'a => [a.href, a.rel]')
+    assert link[0] == 'https://pump.fun/coin/' + MINT and 'noopener' in link[1], link
+    assert MINT in page.inner_text('#panelBody')
+    page.keyboard.press('Escape')
+    # An old reading with the feed down shows as stale; with nothing saved, unavailable.
+    feed['mode'] = 'down'
+    page.evaluate('() => { const s = JSON.parse(localStorage.fleecefallMarket); s.at -= 3 * 3600e3; localStorage.fleecefallMarket = JSON.stringify(s) }')
+    page.goto(ff + '?wallsheep')
+    page.wait_for_function('window.fleecefall && fleecefall.where === "wallsheep" && fleecefall.wallsheep.loaded')
+    page.wait_for_function('fleecefall.wallsheep.read()?.state === "stale"')
+    page.evaluate('fleecefall.teleport(0, 0.2, -4.0)')
+    page.wait_for_selector('#prompt:not([hidden])')
+    page.keyboard.press('e')
+    page.wait_for_selector('#panelBody [data-state="stale"]')
+    assert '3 h ago' in page.inner_text('#panelBody'), page.inner_text('#panelBody')
+    page.keyboard.press('Escape')
+    page.evaluate('localStorage.removeItem("fleecefallMarket")')
+    page.goto(ff + '?wallsheep')
+    page.wait_for_function('window.fleecefall && fleecefall.wallsheep.loaded && fleecefall.wallsheep.read()?.state === "unavailable"')
+    print('WallSheep opens only by choice, loads market code on arrival, and tells live, stale and unavailable prices truthfully')
+
+    # Captions and diagnostics from Settings; hiding WallSheep takes the player home.
+    page.keyboard.press('Escape')
+    page.click('[data-act="settings"]')
+    page.click('[data-key="captions"]')
+    page.click('[data-key="diagnostics"]')
+    assert page.evaluate('[fleecefall.save.settings.captions, fleecefall.save.settings.diagnostics]') == [True, True]
+    page.click('[data-act="diagnostics"]')
+    page.wait_for_function('document.querySelector("#panelTitle").textContent === "Diagnostics report"')
+    rep = page.evaluate('fleecefall.diagnostics().report()')
+    assert rep['timing']['playableMs'] > 0 and rep['frames']['frames'] > 10, rep
+    assert MINT not in json.dumps(rep) and 'wallet' not in json.dumps(rep).lower()
+    snap(page, 'diagnostics')
+    page.click('[data-act="settings"]')
+    page.click('[data-act="wallsheepOff"]')
+    page.wait_for_function('fleecefall.where === "home" && !fleecefall.save.flags.includes("wallsheep")')
+    page.keyboard.press('m')
+    page.wait_for_selector('#starmap:not([hidden])')
+    page.evaluate('fleecefall.map.pick("sky")')
+    # A caption lives 2.3 s; a slow first frame in a new hub can outlast it, so
+    # keep every caption shown instead of reading the box afterwards.
+    page.evaluate('''() => {
+      window.cuesSeen = [];
+      new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => cuesSeen.push(n.textContent)))).observe(document.querySelector('#cues'), { childList: true });
+    }''')
+    page.click('#mapCard [data-warp="sky"]')
+    page.wait_for_function('cuesSeen.some((c) => c.includes("Rocket launch"))')
+    print('Sound captions show on screen; diagnostics report load and frame times; WallSheep hides again')
+
+    # Offline: the chip says so, play goes on, and a reload still opens the game.
+    page.evaluate('navigator.serviceWorker.ready.then(() => new Promise((r) => setTimeout(r, 1500)))')
+    ctx.set_offline(True)
+    page.wait_for_selector('#netChip:not([hidden])')
+    assert 'Offline' in page.inner_text('#netChip')
+    page.goto(ff)
+    page.wait_for_function('window.fleecefall && !fleecefall.opening', timeout=60000)
+    assert page.evaluate('fleecefall.save.flags.includes("tutorial")')
+    ctx.set_offline(False)
+    page.wait_for_function('document.querySelector("#netChip")?.textContent.includes("Back online")')
+    print('Offline: the island reloads from this device and says when the network is back')
+    errors = [e for e in errors if 'ERR_INTERNET_DISCONNECTED' not in e and 'ERR_FAILED' not in e]
+    assert not errors, errors
+    ctx.close()
+
+    # 13. Playing together (L4, F5, F6, G2, Loomworks), against a local Live
+    # Flock: the age question, goals with a server-checked claim, season cups,
+    # visiting and liking a friend's island, and a Loomworks room with text and
+    # a focus block. Two adult pilots and one who hasn't declared an age.
+    dev = subprocess.Popen(['node', os.path.join(root, 'live-flock', 'testing', 'dev-server.mjs'), '8798', '3', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        live = json.loads(dev.stdout.readline())
+        a, b, c = live['pilots']
+
+        def online(pilot, viewport={'width': 1280, 'height': 720}):
+            x = browser.new_context(viewport=viewport)
+            x.add_init_script('globalThis.FLEECEFALL_SERVER = ' + json.dumps(live['endpoint']) + '; sessionStorage.setItem("rsPilotSession", ' + json.dumps(pilot['session']) + ')')
+            p = x.new_page()
+            return x, p, watch(p)
+
+        def ready(page):
+            boot(page)
+            page.wait_for_function('fleecefall.opening')
+            page.keyboard.press('Escape')
+            page.wait_for_function('!fleecefall.opening')
+            finish_tutorial(page)
+            page.wait_for_function('fleecefall.online.state.status === "synced" && !fleecefall.save.wool.pending.length', timeout=30000)
+
+        ctx, page, errors = online(a)
+        ready(page)
+        # together.js loads only on first use (K2).
+        assert not page.evaluate('performance.getEntriesByType("resource").some(e => e.name.includes("together.js"))')
+        page.keyboard.press('Escape')
+        page.click('[data-act=goals]')
+        page.wait_for_selector('.goals .goal')
+        assert page.locator('.goals').first.locator('.goal').count() == 3
+        assert page.locator('[data-act=goal-claim]').count() == 0
+        # Two goals a week: the ten-finish one (F7) and one from the pool.
+        week = page.locator('.goals').nth(1)
+        assert week.locator('.goal').count() == 2 and 'Finish 10 games' in week.inner_text(), week.inner_text()
+        # Five gold finishes, one per district, sent the way a game sends them.
+        page.evaluate('''() => { for (const ref of ["fleece-speed/sprint", "cloud-court/rally", "comet-wing/loop", "lyras-lantern/glow", "snooker/frame"])
+            fleecefall.online.cloud.finish(ref, { tier: 3, time: 60000 }); return fleecefall.online.cloud.flush(); }''')
+        page.wait_for_function('!fleecefall.save.wool.pending.length', timeout=30000)
+        page.click('[data-act=goals]')
+        page.wait_for_selector('[data-act=goal-claim]')
+        before = page.evaluate('fleecefall.save.wool.server.balance')
+        snap(page, 'goals')
+        ready_n = page.locator('[data-act=goal-claim]').count()
+        assert ready_n >= 3, ready_n
+        page.click('[data-act=goal-claim-all]' if ready_n > 1 else '[data-act=goal-claim]')
+        page.wait_for_selector('.okNote')
+        page.wait_for_function(f'fleecefall.save.wool.server.balance >= {before} + 15000')
+        assert page.locator('.goal.claimed').count() >= 3
+        print('Goals: today\'s three from the server, finishes counted, claims paid through the ledger')
+        # Season cups: the five finishes were in this season's cup games, or not.
+        page.click('[data-act=cups]')
+        page.wait_for_selector('.cups .cup')
+        assert page.locator('.cups .cup').count() == 5
+        snap(page, 'cups')
+        print('Season cups: five districts with this season\'s cup games')
+
+        # A friend's island: B builds nothing but syncs; A visits and likes it.
+        ctx2, page2, errors2 = online(b)
+        ready(page2)
+        page.evaluate(f'fleecefall.online.call("friend-add", {{ code: {json.dumps(b["code"])} }})')
+        page2.evaluate(f'fleecefall.online.call("friend-add", {{ code: {json.dumps(a["code"])} }})')
+        page.click('#panelClose')
+        page.keyboard.press('Escape')
+        page.click('[data-act=flock]')
+        page.wait_for_selector('.people [data-act=island-visit]')
+        page.click('.people [data-act=island-visit]')
+        page.wait_for_function('fleecefall.where === "visit"')
+        page.wait_for_selector('#panel', state='hidden')
+        snap(page, 'visit')
+        # Walk up to their pilot and like the island.
+        host = page.evaluate('(() => { const h = fleecefall.visitHost(); return [h.x, h.z]; })()')
+        page.evaluate(f'fleecefall.teleport({host[0] + 1.2}, 0.3, {host[1]})')
+        page.wait_for_selector('#prompt:not([hidden])')
+        assert 'Like' in page.inner_text('#prompt'), page.inner_text('#prompt')
+        page.keyboard.press('e')
+        page.wait_for_selector('.likeRow .tag.gold')
+        assert '1' in page.inner_text('.likes')
+        page.click('[data-act=home]')
+        page.wait_for_function('fleecefall.where === "home"')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=shelf]')
+        page2.click('[data-act=island-stats]')
+        page2.wait_for_selector('.statGrid')
+        assert page2.locator('.people li').count() == 1
+        print('Island visits: a friend\'s island built from the server\'s records, a like, and the owner\'s visitor list')
+
+        # Loomworks: A makes a room, B joins by code, text both ways, a focus block.
+        page.keyboard.press('Escape')
+        page.click('[data-act=loom]')
+        page.fill('#loomName', 'Study table')
+        page.click('form[data-form=loom-create] [type=submit]')
+        page.wait_for_selector('#loomRoom')
+        page.wait_for_function('document.querySelector("#loomName").textContent === "Study table"')
+        code = page.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms[0].code)')
+        page2.click('#panelClose')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=loom]')
+        page2.fill('#loomCode', code)
+        page2.click('form[data-form=loom-join] [type=submit]')
+        page2.wait_for_selector('#loomRoom')
+        page2.fill('#loomText', 'Hello from B')
+        page2.press('#loomText', 'Enter')
+        page2.wait_for_selector('.loomLog li.mine')
+        page.fill('#loomText', 'Hi B, starting a block')
+        page.press('#loomText', 'Enter')
+        page.wait_for_function('document.querySelectorAll(".loomLog li").length >= 2')
+        assert 'Hello from B' in page.inner_text('.loomLog')
+        page.click('[data-act=loom-focus][data-min="25"]')
+        page.wait_for_selector('.focusClock')
+        assert page.locator('#loomMembers li').count() == 2
+        assert page.locator('[data-act=loom-kick]').count() == 1, 'the owner can remove a member'
+        assert page.locator('#loomPins form').count() == 1, 'adults can pin links'
+        snap(page, 'loomworks')
+        print('Loomworks: a room by code, text both ways, members, owner tools and a focus block')
+        # Leaving needs a second press.
+        page2.click('#panelClose')
+        page2.keyboard.press('Escape')
+        page2.click('[data-act=loom]')
+        page2.click('[data-act=loom-open]')
+        page2.wait_for_selector('#loomRoom')
+        page2.click('[data-act=loom-leave]')
+        page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
+        assert page2.locator('#loomRoom').count() == 1
+        # The confirmation lasts ten seconds. A click waits for several drawn
         # frames, and with two games drawing in software the two clicks land
         # 6 s apart on two fast cores, so on a slow runner the second one can
         # arrive after the ten seconds and only ask again. When the note hasn't

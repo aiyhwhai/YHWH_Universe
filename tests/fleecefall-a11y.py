@@ -82,16 +82,19 @@ def axe(page, screen):
 
 def map_settled(page):
     """After a pick the star map's camera glides to the place for a second or
-    so, and its labels follow, one layout per frame. Wait until two frames in
-    a row put every label in the same place (a slow runner draws a frame in
-    up to a second), so axe reads the layout a player would see."""
+    so, and its labels follow, one layout per frame. The map never stands
+    quite still (it turns slowly and the islands bob), so wait until two
+    frames in a row show the same labels, none moved by a pixel or more, and
+    axe reads the layout a player would see. A slow runner draws a frame in
+    up to a second; the wait gives up after 15 s."""
     page.evaluate('''() => new Promise((done) => {
-      const snap = () => [...document.querySelectorAll("#starmap .pin")].map((b) => b.style.display + b.style.left + b.style.top).join("|");
-      let last = "", same = 0;
+      const read = () => new Map([...document.querySelectorAll("#starmap .pin")].filter((b) => b.style.display !== "none").map((b) => [b.dataset.place, [parseFloat(b.style.left), parseFloat(b.style.top)]]));
+      const still = (a, b) => a.size === b.size && [...a].every(([k, [x, y]]) => b.has(k) && Math.abs(b.get(k)[0] - x) < 1 && Math.abs(b.get(k)[1] - y) < 1);
+      let last = read(), same = 0;
       const t0 = performance.now();
       const step = () => {
-        const now = snap();
-        same = now === last ? same + 1 : 0;
+        const now = read();
+        same = still(last, now) ? same + 1 : 0;
         last = now;
         if (same >= 2 || performance.now() - t0 > 15000) return done();
         requestAnimationFrame(step);

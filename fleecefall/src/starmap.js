@@ -74,10 +74,11 @@ export function createStarMap(ctx) {
 
   let open = false, chosen = null, t = 0, yaw = 0.9, zoom = 1, flying = null;
   const pins = $("#mapPins");
-  // Drawn on every show, so a new language reaches the pins too.
+  // Drawn on every show, so a new language reaches the pins too. Each starts
+  // hidden and shows at the next frame's layout, never stacked in a corner.
   const drawPins = () =>
     (pins.innerHTML = places
-      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color}">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.ground ? tr("Ground level") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
+      .map((p) => `<button class="pin" type="button" data-place="${p.id}" style="--c:${p.d.color};display:none">${esc(p.d.name)}<small>${esc(p.kind === "district" ? p.d.title : p.kind === "home" ? tr("Home") : p.d.ground ? tr("Ground level") : p.d.optIn ? (wallsheepOpen(save) ? tr("Market") : tr("Opt-in")) : tr("Classic"))}</small></button>`)
       .join(""));
   drawPins();
   pins.addEventListener("click", (e) => {
@@ -290,7 +291,9 @@ export function createStarMap(ctx) {
       for (let tries = 0; tries < 16; tries++) {
         const hit = boxes.find((r) => Math.abs(r.x - left) < (r.w + wd) / 2 + 4 && Math.abs(r.y - top) < (r.h + ht) / 2 + 4);
         if (hit) {
-          top = hit.y + (hit.h + ht) / 2 + 4;
+          // One pixel past the gap the test asks for, so rounding never
+          // leaves a label touching the one it just cleared.
+          top = hit.y + (hit.h + ht) / 2 + 5;
           continue;
         }
         if (under(left, top, wd, ht)) {
