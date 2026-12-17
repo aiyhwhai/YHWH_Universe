@@ -521,6 +521,20 @@ def decimate(o, target):
     return o
 
 
+def shell(o, name, m, centre, k):
+    """A copy of o's shape grown by k about centre, in another material: a
+    coat of paint over o that follows it everywhere, however o was wobbled."""
+    freeze(o)
+    c = bpy.data.objects.new(name, o.data.copy())
+    link(c)
+    set_mat(c, m)
+    ce = Vector(centre)
+    for v in c.data.vertices:
+        v.co = ce + (v.co - ce) * k
+    c.data.update()
+    return c
+
+
 def mirror_x(o):
     """A mirrored copy across x = 0."""
     c = o.copy()

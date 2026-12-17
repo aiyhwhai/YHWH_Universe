@@ -225,8 +225,13 @@ class Dresser:
         the part within au (sideways) and av (up and down) of axis; with no
         av, to a round patch of half-angle au."""
         c, r, rot = d.A["face"]
-        k = {"cartoon": 1.018, "hand": 1.022, "real": 1.03}[d.style]
-        o = sphere(d.S._name(name), d.S.material(colour, cls), c, 1, tuple(r * k), rot, seg=26, ring=16)
+        k = {"cartoon": 1.018, "hand": 1.03, "real": 1.03}[d.style]
+        if d.style == "hand":
+            # The sketch's face is wobbled by hand, so its markings are that
+            # very shape: a true ellipsoid would sink into it in places.
+            o = shell(d.A["headobj"], d.S._name(name), d.S.material(colour, cls), c, k)
+        else:
+            o = sphere(d.S._name(name), d.S.material(colour, cls), c, 1, tuple(r * k), rot, seg=26, ring=16)
         a = axis.normalized()
         s = a.cross(V(0, 0, 1)).normalized()
         t = s.cross(a)
@@ -889,15 +894,43 @@ def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False
         z = z.normalized() if z.length > 1e-4 else V(0, 1, 0)
         x = n.cross(z) * -1
         return Matrix((x, -n, z)).transposed()
-    if single:
+    sides = None
+    if single and clear:
+        # The sketch's safety goggles: one loop of the lens's colour drawn
+        # round both eyes and lying on the face, the way a child draws them.
+        c = (cs[0][0] + cs[1][0]) / 2
+        n = (cs[0][1] + cs[1][1]).normalized()
+        M = frame_of(n)
+        X, Z = M.col[0], M.col[2]
+        a, b = abs(cs[1][0].x - cs[0][0].x) / 2 + er * 1.1, er * 1.16
+        face = [d.A["headobj"]]
+        pts, back = [], 0.0
+        for i in range(24):
+            t = math.tau * i / 24
+            cx, sz = math.cos(t), math.sin(t)
+            # A rounded box more than an oval.
+            p = c + X * (a * math.copysign(abs(cx) ** 0.62, cx)) + Z * (b * math.copysign(abs(sz) ** 0.62, sz))
+            hit = None
+            for shrink in (1.0, 0.94, 0.88, 0.8, 0.7):
+                q = c + (p - c) * shrink
+                hit, _ = hit_any(face, q + n * 0.4, -n, 1.0)
+                if hit is not None:
+                    # Where the face has turned away, the loop goes round it
+                    # at the depth of the last of the face.
+                    back = (hit - q).dot(n) - (1 - shrink) * 0.25
+                    break
+            pts.append(p + n * (back + 0.016))
+        rim = tube(S._name("rim"), S.material(lens, "plastic"), pts, 0.017, res=2, sides=8, closed=True)
+        d.head.append(S.finish(rim, "plastic", 0.5))
+        sides = {1: pts[0], -1: pts[12]}
+    elif single:
         # One wide lens across both eyes: safety goggles.
         c = (cs[0][0] + cs[1][0]) / 2
         n = (cs[0][1] + cs[1][1]).normalized()
         M = frame_of(n)
         half = abs(cs[1][0].x - cs[0][0].x) / 2 + w * 0.95
-        if not clear:
-            d.head.append(S.sphere("lens", lens, c, 1, (half, 0.03 * d.u + 0.004, hgt * 1.05), M.to_euler(), cls=lens_cls, seg=24, ring=12))
-        d.head.append(S.torus("rim", frame if not clear else lens, c, 1, 0.09 if not clear else 0.2, rot=(M @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler(), scale=(half, hgt * 1.05, half), cls="plastic", seg=30, ring=6))
+        d.head.append(S.sphere("lens", lens, c, 1, (half, 0.03 * d.u + 0.004, hgt * 1.05), M.to_euler(), cls=lens_cls, seg=24, ring=12))
+        d.head.append(S.torus("rim", frame, c, 1, 0.09, rot=(M @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler(), scale=(half, hgt * 1.05, half), cls="plastic", seg=30, ring=6))
     else:
         for c, n in cs:
             M = frame_of(n)
@@ -917,7 +950,8 @@ def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False
             for c in cs:
                 s = 1 if c.x > 0 else -1
                 ear = d.A["ears"][1 if s > 0 else 0]
-                d.head.append(S.tube("strap", strap, [V(c.x + s * w, c.y, c.z), V(ear.x * 0.98, (c.y + ear.y) / 2, c.z + 0.02 * d.u), V(ear.x * 0.7, ear.y + d.hs.y * 0.5, c.z + 0.03 * d.u)], 0.03 * d.u + 0.003, cls="fabric", sides=6, res=3))
+                a0 = sides[s] if sides else V(c.x + s * w, c.y, c.z)
+                d.head.append(S.tube("strap", strap, [a0, V(ear.x * 0.98, (a0.y + ear.y) / 2, a0.z + 0.02 * d.u), V(ear.x * 0.7, ear.y + d.hs.y * 0.5, a0.z + 0.03 * d.u)], 0.03 * d.u + 0.003, cls="fabric", sides=6, res=3))
         else:
             h = d.hatf
             tt = (cs[0] - h["c"]).dot(d.up_axis()) / h["h"]

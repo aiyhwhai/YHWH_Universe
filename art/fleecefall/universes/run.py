@@ -53,6 +53,12 @@ def pick(ids):
     return ids
 
 
+# What Blender may write for one pilot. The installer keeps about 79% of it
+# (it packs the normals and the vertex colours), and the game's tests hold an
+# installed pilot to 900 KB.
+FILE_CAP = 1_150_000
+
+
 def job_sheep(style, ids, preview=False):
     import sheep as SH
     from cast import CAST, NEW
@@ -66,23 +72,34 @@ def job_sheep(style, ids, preview=False):
     budget_for = lambda sid: budget - 2000 if style == "real" and sid in ("astro", "rocket", "bubble") else budget
     for sid in ids:
         t0 = time.time()
-        reset()
         try:
-            root, body, head, seat = SH.build(style, sid)
-            # Parts with a node of their own (Sheep Devil's tail): small, so
-            # they count toward the budget but are never thinned.
-            extra = [o for o in root.children if o.type == "MESH" and o not in (body, head)]
-            more = sum(tris(o) for o in extra)
-            n0 = tris(body) + tris(head) + more
-            if n0 > budget_for(sid):
-                r = (budget_for(sid) - more) / (n0 - more)
-                decimate(body, int(tris(body) * r))
-                decimate(head, int(tris(head) * r))
-            if style == "real":
-                bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
-            # sheep- keeps pilots apart from the props (the roster has a "rocket").
-            p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
-            size = export_glb(p, [root], colors=(style == "real"))
+            want = budget_for(sid)
+            for attempt in range(5):
+                reset()
+                root, body, head, seat = SH.build(style, sid)
+                # Parts with a node of their own (Sheep Devil's tail): small, so
+                # they count toward the budget but are never thinned.
+                extra = [o for o in root.children if o.type == "MESH" and o not in (body, head)]
+                more = sum(tris(o) for o in extra)
+                n0 = tris(body) + tris(head) + more
+                if n0 > want:
+                    r = (want - more) / (n0 - more)
+                    decimate(body, int(tris(body) * r))
+                    decimate(head, int(tris(head) * r))
+                if style == "real":
+                    bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
+                # sheep- keeps pilots apart from the props (the roster has a "rocket").
+                p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
+                size = export_glb(p, [root], colors=(style == "real"))
+                # The file has a budget too: a pilot made of many loose sheets
+                # (wings, capes) has more corners than its triangles suggest,
+                # so it is built again with fewer until the file fits.
+                if size <= FILE_CAP:
+                    break
+                log(sid, "is", size, "bytes: building again with fewer triangles")
+                want = int(min(want, n0) * min(0.95, FILE_CAP / size * 0.97))
+            else:
+                log(sid, "is still over", FILE_CAP, "bytes")
             from cast import BY_ID
             node = BY_ID[sid]["node"]
             meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat)
@@ -145,7 +162,9 @@ def portrait_stage(style, head_objs):
         sky_world(0.16, 22, 35)
         light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.0, "#fff1dc", angle=2)
         light("Fill", "AREA", tuple(c + Vector((-2.5, -3, 1))), tuple(c), 60, "#cfe0ff", size=3)
-        render_setup(480, 480, 96, view="AgX", look="AgX - Punchy")
+        # 48 samples: the portrait is shown at a third of this size, and the
+        # denoiser has cleaned what is left long before that.
+        render_setup(480, 480, 48, view="AgX", look="AgX - Punchy")
         ground_plane(mat("FF portrait ground", "#6f7d52", rough=0.9), 40)
     else:
         top, bottom = BACKDROP[style]

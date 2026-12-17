@@ -250,9 +250,10 @@ def hand_sheep(C, S):
     head = S.sphere("face", face_l, H, 1, (0.23, 0.3, 0.22), (-0.45, 0, 0), cls="skin")
     P["head"].append(head)
     if C.get("muzzle"):
-        # A muzzle of another colour: the tip of the same bean, a hair proud
-        # of the face, so the ink of nose and mouth still lies on top.
-        muz = sphere("muzzle", S.material(C["muzzle"], "skin"), H, 1, (0.2335, 0.3045, 0.2235), (-0.45, 0, 0))
+        # A muzzle of another colour: the tip of the same bean, wobble and
+        # all, a hair proud of the face, so the ink of nose and mouth still
+        # lies on top. (A true ellipsoid would sink into the wobbled face.)
+        muz = shell(head, "muzzle", S.material(C["muzzle"], "skin"), H, 1.02)
         cut(muz, (0, -0.86, 1.42), (0, -1, -0.62))
         P["head"].append(muz)
     eyes = []
@@ -421,9 +422,12 @@ def real_sheep(C, S):
     decimate(head, 4200)
     P["head"].append(head)
     if C.get("muzzle"):
-        # A muzzle of another colour: the snout again, a hair larger.
-        P["head"].append(S.sphere("muzzle", C["muzzle"], (0, -0.152, 1.848), 1, (0.107, 0.124, 0.103), cls="skin", seg=24, ring=14))
-        P["head"].append(S.sphere("muzzle", C["muzzle"], (0, -0.247, 1.814), 1, (0.083, 0.063, 0.073), cls="skin", seg=24, ring=14))
+        # A muzzle of another colour: the snout's own skin again, a hair
+        # proud of it, from where the snout leaves the skull. (Smooth shapes
+        # laid over the lumpy head let it show through in specks.)
+        muz = shell(head, "muzzle", S.material(C["muzzle"], "skin"), (0, -0.16, 1.85), 1.035)
+        cut(muz, (0, -0.128, 1.86), (0, -0.92, -0.39), cap=False)
+        P["head"].append(muz)
     nose = V(0, -0.302, 1.83)
     for s in (-1, 1):
         P["head"].append(S.sphere("nostril", shade(face, 1, 0.4), nose + V(s * 0.026, 0.004, -0.004), 1, (0.014, 0.008, 0.01), (0, 0, s * 0.5), cls="nose", seg=10, ring=6))
