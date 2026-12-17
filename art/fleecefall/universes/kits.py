@@ -19,6 +19,9 @@ class Kit:
     def __init__(self, seed=1):
         self.rnd = random.Random(seed)
         self.n = 0
+        # Colours a character keeps exactly as given (a dyed fleece, a black
+        # cape), whatever the universe does to the rest of its palette.
+        self.keep = set()
 
     # colour of a role in this universe
     def col(self, h, cls="base"):
@@ -50,6 +53,9 @@ class Kit:
 
     def tube(self, n, h, pts, radius, cls="base", sides=10, res=8):
         return self.finish(tube(self._name(n), self.material(h, cls), pts, radius, res=res, sides=sides), cls)
+
+    def sheet(self, n, h, fn, nu=16, nv=12, thick=0.012, cls="fabric"):
+        return self.finish(sheet(self._name(n), self.material(h, cls), fn, nu, nv, thick), cls, 0.4)
 
     def bevel(self, size):
         return min(size) * 0.12
@@ -153,7 +159,7 @@ class RealKit(Kit):
     prefix = "RS"
 
     def col(self, h, cls="base"):
-        if cls in ("glass", "shine", "glow", "eye"):
+        if cls in ("glass", "shine", "glow", "eye") or h.lower() in self.keep:
             return h
         hh, s, v = hsv(h)
         # Natural colour: pull saturation down, a little warmth.
@@ -187,6 +193,10 @@ class RealKit(Kit):
         if cls in ("glow", "shine"):
             return mat(f"RS {cls} {h}", h, rough=0.4, emit=h, emit_s=4.0 if cls == "glow" else 1.0, kind=cls)
         p = presets.get(cls, dict(rough=0.6))
+        if cls in ("wool", "fabric") and h.lower() in self.keep:
+            # A dyed fleece or a true black: the fuzz takes the fibre's own
+            # colour, as it does in the game, or it would wash out to pastel.
+            p = dict(p, sheen=0.2 * p.get("sheen", 0), sheen_tint=h)
         return mat(f"RS {cls} {h}", h, kind=cls, **p)
 
     def bevel(self, size):
