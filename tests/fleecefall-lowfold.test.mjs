@@ -148,6 +148,7 @@ test("medals for every event", () => {
   assert.deepEqual([[5, 10], [6, 169], [6, 115], [6, 85], [6, 86]].map(([n, t]) => L.dropTier(n, t)), [0, 1, 2, 3, 2]);
   assert.deepEqual([[5, 10], [6, 129], [6, 85], [6, 60], [6, 61]].map(([n, t]) => L.loftTier(n, t)), [0, 1, 2, 3, 2]);
   assert.deepEqual([[3, 10], [4, 90], [4, 60], [4, 42], [4, 43]].map(([n, t]) => L.dueTier(n, t)), [0, 1, 2, 3, 2]);
+  assert.deepEqual([[5, 10], [6, 239], [6, 160], [6, 120], [6, 121]].map(([n, t]) => L.taxiTier(n, t)), [0, 1, 2, 3, 2]);
 });
 
 test("lambs bolt from a sheep that comes close, tire, and stay in the park", () => {
@@ -545,7 +546,10 @@ test("every chapter has its job, every job its giver and its lines", async () =>
   assert.equal(W.chapters[0].job, undefined, "the first chapter is the premise");
   assert.equal(new Set(W.chapters.map((c) => c.id)).size, W.chapters.length);
   const told = W.chapters.filter((c) => c.job).map((c) => c.job);
-  assert.deepEqual([...told].sort(), Object.keys(W.jobs).sort(), "one chapter a job");
+  // One chapter a job of the story; a job beside it (`aside`) has none.
+  const beside = Object.keys(W.jobs).filter((id) => W.jobs[id].aside);
+  assert.deepEqual(beside, ["flock-taxi"]);
+  assert.deepEqual([...told].sort(), Object.keys(W.jobs).filter((id) => !W.jobs[id].aside).sort(), "one chapter a job");
   for (const c of W.chapters) {
     for (const k of ["title", "text", "goal"]) assert.ok(typeof c[k] === "string" && c[k].length > 8, c.id + " " + k);
     assert.ok(c.text.length > 200 && c.text.length < 700, c.id + " reads in a few lines");
@@ -580,6 +584,7 @@ test("the story is a parody: wool is the only contraband, and nobody is hurt", (
     ...Object.values(W.jobs).flatMap((j) => [j.brief, j.mid[1], j.win, j.lose]),
     ...Object.values(W.cast).map((p) => p.role),
     ...Object.values(L.eventText),
+    ...Object.values(W.fares), ...W.stitches,
   ];
   // No drugs, drink or smoke; no weapons; no harm; no slurs of the trade.
   const never = /\b(drugs?|narco\w*|cocaine|heroin|opium|weed|meth|pills?|dope|dealers?|pushers?|addict\w*|junk\w*|high|stoned|sniff\w*|snort\w*|smok\w*|cigar\w*|tobacco|beer|wine|whisky|drunk|guns?|pistols?|rifles?|knife|knives|bombs?|bullets?|shoot\w*|shot|stab\w*|kill\w*|murder\w*|dead|die[sd]?|blood\w*|corpse|hostage|kidnap\w*|tortur\w*|bribe\w*|cartel|mafia|gang\w*)\b/i;
@@ -649,7 +654,7 @@ test("a later job opens with medals in the jobs its story names, on the card and
     }
   }
   // So whatever medals a save holds, the story's next job is one the player can start.
-  const ids = Object.keys(W.jobs);
+  const ids = Object.keys(W.jobs).filter((id) => !W.jobs[id].aside);
   for (let mask = 0; mask < 1 << ids.length; mask++) {
     const save = withMedals(...ids.filter((_, i) => mask & (1 << i)));
     const next = W.state(save).next;
@@ -708,15 +713,30 @@ function gridWay(a, b) {
   return [[road(a[0]), z], [road(b[0]), z], b];
 }
 const car = (x, z, yaw) => ({ x, z, y: 0, yaw, speed: 0, slip: 0, meter: 1, air: false, vy: 0, spin: 0 });
-/** One step toward (tx, tz): slow for a sharp turn, and down to `turnIn` by the time the car is there. */
-function botDrive(c, spec, tx, tz, turnIn) {
+/**
+ * One step toward (tx, tz): slow for a sharp turn, and down to `turnIn` by the
+ * time the car is there. A `cab` that has to turn round does it across the
+ * road, toward the road's middle, not over the pavement. Returns true when the
+ * car touched a building.
+ */
+function botDrive(c, spec, tx, tz, turnIn, cab = false) {
   const err = turn(Math.atan2(tx - c.x, tz - c.z) - c.yaw);
   let limit = Math.abs(err) > 0.5 ? 9 : Math.abs(err) > 0.2 ? 16 : spec.top * 2;
   const brake = Math.max(0, (c.speed * c.speed - turnIn * turnIn) / (2 * spec.accel * 2.4));
   if (Math.hypot(tx - c.x, tz - c.z) < brake + 6) limit = Math.min(limit, turnIn);
-  L.driveStep(c, DT, { gas: c.speed > limit + 1 ? -1 : c.speed > limit ? 0 : 1, steer: Math.max(-1, Math.min(1, -err * 2.5)) }, spec);
-  L.pushOut(lots, c, 1.4, 0);
+  let steer = Math.max(-1, Math.min(1, -err * 2.5));
+  if (cab && Math.abs(err) > 1.6) {
+    const alongZ = Math.abs(c.x - road(c.x)) <= L.ROAD / 2;
+    const mx = alongZ ? road(c.x) - c.x : 0, mz = alongZ ? 0 : road(c.z) - c.z;
+    // How far the road's middle lies to the car's left.
+    const left = mx * Math.cos(c.yaw) - mz * Math.sin(c.yaw);
+    if (Math.abs(left) > 0.5) steer = left > 0 ? -1 : 1;
+    limit = Math.min(limit, 7);
+  }
+  L.driveStep(c, DT, { gas: c.speed > limit + 1 ? -1 : c.speed > limit ? 0 : 1, steer }, spec);
+  const hit = !!L.pushOut(lots, c, 1.4, 0);
   L.clampCity(c, 1);
+  return hit;
 }
 
 test("Harbour Drop: bales by the road, three to a car, a van shakes one loose, a slow car unloads at the door", () => {
@@ -1025,4 +1045,314 @@ test("Devil's Due: the stock car, driven along his road, takes all four pages be
   assert.ok(L.dueTier(d.pages, t) >= 2, "silver or better: " + t.toFixed(1) + " s");
   assert.ok(tags.every((at, i) => i === 0 || at - tags[i - 1] >= U.calm), "never two pages inside his calm");
   assert.ok(tags[0] > 5, "the first page takes a chase: " + tags[0].toFixed(1) + " s");
+});
+
+// ---- Flock Taxi: a job beside the story -------------------------------------------
+test("Flock Taxi is a paying job of the city beside the story: open from the first day, and no chapter", () => {
+  const ev = eventOf("lowfold", "flock-taxi");
+  assert.ok(ev && !ev.practice && ev.group === "city" && ev.name === "Flock Taxi");
+  assert.deepEqual(catalogue.lowfold.filter((e) => e.group === "city").map((e) => e.id), ["harbour-sprint", "ridge-stunts", "flock-taxi"]);
+  assert.equal(eventOf("lowfold", "ridge-stunts").next, "flock-taxi");
+  assert.equal(ev.next, null, "the last of its group");
+  assert.ok(medalKey("lowfold/flock-taxi") && L.eventText["flock-taxi"]);
+  const j = W.jobs["flock-taxi"];
+  assert.ok(j.aside && !j.after && !j.why);
+  assert.equal(why("flock-taxi", withMedals()), "");
+  assert.ok(W.jobOpen({}, "flock-taxi") && W.jobOpen(null, "flock-taxi"));
+  // A medal in it tells no chapter, and it pays like any short game.
+  const now = 1765843200000;
+  const save = freshSave({ now, random: () => 0.5 });
+  const before = W.state(save);
+  const r = finishRun(save, "lowfold", "flock-taxi", { tier: 2, score: 6, time: 150000 }, { now, run: "a" });
+  assert.equal(r.wool, payouts.short[2]);
+  assert.deepEqual(W.fresh(before, W.state(save)), []);
+  assert.equal(W.state(save).count, 1);
+  assert.equal(save.medals["lowfold/flock-taxi"].tier, 2);
+  // It is taken at the Hop rank by the market square, where its dispatcher waits.
+  const m = L.markers.find((k) => k.event === "flock-taxi");
+  assert.deepEqual(m.at, L.taxi.rank);
+  assert.equal(L.quarterAt(...m.at), "old");
+  const hop = Math.hypot(m.at[0] - L.hopRanks[0][0], m.at[1] - L.hopRanks[0][1]);
+  assert.ok(hop < 10, "by the square's Hop car");
+  // E starts a job within 3 m of its marker and opens a car's door within 3.2 m:
+  // no marker stands where the same key could mean either.
+  for (const k of L.markers) for (const r of L.hopRanks) assert.ok(Math.hypot(k.at[0] - r[0], k.at[1] - r[1]) > 7, k.event + " marker clear of a Hop car");
+  assert.equal(W.cast[j.who].name, "Halo");
+});
+
+test("Flock Taxi: six fares round all five quarters, each kerb on the right of a car that keeps right", async () => {
+  const { sheepLooks } = await import("../fleecefall/src/models.js");
+  const X = L.taxi;
+  assert.equal(X.fares.length, 6);
+  assert.deepEqual(Object.keys(W.fares), X.fares.map((f) => f.who), "a line for every fare, in the order they ride");
+  assert.equal(new Set(X.fares.map((f) => f.who)).size, 6);
+  // The traffic lane a point is in (lowfold-data.js `lanePos`), or null.
+  const laneOf = (p) => {
+    for (const axis of ["x", "z"])
+      for (let k = 0; k <= L.BLOCKS; k++)
+        for (const dir of [-1, 1]) {
+          const c = { axis, k, dir, s: axis === "x" ? p.x : p.z };
+          const [x, z] = L.lanePos(c);
+          if (near(x, p.x) && near(z, p.z)) return c;
+        }
+    return null;
+  };
+  const ring = (p) => Math.min(...[0, 1, 2, 3, 4, 5].flatMap((b) => [Math.abs(Math.abs(p[0] - L.blockCentre(b)) - L.WALK), Math.abs(Math.abs(p[1] - L.blockCentre(b)) - L.WALK)]));
+  const seen = new Set();
+  let ride = 0;
+  for (const f of X.fares) {
+    const p = W.cast[f.who];
+    assert.ok(p && p.look === f.who && sheepLooks[f.who].name === p.name, f.who + " is a pilot of the character list");
+    assert.ok(typeof f.place === "string" && f.place.length > 3);
+    for (const kerb of [f.from, f.to]) {
+      const tag = f.who + " at " + kerb;
+      seen.add(L.quarterAt(...kerb));
+      // The kerb: on a pavement, clear of the walls.
+      assert.ok(!L.onRoad(...kerb) && clearOf(...kerb, 1) && near(ring(kerb), 0), tag + " is on the pavement");
+      // The stop: the lane beside it, within reach, the kerb on the car's right, facing the way that lane's traffic drives.
+      const stop = L.taxiStop(kerb), lane = laneOf(stop);
+      assert.ok(L.onRoad(stop.x, stop.z) && clearOf(stop.x, stop.z, 1.4), tag + " has a lane beside it");
+      assert.ok(lane && near(turn(L.heading(lane) - stop.yaw), 0), tag + ": the stop faces with the traffic");
+      const right = [-Math.cos(stop.yaw), Math.sin(stop.yaw)];
+      const across = (kerb[0] - stop.x) * right[0] + (kerb[1] - stop.z) * right[1];
+      assert.ok(near(across, L.ROAD / 2 - L.LANE + (L.BLOCK / 2 - L.WALK), 1e-6) && across < X.reach - 1, tag + " is " + across + " m to the right of the lane");
+      // No crossing so near that a car stopped for the fare stands in it.
+      const [, dx] = L.nearestLine(stop.x), [, dz] = L.nearestLine(stop.z);
+      assert.ok(Math.max(dx, dz) > L.ROAD / 2 + 5, tag + " is clear of the crossing");
+      // The fare stands at the pavement's edge by that lane, off the line the walkers keep, facing the road.
+      const w = L.taxiWait(kerb);
+      assert.ok(!L.onRoad(w.x, w.z) && clearOf(w.x, w.z, 0.8), tag + ": the fare stands on the pavement");
+      assert.ok(near(Math.hypot(w.x - kerb[0], w.z - kerb[1]), X.edge) && ring([w.x, w.z]) > 1, tag + ": off the walkers' line");
+      assert.ok(Math.hypot(stop.x - w.x, stop.z - w.z) < Math.hypot(stop.x - kerb[0], stop.z - kerb[1]), tag + ": on the lane's side of it");
+      assert.ok(near(turn(Math.atan2(stop.x - w.x, stop.z - w.z) - w.yaw), 0), tag + ": facing the road");
+    }
+    const far = Math.abs(f.to[0] - f.from[0]) + Math.abs(f.to[1] - f.from[1]);
+    assert.ok(far > 60, f.who + " rides " + far + " m");
+    ride += far;
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(L.quarters).sort(), "the shift sees every quarter");
+  assert.ok(ride > 1000, "a good kilometre with fares aboard: " + ride);
+  // The first fare waits a few lengths ahead of where the shift starts, on the cab's own side.
+  const first = L.taxiStop(X.fares[0].from);
+  assert.ok(L.onRoad(X.start.x, X.start.z) && near(X.start.x, first.x) && X.start.yaw === first.yaw);
+  assert.ok(first.z - X.start.z > 10 && first.z - X.start.z < 30);
+  // Halo runs the rank; the fares are fares.
+  for (const f of X.fares) assert.equal(W.cast[f.who].role, "A fare");
+  assert.equal(W.stitches.length, 3);
+});
+
+test("Flock Taxi: a cab that stops at the kerb takes the fare aboard, then sets it down; a bump drops a stitch", () => {
+  const X = L.taxi;
+  const s = L.taxiStart();
+  assert.deepEqual(s, { n: 0, aboard: false, jolts: 0, calm: 0 });
+  const at = (kerb, speed = 0, off = 0) => {
+    const stop = L.taxiStop(kerb);
+    return { x: stop.x + Math.sin(stop.yaw) * off, z: stop.z + Math.cos(stop.yaw) * off, speed };
+  };
+  const f = X.fares[0];
+  assert.deepEqual(L.taxiGoal(s), f.from);
+  assert.deepEqual(L.taxiStep(s, DT, null), [], "on foot nobody rides");
+  assert.deepEqual(L.taxiStep(s, DT, at(f.from, X.stopSpeed + 0.5)), [], "rolling past is not a stop");
+  assert.deepEqual(L.taxiStep(s, DT, at(f.from, 0, 6)), [], "nor is stopping down the road");
+  assert.deepEqual(L.taxiStep(s, DT, at(f.to)), [], "nor at the wrong kerb");
+  // Across the road, in the lane that drives the other way, is out of reach.
+  const stop = L.taxiStop(f.from);
+  assert.deepEqual(L.taxiStep(s, DT, { x: stop.x + 2 * L.LANE * Math.cos(stop.yaw), z: stop.z - 2 * L.LANE * Math.sin(stop.yaw), speed: 0 }), []);
+  assert.equal(L.taxiJolt(s), false, "an empty cab has no knitting to spoil");
+  assert.deepEqual(L.taxiStep(s, DT, at(f.from, -X.stopSpeed, 3)), [{ pick: 0 }], "nearly still, a few metres either way, forward or backing up");
+  assert.ok(s.aboard && s.n === 0);
+  assert.deepEqual(L.taxiGoal(s), f.to);
+  assert.deepEqual(L.taxiStep(s, DT, at(f.from)), [], "the fare stays aboard until the kerb it asked for");
+  // A bump: one stitch, then calm for a moment, then the next bump counts again.
+  assert.equal(L.taxiJolt(s), true);
+  assert.equal(L.taxiJolt(s), false, "the same bump is not counted twice");
+  assert.deepEqual([s.jolts, s.calm], [1, X.calm]);
+  L.taxiStep(s, X.calm + 0.01, null);
+  assert.equal(s.calm, 0);
+  assert.equal(L.taxiJolt(s), true);
+  assert.equal(L.taxiTime(s, 100), 100 + 2 * X.jolt);
+  assert.deepEqual(L.taxiStep(s, DT, at(f.to, 1)), [{ drop: 0 }]);
+  assert.ok(!s.aboard && s.n === 1);
+  assert.deepEqual(L.taxiGoal(s), X.fares[1].from, "the next fare is waiting");
+  // The sixth fare ends the shift: nowhere left to go.
+  Object.assign(s, { n: 5, aboard: true });
+  assert.deepEqual(L.taxiStep(s, DT, at(X.fares[5].to)), [{ drop: 5 }]);
+  assert.equal(L.taxiGoal(s), null);
+  assert.deepEqual(L.taxiStep(s, DT, at(X.fares[5].to)), []);
+  // Bronze is the six fares inside the limit; the clock with its stitches decides the rest.
+  assert.ok(X.gold < X.silver && X.silver < X.limit);
+  assert.equal(L.taxiTier(6, L.taxiTime({ jolts: 4 }, X.gold - 5)), 2, "four stitches cost a gold run its gold");
+});
+
+test("Flock Taxi: a cab that follows the guide and stops at every kerb drives all six fares for silver", () => {
+  const X = L.taxi, spec = L.carSpec("merino");
+  const s = L.taxiStart();
+  const c = car(X.start.x, X.start.z, X.start.yaw);
+  let t = 0, goal = null, way = [];
+  const stops = [];
+  while (s.n < X.fares.length && L.taxiTime(s, t) < X.limit) {
+    // The game's guide points at the kerb; the cab drives to the lane beside it.
+    const kerb = L.taxiGoal(s);
+    if (kerb !== goal) {
+      goal = kerb;
+      const stop = L.taxiStop(kerb);
+      way = gridWay([c.x, c.z], [stop.x, stop.z]);
+    }
+    if (way.length > 1 && Math.hypot(way[0][0] - c.x, way[0][1] - c.z) < 6) way.shift();
+    // A wall touched at speed is a bump, as in the game.
+    if (botDrive(c, spec, way[0][0], way[0][1], way.length > 1 ? 11 : X.stopSpeed - 1, true)) {
+      if (Math.abs(c.speed) > 6) L.taxiJolt(s);
+      c.speed *= 0.55;
+    }
+    t += DT;
+    for (const e of L.taxiStep(s, DT, c)) stops.push([e.pick !== undefined ? "pick" : "drop", t]);
+  }
+  assert.equal(s.n, 6, "all six fares set down");
+  assert.deepEqual(stops.map((e) => e[0]), Array(6).fill(["pick", "drop"]).flat());
+  const time = L.taxiTime(s, t);
+  assert.ok(L.taxiTier(s.n, time) >= 2, `silver or better: ${time.toFixed(1)} s with ${s.jolts} dropped stitch(es)`);
+  assert.ok(s.jolts <= 1, "a careful cab keeps its fares' knitting: " + s.jolts);
+  assert.ok(t > 80, "and it is a shift, not a hop: " + t.toFixed(1));
+});
+
+test("a pilot sits in a car as its universe builds its pilots: a round sheep on the bench, an upright one at full size, sunk into the seat", () => {
+  const S = L.seating, cabs = L.cabs;
+  // The four kits' cabins: bench, then the car's side, then the ceiling, then the roof's top.
+  assert.deepEqual(Object.keys(cabs).sort(), [...L.kitParts.car].sort());
+  for (const [kit, c] of Object.entries(cabs)) assert.ok(c.bench < c.side && c.side < c.ceiling && c.ceiling < c.top, kit);
+  // Each universe's kit says how its own pilot models are built: only The Real Sheep's stand upright.
+  for (const id of universes) {
+    assert.ok(L.kitParts.pilot.includes(L.flavours[id].kit.pilot), id);
+    assert.equal(L.flavours[id].kit.pilot, id === "real-sheep" ? "upright" : "round", id);
+  }
+  // A round sheep: the size asked for, feet on the bench where it fits under the roof.
+  for (const shape of [{ w: 0.94, h: 1.17 }, { w: 1, h: 1 }, { w: 0.6, h: 1.08 }])
+    for (const cab of Object.values(cabs))
+      for (const round of [0.62, 0.58]) assert.deepEqual(L.seatFit(shape, cab, round), { upright: false, scale: round, y: cab.bench });
+  // A party hat, a crown or a pair of horns makes a round sheep too tall for the
+  // roof: it keeps its size and sits lower, its head just under the ceiling.
+  for (const h of [1.5, 1.7, 1.82])
+    for (const [kit, cab] of Object.entries(cabs)) {
+      const f = L.seatFit({ w: 1, h }, cab, 0.62), head = f.y + h * 0.62;
+      assert.equal(f.upright, false);
+      assert.equal(f.scale, 0.62, "its size is kept");
+      assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${kit} ${h}: head under the ceiling, at ${head}`);
+      assert.ok(f.y <= cab.bench && f.y > 0, `${kit} ${h}: lower in the seat, feet over the road`);
+      if (cab.bench + h * 0.62 > cab.ceiling - S.headroom) assert.ok(near(head, cab.ceiling - S.headroom), `${kit} ${h}: as high as the roof lets it`);
+      else assert.equal(f.y, cab.bench);
+    }
+  // The box of a model does not say how it is built: Hand of YHWH's Party is a
+  // round sheep twice as tall as wide, The Real Sheep's Puddle a half-human
+  // pilot less than 1.8 times as tall as wide. The universe's kit says.
+  const party = { w: 0.682, h: 1.383 }, puddle = { w: 0.665, h: 1.173 };
+  assert.equal(L.seatFit(party, cabs.wagon, 0.62).upright, false);
+  assert.equal(L.seatFit(party, cabs.wagon, 0.62).scale, 0.62);
+  assert.equal(L.seatFit(puddle, cabs.pickup, 0.62, true).upright, true);
+  assert.ok(L.seatFit(puddle, cabs.pickup, 0.62, true).scale > 0.7, "not a doll");
+  // The Real Sheep's half-human pilot is 0.43 m wide and 1.11 m tall: full size
+  // in that universe's pickup, 0.4 of its height below the bench.
+  const half = { w: 0.43, h: 1.11 };
+  const own = L.seatFit(half, cabs.pickup, 0.62, true);
+  assert.equal(own.upright, true);
+  assert.equal(own.scale, 1, "not a doll");
+  assert.ok(near(own.y, 0.85 - 0.4 * 1.11), "sunk into the seat: " + own.y);
+  assert.deepEqual(L.seatFit(half, cabs.pickup, 0.58, true), own, "the same beside a fare");
+  for (const [kit, cab] of Object.entries(cabs)) {
+    const f = L.seatFit(half, cab, 0.62, true), head = f.y + half.h * f.scale;
+    assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${kit}: head under the ceiling`);
+    assert.ok(head > cab.side + 0.2, `${kit}: head and shoulders over the car's side`);
+    assert.ok(f.y < cab.bench && f.y >= 0, `${kit}: legs in the car, feet over the road`);
+  }
+  // A low roof takes more of the pilot into the seat; it never puts a head through the roof.
+  const low = L.seatFit(half, { bench: 0.6, ceiling: 1.2 }, 0.62, true);
+  assert.ok(near(low.y, 1.2 - S.headroom - 1.11) && low.y < 0.6 - 0.4 * 1.11, "under a low roof: " + low.y);
+  // A broad upright pilot is brought down to its half of the bench, so two still ride side by side.
+  const broad = L.seatFit({ w: 0.8, h: 1.9 }, cabs.wagon, 0.58, true);
+  assert.ok(near(broad.scale, S.width / 0.8) && near(0.8 * broad.scale, S.width), "scaled to half a metre: " + broad.scale);
+  assert.ok(broad.y + 1.9 * broad.scale <= cabs.wagon.ceiling - S.headroom + 1e-9);
+  // The stand-in every pilot starts as is a round sheep, in The Real Sheep too.
+  assert.deepEqual(L.seatFit({ w: 0.94, h: 1.17 }, cabs.pickup, 0.62, false), { upright: false, scale: 0.62, y: 0.85 });
+  // A model that could not be measured sits as a round sheep does.
+  for (const upright of [false, true]) assert.deepEqual(L.seatFit({ w: NaN, h: NaN }, cabs.glide, 0.62, upright), { upright: false, scale: 0.62, y: 0.6 });
+});
+
+// The box of a GLB as the city measures a model for its seat (shapeOf in
+// game-lowfold.js): every mesh's own box, carried into the model's space.
+function glbBox(url) {
+  const b = readFileSync(url);
+  assert.equal(b.readUInt32LE(0), 0x46546c67, url + " is not a glTF binary");
+  const g = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8"));
+  // Matrices as glTF writes them: sixteen numbers, column by column.
+  const mul = (a, c) => Array.from({ length: 16 }, (_, i) => a[i % 4] * c[i - (i % 4)] + a[(i % 4) + 4] * c[i - (i % 4) + 1] + a[(i % 4) + 8] * c[i - (i % 4) + 2] + a[(i % 4) + 12] * c[i - (i % 4) + 3]);
+  const local = (n) => {
+    if (n.matrix) return n.matrix;
+    const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0];
+    return [
+      (1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
+      2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
+      2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0,
+      tx, ty, tz, 1,
+    ];
+  };
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const walk = (i, m) => {
+    const n = g.nodes[i], here = mul(m, local(n));
+    for (const p of n.mesh === undefined ? [] : g.meshes[n.mesh].primitives) {
+      const a = g.accessors[p.attributes.POSITION];
+      for (let c = 0; c < 8; c++) {
+        const v = [0, 1, 2].map((k) => ((c >> k) & 1 ? a.max : a.min)[k]);
+        for (let k = 0; k < 3; k++) {
+          const q = here[k] * v[0] + here[k + 4] * v[1] + here[k + 8] * v[2] + here[k + 12];
+          min[k] = Math.min(min[k], q);
+          max[k] = Math.max(max[k], q);
+        }
+      }
+    }
+    for (const c of n.children || []) walk(c, here);
+  };
+  for (const r of g.scenes[g.scene ?? 0].nodes) walk(r, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  return { min, max };
+}
+
+test("every pilot model of every universe rides in its universe's car: its head under the ceiling and in view, its feet in the car", () => {
+  const S = L.seating;
+  const map = (path) => [new URL(path, import.meta.url), JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"))];
+  const house = map("../fleecefall/models.json");
+  const file = ([at], entry) => new URL(entry.url.split("?")[0], at);
+  let seen = 0;
+  const sunk = {};
+  for (const id of universes) {
+    const kit = L.flavours[id].kit, cab = L.cabs[kit.car], upright = kit.pilot === "upright";
+    const own = id === "rocketsheep" ? house : map(`../fleecefall/universes/${id}/models.json`);
+    // A universe's own map wins for the names it lists; it brings its own rocket pack too.
+    const packFrom = own[1]["ff.pack"]?.url ? own : house;
+    const pack = glbBox(file(packFrom, packFrom[1]["ff.pack"])), packScale = +packFrom[1]["ff.pack"].scale || 1;
+    sunk[id] = 0;
+    for (const [name, entry] of Object.entries(own[1])) {
+      if (!name.startsWith("ff.sheep.") || !entry.url) continue;
+      const box = glbBox(file(own, entry)), scale = +entry.scale || 1, at = entry.rig?.pack;
+      // With the twin-rocket pack on its back, as the pilot at the wheel and a fare wear it.
+      const min = box.min.map((v, k) => (at ? Math.min(v, pack.min[k] * packScale + at[k]) : v));
+      const max = box.max.map((v, k) => (at ? Math.max(v, pack.max[k] * packScale + at[k]) : v));
+      const shape = { w: (max[0] - min[0]) * scale, h: (max[1] - min[1]) * scale };
+      assert.ok(shape.w > 0.3 && shape.w < 2 && shape.h > 0.8 && shape.h < 2, `${id} ${name}: ${shape.w} by ${shape.h}`);
+      // At the wheel (0.62 of a round sheep's size) and as a fare beside the driver (0.58).
+      for (const round of [0.62, 0.58]) {
+        const f = L.seatFit(shape, cab, round, upright), tall = shape.h * f.scale, head = f.y + tall;
+        const who = `${id} ${name} at ${round}`;
+        assert.equal(f.upright, upright, who);
+        assert.ok(head <= cab.ceiling - S.headroom + 1e-9, `${who}: head under the ceiling, at ${head}`);
+        assert.ok(head - cab.side >= 0.4 * tall, `${who}: its top two fifths show over the car's side (${((head - cab.side) / tall).toFixed(2)})`);
+        assert.ok(f.y >= 0.25 && f.y <= cab.bench, `${who}: feet in the car, at ${f.y}`);
+        if (upright) assert.ok(f.scale >= 0.7 && f.scale <= 1, `${who}: not a doll (${f.scale})`);
+        else assert.equal(f.scale, round, who);
+        if (round === 0.62 && f.y < cab.bench - 1e-9 && !upright) sunk[id]++;
+      }
+      seen++;
+    }
+  }
+  // The house's sixty and a hundred in each of the three art universes (more as the cast grows).
+  assert.ok(seen >= 60 + 3 * 100, "pilot models seated: " + seen);
+  // The house's models are the tallest for their car: many of them sit low under the glide car's roof.
+  assert.ok(sunk.rocketsheep > 10, JSON.stringify(sunk));
 });

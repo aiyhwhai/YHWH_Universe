@@ -11,7 +11,7 @@
 // medals, so it needs no save field, follows a save to another device and is
 // the same story in every universe. Pure data, so
 // tests/fleecefall-lowfold.test.mjs can read it in Node.
-import { N_ } from "./strings.js?v=3503204c4125";
+import { N_ } from "./strings.js?v=51074b2d68ec";
 
 export const title = N_("The Wool Run");
 /** What the card says once every chapter is open. */
@@ -32,6 +32,14 @@ export const cast = Object.freeze({
   kiri: Object.freeze({ name: "Kiri", look: "kiri", role: N_("Runs the roofs") }),
   collie: Object.freeze({ name: "Inspector Collie", role: N_("Sheepdog Patrol") }),
   devil: Object.freeze({ name: "Sheep Devil", role: N_("Owns Brimstone Mill") }),
+  // Flock Taxi, a job outside the story: the Hop rank's dispatcher and six fares.
+  halo: Object.freeze({ name: "Halo", look: "halo", role: N_("Runs the Hop rank") }),
+  truffle: Object.freeze({ name: "Truffle", look: "truffle", role: N_("A fare") }),
+  aria: Object.freeze({ name: "Aria", look: "aria", role: N_("A fare") }),
+  kepler: Object.freeze({ name: "Kepler", look: "kepler", role: N_("A fare") }),
+  pogo: Object.freeze({ name: "Pogo", look: "pogo", role: N_("A fare") }),
+  morel: Object.freeze({ name: "Morel", look: "morel", role: N_("A fare") }),
+  postie: Object.freeze({ name: "Postie", look: "postie", role: N_("A fare") }),
 });
 
 // What each job is in the story: who gives it (and waits by its marker) and
@@ -39,6 +47,7 @@ export const cast = Object.freeze({
 // (from whoever is named), `win` with a medal and `lose` without one. A job
 // with `after` is offered once those jobs have a medal each; `why` says so on
 // the city's card until then.
+// A job with `aside` is not part of the story and opens no chapter.
 export const jobs = Object.freeze({
   "wool-express": Object.freeze({
     who: "flint",
@@ -95,7 +104,29 @@ export const jobs = Object.freeze({
     win: N_("Four pages, one licence and one very quiet ram. Lowfold thanks you. So does my jumper drawer."),
     lose: N_("He made his boat. The tide brings him back tomorrow, and it brings me too."),
   }),
+  // A job beside the story (`aside`): it has no chapter. The city's cabs, open from the first day.
+  "flock-taxi": Object.freeze({
+    who: "halo",
+    aside: true,
+    brief: N_("Hop dispatch. Six fares are waiting at six kerbs. Stop beside each one, drive gently and watch the clock. They knit as they ride."),
+    mid: Object.freeze(["devil", N_("Free cars. Free! Will somebody explain to me how that is a business?")]),
+    win: N_("Six fares, six doors, and hardly a dropped stitch. The rank is yours whenever you like."),
+    lose: N_("The fares are still at the kerb and the clock has gone home. Come back when the roads are kinder."),
+  }),
 });
+
+// Flock Taxi: what each fare says, climbing in. Where they go is in
+// lowfold-data.js (`taxi.fares`), in the same order.
+export const fares = Object.freeze({
+  truffle: N_("Neon Row, and gently. This bowl is full of molten chocolate, and my whites are white."),
+  aria: N_("Brimstone Mill, driver. Sheep Devil has booked a singer to cheer up the knitting. He pays in jumpers."),
+  kepler: N_("Ridge Park, please. Saturn rises at nine, and the hill has the best seat in the city."),
+  pogo: N_("The Groundlift! Go, go, go! I can bounce in my seat. There is plenty of room."),
+  morel: N_("To the launderette with the golden reel for a sign. I knew a spell for clean robes once. I forget how it ends."),
+  postie: N_("Harbour start line. One parcel for Captain Brine. I never lose a letter, so this one stays on my lap."),
+});
+/** What a fare says when the cab bumps into something, in turn. */
+export const stitches = Object.freeze([N_("Careful! I dropped a stitch."), N_("Mind the bumps, driver!"), N_("Was that the kerb?")]);
 
 // The chapters, in the order they are told. The first is the premise and is
 // always open; each of the others opens with any medal in its job.

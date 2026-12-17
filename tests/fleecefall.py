@@ -731,8 +731,18 @@ with sync_playwright() as pw:
         page2.click('[data-act=loom]')
         page2.click('[data-act=loom-open]')
         page2.wait_for_selector('#loomRoom')
+        # The button's promise lasts ten seconds by the page's clock, and on a
+        # slow runner most of them are gone before a question from out here
+        # gets its answer (six of the ten, on one core shared with two busy
+        # loops). So the page keeps what the button said.
+        page2.evaluate('''() => {
+          const b = document.querySelector("[data-act=loom-leave]");
+          window.leaveSaid = [];
+          new MutationObserver(() => window.leaveSaid.push(b.textContent)).observe(b, { childList: true });
+        }''')
         page2.click('[data-act=loom-leave]')
-        page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
+        page2.wait_for_function('window.leaveSaid.length > 0')
+        assert 'again' in page2.evaluate('window.leaveSaid[0]'), 'the first press only asks'
         assert page2.locator('#loomRoom').count() == 1
         # The confirmation lasts ten seconds. A click waits for several drawn
         # frames, and with two games drawing in software a slow runner's
@@ -752,6 +762,10 @@ with sync_playwright() as pw:
           setTimeout(look, 4000);
         })''')
         page2.wait_for_selector('.okNote')
+        # The room is gone from the panel and from the server's list.
+        assert page2.inner_text('.okNote') == 'You left the room.'
+        assert page2.locator('#loomRoom').count() == 0
+        assert page2.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms.length)') == 0
         assert not errors, errors
         assert not errors2, errors2
         ctx.close()

@@ -9,7 +9,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=3503204c4125";
+import { N_ } from "./strings.js?v=51074b2d68ec";
 import { fleet, handling, buildSpec } from "../../src/paddock.js?v=5be989b87c42";
 
 export const BLOCKS = 6;
@@ -265,12 +265,16 @@ export const BOBBIN = [3, 2];
 const warehouseDoor = Object.freeze(side(WAREHOUSE[0], WAREHOUSE[1], "s", 8.5));
 const loftDoor = Object.freeze(side(LOFT[0], LOFT[1], "w", -8.5));
 const millGate = Object.freeze(side(MILL[0], MILL[1], "n", -14));
+// Flock Taxi is taken at the Hop rank by the market square: a few steps down
+// the pavement from the Hop car there, so E at the marker is not E at the car.
+const taxiRank = Object.freeze(side(PLAZA[0], PLAZA[1], "e", 2));
 // Mission markers in free roam: event id and where it starts.
 export const markers = Object.freeze([
   { event: "wool-express", at: places.depot, name: N_("Post depot"), icon: "✉" },
   { event: "lamb-roundup", at: places.park, name: N_("Lamb pen"), icon: "🐑" },
   { event: "harbour-sprint", at: [line(1) + 4, line(6) - 10], name: N_("Harbour start line"), icon: "🏁" },
   { event: "ridge-stunts", at: places.bowl, name: N_("Stunt bowl"), icon: "★" },
+  { event: "flock-taxi", at: taxiRank, name: N_("Hop rank"), icon: "🚕" },
   { event: "harbour-drop", at: warehouseDoor, name: N_("Warehouse 7"), icon: "📦" },
   { event: "loft-run", at: loftDoor, name: N_("Loft door"), icon: "🧶" },
   { event: "devils-due", at: millGate, name: N_("Brimstone Mill gate"), icon: "📜" },
@@ -319,6 +323,7 @@ export const stands = Object.freeze({
   "harbour-drop": Object.freeze([warehouseDoor[0] + 2.6, warehouseDoor[1] - 1.3]),
   "loft-run": Object.freeze([loftDoor[0] + 1.3, loftDoor[1] + 2.6]),
   "devils-due": Object.freeze([millGate[0] + 2.6, millGate[1] + 1.9]),
+  "flock-taxi": Object.freeze([taxiRank[0] - 2.6, taxiRank[1] + 1.6]),
 });
 // Two of the cars in traffic are Brimstone's red vans.
 export const redVans = Object.freeze([3, 11]);
@@ -704,6 +709,91 @@ export function dueTier(pages, time) {
   return time <= due.gold ? 3 : time <= due.silver ? 2 : 1;
 }
 
+// ---- Flock Taxi ------------------------------------------------------------------
+// Six fares in a fixed order, each from one kerb to another, round all five
+// quarters. Traffic keeps right, and every kerb is on the right of a car that
+// comes to it with the traffic, so no fare asks for a stop on the wrong side
+// of the road. A stop is the car within `reach` of the kerb and nearly still.
+// With a fare aboard a bump costs `jolt` seconds on the clock: passengers
+// knit, and a jolt drops a stitch.
+export const taxi = Object.freeze({
+  limit: 240,
+  silver: 160,
+  gold: 120,
+  reach: 6.5,
+  stopSpeed: 3,
+  jolt: 3,
+  calm: 1.5,
+  edge: 1.15,
+  rank: taxiRank,
+  // In the southbound lane up the road from the rank, the first fare a few lengths ahead.
+  start: Object.freeze({ x: line(PLAZA[0] + 1) - LANE, z: taxiRank[1] - 15, yaw: 0 }),
+  fares: Object.freeze(
+    [
+      { who: "truffle", from: side(2, 2, "e", 4), to: side(4, 2, "w", 4), place: N_("Neon Row") },
+      { who: "aria", from: side(4, 2, "n", -4), to: millGate, place: N_("Brimstone Mill gate") },
+      { who: "kepler", from: side(5, 5, "e", 0), to: side(1, 1, "s", 8), place: N_("Ridge Park") },
+      { who: "pogo", from: side(1, 1, "w", -6), to: side(4, 0, "w", 4), place: N_("Groundlift") },
+      { who: "morel", from: side(4, 0, "n", 0), to: side(3, 2, "s", -8.5), place: N_("The Bobbin") },
+      { who: "postie", from: side(2, 2, "s", 6), to: side(1, 5, "s", -10), place: N_("Harbour start line") },
+    ].map((f) => Object.freeze({ ...f, from: Object.freeze(f.from), to: Object.freeze(f.to) })),
+  ),
+});
+/** A shift that has not started: `n` fares done, nobody aboard, no jolts yet. */
+export const taxiStart = () => ({ n: 0, aboard: false, jolts: 0, calm: 0 });
+/** Where the cab is wanted now: the next fare's kerb, or where the fare aboard is going. Null when the shift is done. */
+export function taxiGoal(s) {
+  const f = taxi.fares[s.n];
+  return f ? (s.aboard ? f.to : f.from) : null;
+}
+/** The lane beside a kerb: where a car that keeps right stops for it, and the way it faces there. */
+export function taxiStop(kerb) {
+  const [ix, dx] = nearestLine(kerb[0]), [iz, dz] = nearestLine(kerb[1]);
+  // The kerb's road is the nearer one; the lane is the half of it on the kerb's side.
+  if (dx < dz) {
+    const west = kerb[0] < line(ix);
+    return { x: line(ix) + (west ? -LANE : LANE), z: kerb[1], yaw: west ? 0 : Math.PI };
+  }
+  const north = kerb[1] < line(iz);
+  return { x: kerb[0], z: line(iz) + (north ? -LANE : LANE), yaw: north ? -Math.PI / 2 : Math.PI / 2 };
+}
+/**
+ * Where a fare stands at a kerb: `edge` metres toward the lane, at the
+ * pavement's edge and off the line the walkers keep, facing the road.
+ */
+export function taxiWait(kerb) {
+  const stop = taxiStop(kerb), d = Math.hypot(stop.x - kerb[0], stop.z - kerb[1]);
+  const ux = (stop.x - kerb[0]) / d, uz = (stop.z - kerb[1]) / d;
+  return { x: kerb[0] + ux * taxi.edge, z: kerb[1] + uz * taxi.edge, yaw: Math.atan2(ux, uz) };
+}
+/**
+ * One step of the shift: `car` is { x, z, speed } (null on foot). A cab that
+ * stops at the kerb it is wanted at takes the fare aboard or sets it down.
+ * Returns what happened: [{ pick: n }] or [{ drop: n }].
+ */
+export function taxiStep(s, dt, car) {
+  s.calm = Math.max(0, s.calm - dt);
+  const goal = taxiGoal(s);
+  if (!goal || !car) return [];
+  if (Math.hypot(car.x - goal[0], car.z - goal[1]) > taxi.reach || Math.abs(car.speed) > taxi.stopSpeed) return [];
+  if (!s.aboard) return (s.aboard = true), [{ pick: s.n }];
+  s.aboard = false;
+  return [{ drop: s.n++ }];
+}
+/** The cab bumped into something: with a fare aboard that is a dropped stitch, unless the last one was a moment ago. */
+export function taxiJolt(s) {
+  if (!s.aboard || s.calm > 0) return false;
+  s.jolts++;
+  s.calm = taxi.calm;
+  return true;
+}
+/** The clock a shift is graded on: the time driven and `jolt` seconds for every dropped stitch. */
+export const taxiTime = (s, time) => time + s.jolts * taxi.jolt;
+export function taxiTier(fares, time) {
+  if (fares < taxi.fares.length) return 0;
+  return time <= taxi.gold ? 3 : time <= taxi.silver ? 2 : 1;
+}
+
 // ---- Fuss and the Sheepdog Patrol (free roam) ----------------------------------
 export const fuss = Object.freeze({ max: 3, bump: 0.6, pavement: 0.25, cool: 8, decay: 0.2, catch: 3 });
 /** Add fuss, kept between 0 and the maximum. */
@@ -837,6 +927,45 @@ export function driveStep(c, dt, i, spec) {
   return c;
 }
 
+// The cabin of each kit's car a pilot is seen in, as the city builds it
+// (carMesh): the height of the bench a seated pilot's feet rest on, of the
+// car's side (a pilot shows above it, through clear glass or in the open), of
+// the ceiling (the underside of the roof, or the crown of the bubble's dome)
+// and of the roof's top, where a cab's sign or a van's horns stand.
+export const cabs = Object.freeze({
+  glide: Object.freeze({ bench: 0.6, side: 0.94, ceiling: 1.45, top: 1.51 }),
+  bubble: Object.freeze({ bench: 0.72, side: 1.02, ceiling: 1.72, top: 1.78 }),
+  wagon: Object.freeze({ bench: 1.1, side: 1.36, ceiling: 1.9, top: 2.0 }),
+  pickup: Object.freeze({ bench: 0.85, side: 0.94, ceiling: 1.72, top: 1.82 }),
+});
+// How a pilot rides in a car. `width`: the room one of two has on the bench.
+// `sunk`: how much of an upright pilot's height the seat takes. `headroom`:
+// the gap kept under the ceiling.
+export const seating = Object.freeze({ width: 0.5, sunk: 0.4, headroom: 0.02 });
+/**
+ * A pilot's place in a car. `shape` is { w, h }, the model's width and height
+ * standing at full size; `car` is { bench, ceiling } (see `cabs`); `upright`
+ * says the model stands on two legs, which its universe's kit tells
+ * (kit.pilot) and the box of a model cannot: a party hat, a crown or a pair
+ * of horns makes a round sheep as tall for its width as a half-human pilot.
+ * A round sheep rides at `round` of its size with its feet on the bench, and
+ * lower in the seat when a hat or horns would meet the roof. An upright pilot
+ * would be a doll at that size: it rides at full size, no wider than its half
+ * of the bench, sunk into the seat so the car's side hides its legs. Either
+ * way the head stays under the ceiling.
+ * Returns { upright, scale, y }: `y` is the height its feet are put at.
+ */
+export function seatFit(shape, car, round, upright = false) {
+  const roof = car.ceiling - seating.headroom;
+  // A model that could not be measured sits as a round sheep does.
+  if (!upright || !(shape.w > 0 && shape.h > 0)) {
+    const tall = shape.h * round;
+    return { upright: false, scale: round, y: tall > roof - car.bench ? roof - tall : car.bench };
+  }
+  const scale = Math.min(1, seating.width / shape.w), tall = shape.h * scale;
+  return { upright: true, scale, y: Math.min(car.bench - seating.sunk * tall, roof - tall) };
+}
+
 // On foot: metres a second walking and running, the jump, the jetpack's tank.
 export const foot = Object.freeze({ walk: 5.2, run: 9.6, jump: 7.6, fuel: 1 });
 export const GRAVITY = 22;
@@ -925,12 +1054,15 @@ export function perks(kit = null) {
 // The same streets everywhere; each universe brings its palette, its ground-level
 // sky, a signature landmark and a kit: how it roofs its houses and what its
 // trees, street lamps and cars look like. Colours are the base the universe's
-// own restyler then shades in its style.
+// own restyler then shades in its style. The kit also says how the universe's
+// own pilot models are built, for their seat in a car (seatFit): round sheep
+// on four legs, or upright (The Real Sheep's pilots are half human).
 export const kitParts = Object.freeze({
   roof: roofKinds,
   tree: Object.freeze(["ball", "puff", "cypress", "oak"]),
   lamp: Object.freeze(["mast", "globe", "lantern", "iron"]),
   car: Object.freeze(["glide", "bubble", "wagon", "pickup"]),
+  pilot: Object.freeze(["round", "upright"]),
 });
 export const flavours = Object.freeze({
   rocketsheep: {
@@ -944,7 +1076,7 @@ export const flavours = Object.freeze({
     lines: "#ffe066",
     glow: 0.9,
     landmark: "gantry",
-    kit: { roof: "flat", tree: "ball", lamp: "mast", car: "glide" },
+    kit: { roof: "flat", tree: "ball", lamp: "mast", car: "glide", pilot: "round" },
     roofs: ["#8a86a8", "#9a98b8"],
     quarters: { old: ["#e7a08a", "#d98ab0", "#f2c48a", "#b99ae6"], neon: ["#4b3a8c", "#5b2f7a", "#2f4d8c", "#6a3a9a"], harbour: ["#8a9bb8", "#b8a07a", "#7a8aa0"], launch: ["#c8c8e0", "#a8b0d0"], shop: ["#ff9ad8", "#ffd23f", "#7ef9ff", "#ff6a3d"] },
     signs: ["#ff5fa8", "#7ef9ff", "#ffd23f", "#9b7bff", "#5ef0b4"],
@@ -960,7 +1092,7 @@ export const flavours = Object.freeze({
     lines: "#ffffff",
     glow: 0.4,
     landmark: "watertower",
-    kit: { roof: "vault", tree: "puff", lamp: "globe", car: "bubble" },
+    kit: { roof: "vault", tree: "puff", lamp: "globe", car: "bubble", pilot: "round" },
     roofs: ["#ff5fa8", "#5b8cff", "#ff9f3d", "#3ddc84", "#b06bff"],
     quarters: { old: ["#ff8f8f", "#ffd36b", "#8fe3a0", "#9fc9ff"], neon: ["#b48cff", "#ff8fd0", "#6bd6ff", "#ffb86b"], harbour: ["#ff9f6b", "#6bc9ff", "#ffe36b"], launch: ["#ffffff", "#d6e4ff"], shop: ["#ff5fa8", "#ffd23f", "#5ef0b4", "#ff6a3d"] },
     signs: ["#ff3d7f", "#2fd0ff", "#ffcf3d", "#8a5cff", "#3ddc84"],
@@ -976,7 +1108,7 @@ export const flavours = Object.freeze({
     lines: "#f7efdc",
     glow: 0.2,
     landmark: "belltower",
-    kit: { roof: "hip", tree: "cypress", lamp: "lantern", car: "wagon" },
+    kit: { roof: "hip", tree: "cypress", lamp: "lantern", car: "wagon", pilot: "round" },
     roofs: ["#b8603a", "#a8543a", "#c07048", "#8a5a48"],
     quarters: { old: ["#d8a88a", "#c9b08a", "#b8a890", "#d0b8a0"], neon: ["#9a8ab0", "#8a9ab0", "#a08aa0", "#b0a08a"], harbour: ["#a0a8b0", "#b8a888", "#98a098"], launch: ["#e0d8c8", "#c8c0b0"], shop: ["#d87a6a", "#d8b86a", "#7aa8b8", "#a87ab8"] },
     signs: ["#b8483a", "#3a6a8a", "#c8983a", "#6a4a8a", "#4a8a5a"],
@@ -992,7 +1124,7 @@ export const flavours = Object.freeze({
     lines: "#e8e0c8",
     glow: 0.3,
     landmark: "mill",
-    kit: { roof: "gable", tree: "oak", lamp: "iron", car: "pickup" },
+    kit: { roof: "gable", tree: "oak", lamp: "iron", car: "pickup", pilot: "upright" },
     roofs: ["#4a4e58", "#5a5e66", "#3e424a", "#6a5a52"],
     quarters: { old: ["#8a4a3a", "#9a5a42", "#7a4a3a", "#a87a5a"], neon: ["#5a6470", "#6a7480", "#4a545e", "#7a8088"], harbour: ["#6a5a4a", "#7a6a5a", "#5a5a5a"], launch: ["#b0b0b0", "#909498"], shop: ["#a8483a", "#c8a03a", "#3a6a8a", "#5a7a4a"] },
     signs: ["#c83a2a", "#2a7aa8", "#d8a82a", "#7a4aa8", "#3a9a5a"],
@@ -1009,5 +1141,6 @@ export const eventText = Object.freeze({
   "harbour-drop": N_("Six bales lie along the harbour in the fog. Drive over each one, three to a car, and unload at Warehouse 7. Keep clear of the red vans."),
   "loft-run": N_("Six skeins, six skylights, over the roofs on foot. Jump, hold the jetpack, land soft."),
   "devils-due": N_("Sheep Devil has bolted with the licence. Stay on his bumper until four pages of the ledger shake loose, before he reaches his boat."),
+  "flock-taxi": N_("Six fares wait at six kerbs. Stop beside each sheep, drive them where they ask, and mind the bumps: they are knitting."),
   roam: N_("Explore the city. Find Golden Bells, start jobs from the glowing markers."),
 });

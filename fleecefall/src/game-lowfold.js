@@ -22,14 +22,17 @@ import {
   fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
   carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
-} from "./lowfold-data.js?v=6810168a9bf7";
-import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=8a5ea50223df";
+  taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
+} from "./lowfold-data.js?v=28216ed7fe72";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches } from "./lowfold-story.js?v=00491b6400da";
 import { label, dispose as release } from "./models.js?v=90a554a841dc";
 import { wearOutfit, partColors } from "./looks.js?v=64679afe581a";
-import { t } from "./strings.js?v=3503204c4125";
+import { t } from "./strings.js?v=51074b2d68ec";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
 const BRIMSTONE = "#b3261e";
+// Two on a car's bench: how far each sits from the middle (the driver on the left, a fare by the kerb).
+const BENCH = 0.46;
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -93,7 +96,7 @@ export async function create(api, start) {
   const trail = partColors.trail[api.save.rocket?.fitted?.trail] || partColors.trail.strawberry;
   const cars = [];
   function addCar(spec, x, z, yaw, kind) {
-    const node = carMesh(T, spec.paint, kind === "hop", false, F.kit.car, { look: spec.look, flame: trail });
+    const node = carMesh(T, spec.paint, kind === "hop", false, F.kit.car, { look: spec.look, flame: trail, driven: true });
     node.position.set(x, 0, z);
     node.rotation.y = yaw;
     dyn.add(node);
@@ -113,10 +116,42 @@ export async function create(api, start) {
   driver.visible = false;
   function seat(c) {
     c.node.add(driver);
-    driver.position.set(0, 0.35, c.node.userData.seat + 0.1);
-    driver.rotation.set(0, 0, 0);
+    // With a fare aboard (Flock Taxi) the driver keeps to the left of the bench.
+    sit(driver, c, job.cab === c && job.taxi?.aboard ? BENCH : 0, 0.62);
     driver.visible = true;
   }
+  // A pilot rides as its universe builds its pilots (seatFit in lowfold-data.js):
+  // a round sheep on the bench at `round` of its size, lower when a hat or
+  // horns would meet the roof; an upright one (The Real Sheep's are half
+  // human) at full size, sunk into the seat. The stand-in every pilot starts
+  // as is a round sheep in every universe.
+  const uprightPilots = F.kit.pilot === "upright";
+  const sitBox = new T.Box3(), sitPart = new T.Box3(), sitInv = new T.Matrix4(), sitSize = new T.Vector3();
+  function shapeOf(node) {
+    // Measured for the stand-in, and again once the universe's own model has arrived.
+    const u = node.userData;
+    if (u.sat && u.sat.standIn === !!u.placeholder) return u.sat;
+    node.updateWorldMatrix(true, true);
+    sitInv.copy(node.matrixWorld).invert();
+    sitBox.makeEmpty();
+    node.traverse((m) => {
+      if (!m.isMesh) return;
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      sitBox.union(sitPart.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).applyMatrix4(sitInv));
+    });
+    const { x: w, y: h } = sitBox.isEmpty() ? sitSize.set(1, 1, 1) : sitBox.getSize(sitSize);
+    return (u.sat = { standIn: !!u.placeholder, w, h });
+  }
+  function sit(node, c, x, round) {
+    const u = c.node.userData, shape = shapeOf(node);
+    const fit = seatFit(shape, u, round, uprightPilots && !node.userData.placeholder);
+    shape.upright = fit.upright;
+    node.scale.setScalar(fit.scale);
+    node.position.set(x, fit.y, u.seat + 0.1);
+    node.rotation.set(0, 0, 0);
+  }
+  // Has a seated pilot's own model arrived since it sat down?
+  const reshaped = (node) => node.userData.sat && node.userData.sat.standIn !== !!node.userData.placeholder;
 
   // ---- Traffic, pedestrians, patrol ----------------------------------------
   const traffic = trafficStart(phone ? 10 : 18).map((c, i) => {
@@ -317,6 +352,14 @@ export async function create(api, start) {
     job.rounds = due.vans.map((v) => v.s);
     job.vans.forEach((node, k) => park(node, vanAt(due.vans[k], job.rounds[k])));
     job.sheets = [];
+  } else if (event === "flock-taxi") {
+    // A shift in the runner's own car, from the Hop rank by the market square.
+    Object.assign(mine, taxi.start);
+    enterCar(mine);
+    mine.node.add(cabSign(T, mine.node.userData.top, mine.node.userData.seat));
+    job.taxi = taxiStart();
+    job.left = [];
+    hail();
   } else if (from?.car === "own") {
     mine.x = from.x;
     mine.z = from.z;
@@ -404,6 +447,60 @@ export async function create(api, start) {
     node.add(vanHorns(T, node.userData.top, node.userData.seat));
     dyn.add(node);
     return node;
+  }
+  // Flock Taxi: the next fare waits at its kerb, facing the road, under the job's marker.
+  function hail() {
+    const f = taxi.fares[job.taxi.n];
+    if (!f) return void (targetNode.visible = false);
+    const node = make("ff.sheep", { look: cast[f.who].look });
+    stand(node, f.from);
+    dyn.add(node);
+    job.fare = { ...f, node };
+    if (targetNode) retarget(f.from[0], f.from[1], cast[f.who].name);
+    else targetNode = marker(f.from[0], f.from[1], "#ff5fa8", cast[f.who].name);
+  }
+  // Stand a fare at a kerb's edge, clear of the lamp posts and the trees.
+  function stand(node, kerb) {
+    const at = taxiWait(kerb);
+    bump(at, 0.6);
+    node.position.set(at.x, 0, at.z);
+    node.rotation.set(0, at.yaw, 0);
+    return at;
+  }
+  // The fare climbs in on the kerb side and says where to; the driver shifts over.
+  function board(c) {
+    const f = job.fare;
+    c.node.add(f.node);
+    sit(f.node, c, -BENCH, 0.58);
+    job.cab = c;
+    seat(c);
+    api.sfx("gate");
+    say(f.who, fareLines[f.who]);
+    retarget(f.to[0], f.to[1], t(f.place));
+  }
+  // Set down at the kerb: the fare waves the cab off, and the next one is hailed.
+  function setDown() {
+    const f = job.fare, s = job.taxi;
+    dyn.add(f.node);
+    f.node.scale.setScalar(1);
+    const at = stand(f.node, f.to);
+    job.left.push({ node: f.node, x: at.x, z: at.z, until: job.time + 4 });
+    job.fare = null;
+    if (P.car) seat(P.car);
+    job.n = s.n;
+    api.sfx(s.n >= taxi.fares.length ? "win" : "gate");
+    api.call(t("Fare {n} of {m}", { n: s.n, m: taxi.fares.length }));
+    setTimeout(() => api.call(""), 1100);
+    if (s.n === 3) mid();
+    hail();
+  }
+  // A bump with a fare aboard drops a stitch: seconds on the clock, and the fare says so once a ride.
+  function jolt() {
+    const s = job.taxi;
+    if (!s || !taxiJolt(s)) return;
+    api.call(t("Dropped stitch! +{n} s", { n: taxi.jolt }));
+    setTimeout(() => api.call(""), 1300);
+    if (!job.fare.told) (job.fare.told = true), say(job.fare.who, stitches[(s.jolts - 1) % stitches.length], 3200);
   }
   // Stand a van where it is, facing the way it drives.
   function park(node, at) {
@@ -513,6 +610,11 @@ export async function create(api, start) {
       story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length, marks: lifeMarks.map((m) => m.event) },
       drop: job.drop ? { bales: [...job.drop.bales], load: job.drop.load.length, vans: job.drop.vans.map((v) => [v.x, v.z]) } : null,
       loft: job.route ? { start: job.route.start, stops: job.route.stops } : null,
+      // How the pilot at the wheel is drawn: its size, the height of its feet, the car's bench, ceiling and
+      // roof, the shape it was measured at, whether it sits as an upright pilot, and whether that is the
+      // universe's own model yet (not the stand-in).
+      seat: P.car ? { size: driver.scale.x, y: driver.position.y, bench: P.car.node.userData.bench, ceiling: P.car.node.userData.ceiling, top: P.car.node.userData.top, shape: driver.userData.sat ? [driver.userData.sat.w, driver.userData.sat.h] : null, upright: !!driver.userData.sat?.upright, model: !driver.userData.placeholder && !reshaped(driver) } : null,
+      taxi: job.taxi ? { n: job.taxi.n, aboard: job.taxi.aboard, jolts: job.taxi.jolts, who: job.fare?.who ?? null, goal: taxiGoal(job.taxi), stop: taxiGoal(job.taxi) && taxiStop(taxiGoal(job.taxi)) } : null,
       due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null } : null,
     }),
     // For the browser tests: y drops the sheep from that height (onto a roof,
@@ -655,6 +757,7 @@ export async function create(api, start) {
       if (Math.abs(c.speed) > 6) {
         api.sfx("hit");
         if (roam) raiseFuss(fussRules.bump * 0.5);
+        jolt();
       }
       c.speed *= 0.55;
     }
@@ -669,6 +772,7 @@ export async function create(api, start) {
         api.sfx("hit");
         if (roam) raiseFuss(fussRules.bump);
         if (tc) tc.wait = 2.5;
+        jolt();
       }
       c.speed *= 0.5;
     };
@@ -946,6 +1050,12 @@ export async function create(api, start) {
       }
       if (c && dueBump(d, q, c)) (P.x = c.x), (P.z = c.z);
       if (job.caught !== undefined ? d.v < 1 || job.time - job.caught > 1.6 : d.s >= due.run) end();
+    } else if (event === "flock-taxi") {
+      const s = job.taxi, c = P.car;
+      target = taxiGoal(s);
+      // A fare is set down by the cab it rides in, not by another car the runner has borrowed.
+      for (const e of taxiStep(s, dt, c && (!s.aboard || c === job.cab) ? c : null)) e.pick !== undefined ? board(c) : setDown();
+      if (s.n >= taxi.fares.length || taxiTime(s, job.time) >= taxi.limit) end();
     }
   }
 
@@ -1001,6 +1111,16 @@ export async function create(api, start) {
         headline: t("{n} of {m} skeins", { n: job.n, m: job.route.stops.length }) + " · " + job.time.toFixed(1) + " s",
         targets: t("All six skeins for bronze, under {s} s for silver, under {g} s for gold.", { s: loft.silver, g: loft.gold }),
         lines: [[t("Time"), job.time.toFixed(1) + " s"]],
+      };
+    } else if (event === "flock-taxi") {
+      const s = job.taxi, time = taxiTime(s, job.time);
+      r = {
+        tier: taxiTier(s.n, time),
+        score: s.n,
+        time: Math.round(time * 1000),
+        headline: t("{n} of {m} fares", { n: s.n, m: taxi.fares.length }) + " · " + time.toFixed(1) + " s",
+        targets: t("All six fares for bronze, under {s} s for silver, under {g} s for gold.", { s: taxi.silver, g: taxi.gold }),
+        lines: [[t("Time"), job.time.toFixed(1) + " s"], [t("Dropped stitches"), s.jolts ? `${s.jolts} · +${s.jolts * taxi.jolt} s` : "0"]],
       };
     } else if (event === "devils-due") {
       const time = job.caught ?? job.time;
@@ -1069,6 +1189,21 @@ export async function create(api, start) {
         say("devil", tale.done ? grumble : taunts[tauntN++ % taunts.length]);
       }
     }
+    // A universe's own model can arrive after its pilot has sat down: seat it
+    // again, by the shape it has now.
+    if (P.car && reshaped(driver)) seat(P.car);
+    if (job.taxi?.aboard && job.fare && reshaped(job.fare.node)) sit(job.fare.node, job.cab, -BENCH, 0.58);
+    // Flock Taxi: the fare at the kerb hops as the cab comes near. One just set
+    // down waves the cab off, and is gone once the cab is streets away.
+    if (job.fare && !job.taxi.aboard) job.fare.node.position.y = Math.hypot(P.x - job.fare.from[0], P.z - job.fare.from[1]) < 30 ? Math.abs(Math.sin(s * 7)) * 0.22 : 0;
+    if (job.left?.length) {
+      for (const l of job.left) {
+        l.node.position.y = job.time < l.until ? Math.abs(Math.sin(s * 7)) * 0.2 : 0;
+        l.far = Math.hypot(P.x - l.x, P.z - l.z) > 70;
+        if (l.far) (l.node.removeFromParent(), release(l.node));
+      }
+      job.left = job.left.filter((l) => !l.far);
+    }
     if (job.sheets) {
       for (const sh of job.sheets) {
         sh.life -= dt;
@@ -1136,6 +1271,10 @@ export async function create(api, start) {
     } else if (event === "devils-due") {
       const left = Math.max(0, due.run - job.due.s);
       api.stats([[t("Pages"), job.n + "/" + due.pages], [t("His boat"), Math.round(left) + " m", left < 350 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : P.fuel / FUEL);
+    } else if (event === "flock-taxi") {
+      const left = Math.max(0, taxi.limit - taxiTime(job.taxi, job.time));
+      api.stats([[t("Fares"), job.n + "/" + taxi.fares.length], [t("Aboard"), job.taxi.aboard ? cast[job.fare.who].name : "–"], [t("Time left"), left.toFixed(1), left < 20 ? "hot" : ""], speed]);
       api.bar(P.car ? P.car.meter : P.fuel / FUEL);
     } else {
       api.stats([[t("Points"), String(job.score)], [t("Time left"), Math.max(0, stunts.limit - job.time).toFixed(1), stunts.limit - job.time < 10 ? "hot" : ""], speed]);
@@ -1328,9 +1467,12 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
   const lamp = look ? look.lampColour : "#fff6c8";
   const lampF = mat(T, lamp, { glow: lamp, glowI: 0.8 });
   const lampR = mat(T, "#ff5b5b", { glow: "#ff3b3b", glowI: 0.6 });
-  // Where the driver sits (z) and how high the cabin's roof is; the flanks
-  // (width, bottom, height, length) and the deck a wing stands on (y, z).
-  let seat = -0.25, top = 1.48, wheel = 1, wheelW = 1;
+  // Where the driver sits (z), how high the bench is (a seated sheep's hooves:
+  // head and shoulders show over the body where the cabin is clear or open),
+  // how high the cabin's ceiling and the roof's top are (lowfold-data's `cabs`,
+  // for the cabins a pilot is seen in); the flanks (width, bottom, height,
+  // length) and the deck a wing stands on (y, z).
+  let seat = -0.25, bench = 0.35, ceiling = 1.42, top = 1.48, wheel = 1, wheelW = 1;
   let flank = [2.0, 0.32, 0.62, 4.1], deck = [0.94, -1.72];
   if (style === "bubble") {
     add(b, body, 0, 0.3, 0, 2.0, 0.72, 3.8);
@@ -1338,7 +1480,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     for (const sx of [-1, 1]) add(new T.SphereGeometry(0.24, 12, 10), lampF, sx * 0.62, 0.72, 1.86, 1, 1, 0.6);
     add(b, lampR, 0, 0.6, -1.92, 1.5, 0.16, 0.06);
     seat = -0.2;
-    top = 1.78;
+    ({ bench, ceiling, top } = cabs.bubble);
     wheel = 1.28;
     wheelW = 1.2;
     flank = [2.0, 0.3, 0.72, 3.8];
@@ -1354,7 +1496,7 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     add(b, lampF, 0, 0.62, 2.01, 1.3, 0.2, 0.06);
     add(b, lampR, 0, 0.6, -2.01, 1.4, 0.14, 0.06);
     seat = -0.35;
-    top = 2.0;
+    ({ bench, ceiling, top } = cabs.wagon);
     wheel = 1.18;
     wheelW = 0.6;
     flank = [1.9, 0.42, 0.44, 4.0];
@@ -1370,13 +1512,18 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
     add(b, lampF, 0, 0.6, 2.16, 1.6, 0.16, 0.06);
     add(b, lampR, 0, 0.6, -2.16, 1.6, 0.14, 0.06);
     seat = 0.45;
-    top = 1.82;
+    ({ bench, ceiling, top } = cabs.pickup);
     wheel = 1.1;
     flank = [2.0, 0.34, 0.6, 4.3];
     deck = [1.26, -2.08];
   } else {
     add(b, body, 0, 0.32, 0, 2.0, 0.62, 4.1);
-    add(b, glass, 0, 0.92, -0.25, 1.7, 0.55, 2.0);
+    // A car the player drives has clear glass, so the pilot at the wheel can be seen.
+    if (own.driven) {
+      add(b, clear, 0, 0.92, -0.25, 1.7, 0.55, 2.0).castShadow = false;
+      add(b, body, 0, 1.45, -0.25, 1.74, 0.06, 2.04);
+      ({ bench, ceiling, top } = cabs.glide);
+    } else add(b, glass, 0, 0.92, -0.25, 1.7, 0.55, 2.0);
     add(b, lampF, 0, 0.55, 2.06, 1.6, 0.16, 0.06);
     add(b, lampR, 0, 0.55, -2.06, 1.6, 0.14, 0.06);
   }
@@ -1438,6 +1585,8 @@ export function carMesh(T, paint, hop = false, patrol = false, style = "glide", 
   }
   g.userData.wheels = wheels;
   g.userData.seat = seat;
+  g.userData.bench = bench;
+  g.userData.ceiling = ceiling;
   g.userData.top = top;
   g.userData.style = style;
   g.userData.look = look;
@@ -1470,6 +1619,21 @@ function headMesh(T, wool, seat = -0.25) {
   face.scale.set(1, 1.1, 0.8);
   face.position.set(0, 1.22, seat + 0.47);
   g.add(face);
+  return g;
+}
+
+// The lit sign on the roof of a cab, for a Flock Taxi shift.
+function cabSign(T, top, seat) {
+  const g = new T.Group();
+  const b = boxGeo(T);
+  const foot = new T.Mesh(b, mat(T, "#2a2550", { rough: 0.5 }));
+  foot.position.set(0, top, seat);
+  foot.scale.set(0.9, 0.1, 0.42);
+  const lamp = new T.Mesh(b, mat(T, "#ffd23f", { glow: "#ffb000", glowI: 0.9 }));
+  lamp.position.set(0, top + 0.1, seat);
+  lamp.scale.set(0.72, 0.28, 0.3);
+  lamp.castShadow = true;
+  g.add(foot, lamp);
   return g;
 }
 
