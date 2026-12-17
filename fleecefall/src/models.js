@@ -1614,10 +1614,12 @@ function dressPilot(group, rig, clone, o) {
 export function swishTail(rig, t, stride = 0, pace = 0, still = false) {
   const tail = rig?.tail;
   if (!tail) return;
-  const rest = (tail.userData.rest ??= tail.rotation.clone());
+  // The drawn pose, as plain numbers: a copy of the pilot keeps it (three
+  // copies userData as JSON) and swings from the same rest.
+  const rest = (tail.userData.rest ??= [tail.rotation.y, tail.rotation.z]);
   const k = still ? 0 : 1;
-  tail.rotation.y = rest.y + k * (Math.sin(t * 2.1) * 0.26 + Math.sin(stride) * Math.min(0.2, pace * 0.03));
-  tail.rotation.z = rest.z + k * Math.sin(t * 2.1 + 0.9) * 0.1;
+  tail.rotation.y = rest[0] + k * (Math.sin(t * 2.1) * 0.26 + Math.sin(stride) * Math.min(0.2, pace * 0.03));
+  tail.rotation.z = rest[1] + k * Math.sin(t * 2.1 + 0.9) * 0.1;
 }
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
  * moving parts; a GLB override replaces the placeholder in place, and a pilot

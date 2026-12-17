@@ -239,6 +239,13 @@ test("a universe's pilot brings a part of its own into the rig: Sheep Devil's ta
   // Reduced motion holds it exactly as the model drew it.
   cs.swishTail(rig, 1.3, 2, 9, true);
   assert.deepEqual(rig.tail.rotation.toArray().slice(0, 3), drawn.toArray().slice(0, 3), "reduced motion: the tail rests");
+  // A copy of him made mid-swing (a statue, a mirror) rests where he does.
+  cs.swishTail(rig, 0.4, 1, 6);
+  const twin = devil.clone(true).getObjectByName("SheepDevil_Tail");
+  cs.swishTail({ tail: twin }, 0, 0, 0, true);
+  assert.ok(Math.abs(twin.rotation.y - drawn.y) < 1e-9 && Math.abs(twin.rotation.z - drawn.z) < 1e-9, "a copy's tail rests as drawn: " + twin.rotation.toArray());
+  cs.swishTail({ tail: twin }, 0.75);
+  assert.ok(Number.isFinite(twin.rotation.y) && Math.abs(twin.rotation.y - drawn.y) > 0.1, "and swings: " + twin.rotation.y);
   // A pilot with no such part gets none, and the swish leaves it alone.
   const god = cs.make("ff.sheep", { look: "god" });
   await until(() => !god.userData.placeholder, "CartoonSheep's GodSheep dressed");

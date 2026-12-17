@@ -9,8 +9,8 @@
 import { match, tennisStep, points, armDrive, opponentFor, tour } from "../../src/tennis.js?v=6b267296c705";
 import { courts } from "../../src/galaxy.js?v=d8a9d0622d9e";
 import { court, courtCue } from "../../src/court.js?v=616d29fe8026";
-import { sheep } from "./classic-sheep.js?v=ddadbe379408";
-import { skyDome, starField } from "./engine.js?v=2b531cbd43c0";
+import { sheep } from "./classic-sheep.js?v=6ce49a9e863b";
+import { skyDome, starField } from "./engine.js?v=f68cb201d632";
 import { courtTier } from "./play-events.js?v=daad42155dfe";
 import { t } from "./strings.js?v=3503204c4125";
 
