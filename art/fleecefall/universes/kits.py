@@ -22,6 +22,15 @@ class Kit:
         # Colours a character keeps exactly as given (a dyed fleece, a black
         # cape), whatever the universe does to the rest of its palette.
         self.keep = set()
+        # A character's palette: The Real Sheep mutes its land more than the
+        # pilots who stand on it (see RealKit.col).
+        self.rich = False
+        # Level of detail: below 1, every round shape is made of fewer
+        # segments. The roster's pilots wear many pieces; built at full detail
+        # they come out at up to twice the triangle budget and the export then
+        # thins face, eyes and clothes alike by half. Built leaner, nothing has
+        # to be thinned.
+        self.detail = 1.0
 
     # colour of a role in this universe
     def col(self, h, cls="base"):
@@ -38,21 +47,35 @@ class Kit:
     def finish(self, o, cls="base", amt=1.0):
         return o
 
+    def _n(self, count, least):
+        """A segment count at this kit's level of detail."""
+        return count if self.detail >= 1 else max(least, round(count * self.detail))
+
+    def lean(self, seg, ring):
+        """Segment counts for a small part (a cheek, a pupil), used only when
+        building lean: at full detail the part keeps the kit's own counts."""
+        return dict(seg=seg, ring=ring) if self.detail < 1 else {}
+
     def sphere(self, n, h, loc, r=1.0, scale=(1, 1, 1), rot=(0, 0, 0), cls="base", seg=28, ring=16):
-        return self.finish(sphere(self._name(n), self.material(h, cls), loc, r, scale, rot, seg, ring), cls)
+        return self.finish(sphere(self._name(n), self.material(h, cls), loc, r, scale, rot, self._n(seg, 8), self._n(ring, 6)), cls)
 
     def cyl(self, n, h, loc, r, depth, r2=None, rot=(0, 0, 0), cls="base", seg=24, scale=(1, 1, 1)):
-        return self.finish(cyl(self._name(n), self.material(h, cls), loc, r, depth, r2, seg, rot, scale), cls)
+        return self.finish(cyl(self._name(n), self.material(h, cls), loc, r, depth, r2, self._n(seg, 8), rot, scale), cls)
 
     def box(self, n, h, loc, size, rot=(0, 0, 0), cls="base", bevel=None):
         b = self.bevel(size) if bevel is None else bevel
         return self.finish(box(self._name(n), self.material(h, cls), loc, size, rot, b, 3 if b else 1), cls)
 
     def torus(self, n, h, loc, R, r, rot=(0, 0, 0), cls="base", arc=math.tau, seg=36, ring=12, scale=(1, 1, 1)):
-        return self.finish(torus(self._name(n), self.material(h, cls), loc, R, r, seg, ring, rot, arc, scale), cls)
+        return self.finish(torus(self._name(n), self.material(h, cls), loc, R, r, self._n(seg, 10), self._n(ring, 6), rot, arc, scale), cls)
 
     def tube(self, n, h, pts, radius, cls="base", sides=10, res=8):
-        return self.finish(tube(self._name(n), self.material(h, cls), pts, radius, res=res, sides=sides), cls)
+        return self.finish(tube(self._name(n), self.material(h, cls), pts, radius, res=self._n(res, 2), sides=self._n(sides, 5)), cls)
+
+    def band(self, n, h, path, radius, cls="base", sides=10):
+        """A tube straight through the points of a path that is already
+        smooth (one band of a striped horn): no further rounding."""
+        return self.finish(tube(self._name(n), self.material(h, cls), path, radius, res=1, sides=self._n(sides, 5)), cls)
 
     def sheet(self, n, h, fn, nu=16, nv=12, thick=0.012, cls="fabric"):
         return self.finish(sheet(self._name(n), self.material(h, cls), fn, nu, nv, thick), cls, 0.4)
@@ -61,7 +84,7 @@ class Kit:
         return min(size) * 0.12
 
     # an ink stroke (only Hand of YHWH draws these; other kits skip them)
-    def stroke(self, n, pts, width=0.02, on=None, h="#2a2546"):
+    def stroke(self, n, pts, width=0.02, on=None, h="#2a2546", res=None):
         return None
 
 
@@ -123,6 +146,9 @@ class HandKit(Kit):
             return mat("HY ink", self.INK, rough=1.0, kind="ink")
         if cls == "glass":
             return mat(f"HY glass {h}", h, rough=0.4, alpha=0.45, kind="glass")
+        if cls == "bubble":
+            # A bubble round the whole head: a wash thin enough to see the face through.
+            return mat(f"HY bubble {h}", h, rough=0.4, alpha=0.16, kind="glass")
         if cls in ("glow",):
             return mat(f"HY glow {h}", h, rough=1.0, emit=h, emit_s=1.2, kind="glow")
         return mat(f"HY {cls} {h}", h, rough=0.95, kind=cls)
@@ -142,7 +168,7 @@ class HandKit(Kit):
         jitter(o, amount=0.018 * dims * amt, scale=2.2 / max(0.05, dims), seed=s)
         return o
 
-    def stroke(self, n, pts, width=0.02, on=None, h=None):
+    def stroke(self, n, pts, width=0.02, on=None, h=None, res=None):
         """A ribbon of ink lying on a surface (on = object to hug)."""
         nf = None
         if on is not None:
@@ -150,7 +176,7 @@ class HandKit(Kit):
                 ok, loc, nrm, _ = on.closest_point_on_mesh(world_matrix(on).inverted() @ p)
                 return (world_matrix(on).to_3x3() @ nrm).normalized() if ok else Vector((0, 0, 1))
         wfn = (lambda t, w=width: w * (0.35 + 0.65 * math.sin(math.pi * min(1, max(0, t))) ** 0.6))
-        o = ribbon(self._name(n), self.material(self.INK, "ink"), pts, width=wfn, normal_fn=nf)
+        o = ribbon(self._name(n), self.material(self.INK, "ink") if h is None else self.material(h, "paint"), pts, width=wfn, normal_fn=nf, res=res or self._n(6, 3))
         return o
 
 
@@ -162,8 +188,13 @@ class RealKit(Kit):
         if cls in ("glass", "shine", "glow", "eye") or h.lower() in self.keep:
             return h
         hh, s, v = hsv(h)
-        # Natural colour: pull saturation down, a little warmth.
-        s = s * (0.72 if cls != "wool" else 0.55)
+        # Natural colour: pull saturation down, a little warmth. A character
+        # (rich) keeps more of its look's colours than the land it stands on:
+        # a red jacket must still read as red, and dyed curls as dyed.
+        if self.rich:
+            s = s * (0.88 if cls != "wool" else 0.74)
+        else:
+            s = s * (0.72 if cls != "wool" else 0.55)
         v = v * 0.93
         return mix(from_hsv(hh, s, v), "#c9b79c", 0.06)
 
@@ -197,6 +228,10 @@ class RealKit(Kit):
             # A dyed fleece or a true black: the fuzz takes the fibre's own
             # colour, as it does in the game, or it would wash out to pastel.
             p = dict(p, sheen=0.2 * p.get("sheen", 0), sheen_tint=h)
+        elif self.rich and cls in ("wool", "fabric") and hsv(h)[1] > 0.22:
+            # A character's coloured cloth and dyed curls: a thinner fuzz,
+            # tinted with the fibre, so red stays red in the sun.
+            p = dict(p, sheen=0.4 * p.get("sheen", 0), sheen_tint=mix(h, "#ffffff", 0.35))
         return mat(f"RS {cls} {h}", h, kind=cls, **p)
 
     def bevel(self, size):

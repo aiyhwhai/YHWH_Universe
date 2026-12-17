@@ -10,7 +10,7 @@ uploaded), like the graphics setting.
 | `rocketsheep` | The RocketSheep | The original | Nothing: the game as built. Loads no extra code. |
 | `cartoonsheep` | CartoonSheep | Cel-shaded | Toon ramp with two hard bands and a rim band, thick violet outlines from depth and colour edges that thin with distance, saturated flat colour, a bright day sky with cotton clouds, outlined cartoon puffs, Fredoka lettering and sticker-style buttons. Chibi pilots with giant eyes. |
 | `hand-of-yhwh` | Hand of YHWH | Hand-drawn | Watercolour washes with wobbly light/shade edges, pigment granulation and pooling, pencil hatching in shade, an ink line that boils at 8 fps (still under reduced motion), paper grain, fibres and a warm vignette, a painted paper sky, ink-scribble puffs, Caveat and Patrick Hand lettering on an ink-wash sketchbook interface. Egg-shaped pilots with scribbled curls and stick legs. |
-| `real-sheep` | The Real Sheep | Realistic 3D | Physical materials (fleece sheen, brushed and polished metal, clear-coated paint, wet eyes, glass), an image-based sky environment, AgX tone mapping, 4K soft shadows, bloom on hot parts, a gentle lens (vignette, corner fringe) and film grain, skies graded toward daylight, Inter lettering on a quiet frosted-glass overlay. Its pilots are half human, half sheep: they stand upright with human proportions, wear their lock-displaced fleece like a thick jumper over chest, shoulders and thighs, and have bare sheep-skin forearms and shins, hands with three fingers and a thumb tipped with hoof-horn nails, cloven hooves for feet, a sheep's muzzle, ears and ridged ram horns, and forward-looking eyes with irises, brows and lips. Ambient occlusion is baked in. |
+| `real-sheep` | The Real Sheep | Realistic 3D | Physical materials (fleece sheen, brushed and polished metal, clear-coated paint, wet eyes, glass), an image-based sky environment, AgX tone mapping, 4K soft shadows, bloom on hot parts, a gentle lens (vignette, corner fringe) and film grain, skies graded toward daylight, Inter lettering on a quiet frosted-glass overlay. Its pilots are half human, half sheep: they stand upright with human proportions, wear their lock-displaced fleece like a thick jumper over chest, shoulders and thighs, and have bare sheep-skin forearms and shins, hands with three fingers and a thumb tipped with hoof-horn nails, cloven hooves for feet, a sheep's muzzle and ears, ridged horns where the pilot has them, and forward-looking eyes with irises, brows and lips. They wear real clothes cut to that body: sleeves, trousers, skirts, hats that sit on the head. A pilot keeps more of its look's own colours than the graded land round it, so a red jacket reads as red. Ambient occlusion is baked in. |
 
 ## How it is built
 
@@ -64,11 +64,31 @@ Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (152
 GLBs: 101 pilots, the pack, rocket, pad, four stations, the island kit, 33
 set pieces, 6 landmarks and 4 venues) and `sheep/` (101 wardrobe portraits).
 The 81 roster pilots (IDs 21-101, `art/fleecefall/universes/pilots.json`,
-copied from the character roster) are built from their written look by
-`parts.py`, so a new roster line becomes a model in all three styles. They
-are mapped as `ff.sheep.<id>` before the wardrobe lists them; `make()` only
-asks for one once the wardrobe offers it, and the portrait is `sheep/<id>.webp`
-(so the wardrobe entry's `art` is its id).
+copied from the character roster) are built from their written look, so a
+new roster line becomes a model in all three styles. They are mapped as
+`ff.sheep.<id>` before the wardrobe lists them; `make()` only asks for one
+once the wardrobe offers it, and the portrait is `sheep/<id>.webp` (so the
+wardrobe entry's `art` is its id).
+
+A look is read in two steps. `parts.py` turns the sentence into pieces (a
+racing helmet, striped overalls, a checkered flag, cherry blossom) and into
+traits of the body: horns only where the look names them and of the kind it
+names (a ram's curl, big, small, nubs, a shell spiral, a Jacob sheep's
+four), a dark face or a white muzzle, closed eyes, curls in two colours.
+`wear.py` then builds each piece on whichever body the universe gives the
+pilot, four-legged in CartoonSheep and Hand of YHWH, upright in The Real
+Sheep: a hat sits on the head's own hat frame and hides the curls it covers,
+a garment is cut to the fleece under it (with sleeves and legs, and with its
+stripes, panels or tiles cut into the cloth), and what the pilot holds goes
+to a hand or, on four legs, to the shoulder. What floats round a pilot
+(petals, planets, a galaxy swirl, a leaf to glide under) and what it rides
+(a board, a macaron, a lotus) is built too; a vehicle is not. The fleece
+that the clothes hide is removed, and a pilot over its triangle budget has
+its fleece thinned before anything else, so faces and clothes keep their
+shape. The wording of the looks, and the gallery pictures they describe
+(`docs/fleecefall/style/pilots-batch-*.jpg`), belong to the character
+roster; when a look changes there, copy it into `pilots.json` and rebuild
+that pilot.
 
 Sheep Devil (pilot 101, `devil`, Lowfold's wool baron) is the one roster
 pilot with a builder of his own, `devil()` in `sheep.py`: crimson fleece, a
