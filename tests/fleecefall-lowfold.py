@@ -9,7 +9,9 @@ sheep lands on a house roof, rings the bell on its ridge and walks down the
 slope; and the player's own things work in the city: the car wears its garage
 build and drives on its parts, worn boots make the sheep run faster, the chime
 points the guide at a Golden Bell and the boost trails a flame. The city tells
-its story, The Wool Run: Flint hails a newcomer, the guide leads to the story's
+its story, The Wool Run: Flint hails a newcomer, each figure stands under a
+name tag hung over its own top (Sheep Devil's over his horns, in each
+universe's model of him), the guide leads to the story's
 next job, a job is briefed over the radio and cut into by Sheep Devil, a medal
 opens its chapter on the results and on the city's card, and Sheep Devil has a
 word for a runner who walks up to Brimstone Mill. The story's later jobs open
@@ -176,6 +178,24 @@ def boss_seated(page, universe):
     pilots, so the check waits for that model and measures it."""
     wait(page, 'fleecefall.play.state.info.due.boss.model')
     return sits(info(page)['due']['boss'], universe)
+
+
+def tags(page, universe):
+    """A name tag hangs half a metre over the top of its figure, whatever the
+    figure is in this universe: read once Sheep Devil's tag hangs over his own
+    model at his mill, since a tag is hung again when its figure's model
+    arrives. Returns the tags by name."""
+    wait(page, 'fleecefall.play.state.info.tags.some((t) => t.who === "devil" && t.model)')
+    hung = info(page)['tags']
+    for t in hung:
+        assert abs(t['y'] - t['top'] - 0.5) < 1e-6 and 0.9 < t['top'] < 2.6, (universe, t)
+    return {t['who']: t for t in hung}
+
+
+def horns(mill, boss, universe):
+    """The tag at the mill hangs over the model the van's seat measured: the
+    same Sheep Devil, as tall at his mill as at the wheel."""
+    assert abs(mill['devil']['top'] - boss['shape'][1]) < 0.06, (universe, mill['devil'], boss)
 
 
 def loft_run(page):
@@ -373,6 +393,9 @@ with sync_playwright() as pw:
     story = i['story']
     assert story['count'] == 1 and story['next'] == 'first-run', story
     assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'halo', 'sheltie', 'urze', 'devil'] and story['vans'] == 2, story
+    # Each of them under a name tag, half a metre over whatever its top is.
+    house_mill = tags(page, 'rocketsheep')
+    assert list(house_mill) == story['folk'], house_mill
     # The later jobs are not on the street yet; Flock Taxi and The Runaround, jobs beside the story, are.
     assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts', 'flock-taxi', 'runaround'], story
     wait(page, '(window.__toasts || []).some((line) => line.includes("Find me at the post depot"))')
@@ -511,6 +534,7 @@ with sync_playwright() as pw:
         i = info(page)
         assert i['universe'] == universe and i['kit']['roof'] == kind, i
         assert 'devil' in i['story']['folk'] and i['story']['vans'] == 2, i['story']
+        mill = tags(page, universe)
         page.evaluate('fleecefall.play.fast(8)')
         page.evaluate('fleecefall.play.teleport(-27, -143.5, 0, 16)')
         wait(page, 'fleecefall.play.state.info.grounded && fleecefall.play.state.info.y > 9')
@@ -542,7 +566,7 @@ with sync_playwright() as pw:
         # Sheep Devil drives his own van in Devil's Due, in this universe's model of him.
         page.evaluate('fleecefall.play.start("lowfold", "devils-due")')
         in_game(page, 'devils-due')
-        boss_seated(page, universe)
+        horns(mill, boss_seated(page, universe), universe)
         snap(page, universe + '-boss')
         page.evaluate('fleecefall.play.leave()')
     page.goto(ff + '?universe=rocketsheep')
@@ -696,7 +720,7 @@ with sync_playwright() as pw:
     assert i['car'] == 'own' and i['due']['pages'] == 0 and abs(i['due']['s'] - 42) < 1e-6 and abs(i['due']['x'] - 66) < 1e-6, i
     assert 'devil' not in i['story']['folk'] and heard(page, 'Inspector Collie', 'ledger') and 'ledger' in i['story']['said'], (i['story'], toasts(page))
     # He drives it himself, seen through its glass, his horns under the roof.
-    boss_seated(page, 'rocketsheep')
+    horns(house_mill, boss_seated(page, 'rocketsheep'), 'rocketsheep')
     snap(page, 'devils-due')
     wait(page, 'fleecefall.play.state.info.time > 0')
     wait(page, 'fleecefall.play.state.info.due.s > 50')

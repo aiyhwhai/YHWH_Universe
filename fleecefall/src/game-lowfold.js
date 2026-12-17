@@ -134,10 +134,8 @@ export async function create(api, start) {
   // as is a round sheep in every universe.
   const uprightPilots = F.kit.pilot === "upright";
   const sitBox = new T.Box3(), sitPart = new T.Box3(), sitInv = new T.Matrix4(), sitSize = new T.Vector3();
-  function shapeOf(node) {
-    // Measured for the stand-in, and again once the universe's own model has arrived.
-    const u = node.userData;
-    if (u.sat && u.sat.standIn === !!u.placeholder) return u.sat;
+  // The box of a figure's meshes in the figure's own measure (its name tag is no mesh).
+  function boxOf(node) {
     node.updateWorldMatrix(true, true);
     sitInv.copy(node.matrixWorld).invert();
     sitBox.makeEmpty();
@@ -146,7 +144,14 @@ export async function create(api, start) {
       if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
       sitBox.union(sitPart.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld).applyMatrix4(sitInv));
     });
-    const { x: w, y: h, z: d } = sitBox.isEmpty() ? sitSize.set(1, 1, 1) : sitBox.getSize(sitSize);
+    return sitBox;
+  }
+  function shapeOf(node) {
+    // Measured for the stand-in, and again once the universe's own model has arrived.
+    const u = node.userData;
+    if (u.sat && u.sat.standIn === !!u.placeholder) return u.sat;
+    const box = boxOf(node);
+    const { x: w, y: h, z: d } = box.isEmpty() ? sitSize.set(1, 1, 1) : box.getSize(sitSize);
     return (u.sat = { standIn: !!u.placeholder, w, h, d });
   }
   function sit(node, c, x, round) {
@@ -239,14 +244,27 @@ export async function create(api, start) {
     api.sfx("tick");
     api.toast(`<b>${api.esc(cast[who].name)}</b><small>${api.esc(t(line))}</small>`, { ms });
   }
+  // A name tag hangs half a metre over the top of its figure, whatever that is:
+  // a bare head, a party hat, the Inspector's cap or Sheep Devil's horns. It
+  // is hung over the stand-in a figure starts as, and hung again when the
+  // universe's own model of it has arrived. The half metre is in the figure's
+  // own measure, like the tag itself: Sheep Devil's are a quarter larger.
+  const TAG = 0.5;
+  function hang(f) {
+    f.hung = !!f.node.userData.placeholder;
+    const box = boxOf(f.node);
+    f.top = box.isEmpty() ? 1.6 : box.max.y;
+    f.tag.position.y = f.top + TAG;
+  }
   function person(who, [x, z], node, yaw = 0) {
     node.position.set(x, 0, z);
     node.rotation.y = yaw;
     const tag = label(cast[who].name, { size: 40, width: 1.05 });
-    tag.position.y = who === "devil" ? 2.7 : 2.1;
     node.add(tag);
     dyn.add(node);
-    folk.push({ who, x, z, r: 0.7, node, yaw });
+    const f = { who, x, z, r: 0.7, node, yaw, tag };
+    hang(f);
+    folk.push(f);
     return node;
   }
   if (roam) {
@@ -661,6 +679,8 @@ export async function create(api, start) {
       own: { key: own.key, paint: own.paint, top: own.top, accel: own.accel, grip: own.grip, brake: own.brake, tank: own.tank, charge: own.charge, look: own.look },
       perks: { run: perk.run, jump: perk.jump, fuel: perk.fuel, tank: perk.tank, charge: perk.charge, fuss: perk.fuss, chime: perk.chime, worn: perk.worn.map((w) => w.id) },
       story: { count: tale.count, next: tale.next?.id ?? null, said, lines: saidN, folk: folk.map((f) => f.who), vans: traffic.filter((c) => c.van).length, marks: lifeMarks.map((m) => m.event) },
+      // Each figure's name tag: the top it was hung over, the tag's own height, and whether that was the universe's model yet.
+      tags: folk.map((f) => ({ who: f.who, top: f.top, y: f.tag.position.y, model: !f.hung })),
       drop: job.drop ? { bales: [...job.drop.bales], load: job.drop.load.length, vans: job.drop.vans.map((v) => [v.x, v.z]) } : null,
       loft: job.route ? { start: job.route.start, stops: job.route.stops } : null,
       // How the pilot at the wheel is drawn (see `sat`), and the cabin it sits in: the car's bench, its
@@ -1286,6 +1306,7 @@ export async function create(api, start) {
       const want = d < 14 ? Math.atan2(dx, dz) : f.who === "devil" ? Math.PI : 0;
       f.yaw += wrap(want - f.yaw) * Math.min(1, dt * 4);
       f.node.rotation.y = f.yaw;
+      if (f.hung !== !!f.node.userData.placeholder) hang(f);
       const rig$ = f.node.userData.rig;
       if (rig$?.body) rig$.body.position.y = Math.abs(Math.sin(s * 1.7 + f.x)) * 0.03;
       // Sheep Devil's tail sways as he keeps watch (models.js; no other pilot has one).
