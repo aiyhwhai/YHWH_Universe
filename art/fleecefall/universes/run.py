@@ -62,14 +62,16 @@ def job_sheep(style, ids, preview=False):
     if os.path.exists(mp):
         meta = json.load(open(mp))
     budget = {"cartoon": 16000, "hand": 16000, "real": 24000}[style]
+    # The astronaut's glass helmet costs bytes the triangle count doesn't show.
+    budget_for = lambda sid: budget - 2000 if style == "real" and sid in ("astro", "rocket", "bubble") else budget
     for sid in ids:
         t0 = time.time()
         reset()
         try:
             root, body, head, seat = SH.build(style, sid)
             n0 = tris(body) + tris(head)
-            if n0 > budget:
-                r = budget / n0
+            if n0 > budget_for(sid):
+                r = budget_for(sid) / n0
                 decimate(body, int(tris(body) * r))
                 decimate(head, int(tris(head) * r))
             if style == "real":
@@ -81,7 +83,8 @@ def job_sheep(style, ids, preview=False):
             meta[sid] = dict(node=BY_ID[sid]["node"], tris=tris(body) + tris(head), bytes=size, pack=seat)
             log(sid, meta[sid], round(time.time() - t0, 1), "s")
             if preview:
-                preview_stage(style)
+                # The Real Sheep stand upright: frame the whole figure.
+                preview_stage(style, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
                 render(os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
         except Exception:
             traceback.print_exc()
@@ -175,7 +178,8 @@ def job_card(style):
         root.location = (x * 0.78 + fwd * 0.62, x * 0.62 - fwd * 0.78, 0)
         root.rotation_euler = (0, 0, face + fan)
         objs += [body, head]
-    preview_stage(style, target=(0, 0, 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
+    # The Real Sheep stand upright, so their row is framed a little higher.
+    preview_stage(style, target=(0, 0, 1.15 if style == "real" else 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
     if style == "hand":
         freestyle(2.4)
     render(os.path.join(out_dir(style, "cards"), "card.png"))

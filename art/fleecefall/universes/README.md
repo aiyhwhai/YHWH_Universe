@@ -12,7 +12,7 @@ the game uses them.
 | `cast.py` | The twenty wardrobe pilots (colours, GLB node names, signature pieces, portrait names) plus the eighty roster pilots read from `pilots.json`. Shared by all universes. |
 | `pilots.json` | The roster's pilots 21-100 (name, id, group, written look, colours), copied from the project's character roster. |
 | `parts.py` | Reads a roster pilot's written look clause by clause (colours, eyes, horns, garments, headwear, held and worn pieces) and builds those pieces on the pilot in each style. |
-| `sheep.py` | The three pilot builders (chibi, sketchbook, anatomical) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool. |
+| `sheep.py` | The three pilot builders (chibi, sketchbook, and The Real Sheep's upright half-human sheep) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool. |
 | `props.py` | Pack, rocket, pad, the four stations, the island kit, 33 set pieces, 6 landmarks and 4 venues, per universe. |
 | `run.py` | Background-Blender entry: `sheep`, `props`, `portraits` and `card` jobs, preview studios per universe. |
 | `install.mjs` | Shrinks the GLBs with glTF Transform, copies them into `assets/fleecefall/universes/<id>/models/` and writes `fleecefall/universes/<id>/models.json`. |

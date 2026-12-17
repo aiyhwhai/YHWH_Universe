@@ -141,7 +141,7 @@ def build(S, A, C, P, style):
     head, body = P["head"], P["body"]
     top_z = H.z + hs.z  # top of the head
     hat_on = False
-    side = A["B"] + V(bs.x * 0.95, -bs.y * 0.35, -bs.z * 0.15)  # where a held prop sits
+    side = A.get("hand") or A["B"] + V(bs.x * 0.95, -bs.y * 0.35, -bs.z * 0.15)  # where a held prop sits
 
     def col(c, i=0):
         return RAINBOW[i % len(RAINBOW)] if c == "rainbow" else c
