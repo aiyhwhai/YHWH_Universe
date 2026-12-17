@@ -151,6 +151,11 @@ with sync_playwright() as pw:
 
     # Portuguese, for a Portuguese browser.
     assert not errors, errors
+    # A page that has done its part is closed before the next one opens. Every
+    # open page keeps drawing its island, and a CI runner draws in software, so
+    # three pages at once left the last one a third of the frames: its rocket
+    # repair (44 frames at least) then took longer than the 90 seconds allowed.
+    ctx.close()
     pt = browser.new_context(bypass_csp=True, viewport={'width': 1280, 'height': 800}, locale='pt-PT').new_page()
     pt.on('pageerror', lambda e: errors.append(str(e)))
     # Skipping the tutorial repairs the rocket on screen; a CI runner draws it in software.
@@ -169,6 +174,7 @@ with sync_playwright() as pw:
     pt.click('[data-act="shop-tab"][data-tab="forge"]')
     assert 'Forja' in pt.inner_text('#panelBody')
     print('The shop speaks European Portuguese')
+    pt.context.close()
 
     # D7 and T30: stamps, missions and eggs from the classic game come home once.
     old = '{"bag":{"credits":20,"pilots":[{"xp":70}]},"done":["passport-tennis","quest-rescue"]}'
