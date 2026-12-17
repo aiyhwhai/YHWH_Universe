@@ -4,13 +4,13 @@
 // anything hot, a gentle lens: vignette, a touch of chromatic fringe at the
 // corners and fine film grain. Districts keep their mood, graded toward
 // natural daylight.
-import { T } from "../../src/models.js?v=792acada311a";
-import { keep, kindOf, carry, restyler, patch, createFinisher, createBloom, finishMaterial, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=adaede0728b9";
+import { T } from "../../src/models.js?v=f01b07707171";
+import { keep, kindOf, carry, restyler, patch, createFinisher, createBloom, finishMaterial, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=564784305bc4";
 
 // Physical presets per material class (from the Blender sources' ff_kind).
 const PRESET = {
   wool: { roughness: 0.92, metalness: 0, sheen: 1, sheenRoughness: 0.55, sheenTint: 0.9 },
-  skin: { roughness: 0.55, metalness: 0, sheen: 0.25, sheenRoughness: 0.4, clearcoat: 0.08 },
+  skin: { roughness: 0.55, metalness: 0, sheen: 0.25, sheenRoughness: 0.4, sheenTint: 0.6, clearcoat: 0.08 },
   eye: { roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02 },
   horn: { roughness: 0.42, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.3 },
   hoof: { roughness: 0.5, metalness: 0 },
@@ -73,7 +73,10 @@ export function createLook({ phone, reducedMotion, universe }) {
     if (pre.sheen) {
       p.sheen = pre.sheen;
       p.sheenRoughness = pre.sheenRoughness;
-      p.sheenColor.copy(p.color).lerp(new T.Color("#ffffff"), 1 - pre.sheenTint);
+      // sheenTint: how far the sheen takes the surface's own colour (1)
+      // rather than white (0). Without one the colour would not be a
+      // number, and the surface would draw black.
+      p.sheenColor.copy(p.color).lerp(new T.Color("#ffffff"), 1 - (pre.sheenTint ?? 1));
     }
     // Real colour is never candy: pull saturation and value toward nature
     // (the Real Sheep's own models are already graded in Blender).

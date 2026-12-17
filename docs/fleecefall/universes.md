@@ -48,21 +48,40 @@ uploaded), like the graphics setting.
   the game swaps the art in with no code of its own. The rig contract is the
   same: pilots name their head node and pack seat, the rocket its paint and
   flame, the pad its twelve lights, venues their sign (`Venue_Top`); pieces
-  and landmarks name their moving parts `spin`, `jet` and `cloth`.
+  and landmarks name their moving parts `spin`, `jet` and `cloth`. A pilot
+  may name one more part by its node, and it joins the rig under that name:
+  Sheep Devil's `tail` (`SheepDevil_Tail`, pivoted where it leaves the body).
+  `swishTail(rig, t, stride, pace, still)` in `models.js` moves it, a lazy
+  sway at rest and a wider flick in step with a run, held still under
+  reduced motion; `player.js` calls it every frame, and it leaves a rig
+  with no tail alone, so any loop that walks a pilot can call it too.
 - The engine needs three hooks only: `createEngine(canvas, { look })`,
   `particles(scene, max, look)`, and `setSky`/`setFog` deferring to the look.
 
 ## Assets
 
-Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (151
-GLBs: 100 pilots, the pack, rocket, pad, four stations, the island kit, 33
-set pieces, 6 landmarks and 4 venues) and `sheep/` (100 wardrobe portraits).
-The 80 roster pilots (IDs 21-100, `art/fleecefall/universes/pilots.json`,
+Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (152
+GLBs: 101 pilots, the pack, rocket, pad, four stations, the island kit, 33
+set pieces, 6 landmarks and 4 venues) and `sheep/` (101 wardrobe portraits).
+The 81 roster pilots (IDs 21-101, `art/fleecefall/universes/pilots.json`,
 copied from the character roster) are built from their written look by
 `parts.py`, so a new roster line becomes a model in all three styles. They
 are mapped as `ff.sheep.<id>` before the wardrobe lists them; `make()` only
 asks for one once the wardrobe offers it, and the portrait is `sheep/<id>.webp`
 (so the wardrobe entry's `art` is its id).
+
+Sheep Devil (pilot 101, `devil`, Lowfold's wool baron) is the one roster
+pilot with a builder of his own, `devil()` in `sheep.py`: crimson fleece, a
+dark face, yellow slit eyes under a scowl, tall black horns hooked in at the
+tip, a black goatee, a black cape with a high gold-piped collar, a gold chain
+with a bobbin of his own wool, and a whip tail with an arrowhead. The cape
+lies over his back in CartoonSheep and Hand of YHWH and hangs from his
+shoulders in The Real Sheep, where he stands upright like everyone else; the
+pack sits on the cape. He is mapped as `ff.sheep.devil` with the usual rig
+(`SheepDevil_Head`, a pack seat) and his tail as a part of its own
+(`rig.tail`), which swishes as he stands and walks (`swishTail`), so
+Lowfold can draw him as a pilot wherever a universe maps him and keep the
+tail alive with the same call.
 `assets/fleecefall/universes/cards/` holds the four switcher cards and
 `fonts/` the four OFL fonts (see its README).
 
@@ -79,3 +98,9 @@ that exist at their cache version, triangle and size budgets, allowed glTF
 extensions, rigs the game drives, a portrait for every pilot and a card for
 every universe. After replacing GLBs run
 `node tests/fleecefall-universes.test.mjs --write`.
+
+It also checks that every material preset of The Real Sheep with a sheen
+names its `sheenTint` (how far the sheen takes the surface's own colour, 1,
+rather than white, 0). A sheen with no tint has a colour that is not a
+number, which three.js draws as flat black: that is how every pilot's skin
+went black there until the skin preset got its tint.

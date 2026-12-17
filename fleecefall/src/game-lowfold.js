@@ -24,8 +24,8 @@ import {
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
 } from "./lowfold-data.js?v=6810168a9bf7";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble } from "./lowfold-story.js?v=8a5ea50223df";
-import { label, dispose as release } from "./models.js?v=792acada311a";
-import { wearOutfit, partColors } from "./looks.js?v=163a4c25cc37";
+import { label, dispose as release } from "./models.js?v=f01b07707171";
+import { wearOutfit, partColors } from "./looks.js?v=094e8aeab413";
 import { t } from "./strings.js?v=3503204c4125";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
