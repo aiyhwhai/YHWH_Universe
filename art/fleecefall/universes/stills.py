@@ -2,7 +2,10 @@
 universe switcher cards (640x360 WebP), plus The RocketSheep's card built
 from its own portraits.
 
-    python3 art/fleecefall/universes/stills.py <exports> [cartoonsheep,hand-of-yhwh,real-sheep]
+    python3 art/fleecefall/universes/stills.py <exports> [cartoonsheep,hand-of-yhwh,real-sheep] [portrait,...]
+
+With a third argument only those portraits are converted (a new pilot's, say)
+and the cards are left alone.
 """
 import os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageEnhance
@@ -11,6 +14,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 repo = os.path.normpath(os.path.join(here, "../../.."))
 exports = sys.argv[1]
 ids = sys.argv[2].split(",") if len(sys.argv) > 2 else ["cartoonsheep", "hand-of-yhwh", "real-sheep"]
+only = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else None
 cards = os.path.join(repo, "assets/fleecefall/universes/cards")
 os.makedirs(cards, exist_ok=True)
 
@@ -20,7 +24,7 @@ for uid in ids:
     os.makedirs(dst, exist_ok=True)
     n = 0
     for f in sorted(os.listdir(src)) if os.path.isdir(src) else []:
-        if f.endswith(".png"):
+        if f.endswith(".png") and (only is None or f[:-4] in only):
             im = Image.open(os.path.join(src, f)).convert("RGB")
             if uid == "real-sheep":
                 # A photographer's grade: set the black and white points on
@@ -31,13 +35,15 @@ for uid in ids:
             im.save(os.path.join(dst, f[:-4] + ".webp"), quality=86, method=6)
             n += 1
     card = os.path.join(exports, uid, "cards", "card.png")
-    if os.path.exists(card):
+    if only is None and os.path.exists(card):
         im = Image.open(card).convert("RGB")
         if uid == "real-sheep":
             im = ImageEnhance.Color(ImageOps.autocontrast(im, cutoff=(2, 0.5))).enhance(1.3)
         im = im.resize((640, 360), Image.LANCZOS)
         im.save(os.path.join(cards, uid + ".webp"), quality=84, method=6)
-    print(uid, n, "portraits", "card" if os.path.exists(card) else "no card")
+    print(uid, n, "portraits", "cards kept" if only else "card" if os.path.exists(card) else "no card")
+if only:
+    sys.exit(0)
 
 # The RocketSheep: its own three portraits on its night-to-pink sky.
 orig = os.path.join(repo, "assets/fleecefall/sheep")

@@ -54,15 +54,26 @@ uploaded), like the graphics setting.
 
 ## Assets
 
-Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (151
-GLBs: 100 pilots, the pack, rocket, pad, four stations, the island kit, 33
-set pieces, 6 landmarks and 4 venues) and `sheep/` (100 wardrobe portraits).
-The 80 roster pilots (IDs 21-100, `art/fleecefall/universes/pilots.json`,
+Per universe, under `assets/fleecefall/universes/<id>/`: `models/` (152
+GLBs: 101 pilots, the pack, rocket, pad, four stations, the island kit, 33
+set pieces, 6 landmarks and 4 venues) and `sheep/` (101 wardrobe portraits).
+The 81 roster pilots (IDs 21-101, `art/fleecefall/universes/pilots.json`,
 copied from the character roster) are built from their written look by
 `parts.py`, so a new roster line becomes a model in all three styles. They
 are mapped as `ff.sheep.<id>` before the wardrobe lists them; `make()` only
 asks for one once the wardrobe offers it, and the portrait is `sheep/<id>.webp`
 (so the wardrobe entry's `art` is its id).
+
+Sheep Devil (pilot 101, `devil`, Lowfold's wool baron) is the one roster
+pilot with a builder of his own, `devil()` in `sheep.py`: crimson fleece, a
+dark face, yellow slit eyes under a scowl, tall black horns hooked in at the
+tip, a black goatee, a black cape with a high gold-piped collar, a gold chain
+with a bobbin of his own wool, and a whip tail with an arrowhead. The cape
+lies over his back in CartoonSheep and Hand of YHWH and hangs from his
+shoulders in The Real Sheep, where he stands upright like everyone else; the
+pack sits on the cape. He is mapped as `ff.sheep.devil` with the usual rig
+(`SheepDevil_Head`, a pack seat), so Lowfold can draw him as a pilot wherever
+a universe maps him.
 `assets/fleecefall/universes/cards/` holds the four switcher cards and
 `fonts/` the four OFL fonts (see its README).
 

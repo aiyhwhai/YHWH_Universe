@@ -35,6 +35,15 @@ try:
     NEW = cast_entries([c["node"] for c in CAST])
 except Exception:
     NEW = []
+# Roster pilots with a look of their own in sheep.py, in place of parts.py's
+# reading of their sentence. Sheep Devil (pilot 101) is the wool baron of
+# Lowfold: sheep.devil() dresses him.
+DEDICATED = {
+    "devil": dict(look="devil", horns=False, mean=True, slit=True, sclera="#ffd23f", iris="#ff9d1c", eyeglow=True, tailpuff=False, facelight=0.24,
+                  keep=("#b3202a", "#15111a", "#b3261e")),
+}
+for _c in NEW:
+    _c.update(DEDICATED.get(_c["id"], {}))
 ALL = CAST + NEW
 BY_ID = {c["id"]: c for c in ALL}
 BY_NODE = {c["node"]: c for c in ALL}

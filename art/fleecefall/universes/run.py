@@ -42,7 +42,7 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
 
 def pick(ids):
     """all = the first twenty, new = the roster's pilots, g:<group> = one
-    roster group (sport, race, wild, hero, sweet, isle, orig), else ids."""
+    roster group (sport, race, wild, hero, sweet, isle, orig, low), else ids."""
     from cast import CAST, NEW
     if ids == ["all"]:
         return [c["id"] for c in CAST]

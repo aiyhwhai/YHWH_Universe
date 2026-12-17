@@ -107,6 +107,7 @@
   "ff.sheep.saffron": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-saffron.glb?v=2eb6a70f15ec","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Saffron_Head","pack":[0,1.2,-0.648]}},
   "ff.sheep.onyx": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-onyx.glb?v=b14d90ead8b5","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Onyx_Head","pack":[0,1.2,-0.634]}},
   "ff.sheep.astral": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-astral.glb?v=3c366975b7ec","scale":0.58,"y":0,"lazy":true,"rig":{"head":"AstralCrown_Head","pack":[0,1.2,-0.623]}},
+  "ff.sheep.devil": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-devil.glb?v=745350460701","scale":0.58,"y":0,"lazy":true,"rig":{"head":"SheepDevil_Head","pack":[0,1.2,-0.724]}},
   "ff.landmark.moonpool": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/landmark-moonpool.glb?v=374ddafad2aa","scale":1,"y":0,"lazy":true},
   "ff.landmark.sky": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/landmark-sky.glb?v=0b8f6e02fae4","scale":1,"y":0,"lazy":true},
   "ff.landmark.speed": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/landmark-speed.glb?v=fda05f240af9","scale":1,"y":0,"lazy":true},

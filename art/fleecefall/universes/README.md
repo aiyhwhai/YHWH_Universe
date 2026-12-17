@@ -7,16 +7,16 @@ the game uses them.
 
 | File | What it holds |
 | --- | --- |
-| `common.py` | Mesh, material, modifier, light, camera, render and glTF export helpers; `mat()` writes the material class (`ff_kind`) into glTF extras; `bake_ao()` bakes Cycles ambient occlusion into vertex colours. |
+| `common.py` | Mesh, material, modifier, light, camera, render and glTF export helpers; `mat()` writes the material class (`ff_kind`) into glTF extras; `bake_ao()` bakes Cycles ambient occlusion into vertex colours; `sheet()` makes cloth from a function, `cut()` slices a mesh on a plane, `surface_point()` and `hit_any()` find where a ray lands on what is already built. |
 | `kits.py` | One kit per universe: `CartoonKit` (saturated, big bevels, flat "CS" materials), `HandKit` (pigment palette, matte "HY" materials, jittered surfaces, ink stroke ribbons) and `RealKit` (graded colour, physical "RS" presets per class). |
-| `cast.py` | The twenty wardrobe pilots (colours, GLB node names, signature pieces, portrait names) plus the eighty roster pilots read from `pilots.json`. Shared by all universes. |
-| `pilots.json` | The roster's pilots 21-100 (name, id, group, written look, colours), copied from the project's character roster. |
+| `cast.py` | The twenty wardrobe pilots (colours, GLB node names, signature pieces, portrait names) plus the roster pilots read from `pilots.json`. `DEDICATED` names the roster pilots who get a builder of their own instead of `parts.py` (Sheep Devil), with the flags the three body builders read (`mean`, `slit`, `sclera`, `eyeglow`, `facelight`) and the colours a universe must `keep` as given. Shared by all universes. |
+| `pilots.json` | The roster's pilots 21-101 (name, id, group, written look, colours), copied from the project's character roster. |
 | `parts.py` | Reads a roster pilot's written look clause by clause (colours, eyes, horns, garments, headwear, held and worn pieces) and builds those pieces on the pilot in each style. |
-| `sheep.py` | The three pilot builders (chibi, sketchbook, and The Real Sheep's upright half-human sheep) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool. |
+| `sheep.py` | The three pilot builders (chibi, sketchbook, and The Real Sheep's upright half-human sheep) and the signature accessories of the twenty wardrobe looks (roster looks go through `parts.py`), with the pack seat found on the wool, or on what the pilot wears over it. `devil()` dresses Sheep Devil, pilot 101: hooked black horns, a goatee, a cape with a high gold-piped collar that drapes over whatever body the universe gave him, a gold chain with a bobbin, and the arrow tail. |
 | `props.py` | Pack, rocket, pad, the four stations, the island kit, 33 set pieces, 6 landmarks and 4 venues, per universe. |
 | `run.py` | Background-Blender entry: `sheep`, `props`, `portraits` and `card` jobs, preview studios per universe. |
 | `install.mjs` | Shrinks the GLBs with glTF Transform, copies them into `assets/fleecefall/universes/<id>/models/` and writes `fleecefall/universes/<id>/models.json`. |
-| `stills.py` | Turns the rendered portraits and cards into the game's WebP files (and composes The RocketSheep's card from its own portraits). |
+| `stills.py` | Turns the rendered portraits and cards into the game's WebP files (and composes The RocketSheep's card from its own portraits). A third argument converts only the portraits it names. |
 
 ## Rebuilding
 
@@ -24,13 +24,13 @@ the game uses them.
 # On the machine with Blender (outputs go to $FF_UNIVERSES or next to src/):
 blender -b --factory-startup -noaudio --python run.py -- sheep  cartoon all preview
 blender -b --factory-startup -noaudio --python run.py -- props  cartoon all preview
-blender -b --factory-startup -noaudio --python run.py -- sheep  cartoon new preview   # the 80 roster pilots (or g:<group>)
+blender -b --factory-startup -noaudio --python run.py -- sheep  cartoon new preview   # the roster pilots (or g:<group>, or ids: devil,pepper)
 blender -b --factory-startup -noaudio --python run.py -- portraits cartoon all
 blender -b --factory-startup -noaudio --python run.py -- portraits cartoon new
 blender -b --factory-startup -noaudio --python run.py -- card   cartoon
 # styles: cartoon, hand, real. Then, in the repository:
 GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <outputs> cartoon
-python3 art/fleecefall/universes/stills.py <outputs>
+python3 art/fleecefall/universes/stills.py <outputs>          # or: <outputs> <universes> <portraits> for a few
 node tests/fleecefall-universes.test.mjs --write
 ```
 
