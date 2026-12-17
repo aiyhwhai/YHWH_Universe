@@ -149,6 +149,9 @@ test("medals for every event", () => {
   assert.deepEqual([[5, 10], [6, 129], [6, 85], [6, 60], [6, 61]].map(([n, t]) => L.loftTier(n, t)), [0, 1, 2, 3, 2]);
   assert.deepEqual([[3, 10], [4, 90], [4, 60], [4, 42], [4, 43]].map(([n, t]) => L.dueTier(n, t)), [0, 1, 2, 3, 2]);
   assert.deepEqual([[5, 10], [6, 239], [6, 160], [6, 120], [6, 121]].map(([n, t]) => L.taxiTier(n, t)), [0, 1, 2, 3, 2]);
+  // The Runaround is points: a thousand, less a hundred a herd, for a drill seen through to its end.
+  assert.deepEqual([0, 1, 3, 4, 6, 7, 10, 12].map(L.drillPoints), [1000, 900, 700, 600, 400, 300, 0, 0]);
+  assert.deepEqual([[0, 80], [1, 80], [3, 80], [4, 80], [6, 80], [7, 80], [0, 79.9]].map(([n, t]) => L.drillTier(n, t)), [3, 2, 2, 1, 1, 0, 0]);
 });
 
 test("lambs bolt from a sheep that comes close, tire, and stay in the park", () => {
@@ -548,7 +551,7 @@ test("every chapter has its job, every job its giver and its lines", async () =>
   const told = W.chapters.filter((c) => c.job).map((c) => c.job);
   // One chapter a job of the story; a job beside it (`aside`) has none.
   const beside = Object.keys(W.jobs).filter((id) => W.jobs[id].aside);
-  assert.deepEqual(beside, ["flock-taxi"]);
+  assert.deepEqual(beside, ["flock-taxi", "runaround"]);
   assert.deepEqual([...told].sort(), Object.keys(W.jobs).filter((id) => !W.jobs[id].aside).sort(), "one chapter a job");
   for (const c of W.chapters) {
     for (const k of ["title", "text", "goal"]) assert.ok(typeof c[k] === "string" && c[k].length > 8, c.id + " " + k);
@@ -575,6 +578,7 @@ test("every chapter has its job, every job its giver and its lines", async () =>
   assert.equal(W.cast.devil.name, "Sheep Devil");
   assert.equal(W.cast.devil.look, "devil", "Sheep Devil is pilot 101");
   assert.equal(W.cast.collie.look, undefined);
+  assert.equal(W.cast.sheltie.look, undefined, "nor is the sergeant who trains the rookies");
   assert.ok(W.taunts.length >= 3 && W.hello && W.grumble && W.twin && W.end);
 });
 
@@ -1052,9 +1056,9 @@ test("Devil's Due: the stock car, driven along his road, takes all four pages be
 test("Flock Taxi is a paying job of the city beside the story: open from the first day, and no chapter", () => {
   const ev = eventOf("lowfold", "flock-taxi");
   assert.ok(ev && !ev.practice && ev.group === "city" && ev.name === "Flock Taxi");
-  assert.deepEqual(catalogue.lowfold.filter((e) => e.group === "city").map((e) => e.id), ["harbour-sprint", "ridge-stunts", "flock-taxi"]);
+  assert.deepEqual(catalogue.lowfold.filter((e) => e.group === "city").map((e) => e.id), ["harbour-sprint", "ridge-stunts", "flock-taxi", "runaround"]);
   assert.equal(eventOf("lowfold", "ridge-stunts").next, "flock-taxi");
-  assert.equal(ev.next, null, "the last of its group");
+  assert.equal(ev.next, "runaround");
   assert.ok(medalKey("lowfold/flock-taxi") && L.eventText["flock-taxi"]);
   const j = W.jobs["flock-taxi"];
   assert.ok(j.aside && !j.after && !j.why);
@@ -1214,6 +1218,407 @@ test("Flock Taxi: a cab that follows the guide and stops at every kerb drives al
   assert.ok(L.taxiTier(s.n, time) >= 2, `silver or better: ${time.toFixed(1)} s with ${s.jolts} dropped stitch(es)`);
   assert.ok(s.jolts <= 1, "a careful cab keeps its fares' knitting: " + s.jolts);
   assert.ok(t > 80, "and it is a shift, not a hop: " + t.toFixed(1));
+});
+
+// ---- The Sheepdog Patrol finds its way; The Runaround ------------------------------------
+const ways = L.carWays(lots);
+const FIT = 2.8; // a car's width against walls: twice the 1.4 m the city keeps a car's middle off them
+
+test("the Patrol's map of the city: every lot a wall, and lots no car fits between one block to drive round", () => {
+  assert.ok(Object.isFrozen(ways) && Object.isFrozen(ways.walls) && Object.isFrozen(ways.blocks));
+  assert.equal(ways.lots, lots);
+  assert.equal(ways.walls.length, lots.length);
+  lots.forEach((l, i) => assert.deepEqual(ways.walls[i], { x0: l.x - l.w / 2, x1: l.x + l.w / 2, z0: l.z - l.d / 2, z1: l.z + l.d / 2 }));
+  // Every wall is part of one block, and a car fits between any two blocks.
+  const holds = (b, w) => w.x0 >= b.x0 && w.x1 <= b.x1 && w.z0 >= b.z0 && w.z1 <= b.z1;
+  for (const w of ways.walls) assert.equal(ways.blocks.filter((b) => holds(b, w)).length, 1);
+  ways.blocks.forEach((a, i) =>
+    ways.blocks.forEach((b, j) => {
+      if (i < j) assert.ok(a.x0 - b.x1 >= FIT || b.x0 - a.x1 >= FIT || a.z0 - b.z1 >= FIT || b.z0 - a.z1 >= FIT, `a car fits between blocks ${i} and ${j}`);
+    }),
+  );
+  assert.ok(ways.blocks.length < ways.walls.length);
+  const inBlock = (bx, bz) => ways.blocks.filter((b) => Math.abs((b.x0 + b.x1) / 2 - L.blockCentre(bx)) < L.LOT && Math.abs((b.z0 + b.z1) / 2 - L.blockCentre(bz)) < L.LOT);
+  // The kennel's block: four houses two metres apart, so one thing to drive round.
+  const [kx, kz] = L.KENNEL.map(L.blockCentre);
+  assert.equal(lots.filter((l) => l.bx === L.KENNEL[0] && l.bz === L.KENNEL[1]).length, 4);
+  assert.deepEqual(inBlock(...L.KENNEL), [{ x0: kx - 16, x1: kx + 16, z0: kz - 16, z1: kz + 16 }]);
+  // The market square's four shops stand round an open middle: four, and a car drives between them.
+  assert.equal(inBlock(2, 2).length, 4);
+  assert.ok(clearOf(L.blockCentre(2), L.blockCentre(2), 6));
+  // A quay block's sheds leave a lane between them that a car just fits.
+  for (let bx = 0; bx < L.BLOCKS; bx++) {
+    const [a, b] = inBlock(bx, 5).sort((u, v) => u.z0 - v.z0);
+    assert.equal(inBlock(bx, 5).length, 2, "quay block " + bx);
+    assert.ok(b.z0 - a.z1 >= FIT && b.z0 - a.z1 < 5, "the lane is " + (b.z0 - a.z1) + " m wide");
+  }
+});
+
+test("a patrol car steers straight at what it is after, and round the block that stands in the way", () => {
+  const H = L.hunt;
+  const [kx, kz] = L.KENNEL.map(L.blockCentre);
+  const west = L.line(L.KENNEL[0]), east = L.line(L.KENNEL[0] + 1);
+  // Nothing in the way: at the goal itself.
+  const along = { x: west, z: 100 };
+  assert.equal(L.chaseAim(ways, { x: west, z: -100 }, along), along);
+  // Across the kennel's block: the corner on the shorter side, `out` metres off it.
+  const corner = (sx, sz) => ({ x: kx + sx * (16 + H.out), z: kz + sz * (16 + H.out) });
+  const same = (a, b) => near(a.x, b.x) && near(a.z, b.z);
+  const north = { x: east, z: kz - 8 }, south = { x: east, z: kz + 8 };
+  assert.ok(same(L.chaseAim(ways, { x: west, z: kz - 8 }, north), corner(-1, -1)));
+  assert.ok(same(L.chaseAim(ways, { x: west, z: kz + 8 }, south), corner(-1, 1)));
+  // At that corner the next one is the aim, and from there the goal is in sight.
+  assert.ok(same(L.chaseAim(ways, corner(-1, -1), north), corner(1, -1)));
+  assert.equal(L.chaseAim(ways, corner(1, -1), north), north);
+  // The gap between two houses is no way through, even dead in line with it.
+  const through = L.chaseAim(ways, { x: west, z: kz }, { x: east, z: kz });
+  assert.ok(same(through, corner(-1, -1)) || same(through, corner(-1, 1)), JSON.stringify(through));
+  const down = L.chaseAim(ways, { x: kx, z: kz - 27 }, { x: kx, z: kz + 27 });
+  assert.ok(same(down, corner(-1, -1)) || same(down, corner(1, -1)), JSON.stringify(down));
+  // A patrol car that hunts a car parked behind the kennel's block drives round it, and keeps out of the walls on the way.
+  const c = car(west, kz, Math.PI / 2), to = { x: east, z: kz }, spec = { top: 25, accel: H.accel };
+  let t = 0;
+  while (Math.hypot(to.x - c.x, to.z - c.z) > 3 && t < 30) {
+    L.chaseStep(c, DT, to, spec, ways);
+    t += DT;
+    assert.ok(clearOf(c.x, c.z, 1.39), `in a wall at ${c.x.toFixed(1)},${c.z.toFixed(1)}`);
+  }
+  assert.ok(t > 4 && t < 12, "round the block in " + t.toFixed(1) + " s");
+  // Told to hold, it brakes to a stop where it is.
+  c.speed = 20;
+  const from = [c.x, c.z];
+  for (let k = 0; k < 120; k++) L.chaseStep(c, DT, to, spec, ways, true);
+  assert.ok(Math.abs(c.speed) <= 0.5 && Math.hypot(c.x - from[0], c.z - from[1]) < 20);
+});
+
+test("the Patrol reaches a parked car wherever it stands: no hiding behind a house", () => {
+  const spec = { top: 25, accel: L.hunt.accel };
+  const free = (x, z) => clearOf(x, z, 1.4) && Math.abs(x) <= L.LIMIT - 1 && Math.abs(z) <= L.LIMIT - 1;
+  // A patrol car from (sx, sz) after a car parked at (tx, tz): the seconds it takes, or null.
+  const reach = (sx, sz, tx, tz) => {
+    const c = car(sx, sz, Math.atan2(tx - sx, tz - sz));
+    for (let t = 0; t < 40; t += 1 / 30) {
+      L.chaseStep(c, 1 / 30, { x: tx, z: tz }, spec, ways);
+      if (Math.hypot(tx - c.x, tz - c.z) < 3) return t;
+    }
+    return null;
+  };
+  const starts = [[L.line(0), L.line(0)], [L.line(6), L.line(3)], [L.line(3), L.line(6)], [L.line(2) + L.LANE, L.line(4) + 20]];
+  // Everywhere a car can stand, every eighteen metres, from each corner of the city in turn.
+  let n = 0;
+  for (let x = -L.LIMIT + 1; x <= L.LIMIT - 1; x += 18)
+    for (let z = -L.LIMIT + 1; z <= L.LIMIT - 1; z += 18) {
+      if (!free(x, z)) continue;
+      const [sx, sz] = starts[n++ % starts.length];
+      assert.notEqual(reach(sx, sz, x, z), null, `from ${sx},${sz} to ${x},${z}`);
+    }
+  assert.ok(n > 250, n + " places");
+  // The places a runner would try: the lanes between the quay's sheds, the market square's middle and the way
+  // in between its shops, between the gantry's legs, behind the launch pad's tanks, and hard against the kennel's block.
+  const B = L.blockCentre, [kx, kz] = L.KENNEL.map(B);
+  const tight = [[B(2), B(2)], [B(2), B(2) - 12.5], [B(5), B(0)], [B(4), B(0) - 12], [kx, kz - 17.5], [kx, kz + 17.5], [kx - 17.5, kz], [kx + 17.5, kz], [kx - 17.5, kz - 17.5]];
+  for (let bx = 0; bx < L.BLOCKS; bx++) tight.push([B(bx), B(5) + 0.25], [B(bx) - 14, B(5) + 0.25], [B(bx) + 14, B(5) + 0.25]);
+  for (const [tx, tz] of tight) {
+    assert.ok(free(tx, tz), `a car can stand at ${tx},${tz}`);
+    for (const [sx, sz] of starts) assert.notEqual(reach(sx, sz, tx, tz), null, `from ${sx},${sz} to ${tx},${tz}`);
+  }
+});
+
+test("two cars meet at the bumper or the flank: the gap between them, and a car that drove into another is put back", () => {
+  const at = (x, z, yaw = 0) => ({ x, z, yaw, speed: 9 });
+  // A car is 4.3 m long and 2.2 m wide to the Patrol.
+  assert.ok(near(L.carGap(at(0, 0), at(0, 4.3)), 0), "nose to tail");
+  assert.ok(near(L.carGap(at(0, 0), at(2.2, 0)), 0), "door to door");
+  assert.ok(near(L.carGap(at(0, 0), at(0, 10)), 5.7));
+  assert.ok(near(L.carGap(at(0, 0, Math.PI / 2), at(10, 0, Math.PI / 2)), 5.7), "whichever way they point");
+  assert.ok(near(L.carGap(at(0, 0), at(0, 10, Math.PI)), 5.7), "or head on");
+  // A car across another's nose: its flank is nearer than its length.
+  const across = L.carGap(at(0, 0), at(0, 3.3, Math.PI / 2));
+  assert.ok(near(across, Math.hypot(1.05, 3.3 - 1.05) - 2.2, 1e-9) && across > 0 && across < 0.4);
+  assert.ok(L.carGap(at(0, 0), at(0, 3)) < 0 && L.carGap(at(0, 0), at(1, 1, 0.7)) < 0, "inside one another");
+  for (const [a, b] of [[at(0, 0, 0.3), at(2, 3, 1.9)], [at(-4, 1, 2), at(0, 0, -1)]]) assert.ok(near(L.carGap(a, b), L.carGap(b, a)));
+  // Not touching: nothing happens.
+  const p = at(0, 0), far = at(0, 6);
+  assert.equal(L.pullUp(far, p), false);
+  assert.deepEqual(far, at(0, 6));
+  // Driven a metre into the car ahead: back to the bumper, stopped, and the other car is not moved.
+  const c = at(0.2, -3.3);
+  assert.equal(L.pullUp(c, p), true);
+  assert.ok(L.carGap(c, p) >= 0 && L.carGap(c, p) < 0.1, "at the bumper: " + L.carGap(c, p));
+  assert.ok(c.z < -3.3 && c.speed === 0);
+  assert.deepEqual(p, at(0, 0));
+  // The runner's own car, bounced off a patrol car, keeps part of its speed.
+  const mine = at(2, 0.4);
+  assert.equal(L.pullUp(mine, p, 0.5), true);
+  assert.ok(L.carGap(mine, p) >= 0 && mine.speed === 4.5);
+  // One car exactly on another backs out the way it came.
+  const on = at(0, 0, Math.PI / 2);
+  assert.equal(L.pullUp(on, at(0, 0, Math.PI / 2)), true);
+  assert.ok(on.x < -4 && near(on.z, 0) && L.carGap(on, at(0, 0, Math.PI / 2)) >= 0);
+});
+
+test("The Runaround is a paying job of the city beside the story, taken at the Patrol's kennel in the Old Fold", () => {
+  const ev = eventOf("lowfold", "runaround"), X = L.drill;
+  assert.ok(ev && !ev.practice && ev.group === "city" && ev.name === "The Runaround");
+  assert.equal(ev.next, null, "the last of its group");
+  assert.ok(medalKey("lowfold/runaround") && L.eventText.runaround);
+  const j = W.jobs.runaround;
+  assert.ok(j.aside && !j.after && !j.why);
+  assert.equal(why("runaround", withMedals()), "");
+  assert.ok(W.jobOpen({}, "runaround") && W.jobOpen(null, "runaround"));
+  // Sergeant Sheltie sets it, and the Inspector has the word on the radio.
+  assert.equal(W.cast[j.who].name, "Sergeant Sheltie");
+  assert.equal(j.mid[0], "collie");
+  // A medal in it tells no chapter, and it pays like any short game: gold, silver, bronze, and a finish with none.
+  const now = 1765843200000;
+  const save = freshSave({ now, random: () => 0.5 });
+  const before = W.state(save);
+  const none = finishRun(save, "lowfold", "runaround", { tier: 0, score: 300 }, { now, run: "a" });
+  assert.equal(none.wool, payouts.short[0]);
+  const r = finishRun(save, "lowfold", "runaround", { tier: 3, score: 1000 }, { now, run: "b" });
+  assert.equal(r.wool, payouts.short[3]);
+  assert.deepEqual(W.fresh(before, W.state(save)), []);
+  assert.equal(W.state(save).count, 1);
+  assert.equal(save.medals["lowfold/runaround"].tier, 3);
+  // Taken at the kennel: a house of the Old Fold, the marker on the pavement by its street wall.
+  const m = L.markers.find((k) => k.event === "runaround");
+  assert.deepEqual(m.at, L.places.patrol);
+  assert.equal(X.kennel, L.places.patrol);
+  const kennel = L.storyPlaces(lots).kennel;
+  assert.ok(kennel.kind === "house" && kennel.quarter === "old");
+  assert.deepEqual([kennel.bx, kennel.bz], L.KENNEL);
+  assert.equal(L.quarterAt(...m.at), "old");
+  const wall = kennel.z - kennel.d / 2;
+  assert.ok(near(m.at[0], kennel.x) && wall - m.at[1] > 1.5 && wall - m.at[1] < 4 && !L.onRoad(...m.at));
+  // The Old Fold's trees grow along the pavements east and west of a block: the kennel's door is on the north side.
+  assert.ok(near(m.at[1], L.blockCentre(L.KENNEL[1]) - L.WALK) && Math.abs(m.at[0] - L.blockCentre(L.KENNEL[0])) < L.WALK - 3);
+  // No other job starts within earshot of it, and no car door opens there.
+  for (const k of L.markers) if (k !== m) assert.ok(Math.hypot(k.at[0] - m.at[0], k.at[1] - m.at[1]) > 20, k.event);
+  for (const h of L.hopRanks) assert.ok(Math.hypot(h[0] - m.at[0], h[1] - m.at[1]) > 20);
+  // The drill starts in the lane outside, facing the way that lane's traffic drives, the kennel on the car's right.
+  const lane = { axis: "x", k: L.KENNEL[1], dir: 1, s: X.start.x };
+  assert.deepEqual(L.lanePos(lane), [X.start.x, X.start.z]);
+  assert.ok(near(turn(L.heading(lane) - X.start.yaw), 0));
+  const right = [-Math.cos(X.start.yaw), Math.sin(X.start.yaw)], ahead = [Math.sin(X.start.yaw), Math.cos(X.start.yaw)];
+  const rel = [m.at[0] - X.start.x, m.at[1] - X.start.z];
+  assert.ok(near(rel[0] * right[0] + rel[1] * right[1], 5) && Math.abs(rel[0] * ahead[0] + rel[1] * ahead[1]) < 6);
+  assert.ok(L.onRoad(X.start.x, X.start.z) && clearOf(X.start.x, X.start.z, 5));
+  // The first rookie waits `tail` metres behind in the same lane; nobody else is out yet.
+  const s = L.drillStart();
+  assert.deepEqual([s.herds, s.held, s.cars.length], [0, null, 1]);
+  const [first] = s.cars;
+  assert.deepEqual([first.k, first.yaw, first.speed], [0, X.start.yaw, 0]);
+  assert.ok(near(first.x, X.start.x - X.tail) && near(first.z, X.start.z) && L.onRoad(first.x, first.z));
+  assert.ok(L.carGap(first, X.start) > 30);
+  assert.deepEqual(L.drillStart(), s, "the same drill every time");
+  assert.notEqual(L.drillStart().cars[0], first);
+  // Three rookies, each quicker than the last and none as quick as the runner's own car; the later two cut the runner off.
+  assert.deepEqual(X.rookies.map((k) => k.at), [0, 20, 40]);
+  for (const [i, k] of X.rookies.entries()) {
+    assert.ok(k.pace < 1 && k.pace > 0.75 && (!i || (k.pace > X.rookies[i - 1].pace && k.lead > X.rookies[i - 1].lead)), "rookie " + (i + 1));
+    assert.ok(Object.isFrozen(k));
+  }
+  assert.ok(X.rookies[0].lead === 0 && X.accel < 1 && Object.isFrozen(X) && Object.isFrozen(X.rookies) && Object.isFrozen(X.start));
+  // A herd costs a tenth of the points; gold is a drill with none.
+  assert.deepEqual([X.points, X.each, X.gold, X.limit], [1000, 100, 1000, 80]);
+  assert.ok(X.bronze < X.silver && X.silver < X.gold && X.rest < X.wait && X.reach > 0 && X.reach < 1);
+});
+
+test("The Runaround: a rookie at the runner's bumper has herded them, and the pack holds until the runner is clear", () => {
+  const X = L.drill, spec = L.carSpec("merino");
+  const s = L.drillStart(), p = car(X.start.x, X.start.z, X.start.yaw), [rookie] = s.cars;
+  // A runner who never pulls away: the rookie drives up the lane and stops at the bumper.
+  let t = 0, events = [], gap = Infinity, fastest = 0;
+  const step = () => {
+    gap = L.carGap(rookie, p);
+    t += DT;
+    events = L.drillStep(s, DT, t, p, spec, ways);
+    fastest = Math.max(fastest, rookie.speed);
+    return events;
+  };
+  while (!step().length && t < 10) assert.ok(gap >= X.reach && s.held === null && s.herds === 0, "no herd from " + gap.toFixed(2) + " m");
+  assert.deepEqual(events, [{ herd: 0 }]);
+  assert.ok(t > 2 && t < 5, "the first herd comes at " + t.toFixed(2) + " s");
+  assert.deepEqual([s.herds, s.held, rookie.speed], [1, 0, 0]);
+  assert.ok(L.carGap(rookie, p) >= 0 && L.carGap(rookie, p) < X.reach, "bumper to bumper: " + L.carGap(rookie, p));
+  assert.ok(near(rookie.z, p.z, 0.2) && p.x - rookie.x > 4.3);
+  // It came up the lane at a good pace, and no faster than a rookie's car goes.
+  assert.ok(fastest > 15 && fastest <= spec.top * X.rookies[0].pace + 1e-9, "at " + fastest.toFixed(1) + " m/s");
+  // The pack holds: the rookie stays where it is while the runner sits there, for `wait` seconds and no longer.
+  const herd = t, was = [rookie.x, rookie.z];
+  while (!step().length && t < herd + 20) assert.deepEqual([rookie.x, rookie.z, rookie.speed], [...was, 0]);
+  assert.deepEqual(events, [{ herd: 0 }]);
+  assert.ok(near(t - herd, X.wait, 2 * DT), "herded again after " + (t - herd).toFixed(2) + " s");
+  assert.equal(s.herds, 2);
+  // A runner who drives clear is hunted again sooner: after `rest` seconds, once every rookie is `gap` metres behind.
+  p.x += X.gap + 6;
+  const again = t, stood = [rookie.x, rookie.z];
+  while (s.held !== null && t < again + 20) {
+    step();
+    if (s.held !== null) assert.deepEqual([rookie.x, rookie.z], stood);
+  }
+  assert.ok(near(t - again, X.rest, 2 * DT), "released after " + (t - again).toFixed(2) + " s");
+  assert.deepEqual(events, []);
+  step();
+  assert.ok(rookie.speed > 0, "and the rookie sets off");
+  // Nearer than that when the rest is over, and the pack waits for the runner to go: but not for ever.
+  const s2 = L.drillStart(), p2 = car(X.start.x, X.start.z, X.start.yaw);
+  let t2 = 0;
+  while (!L.drillStep(s2, DT, (t2 += DT), p2, spec, ways).length);
+  p2.x += X.gap - 8;
+  const held = t2;
+  while (s2.held !== null) L.drillStep(s2, DT, (t2 += DT), p2, spec, ways);
+  assert.ok(near(t2 - held, X.wait, 2 * DT), "held for " + (t2 - held).toFixed(2) + " s");
+  // On foot there is no drill: the game keeps the runner at the wheel, and the rules ask for a car.
+  assert.ok(L.eventText.runaround.includes("at the wheel"));
+});
+
+test("The Runaround: a rookie that runs into the one at the runner's bumper stops behind it, and neither is pushed into a car", () => {
+  const X = L.drill, spec = L.carSpec("merino");
+  const p = car(X.start.x, X.start.z, X.start.yaw);
+  const rook = (k, back, speed) => ({ k, ...car(p.x - back, p.z, p.yaw), speed });
+  // The pack is holding after a herd: the first rookie stands at the bumper, the second comes up behind it too fast to stop.
+  const s = { herds: 1, held: 0.5, cars: [rook(0, 4.31, 0), rook(1, 8.3, 10)] };
+  const [a, b] = s.cars;
+  assert.ok(L.carGap(a, p) >= 0 && L.carGap(a, b) < -0.2, "the second has run into the first");
+  assert.deepEqual(L.drillStep(s, DT, 30, p, spec, ways), [], "nobody is herded twice in one hold");
+  assert.equal(b.speed, 0, "it stops, like the car it met");
+  assert.ok(L.carGap(a, p) >= 0, "the first is not pushed into the runner's car: " + L.carGap(a, p));
+  assert.ok(L.carGap(a, b) > -0.1, "and the two are apart again, all but a hand's width: " + L.carGap(a, b));
+  for (let k = 0; k < 10; k++) L.drillStep(s, DT, 30, p, spec, ways);
+  assert.ok(L.carGap(a, p) >= 0 && L.carGap(a, b) > -0.01 && a.speed === 0 && b.speed === 0, "a queue: " + L.carGap(a, b));
+  assert.ok(near(a.z, p.z, 1e-6) && near(b.z, p.z, 1e-6) && b.x < a.x && a.x < p.x, "in line behind the runner");
+  // Side by side at the same pace, two rookies that touch only move apart: neither slows the other.
+  const s2 = { herds: 0, held: null, cars: [rook(0, 60, 15), { ...rook(1, 60, 15), z: p.z + 2.1 }] };
+  const far = { ...p, x: p.x + 200 };
+  L.drillStep(s2, DT, 30, far, spec, ways);
+  assert.ok(s2.cars.every((c) => c.speed > 15) && L.carGap(s2.cars[0], s2.cars[1]) > -0.02, "flank to flank they drive on");
+});
+
+test("The Runaround: the second and third rookies drive in from crossings out of the runner's way", () => {
+  const X = L.drill, spec = L.carSpec("merino");
+  // Wherever the runner is and whichever way they drive, parked or at speed.
+  let moving = 0;
+  for (let k = 0; k <= L.BLOCKS; k++)
+    for (let at = -L.HALF; at <= L.HALF; at += 9)
+      for (const axis of ["x", "z"])
+        for (const dir of [1, -1])
+          for (const speed of [0, 20, -8]) {
+            const lane = { axis, k, dir, s: at };
+            const [x, z] = L.lanePos(lane), p = { x, z, yaw: L.heading(lane), speed };
+            for (const n of [0, 1, 2]) {
+              const e = L.drillEnter(n, p), tag = `rookie ${n + 1} for a runner at ${x},${z}`;
+              assert.ok(e, tag);
+              // A crossing of two roads, not too near and not too far, and the rookie faces the runner.
+              assert.ok(roads.includes(e.x) && roads.includes(e.z), tag + " at a crossing");
+              const d = Math.hypot(e.x - x, e.z - z);
+              assert.ok(d >= X.enter[0] && d <= X.enter[1], tag + ": " + d.toFixed(0) + " m off");
+              assert.ok(near(turn(Math.atan2(x - e.x, z - e.z) - e.yaw), 0), tag + " faces the runner");
+              if (Math.abs(speed) <= X.moving) continue;
+              // Never in the road ahead of a runner on the move (behind them, for one who is backing up).
+              const going = p.yaw + (speed < 0 ? Math.PI : 0);
+              assert.ok(Math.abs(turn(Math.atan2(e.x - x, e.z - z) - going)) >= X.front, tag + " is not in the windscreen");
+              moving++;
+            }
+          }
+  assert.ok(moving > 3000);
+  // Outside the kennel the three come from three sides.
+  const p = car(X.start.x, X.start.z, X.start.yaw);
+  const sides = [0, 1, 2].map((n) => L.drillEnter(n, p));
+  assert.equal(new Set(sides.map((e) => e.x + "," + e.z)).size, 3);
+  // In a drill they join at twenty and at forty seconds, and each sets off after the runner at once.
+  const s = L.drillStart();
+  const joins = [];
+  // The runner keeps a steady pace up and down the lane outside, out of the first rookie's reach for now.
+  for (let t = DT; t < 41; t += DT) {
+    p.x = X.start.x + 200 + 20 * Math.sin(t / 4);
+    for (const e of L.drillStep(s, DT, t, p, spec, ways)) if (e.join !== undefined) joins.push([e.join, t, { ...s.cars[e.join] }]);
+  }
+  assert.deepEqual(joins.map((j) => j[0]), [1, 2]);
+  joins.forEach(([n, t, c]) => {
+    assert.ok(t >= X.rookies[n].at && t < X.rookies[n].at + 3 * DT, `rookie ${n + 1} joins at ${t.toFixed(2)} s`);
+    assert.equal(c.k, n);
+    assert.ok(Math.hypot(c.x - road(c.x), c.z - road(c.z)) < 1, "from a crossing");
+  });
+  assert.equal(s.cars.length, 3);
+  assert.deepEqual(s.cars.map((c) => c.k), [0, 1, 2]);
+});
+
+/** A runner who, at each crossing, takes the road that leads furthest from the rookies, and keeps the speed when that is straight on. */
+function runaway(spec) {
+  const X = L.drill, c = car(X.start.x, X.start.z, X.start.yaw);
+  const ahead = [Math.round(Math.sin(c.yaw)), Math.round(Math.cos(c.yaw))];
+  let goal = [road(c.x + ahead[0] * 20), road(c.z + ahead[1] * 20)], from = [goal[0] - ahead[0] * L.CELL, goal[1] - ahead[1] * L.CELL], next = null;
+  const far = (cars, x, z) => Math.min(...cars.map((r) => Math.hypot(r.x - x, r.z - z)));
+  return {
+    c,
+    step(cars) {
+      const d = Math.hypot(goal[0] - c.x, goal[1] - c.z);
+      // Choose a little before the crossing, and again if a rookie turns up on that road.
+      if (d < 34) {
+        let best = -Infinity;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const g = [goal[0] + dx * L.CELL, goal[1] + dz * L.CELL];
+          if (Math.abs(g[0]) > L.HALF + 1 || Math.abs(g[1]) > L.HALF + 1) continue;
+          const back = Math.hypot(g[0] - from[0], g[1] - from[1]) < 1 ? 80 : 0;
+          const score = Math.min(far(cars, g[0], g[1]), far(cars, (g[0] + goal[0]) / 2, (g[1] + goal[1]) / 2) * 1.5) - back;
+          if (score > best) (best = score), (next = g);
+        }
+      }
+      if (d < 7 && next) (from = goal), (goal = next), (next = null);
+      const straight = next && Math.hypot(next[0] - from[0], next[1] - from[1]) > L.CELL * 1.5;
+      // A wall touched costs speed, as in the game.
+      if (botDrive(c, spec, goal[0], goal[1], straight ? spec.top * 2 : 13)) c.speed *= 0.55;
+    },
+  };
+}
+
+test("The Runaround: a parked car is herded all drill long for no medal; a runner who keeps turning away from the rookies takes silver", () => {
+  const X = L.drill, spec = L.carSpec("merino");
+  const drill = (bot) => {
+    const s = L.drillStart(), p = bot.c;
+    let t = 0;
+    const herds = [];
+    while (t < X.limit) {
+      bot.step(s.cars);
+      t += DT;
+      for (const e of L.drillStep(s, DT, t, p, spec, ways)) if (e.herd !== undefined) (p.speed = 0), herds.push([e.herd, t]);
+      for (const c of s.cars) {
+        const tag = `rookie ${c.k + 1} at ${c.x.toFixed(1)},${c.z.toFixed(1)}, ${t.toFixed(1)} s`;
+        // Rookies stay in the city, out of its buildings and off the runner's car, and drive no faster than their pace.
+        assert.ok(Math.abs(c.x) <= L.LIMIT && Math.abs(c.z) <= L.LIMIT, tag + " left the city");
+        assert.ok(clearOf(c.x, c.z, 1.3), tag + " is in a wall");
+        assert.ok(L.carGap(c, p) >= 0, tag + " is in the runner's car");
+        assert.ok(Math.abs(c.speed) <= spec.top * X.rookies[c.k].pace + 1e-9, tag + " is too quick");
+        for (const o of s.cars) if (o.k > c.k) assert.ok(L.carGap(c, o) > -0.05, tag + " is in rookie " + (o.k + 1) + "'s car");
+      }
+    }
+    return { s, t, herds };
+  };
+  // Parked: herded every `wait` seconds, all the points gone, and no medal.
+  const parked = drill({ c: car(X.start.x, X.start.z, X.start.yaw), step() {} });
+  assert.equal(parked.s.herds, 10);
+  assert.ok(parked.herds.every((h, i) => h[0] === 0 && (!i || near(h[1] - parked.herds[i - 1][1], X.wait, 2 * DT))));
+  assert.equal(L.drillPoints(parked.s.herds), 0);
+  assert.equal(L.drillTier(parked.s.herds, parked.t), 0);
+  assert.equal(parked.s.cars.length, 3);
+  // Kept moving and turned away from the pack at every crossing: seldom herded.
+  const away = drill(runaway(spec));
+  assert.equal(away.s.cars.length, 3);
+  assert.ok(away.s.herds <= 3, "herded " + away.herds.map((h) => `by rookie ${h[0] + 1} at ${h[1].toFixed(1)} s`).join(", "));
+  assert.ok(L.drillTier(away.s.herds, away.t) >= 2, "silver or better: " + L.drillPoints(away.s.herds) + " points");
+  // The first rookie alone, the slowest, never gets there: the first twenty seconds are the runner's to learn the game.
+  assert.ok(away.herds.every((h) => h[1] > X.rookies[1].at), "no herd before the second rookie is out");
+  // The same car driven round one block is caught again and again.
+  const ring = [[2, 4], [3, 4], [3, 5], [2, 5]].map(([i, j]) => [L.line(i), L.line(j)]);
+  const round = { c: car(X.start.x, X.start.z, X.start.yaw), i: 1, step() {
+    const g = ring[this.i % 4];
+    if (Math.hypot(g[0] - this.c.x, g[1] - this.c.z) < 7) this.i++;
+    const q = ring[this.i % 4];
+    if (botDrive(this.c, spec, q[0], q[1], 11)) this.c.speed *= 0.55;
+  } };
+  const dizzy = drill(round);
+  assert.ok(dizzy.s.herds >= 5 && L.drillTier(dizzy.s.herds, dizzy.t) <= 1, "round one block: herded " + dizzy.s.herds + " times");
 });
 
 test("a pilot sits in a car as its universe builds its pilots: a round sheep on the bench, an upright one at full size, sunk into the seat", () => {

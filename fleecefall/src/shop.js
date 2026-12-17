@@ -6,8 +6,8 @@
 // Guests spend the Wool on this device. Signed in, every purchase goes to the
 // server ledger by item ID only; the server decides the price (trust rules).
 // Nothing here trades, gifts or sends anything to another player (B9).
-import { esc, fmt, toast, openPanel, woolIcon, setWool, t } from "./ui.js?v=8e48cbcf4893";
-import { N_ } from "./strings.js?v=4b49f7192471";
+import { esc, fmt, toast, openPanel, woolIcon, setWool, t } from "./ui.js?v=5acc0152d476";
+import { N_ } from "./strings.js?v=4163687e5bdf";
 import { woolBalance } from "../../src/save/schema.js?v=5febe2362a5f";
 import { item } from "../../src/save/economy.js?v=2ab125c164ef";
 import { buy, fit, blocked, nextId } from "../../src/save/shop.js?v=0eb95f6c3e24";

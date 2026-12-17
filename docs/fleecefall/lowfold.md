@@ -86,6 +86,24 @@ while you have fuss, you are **herded**: a friendly woof, fuss clears and the
 car is parked. Keep out of the patrol's sight for eight seconds and fuss
 fades a paw at a time. It costs nothing; it is a chase for fun.
 
+The patrol car finds its own way. It steers straight at the runner while
+nothing stands between them, and when a building does it makes for the
+corner that gives the shorter way round the block (`chaseAim` in
+`lowfold-data.js`), so nobody shakes the Patrol off by parking behind a
+house. Buildings that no car fits between count as one block to drive
+round, and the gap between two houses is no way through. In Node a patrol
+car is sent from four corners of the city to open ground every 18 m and to
+the tight places (the lanes between the quay's sheds, the middle of the
+market square, between the gantry's legs, hard against a block of houses)
+and arrives every time.
+
+To the Patrol a car is 4.3 m long and 2.2 m wide (`carGap`). A patrol car
+has herded a runner in a car when it is within 0.4 m of that car, bumper or
+flank, and it pulls up there instead of stopping a metre inside it
+(`pullUp`). A runner's car that drives into a patrol car bounces off it the
+same way and keeps half its speed. A runner on foot is herded from 3 m, as
+before.
+
 ## Your own things
 
 The city is played with what the player already has. Nothing here is new to
@@ -176,6 +194,7 @@ and runs on bare hooves, as before.
 | `loft-run` | Big jobs | Carry six skeins over the roofs to six skylights, on foot with the jetpack | All six for bronze; silver in 85 s, gold in 60 s |
 | `devils-due` | Big jobs | Stay on Sheep Devil's bumper until four pages of his ledger shake loose, before he reaches his boat | All four for bronze; silver in 60 s, gold in 42 s |
 | `flock-taxi` | Street events | Drive six fares, one after another, from their kerb to the kerb they ask for, without bumps | All six for bronze; silver in 160 s, gold in 120 s |
+| `runaround` The Runaround | Street events | Keep your car out of reach of the Patrol's three rookies for 80 seconds | 1,000 points, less 100 a herd: 400 for bronze, 700 for silver, 1,000 for gold |
 
 The three **Big jobs** are the story's later chapters and open by playing:
 Harbour Drop with a medal in Harbour Sprint, Loft Run with a medal in Ridge
@@ -184,11 +203,11 @@ city's card shows the job greyed out with the reason ("Opens when you win a
 medal in Harbour Sprint.") and the city has no marker for it. Their rules
 are under *The later jobs* below.
 
-**Flock Taxi** is a job beside the story: open from the first day, and no
-chapter hangs on it. Its rules are under *Flock Taxi* below.
+**Flock Taxi** and **The Runaround** are jobs beside the story: open from
+the first day, and no chapter hangs on them. Their rules are under *Flock
+Taxi* and *The Runaround* below.
 
-Later slices: the patrol's own chase event, and passport stamps for the
-Golden Bells.
+Later slices: passport stamps for the Golden Bells.
 
 ## The Wool Run (the city's story)
 
@@ -437,6 +456,64 @@ and between them they see all five quarters:
   result. The fares are pilots of the character list, each in that
   universe's model; none of them is new.
 
+### The Runaround
+
+![The Patrol's kennel in the four universes: Sergeant Sheltie by the navy door under the blue lamp, and the job's marker on the pavement](style/lowfold-runaround.jpg)
+
+![A drill: Sergeant Sheltie's briefing over the radio at the start, two rookies coming down the street, a herd at the bumper by the kennel's sign, and a silver medal on the results](style/lowfold-runaround-drill.jpg)
+
+**The Runaround** (in the player's car, 80 seconds) is the Sheepdog
+Patrol's training drill, taken at the Patrol's kennel in the Old Fold, two
+blocks south of the market square, where **Sergeant Sheltie** trains the
+rookies. Like Flock Taxi it is a job beside the story: no medal opens it
+and no chapter hangs on it. The kennel is one of the Old Fold's houses,
+the same one in every universe, with a navy door, a blue lamp and the
+Patrol's name over it. Its door is on the north side of its block, where no
+tree of the Old Fold grows in front of it. Sergeant Sheltie is the
+Inspector's figure (`collieMesh`) in a sable and white coat, a little
+smaller, with a silver whistle at the collar in place of the gold tag.
+
+The runner is the practice. Three rookies in white patrol cars, each with
+its number on the roof, try to herd the runner's car, and the runner keeps
+out of reach until the clock runs out.
+
+- **The start.** The drill starts in the lane outside the kennel, the
+  runner at the wheel of their own car and the first rookie 40 m behind in
+  the same lane. The ordinary traffic is off the streets for the drill.
+- **A herd.** A rookie whose car comes within 0.4 m of the runner's,
+  bumper or flank, has herded the runner: a friendly woof, both cars stop,
+  and 100 of the drill's 1,000 points are gone. The rookie pulls up at the
+  bumper; no patrol car drives into the runner's. Then the whole pack
+  stays where it is for three seconds and until the runner is 25 m clear
+  of every rookie, eight seconds at the most. A herd costs its points and
+  no more, and a runner who does not drive off is herded again.
+- **Three rookies.** The second rookie drives in after 20 seconds and the
+  third after 40, each from a crossing 45 to 95 m from the runner, from
+  another side where the streets allow, and never from the road ahead of a
+  runner on the move. A rookie's car is the runner's own car, a little
+  slower: 82%, 88% and 94% of its top speed and 90% of its pull, so a
+  quicker car meets quicker rookies and the drill is the same in any car.
+  The first rookie drives at the runner; the other two make for where the
+  runner will be in 0.7 and 1.4 seconds. All three find their way round
+  buildings like the patrol car in free roam, and queue behind one another
+  instead of driving into each other.
+- **At the wheel.** On foot there is nothing for a rookie to chase, so the
+  door stays shut until the drill is over (*Use* says so). Sheep on the
+  pavement hop out of a rookie's way as they do out of the runner's, and
+  nothing in the drill raises fuss.
+- **The medal.** The drill is seen through to its end, 80 seconds, and
+  then the points are graded: 400 is bronze (six herds), 700 silver (three)
+  and 1,000 gold, which is a drill without a herd. A finish with no medal
+  still pays the short game's finish, like any event.
+- **How it plays.** Bots drive it in Node with the stock car. One that
+  never moves is herded ten times, for no points. One that drives round and
+  round a single block is herded seven times. One that takes, at every
+  crossing, the road leading furthest from the rookies and keeps its speed
+  on the straights is herded once, for silver; with the boost, never.
+- **On the radio.** Sergeant Sheltie briefs the drill and has a line for
+  the result, and Inspector Collie has a word for rookie two once the
+  second rookie is out. Neither is a pilot of the character list.
+
 ## Saves, ids and server
 
 - `lowfold` is a new game id in `src/save/catalog.js` (append-only, its own
@@ -485,12 +562,15 @@ hangars and the depot are flat everywhere.
   rules and grading, roof shapes, universe flavours and kits, the player's
   own car and gear (`carSpec`, `carLook`, `ownBuild`, `driveStep`, `perks`),
   the sheep on foot (`footStep`), the story's places, the later jobs'
-  rules (`dropStep`, `loftRoute`, `dueStep`) and Flock Taxi's (`taxiStep`,
-  `taxiStop`, `taxiJolt`), all of it tested in Node.
+  rules (`dropStep`, `loftRoute`, `dueStep`), Flock Taxi's (`taxiStep`,
+  `taxiStop`, `taxiJolt`), how a patrol car finds its way and meets another
+  car (`carWays`, `chaseAim`, `chaseStep`, `carGap`, `pullUp`) and The
+  Runaround's (`drillStep`, `drillEnter`, `drillTier`), all of it tested in
+  Node.
 - `fleecefall/src/lowfold-story.js`: The Wool Run: the cast, each job's
   radio lines and what must be won before it is offered, the chapters and
-  the state worked out from medals, and Flock Taxi's people and lines (pure
-  data, tested in Node).
+  the state worked out from medals, and the people and lines of Flock Taxi
+  and The Runaround (pure data, tested in Node).
 - `fleecefall/src/game-lowfold.js`: the game module on the common frame:
   city meshes, the sheep on foot, cars, traffic, pedestrians, patrol,
   missions, the story's people and houses, minimap and camera.

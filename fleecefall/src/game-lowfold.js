@@ -13,7 +13,8 @@
 // Devil keeps watch at Brimstone Mill and his red vans are out in traffic.
 // Its later jobs have rules of their own in lowfold-data.js: bales out of the
 // fog (Harbour Drop), skeins over the roofs (Loft Run) and the chase after
-// Sheep Devil's van (Devil's Due).
+// Sheep Devil's van (Devil's Due). Beside the story the city has cabs to
+// drive (Flock Taxi) and the Patrol's rookies to keep ahead of (The Runaround).
 import {
   BLOCKS, CELL, ROAD, BLOCK, HALF, LIMIT, SHORE, line, blockCentre, quarterOf, quarterAt, quarters, onRoad,
   cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
@@ -23,16 +24,20 @@ import {
   carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
   taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
-} from "./lowfold-data.js?v=8acea10e8203";
-import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=07273bab8e68";
+  carWays, chaseStep, hunt, carGap, pullUp, drill, drillStart, drillStep, drillPoints, drillTier,
+} from "./lowfold-data.js?v=a7ddf76b8949";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=651ba93f36e9";
 import { label, dispose as release, swishTail } from "./models.js?v=f12e974fdd9d";
 import { wearOutfit, partColors } from "./looks.js?v=149267ba9cce";
-import { t } from "./strings.js?v=4b49f7192471";
+import { t } from "./strings.js?v=4163687e5bdf";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
 const BRIMSTONE = "#b3261e";
 // Two on a car's bench: how far each sits from the middle (the driver on the left, a fare by the kerb).
 const BENCH = 0.46;
+// Sergeant Sheltie, who trains the Patrol's rookies: a sable and white sheltie,
+// a size smaller than the Inspector, with a whistle on the collar.
+const SHELTIE = Object.freeze({ coat: "#b9773a", size: 0.98, whistle: true });
 const starters = ["god", "party", "crazy", "coat", "astro", "lab", "sunny", "club"];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -53,6 +58,8 @@ export async function create(api, start) {
   // ---- The city ----------------------------------------------------------------
   if (!kept || kept.universe !== universe) kept = { universe, ...buildCity(T, F, make) };
   const { group: city, lots, posts, stacks } = kept;
+  // The city as a patrol car finds its way through it (carWays in lowfold-data.js).
+  const ways = (kept.ways ||= carWays(lots));
   // The universe's roofs are part of the ground a sheep can stand on.
   const roof = F.kit.roof;
   // Push a body of radius r out of every post; true when it touched one.
@@ -247,8 +254,8 @@ export async function create(api, start) {
       const who = taleJobs[m.event]?.who;
       // A phone draws only the giver of the story's next job.
       if (!who || (phone && tale.next?.job !== m.event)) continue;
-      // The Inspector is a sheepdog, not a pilot of the list: the city draws the figure.
-      person(who, stands[m.event], cast[who].look ? make("ff.sheep", { look: cast[who].look }) : collieMesh(T));
+      // The Patrol's two are sheepdogs, not pilots of the list: the city draws their figures.
+      person(who, stands[m.event], cast[who].look ? make("ff.sheep", { look: cast[who].look }) : collieMesh(T, who === "sheltie" ? SHELTIE : undefined));
     }
     if (!phone) person("urze", spots.urze, make("ff.sheep", { look: cast.urze.look }));
   }
@@ -374,6 +381,14 @@ export async function create(api, start) {
     job.taxi = taxiStart();
     job.left = [];
     hail();
+  } else if (event === "runaround") {
+    // Outside the Patrol's kennel in the runner's own car, the first rookie a few lengths behind.
+    Object.assign(mine, drill.start);
+    enterCar(mine);
+    job.drill = drillStart();
+    job.score = drillPoints(0);
+    job.rookies = [];
+    job.drill.cars.forEach(rookieCar);
   } else if (from?.car === "own") {
     mine.x = from.x;
     mine.z = from.z;
@@ -381,7 +396,7 @@ export async function create(api, start) {
     enterCar(mine);
   }
   // Races, stunts and the jobs with vans of their own have the roads to themselves.
-  if (["harbour-sprint", "ridge-stunts", "harbour-drop", "devils-due"].includes(event)) for (const tc of traffic) tc.node.visible = false;
+  if (["harbour-sprint", "ridge-stunts", "harbour-drop", "devils-due", "runaround"].includes(event)) for (const tc of traffic) tc.node.visible = false;
   // The job's giver briefs the runner over the radio while the lights count down.
   const story = taleJobs[event] || null;
   if (story) say(story.who, story.brief, 6000);
@@ -462,6 +477,29 @@ export async function create(api, start) {
     node.add(vanHorns(T, node.userData.top, node.userData.seat));
     dyn.add(node);
     return node;
+  }
+  // The Runaround: a rookie's patrol car, its number painted on the roof
+  // behind the lamps, where the runner's camera reads it and it hides nothing.
+  function rookieCar(c) {
+    const node = carMesh(T, "#ffffff", false, true, F.kit.car);
+    const pad = document.createElement("canvas");
+    pad.width = pad.height = 128;
+    const g = pad.getContext("2d");
+    g.fillStyle = "#1f2a5a";
+    g.font = '800 116px "Lilita One", system-ui, sans-serif';
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(String(c.k + 1), 64, 70);
+    const map = new T.CanvasTexture(pad);
+    map.colorSpace = T.SRGBColorSpace;
+    const number = new T.Mesh(new T.PlaneGeometry(0.8, 0.8), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+    // Flat on the roof, its top toward the bonnet.
+    number.rotation.set(-Math.PI / 2, 0, Math.PI);
+    number.position.set(0, node.userData.top + 0.03, node.userData.seat - 0.62);
+    node.add(number);
+    park(node, c);
+    dyn.add(node);
+    job.rookies[c.k] = node;
   }
   // Flock Taxi: the next fare waits at its kerb, facing the road, under the job's marker.
   function hail() {
@@ -628,6 +666,8 @@ export async function create(api, start) {
       // How the pilot at the wheel is drawn (see `sat`), and the cabin it sits in: the car's bench, its
       // ceiling and the top of its roof.
       seat: P.car ? { ...sat(driver), ...cabin(P.car.node) } : null,
+      // The Runaround: how often the runner was herded, whether the rookies are holding after a herd, and where they are.
+      drill: job.drill ? { herds: job.drill.herds, held: job.drill.held !== null, near: job.near ?? null, cars: job.drill.cars.map((r) => ({ x: r.x, z: r.z, yaw: r.yaw, speed: r.speed })) } : null,
       taxi: job.taxi ? { n: job.taxi.n, aboard: job.taxi.aboard, jolts: job.taxi.jolts, who: job.fare?.who ?? null, goal: taxiGoal(job.taxi), stop: taxiGoal(job.taxi) && taxiStop(taxiGoal(job.taxi)) } : null,
       due: job.due ? { x: job.his.position.x, z: job.his.position.z, s: job.due.s, pages: job.due.pages, calm: job.due.calm, gap: job.gap ?? null, sheets: job.sheets.length, ahead: pathAt(job.due.s + 9, duePath), caught: job.caught ?? null, boss: { ...sat(job.boss), ...cabin(job.his) } } : null,
     }),
@@ -685,6 +725,8 @@ export async function create(api, start) {
   }
 
   function use() {
+    // In the Patrol's drill the runner stays at the wheel: on foot there is nothing for a rookie to chase.
+    if (P.car && job.drill) return api.toast(t("Stay at the wheel until the drill is over."));
     if (P.car) return leaveCar() || api.toast(t("Slow down to get out."));
     // The Groundlift.
     if (Math.hypot(P.x - places.pad[0], P.z - places.pad[1]) < 3.2) return api.leave();
@@ -792,6 +834,11 @@ export async function create(api, start) {
     };
     for (const tc of traffic) if (tc.node.visible) knock(tc.node.position, tc);
     for (const van of job.vans || []) knock(van.position);
+    // The Patrol's cars are met bumper to bumper (carGap in lowfold-data.js), as they meet the runner's.
+    for (const r of patrol ? [patrol] : job.drill?.cars || []) {
+      const hard = Math.abs(c.speed) > 5;
+      if (pullUp(c, r, 0.5) && hard) api.sfx("hit");
+    }
     // Pavements and lawns raise fuss when people are about.
     if (roam && Math.abs(c.speed) > 6 && !onRoad(c.x, c.z)) {
       const near = crowd.some((p) => Math.hypot(p.node.position.x - c.x, p.node.position.z - c.z) < 7);
@@ -845,22 +892,24 @@ export async function create(api, start) {
 
   function stepCrowd(dt, now) {
     const t0 = now / 1000;
+    // The cars that are driven hard: the runner's, the Patrol's and its rookies'.
+    const movers = [P.car, patrol, ...(job.drill?.cars || [])].filter((car) => car && Math.abs(car.speed) > 3);
     for (const p of crowd) {
-      const car = P.car;
       // A car coming close makes a pedestrian hop aside (and say so).
       const q = pedAt(p);
-      if (car && Math.abs(car.speed) > 3) {
+      for (const car of movers) {
+        if (p.dodge > 0) break;
         const dx = q.x - car.x, dz = q.z - car.z;
         const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
         const along = dx * fx + dz * fz, across = dx * fz - dz * fx;
-        if (along > -1 && along < 9 && Math.abs(across) < 2.6 && p.dodge <= 0) {
-          p.dodge = 1;
-          const s = across >= 0 ? 1 : -1;
-          p.dx = fz * s * 3.2;
-          p.dz = -fx * s * 3.2;
-          if (roam) raiseFuss(fussRules.pavement);
-          api.sfx("boing");
-        }
+        if (along <= -1 || along >= 9 || Math.abs(across) >= 2.6) continue;
+        p.dodge = 1;
+        const s = across >= 0 ? 1 : -1;
+        p.dx = fz * s * 3.2;
+        p.dz = -fx * s * 3.2;
+        // Only the runner's own driving makes a fuss, and only a hop nearby is heard.
+        if (roam && car === P.car) raiseFuss(fussRules.pavement);
+        if (car === P.car || Math.hypot(q.x - P.x, q.z - P.z) < 30) api.sfx("boing");
       }
       if (p.dodge > 0) p.dodge = Math.max(0, p.dodge - dt * 0.8);
       else p.t += p.speed * dt;
@@ -890,17 +939,17 @@ export async function create(api, start) {
       return;
     }
     job.time += dt;
-    const dx = P.x - patrol.x, dz = P.z - patrol.z, d = Math.hypot(dx, dz);
-    const want = Math.atan2(dx, dz);
-    const steer = Math.max(-1, Math.min(1, -wrap(want - patrol.yaw) * 2));
-    driveStep(patrol, dt, { gas: d > 6 ? 1 : 0.2, steer }, { top: (P.car ? P.car.spec.top : RUN) * 0.92, accel: 12 });
-    pushOut(lots, patrol, 1.4, 0);
-    clampCity(patrol, 1);
+    // It finds its way round the buildings (chaseStep in lowfold-data.js): nobody shakes the Patrol off behind a house.
+    const d = chaseStep(patrol, dt, P, { top: (P.car ? P.car.spec.top : RUN) * 0.92, accel: hunt.accel }, ways);
+    bump(patrol, 1.2);
+    // It pulls up at the bumper of the runner's car, not inside it.
+    if (P.car) pullUp(patrol, P.car);
     patrol.node.position.set(patrol.x, 0, patrol.z);
     patrol.node.rotation.y = patrol.yaw;
     const lights = patrol.node.userData.siren;
-    if (lights) lights.forEach((l, i) => (l.material.color.set(Math.sin(job.time * 10 + i * Math.PI) > 0 ? "#4fb4ff" : "#ff5fa8")));
-    if (d < fussRules.catch && fussLevel > 0) {
+    // The lamps flash blue and pink in turn (and hold still where motion is reduced).
+    if (lights) lights.forEach((l, i) => (l.material.color.set((api.reducedMotion ? !i : Math.sin(job.time * 10 + i * Math.PI) > 0) ? "#4fb4ff" : "#ff5fa8")));
+    if ((P.car ? carGap(patrol, P.car) < drill.reach : d < fussRules.catch) && fussLevel > 0) {
       // Herded: a friendly woof, the fuss clears, the car stops.
       fussLevel = 0;
       herdedAt = job.time;
@@ -1070,6 +1119,37 @@ export async function create(api, start) {
       // A fare is set down by the cab it rides in, not by another car the runner has borrowed.
       for (const e of taxiStep(s, dt, c && (!s.aboard || c === job.cab) ? c : null)) e.pick !== undefined ? board(c) : setDown();
       if (s.n >= taxi.fares.length || taxiTime(s, job.time) >= taxi.limit) end();
+    } else if (event === "runaround") {
+      const s = job.drill, c = P.car;
+      target = null;
+      for (const e of drillStep(s, dt, job.time, c, c.spec, ways)) {
+        if (e.join !== undefined) {
+          rookieCar(s.cars[e.join]);
+          api.sfx("tick");
+          api.call(t("Rookie {n} joins the drill!", { n: e.join + 1 }));
+          setTimeout(() => api.call(""), 1300);
+        } else {
+          // Herded: a friendly woof, the car stops, and a hundred points are gone.
+          c.speed = 0;
+          job.n = s.herds;
+          job.score = drillPoints(s.herds);
+          api.sfx("deny");
+          api.call(t("Herded by rookie {n}! −{p} points", { n: e.herd + 1, p: drill.each }));
+          setTimeout(() => api.call(""), 1600);
+        }
+      }
+      s.cars.forEach((r, k) => {
+        // Lamp posts, trees and whoever stands on the pavement turn a rookie aside too.
+        bump(r, 1.2);
+        bump(r, 1.3, folk);
+        const node = job.rookies[k];
+        node.position.set(r.x, 0, r.z);
+        node.rotation.y = r.yaw;
+      });
+      job.near = Math.min(...s.cars.map((r) => Math.hypot(r.x - c.x, r.z - c.z)));
+      // With the second rookie in, the Inspector has a word over the radio.
+      if (job.time >= drill.rookies[1].at + 6) mid();
+      if (job.time >= drill.limit) end();
     }
   }
 
@@ -1146,6 +1226,15 @@ export async function create(api, start) {
         headline: job.caught !== undefined ? pages + " · " + time.toFixed(1) + " s" : t("He made his boat") + " · " + pages,
         targets: t("All four pages for bronze, under {s} s for silver, under {g} s for gold.", { s: due.silver, g: due.gold }),
         lines: [[t("Time"), time.toFixed(1) + " s"]],
+      };
+    } else if (event === "runaround") {
+      const herds = job.drill.herds, points = drillPoints(herds);
+      r = {
+        tier: drillTier(herds, job.time),
+        score: points,
+        headline: t("{n} pts", { n: points }),
+        targets: t("{b} points for bronze, {s} for silver, {g} for gold.", { b: drill.bronze, s: drill.silver, g: drill.gold }),
+        lines: [[t("Times herded"), String(herds)]],
       };
     } else {
       r = {
@@ -1236,6 +1325,8 @@ export async function create(api, start) {
       job.sheets = job.sheets.filter((sh) => sh.life > 0);
     }
     if (job.skein) job.skein.rotation.y = s * 2;
+    // The rookies' lamps flash blue and pink in turn (and hold still where motion is reduced).
+    for (const node of job.rookies || []) node.userData.siren.forEach((l, k) => l.material.color.set((api.reducedMotion ? !k : Math.sin(s * 10 + k * Math.PI) > 0) ? "#4fb4ff" : "#ff5fa8"));
     lift.children[1].material.opacity = 0.14 + Math.sin(s * 2) * 0.05;
     for (const m of lifeMarks) m.node.children[0].rotation.z = s;
     if (targetNode) targetNode.children[0].rotation.z = s * 2;
@@ -1294,6 +1385,10 @@ export async function create(api, start) {
       const left = Math.max(0, taxi.limit - taxiTime(job.taxi, job.time));
       api.stats([[t("Fares"), job.n + "/" + taxi.fares.length], [t("Aboard"), job.taxi.aboard ? cast[job.fare.who].name : "–"], [t("Time left"), left.toFixed(1), left < 20 ? "hot" : ""], speed]);
       api.bar(P.car ? P.car.meter : P.fuel / FUEL);
+    } else if (event === "runaround") {
+      const left = Math.max(0, drill.limit - job.time), near = job.near ?? drill.tail;
+      api.stats([[t("Points"), String(job.score)], [t("Time left"), left.toFixed(1), left < 10 ? "hot" : ""], [t("Nearest rookie"), Math.round(near) + " m", near < 15 ? "hot" : ""], speed]);
+      api.bar(P.car ? P.car.meter : 0);
     } else {
       api.stats([[t("Points"), String(job.score)], [t("Time left"), Math.max(0, stunts.limit - job.time).toFixed(1), stunts.limit - job.time < 10 ? "hot" : ""], speed]);
       api.bar(P.car ? P.car.meter : 0);
@@ -1379,6 +1474,7 @@ export async function create(api, start) {
     if (job.vans) for (const van of job.vans) dot(van.position.x, van.position.z, BRIMSTONE, 3.5);
     if (job.due) dot(spots.pier[0], spots.pier[1] + 9, "#ffffff", 3);
     if (patrol) dot(patrol.x, patrol.z, "#4fb4ff", 4);
+    if (job.drill) for (const r of job.drill.cars) dot(r.x, r.z, "#4fb4ff", 4);
     if (goal) dot(goal[0], goal[1], "#ff5fa8", 5);
     // The player: an arrow.
     map.save();
@@ -1674,9 +1770,11 @@ function vanHorns(T, top, seat) {
  * Inspector Collie of the Sheepdog Patrol: a border collie in black and white
  * with a navy patrol cap, a gold badge, a blue collar and a plume of a tail.
  * A figure of the city's own: the Inspector is a sheepdog, not a pilot of the
- * character list.
+ * character list. The Patrol's other sheepdogs are the same figure in their
+ * own coat and size (`o.coat`, `o.size`); `o.whistle` hangs a training
+ * whistle on the collar in place of the tag.
  */
-export function collieMesh(T) {
+export function collieMesh(T, o = {}) {
   const g = new T.Group();
   const body = new T.Group();
   g.add(body);
@@ -1684,6 +1782,8 @@ export function collieMesh(T) {
   const rod = new T.CylinderGeometry(1, 1, 1, 12);
   const box = boxGeo(T);
   const black = mat(T, "#22202a", { rough: 0.9 });
+  // The coat's dark part: the Inspector's is black.
+  const coat = o.coat ? mat(T, o.coat, { rough: 0.9 }) : black;
   const white = mat(T, "#f6f1e6", { rough: 0.95 });
   const navy = mat(T, "#1f2a5a", { rough: 0.6 });
   const gold = mat(T, "#ffcf3d", { rough: 0.3, metal: 0.8 });
@@ -1695,21 +1795,21 @@ export function collieMesh(T) {
     to.add(o);
     return o;
   };
-  // The coat: a black back, a white chest and belly.
-  put(sph, black, 0, 0.68, -0.06, 0.36, 0.33, 0.56);
+  // The coat: a dark back, a white chest and belly.
+  put(sph, coat, 0, 0.68, -0.06, 0.36, 0.33, 0.56);
   put(sph, white, 0, 0.62, 0.32, 0.29, 0.31, 0.28);
   put(sph, white, 0, 0.5, 0, 0.29, 0.2, 0.46);
-  // Black legs in white socks.
+  // Dark legs in white socks.
   for (const [x, z] of [[0.19, 0.3], [-0.19, 0.3], [0.19, -0.34], [-0.19, -0.34]]) {
-    put(rod, black, x, 0.4, z, 0.075, 0.36, 0.075);
+    put(rod, coat, x, 0.4, z, 0.075, 0.36, 0.075);
     put(rod, white, x, 0.14, z, 0.08, 0.24, 0.08);
     put(sph, white, x, 0.045, z + 0.03, 0.095, 0.06, 0.12);
   }
-  // The head: black with a white blaze, a long muzzle, ears half pricked.
+  // The head: dark with a white blaze, a long muzzle, ears half pricked.
   const head = new T.Group();
   head.position.set(0, 1.04, 0.5);
   body.add(head);
-  put(sph, black, 0, 0, 0, 0.26, 0.25, 0.26, head);
+  put(sph, coat, 0, 0, 0, 0.26, 0.25, 0.26, head);
   put(sph, white, 0, -0.07, 0.2, 0.13, 0.115, 0.2, head);
   put(sph, white, 0, 0.07, 0.17, 0.055, 0.16, 0.11, head);
   put(sph, black, 0, -0.04, 0.4, 0.05, 0.04, 0.04, head);
@@ -1717,22 +1817,23 @@ export function collieMesh(T) {
   for (const s of [-1, 1]) {
     put(sph, white, s * 0.115, 0.05, 0.215, 0.05, 0.055, 0.03, head);
     put(sph, eye, s * 0.115, 0.05, 0.24, 0.028, 0.034, 0.02, head);
-    put(sph, black, s * 0.2, 0.2, -0.02, 0.09, 0.15, 0.06, head).rotation.z = -s * 0.5;
+    put(sph, coat, s * 0.2, 0.2, -0.02, 0.09, 0.15, 0.06, head).rotation.z = -s * 0.5;
   }
   // The patrol cap and its badge.
   put(rod, navy, 0, 0.27, 0, 0.2, 0.1, 0.2, head);
   put(box, navy, 0, 0.21, 0.2, 0.3, 0.03, 0.16, head);
   put(sph, gold, 0, 0.28, 0.2, 0.045, 0.045, 0.02, head);
-  // A blue collar with the Patrol's gold tag.
+  // A blue collar with the Patrol's gold tag, or a sergeant's silver whistle.
   put(new T.TorusGeometry(1, 0.2, 8, 20), mat(T, "#4fb4ff"), 0, 0.88, 0.38, 0.17).rotation.x = 1.1;
-  put(sph, gold, 0, 0.73, 0.52, 0.05, 0.05, 0.02);
-  // The tail: a black plume with a white tip, wagged by the game.
+  if (o.whistle) put(rod, mat(T, "#d8dce6", { rough: 0.25, metal: 0.8 }), 0, 0.71, 0.53, 0.035, 0.13, 0.035).rotation.z = Math.PI / 2;
+  else put(sph, gold, 0, 0.73, 0.52, 0.05, 0.05, 0.02);
+  // The tail: a dark plume with a white tip, wagged by the game.
   const tail = new T.Group();
   tail.position.set(0, 0.8, -0.58);
   body.add(tail);
-  put(sph, black, 0, 0.12, -0.1, 0.09, 0.22, 0.1, tail).rotation.x = -0.6;
+  put(sph, coat, 0, 0.12, -0.1, 0.09, 0.22, 0.1, tail).rotation.x = -0.6;
   put(sph, white, 0, 0.3, -0.22, 0.07, 0.1, 0.08, tail).rotation.x = -0.6;
-  g.scale.setScalar(1.15);
+  g.scale.setScalar(o.size || 1.15);
   g.userData.rig = { body, head, tail };
   return g;
 }
@@ -1796,12 +1897,13 @@ function skeinMesh(T) {
  * Bobbin: an awning over the door, round washer windows and a bobbin of
  * golden yarn hung out over the pavement. Warehouse 7: a roller door on the
  * quay and its number. The loft: a street door with a brass plate and the
- * Bobbin's reel on the roof. Sheep Devil's boat at the east pier.
+ * Bobbin's reel on the roof. Sheep Devil's boat at the east pier. The
+ * Sheepdog Patrol's kennel in Old Fold: a navy door under a blue lamp.
  */
 function storyHouses(T, lots, kit) {
   const g = new T.Group();
   g.name = "ff.play.lowfold.story";
-  const { mill, bobbin, chimney, warehouse, loft: tower, boat } = storyPlaces(lots);
+  const { mill, bobbin, chimney, warehouse, loft: tower, boat, kennel } = storyPlaces(lots);
   const box = boxGeo(T);
   const tube = new T.CylinderGeometry(1, 1, 1, 18);
   tube.translate(0, 0.5, 0);
@@ -1887,6 +1989,16 @@ function storyHouses(T, lots, kit) {
   part(tube, gold, 0, 2.6, 0, 0.42, 1, 0.42, mast);
   for (const y of [2.54, 3.6]) part(tube, wood, 0, y, 0, 0.6, 0.08, 0.6, mast);
   g.add(mast);
+  // The Sheepdog Patrol's kennel: a navy door on the street, a blue lamp over
+  // it and the Patrol's name. Sergeant Sheltie drills the rookies from here.
+  const street = kennel.z - kennel.d / 2;
+  part(box, mat(T, "#1f2a5a", { rough: 0.6 }), kennel.x, 0.15, street - 0.06, 1.5, 2.35, 0.12);
+  part(sph, new T.MeshBasicMaterial({ color: "#4fb4ff" }), kennel.x, 3.05, street - 0.3, 0.24).castShadow = false;
+  // The sign stands half its own width off the wall: it turns to face whoever
+  // looks, and from along the street the wall would cut its far end.
+  const badge = label("SHEEPDOG PATROL", { size: 40, width: 1.5, bg: "#1f2a5aee", color: "#fff3d6" });
+  badge.position.set(kennel.x, 5.6, street - 1.8);
+  g.add(badge);
   // Sheep Devil's boat lies along the east pier, bow to the sea: red, a
   // black funnel with a red band, horns on the bow.
   const [bx, bz] = boat;

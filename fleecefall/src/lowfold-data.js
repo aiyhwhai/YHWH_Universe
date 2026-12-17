@@ -9,7 +9,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=4b49f7192471";
+import { N_ } from "./strings.js?v=4163687e5bdf";
 import { fleet, handling, buildSpec } from "../../src/paddock.js?v=5be989b87c42";
 
 export const BLOCKS = 6;
@@ -247,6 +247,8 @@ const side = (bx, bz, s, along = 0) => {
   const cx = blockCentre(bx), cz = blockCentre(bz), d = WALK;
   return s === "n" ? [cx + along, cz - d] : s === "s" ? [cx + along, cz + d] : s === "e" ? [cx + d, cz + along] : [cx - d, cz + along];
 };
+// The Sheepdog Patrol's kennel: the north-west house of this block in Old Fold.
+export const KENNEL = [2, 4];
 export const places = Object.freeze({
   pad: [blockCentre(PAD[0]), blockCentre(PAD[1]) + 4],
   bay: [blockCentre(PAD[0]) + 13, blockCentre(PAD[1]) + 10],
@@ -254,7 +256,9 @@ export const places = Object.freeze({
   park: [blockCentre(1), blockCentre(1) + 18],
   bowl: [blockCentre(1), blockCentre(0) + 14],
   start: [line(1) + 10, line(6)],
-  patrol: side(2, 4, "w"),
+  // The kennel's door, on the pavement of its north side: Old Fold's trees
+  // grow along the east and west pavements, so none stands in front of it.
+  patrol: side(KENNEL[0], KENNEL[1], "n", -8.5),
 });
 // The Wool Run's later jobs (chapters 6 to 8): Warehouse 7 on the quay road,
 // the loft's street door in Neon Row, and the gate of Brimstone Mill.
@@ -275,6 +279,7 @@ export const markers = Object.freeze([
   { event: "harbour-sprint", at: [line(1) + 4, line(6) - 10], name: N_("Harbour start line"), icon: "🏁" },
   { event: "ridge-stunts", at: places.bowl, name: N_("Stunt bowl"), icon: "★" },
   { event: "flock-taxi", at: taxiRank, name: N_("Hop rank"), icon: "🚕" },
+  { event: "runaround", at: places.patrol, name: N_("Patrol kennel"), icon: "🐾" },
   { event: "harbour-drop", at: warehouseDoor, name: N_("Warehouse 7"), icon: "📦" },
   { event: "loft-run", at: loftDoor, name: N_("Loft door"), icon: "🧶" },
   { event: "devils-due", at: millGate, name: N_("Brimstone Mill gate"), icon: "📜" },
@@ -299,11 +304,13 @@ export function storyPlaces(lots = cityLots()) {
   const bobbin = lots.find((l) => l.bx === BOBBIN[0] && l.bz === BOBBIN[1] && l.x < blockCentre(BOBBIN[0]) && l.z > blockCentre(BOBBIN[1]));
   const warehouse = lots.find((l) => l.bx === WAREHOUSE[0] && l.bz === WAREHOUSE[1] && l.x > blockCentre(WAREHOUSE[0]) && l.z > blockCentre(WAREHOUSE[1]));
   const loft = lots.find((l) => l.bx === LOFT[0] && l.bz === LOFT[1] && l.x < blockCentre(LOFT[0]) && l.z < blockCentre(LOFT[1]));
+  const kennel = lots.find((l) => l.bx === KENNEL[0] && l.bz === KENNEL[1] && l.x < blockCentre(KENNEL[0]) && l.z < blockCentre(KENNEL[1]));
   return {
     mill,
     bobbin,
     warehouse,
     loft,
+    kennel,
     chimney: [blockCentre(MILL[0]), blockCentre(MILL[1]) + 0.25],
     // Sheep Devil's boat lies along the east pier; the quay at the pier's head is where he runs to.
     boat: [piers[3] + 6.5, SHORE + 15],
@@ -324,6 +331,7 @@ export const stands = Object.freeze({
   "loft-run": Object.freeze([loftDoor[0] + 1.3, loftDoor[1] + 2.6]),
   "devils-due": Object.freeze([millGate[0] + 2.6, millGate[1] + 1.9]),
   "flock-taxi": Object.freeze([taxiRank[0] - 2.6, taxiRank[1] + 1.6]),
+  runaround: Object.freeze([places.patrol[0] + 2.6, places.patrol[1] + 1.3]),
 });
 // Two of the cars in traffic are Brimstone's red vans.
 export const redVans = Object.freeze([3, 11]);
@@ -799,6 +807,315 @@ export const fuss = Object.freeze({ max: 3, bump: 0.6, pavement: 0.25, cool: 8, 
 /** Add fuss, kept between 0 and the maximum. */
 export const addFuss = (f, n) => Math.max(0, Math.min(fuss.max, f + n));
 
+// ---- How a patrol car finds its way ----------------------------------------------
+// A patrol car steers straight at whoever it is after while nothing stands in
+// the way. When buildings do, it makes for the corner that gives the shorter
+// way round them, so nobody shakes the Patrol off by parking behind a house.
+// Buildings that no car fits between count as one obstacle.
+const CAR = 1.4; // a car's radius against walls: what the city pushes cars out of buildings by
+export const hunt = Object.freeze({
+  clear: 1, // a wall this close to the straight line is in the way
+  out: 1.9, // how far out from a corner the car aims, to pass it
+  at: 0.9, // this near that point, the corner is behind it
+  scrape: 9, // the speed a wall slows a patrol car to
+  near: 12, // this close to what it steers at, a car slows to turn tightly
+  accel: 12,
+});
+const turned = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// Where along the way from a to b a box, grown by r, is first met (0 to 1), or null.
+function meets(box, r, ax, az, bx, bz) {
+  let t0 = 0, t1 = 1;
+  for (const [p, d, lo, hi] of [[ax, bx - ax, box.x0 - r, box.x1 + r], [az, bz - az, box.z0 - r, box.z1 + r]]) {
+    if (Math.abs(d) < 1e-9) {
+      // Along a wall: just `r` away still meets it, so the gap between two houses is no way through.
+      if (p < lo || p > hi) return null;
+      continue;
+    }
+    const u = (lo - p) / d, v = (hi - p) / d;
+    t0 = Math.max(t0, Math.min(u, v));
+    t1 = Math.min(t1, Math.max(u, v));
+    if (t0 >= t1) return null;
+  }
+  return t0;
+}
+// The first of these boxes on the way from a to b, or null.
+function firstMet(boxes, ax, az, bx, bz) {
+  let first = null, at = Infinity;
+  for (const b of boxes) {
+    const m = meets(b, hunt.clear, ax, az, bx, bz);
+    if (m !== null && m < at) (first = b), (at = m);
+  }
+  return first;
+}
+/**
+ * The city as a car finds its way through it: `walls` is every lot as a box
+ * { x0, x1, z0, z1 }, and `blocks` is what a car must drive round, where lots
+ * that no car fits between are one box (a block of four houses is one, the
+ * market square's four shops are four).
+ */
+export function carWays(lots = cityLots()) {
+  const walls = lots.map((l) => Object.freeze({ x0: l.x - l.w / 2, x1: l.x + l.w / 2, z0: l.z - l.d / 2, z1: l.z + l.d / 2 }));
+  const blocks = [...walls], gap = CAR * 2;
+  for (let again = true; again; ) {
+    again = false;
+    join: for (let i = 0; i < blocks.length; i++)
+      for (let j = i + 1; j < blocks.length; j++) {
+        const a = blocks[i], b = blocks[j];
+        if (a.x0 - gap >= b.x1 || b.x0 - gap >= a.x1 || a.z0 - gap >= b.z1 || b.z0 - gap >= a.z1) continue;
+        blocks[i] = Object.freeze({ x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1), z0: Math.min(a.z0, b.z0), z1: Math.max(a.z1, b.z1) });
+        blocks.splice(j, 1);
+        again = true;
+        break join;
+      }
+  }
+  return Object.freeze({ lots, walls: Object.freeze(walls), blocks: Object.freeze(blocks) });
+}
+// The way round one block from (fx, fz) to (tx, tz): the corner to make for
+// first, as [x, z]. A block has four corners; the shortest way round passes
+// one of them, or two that share a side.
+function roundBlock(b, fx, fz, tx, tz) {
+  const o = hunt.out, r = hunt.clear;
+  // In ring order, so each corner's neighbours are the ones before and after it.
+  const cs = [[b.x0 - o, b.z0 - o], [b.x1 + o, b.z0 - o], [b.x1 + o, b.z1 + o], [b.x0 - o, b.z1 + o]];
+  // A point within the block's edge (a car in a yard, or hard against a wall) counts from the nearest face.
+  const outside = (x, z) => {
+    const w = x - (b.x0 - r), e = b.x1 + r - x, n = z - (b.z0 - r), s = b.z1 + r - z;
+    const m = Math.min(w, e, n, s);
+    if (m <= 0) return [x, z];
+    return m === w ? [x - w - 0.01, z] : m === e ? [x + e + 0.01, z] : m === n ? [x, z - n - 0.01] : [x, z + s + 0.01];
+  };
+  const [ax, az] = outside(fx, fz), [gx, gz] = outside(tx, tz);
+  const sees = (x, z, c) => meets(b, r, x, z, c[0], c[1]) === null;
+  const far = (x, z, c) => Math.hypot(c[0] - x, c[1] - z);
+  // From each corner on to the goal: straight there if the goal is in sight of it.
+  const on = cs.map((c) => (sees(gx, gz, c) ? far(gx, gz, c) : Infinity));
+  const by = (i, s) => far(cs[i][0], cs[i][1], cs[(i + s) % 4]) + on[(i + s) % 4];
+  let best = null, cost = Infinity;
+  const take = (c, k) => k < cost && ((cost = k), (best = c));
+  for (let i = 0; i < 4; i++) {
+    if (!sees(ax, az, cs[i])) continue;
+    const near = far(ax, az, cs[i]);
+    // Already at this corner: on to the goal, or to the neighbour that leads there.
+    if (near < hunt.at) take([gx, gz], near + on[i]), take(cs[(i + 1) % 4], near + by(i, 1)), take(cs[(i + 3) % 4], near + by(i, 3));
+    else take(cs[i], near + Math.min(on[i], by(i, 1), by(i, 3)));
+  }
+  return best;
+}
+/**
+ * Where a car at `from` should steer to reach `to` (both { x, z }): at `to`
+ * itself while no wall is in the way, else at the corner of the block in the
+ * way that gives the shorter way round. `ways` is carWays().
+ */
+export function chaseAim(ways, from, to) {
+  if (!firstMet(ways.walls, from.x, from.z, to.x, to.z)) return to;
+  let x = to.x, z = to.z;
+  for (let k = 0; k < 4; k++) {
+    const b = firstMet(ways.blocks, from.x, from.z, x, z);
+    const c = b && roundBlock(b, from.x, from.z, x, z);
+    if (!c || (c[0] === x && c[1] === z)) break;
+    [x, z] = c;
+  }
+  return { x, z };
+}
+/**
+ * One step of a patrol car `c` hunting `to`: it steers by chaseAim, eases off
+ * for a sharp turn like any rival, and a wall slows it. With `hold` it brakes
+ * to a stop instead. Returns how far it is from `to`.
+ */
+export function chaseStep(c, dt, to, spec, ways, hold = false) {
+  const d = Math.hypot(to.x - c.x, to.z - c.z);
+  let gas = c.speed > 0.5 ? -1 : 0, steer = 0;
+  if (!hold) {
+    const aim = chaseAim(ways, c, to);
+    const off = turned(Math.atan2(aim.x - c.x, aim.z - c.z) - c.yaw), sharp = Math.abs(off);
+    steer = Math.max(-1, Math.min(1, -off * 2));
+    // Close to what it steers at, a car slows right down to turn inside its own circle: it never orbits.
+    const near = Math.hypot(aim.x - c.x, aim.z - c.z) < hunt.near;
+    gas = sharp > 1 ? (c.speed > (near ? 3.5 : 8) ? -1 : 0.5) : sharp > 0.45 ? (c.speed > (near ? 5 : 15) ? -0.4 : 0.8) : d > 6 ? 1 : 0.2;
+  }
+  driveStep(c, dt, { gas, steer }, spec);
+  if (pushOut(ways.lots, c, CAR, 0)) c.speed = Math.min(c.speed, hunt.scrape);
+  clampCity(c, 1);
+  return d;
+}
+
+// ---- How close two cars are -------------------------------------------------------
+// For the Patrol a car is two circles along its length, so a patrol car pulls
+// up bumper to bumper or flank to flank with the car it has caught, not a
+// metre inside it.
+const NOSE = 1.05; // each circle's centre, this far along the car from its middle
+const GIRTH = 1.1; // each circle's radius: half a car's width and a little
+// The two circles, one of each car, that are nearest each other: the gap
+// between them, and the way from b's to a's (x, z, one metre long).
+function nearest(a, b) {
+  const ax = Math.sin(a.yaw) * NOSE, az = Math.cos(a.yaw) * NOSE, bx = Math.sin(b.yaw) * NOSE, bz = Math.cos(b.yaw) * NOSE;
+  let d = Infinity, x = 0, z = 0;
+  for (const i of [-1, 1])
+    for (const j of [-1, 1]) {
+      const dx = a.x + ax * i - b.x - bx * j, dz = a.z + az * i - b.z - bz * j, h = Math.hypot(dx, dz);
+      if (h < d) (d = h), (x = dx), (z = dz);
+    }
+  // One circle exactly on another: a is backed out the way it came.
+  if (d < 1e-6) return { gap: -GIRTH * 2, x: -Math.sin(a.yaw), z: -Math.cos(a.yaw) };
+  return { gap: d - GIRTH * 2, x: x / d, z: z / d };
+}
+/** The gap between two cars { x, z, yaw } in metres: 0 when they touch, less when one is inside the other. */
+export const carGap = (a, b) => nearest(a, b).gap;
+/**
+ * Car `c` has driven into car `p`: it is put back, straight away from the
+ * part of `p` it met, until they only touch, and keeps `keep` of its speed
+ * (a patrol car stops). Returns true when it had.
+ */
+export function pullUp(c, p, keep = 0) {
+  let met = false;
+  for (let k = 0; k < 6; k++) {
+    const n = nearest(c, p);
+    if (n.gap >= 0) break;
+    (c.x += n.x * (0.02 - n.gap)), (c.z += n.z * (0.02 - n.gap));
+    met = true;
+  }
+  if (met) c.speed *= keep;
+  return met;
+}
+
+// ---- The Runaround (the Sheepdog Patrol's training drill) -----------------------
+// Sergeant Sheltie's three rookies need practice at herding, and the runner
+// is the practice. For `limit` seconds, at the wheel of their own car, the
+// runner keeps out of reach: a rookie whose car comes within `reach` metres
+// of theirs (carGap) has herded them: a friendly woof, and both cars stop.
+// Then every rookie stays where it is for `rest` seconds and until the
+// runner is `gap` metres clear of them all, or `wait` seconds at the most,
+// so a herd costs its points and no more. The
+// first rookie starts on the runner's tail; the others drive in from
+// crossings some way off, each from another side. A rookie's car is the
+// runner's own car, a little slower: `pace` of its top speed and `accel` of
+// its pull. Each rookie is quicker than the last, and the later two make for
+// where the runner is going, not where the runner is. The result is points:
+// `points`, less `each` for every herd.
+export const drill = Object.freeze({
+  limit: 80,
+  reach: 0.4,
+  rest: 3,
+  gap: 25,
+  wait: 8,
+  points: 1000,
+  each: 100,
+  bronze: 400,
+  silver: 700,
+  gold: 1000,
+  accel: 0.9,
+  // The crossings a rookie may drive in from: this far from the runner, no nearer and no further.
+  enter: Object.freeze([45, 95]),
+  // A runner faster than `moving` has a road ahead: no rookie drives in within `front` (radians) of it.
+  moving: 5,
+  front: 1.3,
+  // When each rookie joins, its top speed beside the runner's car, and how many seconds ahead of the runner it aims.
+  rookies: Object.freeze([Object.freeze({ at: 0, pace: 0.82, lead: 0 }), Object.freeze({ at: 20, pace: 0.88, lead: 0.7 }), Object.freeze({ at: 40, pace: 0.94, lead: 1.4 })]),
+  kennel: places.patrol,
+  // Outside the kennel, in the eastbound lane; the first rookie waits a few lengths behind.
+  start: Object.freeze({ x: places.patrol[0] + 4, z: line(KENNEL[1]) + LANE, yaw: Math.PI / 2 }),
+  tail: 40,
+});
+const rookie = (k, at) => ({ k, x: at.x, z: at.z, y: 0, yaw: at.yaw, speed: 0, slip: 0, meter: 1, air: false });
+/** A drill that has not begun: no herds yet, and the first rookie on the runner's tail. */
+export function drillStart() {
+  const { x, z, yaw } = drill.start;
+  return { herds: 0, held: null, cars: [rookie(0, { x: x - Math.sin(yaw) * drill.tail, z: z - Math.cos(yaw) * drill.tail, yaw })] };
+}
+/**
+ * Where rookie k drives into the drill: a crossing of two roads within
+ * `enter` of the runner `p`, facing the runner. Each rookie comes from
+ * another side, the first of them from the middle of the city, and never
+ * from the road ahead of a runner on the move: a rookie that appears in the
+ * windscreen is no fair herd.
+ */
+export function drillEnter(k, p) {
+  const want = Math.atan2(-p.x, -p.z) + (k * 2 * Math.PI) / 3;
+  const going = Math.abs(p.speed) > drill.moving ? p.yaw + (p.speed < 0 ? Math.PI : 0) : null;
+  let best = null, cost = Infinity;
+  for (let i = 0; i <= BLOCKS; i++)
+    for (let j = 0; j <= BLOCKS; j++) {
+      const x = line(i), z = line(j), d = Math.hypot(x - p.x, z - p.z);
+      if (d < drill.enter[0] || d > drill.enter[1]) continue;
+      const way = Math.atan2(x - p.x, z - p.z);
+      // A crossing in front of the runner is the last choice.
+      const front = going !== null && Math.abs(turned(way - going)) < drill.front ? 10 : 0;
+      const c = Math.abs(turned(way - want)) + d / 1000 + front;
+      if (c < cost) (cost = c), (best = { x, z, yaw: Math.atan2(p.x - x, p.z - z) });
+    }
+  return best;
+}
+/**
+ * One step of the drill. `p` is the runner's car { x, z, yaw, speed }, `spec`
+ * its { top, accel } and `ways` carWays(). Rookies whose time has come drive
+ * in, each hunts the runner, and one within reach herds them. Returns what
+ * happened: { join: k } for a rookie driving in and { herd: k } for a herd
+ * (the caller stops the runner's car).
+ */
+export function drillStep(s, dt, time, p, spec, ways) {
+  const out = [];
+  drill.rookies.forEach((r, k) => {
+    if (k < s.cars.length || time < r.at) return;
+    s.cars.push(rookie(k, drillEnter(k, p)));
+    out.push({ join: k });
+  });
+  const off = (c) => Math.hypot(p.x - c.x, p.z - c.z);
+  // After a herd the rookies stay put: for a moment, then until the runner is clear of them, but not for ever.
+  if (s.held !== null) {
+    s.held += dt;
+    if (s.held >= drill.wait || (s.held >= drill.rest && s.cars.every((c) => off(c) >= drill.gap))) s.held = null;
+  }
+  for (const c of s.cars) {
+    const r = drill.rookies[c.k];
+    // Where the runner will be in `lead` seconds, if that is open ground and the rookie is not nearly there.
+    let to = p;
+    const ahead = Math.abs(p.speed) * r.lead;
+    if (ahead > 0 && off(c) > ahead) {
+      const spot = clampCity({ x: p.x + Math.sin(p.yaw) * p.speed * r.lead, z: p.z + Math.cos(p.yaw) * p.speed * r.lead }, 1);
+      if (!lotAt(ways.lots, spot.x, spot.z, CAR)) to = spot;
+    }
+    chaseStep(c, dt, to, { top: spec.top * r.pace, accel: spec.accel * drill.accel }, ways, s.held !== null);
+  }
+  // Rookies keep off each other's bumpers: two that meet are each put back half
+  // the way, and one that drove into the other slows to the other's pace.
+  const into = (c, x, z) => (Math.sin(c.yaw) * x + Math.cos(c.yaw) * z) * Math.sign(c.speed) > 0.5;
+  const apart = () => {
+    let met = false;
+    for (const a of s.cars)
+      for (const b of s.cars) {
+        const n = a.k < b.k ? nearest(a, b) : null;
+        if (!n || n.gap >= 0) continue;
+        const push = -n.gap / 2, pace = Math.min(Math.abs(a.speed), Math.abs(b.speed));
+        (a.x += n.x * push), (a.z += n.z * push), (b.x -= n.x * push), (b.z -= n.z * push);
+        if (into(a, -n.x, -n.z)) a.speed = Math.sign(a.speed) * pace;
+        if (into(b, n.x, n.z)) b.speed = Math.sign(b.speed) * pace;
+        met = true;
+      }
+    return met;
+  };
+  for (let k = 0; k < 3 && apart(); k++);
+  if (s.held === null) {
+    const c = s.cars.find((c) => carGap(c, p) < drill.reach);
+    // A herd: the rookie pulls up by the runner's car.
+    if (c) s.herds++, (s.held = 0), (c.speed = 0), out.push({ herd: c.k });
+  }
+  // No rookie drives into the runner's car, or is pushed into it by the one
+  // behind: one that reaches it stops at the bumper, and the queue behind it settles.
+  for (let k = 0; ; k++) {
+    let met = false;
+    for (const c of s.cars) met = pullUp(c, p) || met;
+    if (!met || k === 3 || !apart()) break;
+  }
+  return out;
+}
+export const drillPoints = (herds) => Math.max(0, drill.points - herds * drill.each);
+/** The medal for a drill seen through to the end: gold for never herded. */
+export function drillTier(herds, time) {
+  if (time < drill.limit) return 0;
+  const points = drillPoints(herds);
+  return points >= drill.gold ? 3 : points >= drill.silver ? 2 : points >= drill.bronze ? 1 : 0;
+}
+
 // ---- The player's own things -------------------------------------------------------
 // The city is played with what the player already has: the garage car they
 // built (its paint and look, its six parts and its tuning), the gear they wear
@@ -1142,5 +1459,6 @@ export const eventText = Object.freeze({
   "loft-run": N_("Six skeins, six skylights, over the roofs on foot. Jump, hold the jetpack, land soft."),
   "devils-due": N_("Sheep Devil has bolted with the licence. Stay on his bumper until four pages of the ledger shake loose, before he reaches his boat."),
   "flock-taxi": N_("Six fares wait at six kerbs. Stop beside each sheep, drive them where they ask, and mind the bumps: they are knitting."),
+  runaround: N_("Three rookies of the Sheepdog Patrol need herding practice. Stay at the wheel for eighty seconds and do not let them round you up."),
   roam: N_("Explore the city. Find Golden Bells, start jobs from the glowing markers."),
 });

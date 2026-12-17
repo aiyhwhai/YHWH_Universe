@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=4b49f7192471";
-import { jobWhy } from "./lowfold-story.js?v=07273bab8e68";
+import { N_ } from "./strings.js?v=4163687e5bdf";
+import { jobWhy } from "./lowfold-story.js?v=651ba93f36e9";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=bf0120c01658";
 
 const list = (rows) => {
@@ -124,7 +124,8 @@ export const catalogue = Object.freeze({
     { id: "lamb-roundup", name: "Lamb Roundup", kind: N_("Six runaway lambs, on foot"), group: "jobs", next: null },
     { id: "harbour-sprint", name: "Harbour Sprint", kind: N_("Two laps against three rivals"), group: "city" },
     { id: "ridge-stunts", name: "Ridge Stunts", kind: N_("Air, spins and clean landings"), group: "city" },
-    { id: "flock-taxi", name: "Flock Taxi", kind: N_("Six fares, smooth and quick"), group: "city", next: null },
+    { id: "flock-taxi", name: "Flock Taxi", kind: N_("Six fares, smooth and quick"), group: "city" },
+    { id: "runaround", name: "The Runaround", kind: N_("Eighty seconds ahead of the Patrol's rookies"), group: "city", next: null },
     // The Wool Run's later jobs: each opens with medals in the jobs before it (lowfold-story.js `after`).
     { id: "harbour-drop", name: "Harbour Drop", kind: N_("Six bales out of the fog, three to a car"), group: "big" },
     { id: "loft-run", name: "Loft Run", kind: N_("Six skylights over the roofs, on foot"), group: "big" },
