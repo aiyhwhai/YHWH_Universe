@@ -28,7 +28,7 @@ export const universes = Object.freeze([
     style: N_("Cel-shaded cartoon"),
     blurb: N_("Bold outlines, flat bright colour and bouncy chibi sheep, like a Saturday-morning cartoon."),
     card: "../assets/fleecefall/universes/cards/cartoonsheep.webp",
-    load: () => import("../universes/cartoonsheep/look.js?v=855e9b84f17a"),
+    load: () => import("../universes/cartoonsheep/look.js?v=6f6c74f6b777"),
   }),
   Object.freeze({
     id: "hand-of-yhwh",
@@ -36,7 +36,7 @@ export const universes = Object.freeze([
     style: N_("Hand-drawn"),
     blurb: N_("Ink and watercolour on warm paper. Lines that wobble, washes that bleed, a world drawn by hand."),
     card: "../assets/fleecefall/universes/cards/hand-of-yhwh.webp",
-    load: () => import("../universes/hand-of-yhwh/look.js?v=7f5d3bce065d"),
+    load: () => import("../universes/hand-of-yhwh/look.js?v=1fccca65fe2e"),
   }),
   Object.freeze({
     id: "real-sheep",
@@ -44,7 +44,7 @@ export const universes = Object.freeze([
     style: N_("Realistic 3D"),
     blurb: N_("Real fleece, real light and brushed metal, like a nature film shot on a floating island."),
     card: "../assets/fleecefall/universes/cards/real-sheep.webp",
-    load: () => import("../universes/real-sheep/look.js?v=5931ba716694"),
+    load: () => import("../universes/real-sheep/look.js?v=7f0a3a249c75"),
   }),
 ]);
 

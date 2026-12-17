@@ -2,7 +2,7 @@
 // the sheep. A photo is the frame as drawn, with an optional filter, a frame
 // and a caption, saved as a PNG on this device (or shared, where the device
 // can share files). Nothing is uploaded. Loads on first use (K2).
-import { T } from "./models.js?v=f8cf16bd8305";
+import { T } from "./models.js?v=9f35d0ec3664";
 import { $, t, esc, fmt } from "./ui.js?v=8e48cbcf4893";
 import { language } from "./strings.js?v=4b49f7192471";
 import { filters, frames, lenses, filterSteps, applySteps, photoName } from "./photokit.js?v=d21311006a22";
