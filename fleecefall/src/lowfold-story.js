@@ -11,7 +11,7 @@
 // medals, so it needs no save field, follows a save to another device and is
 // the same story in every universe. Pure data, so
 // tests/fleecefall-lowfold.test.mjs can read it in Node.
-import { N_ } from "./strings.js?v=9bca1473af35";
+import { N_ } from "./strings.js?v=3503204c4125";
 
 export const title = N_("The Wool Run");
 /** What the card says once every chapter is open. */
@@ -21,20 +21,24 @@ const tier = (save, event) => save?.medals?.["lowfold/" + event]?.tier | 0;
 
 // Who is in it. Names are product names and stay in English, like the pilots'.
 // `look` is a pilot of the character list (models.js); Sheep Devil and the
-// Patrol's inspector have figures of their own in the city.
+// Patrol's inspector, a sheepdog, have figures of their own in the city.
 export const cast = Object.freeze({
   flint: Object.freeze({ name: "Flint", look: "flint", role: N_("Runs the routes") }),
   urze: Object.freeze({ name: "Urze", look: "urze", role: N_("Spins the fleece") }),
   fernwick: Object.freeze({ name: "Fernwick", look: "fernwick", role: N_("Keeps Ridge Park") }),
   brine: Object.freeze({ name: "Captain Brine", look: "brine", role: N_("Lands the bales") }),
   skippa: Object.freeze({ name: "Skippa", look: "skippa", role: N_("Runs the stunt bowl") }),
+  axle: Object.freeze({ name: "Axle", look: "axle", role: N_("Keeps Warehouse 7") }),
+  kiri: Object.freeze({ name: "Kiri", look: "kiri", role: N_("Runs the roofs") }),
   collie: Object.freeze({ name: "Inspector Collie", role: N_("Sheepdog Patrol") }),
   devil: Object.freeze({ name: "Sheep Devil", role: N_("Owns Brimstone Mill") }),
 });
 
 // What each job is in the story: who gives it (and waits by its marker) and
 // what comes over the radio. `brief` as the job starts, `mid` part-way through
-// (from whoever is named), `win` with a medal and `lose` without one.
+// (from whoever is named), `win` with a medal and `lose` without one. A job
+// with `after` is offered once those jobs have a medal each; `why` says so on
+// the city's card until then.
 export const jobs = Object.freeze({
   "wool-express": Object.freeze({
     who: "flint",
@@ -63,6 +67,33 @@ export const jobs = Object.freeze({
     mid: Object.freeze(["flint", N_("The wagon is past the square. Keep them looking up.")]),
     win: N_("They never looked down once. Six spinning wheels across town, under a sheet that says PIANO."),
     lose: N_("The crowd drifted off and the wagon turned back. Bigger air next time."),
+  }),
+  "harbour-drop": Object.freeze({
+    who: "axle",
+    after: Object.freeze(["harbour-sprint"]),
+    why: N_("Opens when you win a medal in Harbour Sprint."),
+    brief: N_("Brine landed four bales on the piers and lost two off the cart in the back lane. Three to a car. Get all six into Warehouse 7 before the red vans find them."),
+    mid: Object.freeze(["brine", N_("Was it pier two? Try pier two. They all look alike in this fog.")]),
+    win: N_("Six bales, stacked and counted twice. Warehouse 7 has not been this full since the licence."),
+    lose: N_("The fog lifted and the vans found the rest. We try again on the next tide."),
+  }),
+  "loft-run": Object.freeze({
+    who: "kiri",
+    after: Object.freeze(["ridge-stunts"]),
+    why: N_("Opens when you win a medal in Ridge Stunts."),
+    brief: N_("The streets are watched, so the yarn goes over the roofs. Six skylights, six skeins. Jump, hold the jetpack, land soft."),
+    mid: Object.freeze(["urze", N_("The Inspector's mittens are in the last skein. Mind the gutters.")]),
+    win: N_("Six skylights, six skeins. The red vans are still watching the front door."),
+    lose: N_("Too slow. The knitters have gone to bed. Come back at dusk."),
+  }),
+  "devils-due": Object.freeze({
+    who: "collie",
+    after: Object.freeze(["harbour-drop", "loft-run"]),
+    why: N_("Opens when you win medals in Harbour Drop and Loft Run."),
+    brief: N_("Sheep Devil has bolted with the licence and the ledger. Stay on his bumper: every nudge shakes a page loose. Four pages and his van is out of puff."),
+    mid: Object.freeze(["devil", N_("Get off my bumper! That ledger is private.")]),
+    win: N_("Four pages, one licence and one very quiet ram. Lowfold thanks you. So does my jumper drawer."),
+    lose: N_("He made his boat. The tide brings him back tomorrow, and it brings me too."),
   }),
 });
 
@@ -104,8 +135,34 @@ export const chapters = Object.freeze(
       text: N_("The Bobbin had outgrown its back room, and six spinning wheels do not cross a city unnoticed. So you put on a show. While every sheepdog in Lowfold watched a car turn somersaults over Ridge Park, Urze's wagon rolled the wheels to a loft above Neon Row, under a sheet that said PIANO. Inspector Collie clapped twice, then asked why a piano needs six pedals."),
       goal: N_("Win any medal in Ridge Stunts. Skippa waits at the stunt bowl."),
     },
+    {
+      id: "fog",
+      job: "harbour-drop",
+      title: N_("Bales in the fog"),
+      text: N_("The fog came in thick as a fleece, and Captain Brine's boat came in under it. He landed four bales on four piers and lost two more off the cart in the lane behind the warehouses, a stone's throw from Brimstone Mill. You had all six stacked in Warehouse 7 before the red vans had finished arguing about whose turn it was to look. Axle counted them twice. Lowfold had not seen that much soft wool in one place since the licence."),
+      goal: N_("Win any medal in Harbour Drop. Axle waits at Warehouse 7."),
+    },
+    {
+      id: "roofs",
+      job: "loft-run",
+      title: N_("Mittens for the Inspector"),
+      text: N_("The loft spun day and night, and the red vans watched every street, so the yarn went out over the rooftops. Kiri showed you the way: six skylights, six skeins, and not a van in Lowfold thought to look up. The last skein was an unusual order: mittens for Inspector Collie, strictly for research. The Inspector wore them for a week, then sent one mitten and one Brimstone jumper to the Patrol's laboratory. The report was one line long: the jumper is half polyester, and its label is a fib."),
+      goal: N_("Win any medal in Loft Run. Kiri waits at the loft door in Neon Row."),
+    },
+    {
+      id: "due",
+      job: "devils-due",
+      title: N_("Devil's due"),
+      text: N_("Inspector Collie drove to Brimstone Mill to read Sheep Devil the small print of his own licence: pure wool, or no licence. He did not wait for the end of the sentence. He took the licence, the ledger and the fastest red van, and bolted for his boat. You stayed on his bumper until four pages had shaken loose and the van ran out of puff. The licence hangs on the Bobbin's wall now, where anyone may borrow it. Sheep Devil must knit one honest jumper for every itchy one he sold, and has asked, through his lawyer, whether the Bobbin is hiring."),
+      goal: N_("Win any medal in Devil's Due. Inspector Collie waits at the gate of Brimstone Mill."),
+    },
   ].map((c) => Object.freeze(c)),
 );
+
+/** Is this job offered in this save? Every job its `after` names has a medal. */
+export const jobOpen = (save, event) => (jobs[event]?.after || []).every((id) => tier(save, id) > 0);
+/** Why a job is not offered yet (a string to translate), or "". */
+export const jobWhy = (save, event) => (jobOpen(save, event) ? "" : jobs[event].why);
 
 /** Is this chapter open in this save? */
 export const chapterOpen = (save, c) => !c.job || tier(save, c.job) > 0;
@@ -135,4 +192,4 @@ export const taunts = Object.freeze([
   N_("Brimstone Blend. All wool. The label says so, and I printed the label."),
   N_("Run along, runner. This city itches because I say so."),
 ]);
-export const grumble = N_("Do not look at me. I am counting my polyester.");
+export const grumble = N_("Do not look at me. I have nine hundred honest jumpers to knit.");

@@ -32,7 +32,12 @@ uploaded), like the graphics setting.
   (lights, tone mapping, sky, stars), `render`, `resize`, `sky` and `fog`
   (each district keeps its mood, translated into the universe), `puff` (the
   particle sprite), `models` (its model map) and `portraits` (its wardrobe
-  pictures).
+  pictures). The two drawn looks fade their lines out with distance, and
+  `fog` brings that fade in when a game sets a thick fog (Lowfold's Harbour
+  Drop), so that nothing is outlined beyond what can be seen. Beyond 12 to
+  28 m, Hand of YHWH's ink line also needs a step in depth (`ffStep`): flat
+  ground seen at a low angle (the end of a long street, the sea) changes
+  depth as fast as a rim does, and was inked solid before.
 - `fleecefall/universes/<id>/look.css`: the interface skin, scoped to
   `html[data-universe="<id>"]`. Its two `@font-face` rules re-point the
   game's own font names, so every label changes with no other CSS.

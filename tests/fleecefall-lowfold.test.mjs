@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as L from "../fleecefall/src/lowfold-data.js";
 import * as W from "../fleecefall/src/lowfold-story.js";
-import { catalogue, eventOf } from "../fleecefall/src/play-events.js";
+import { catalogue, eventOf, locked } from "../fleecefall/src/play-events.js";
 import { games, rebuiltGames, destinations } from "../fleecefall/src/data.js";
 import { finishRun } from "../fleecefall/src/rules.js";
 import { freshSave, normalise, woolBalance, medalKey } from "../src/save/schema.js";
@@ -144,6 +144,10 @@ test("medals for every event", () => {
   assert.deepEqual([[4, 10], [5, 140], [5, 100], [5, 70], [5, 200]].map(([n, t]) => L.expressTier(n, t)), [0, 1, 2, 3, 1]);
   assert.deepEqual([[3, 30], [4, 100], [6, 100], [6, 50]].map(([n, t]) => L.lambTier(n, t)), [0, 1, 2, 3]);
   assert.deepEqual([[1, true], [2, true], [3, true], [4, true], [1, false]].map(([p, f]) => L.sprintTier(p, f)), [3, 2, 1, 0, 0]);
+  // The later jobs: everything delivered (or every page) is bronze, then the clock decides.
+  assert.deepEqual([[5, 10], [6, 169], [6, 115], [6, 85], [6, 86]].map(([n, t]) => L.dropTier(n, t)), [0, 1, 2, 3, 2]);
+  assert.deepEqual([[5, 10], [6, 129], [6, 85], [6, 60], [6, 61]].map(([n, t]) => L.loftTier(n, t)), [0, 1, 2, 3, 2]);
+  assert.deepEqual([[3, 10], [4, 90], [4, 60], [4, 42], [4, 43]].map(([n, t]) => L.dueTier(n, t)), [0, 1, 2, 3, 2]);
 });
 
 test("lambs bolt from a sheep that comes close, tire, and stay in the park", () => {
@@ -489,7 +493,7 @@ test("The Wool Run opens chapter by chapter with Lowfold medals, and keeps nothi
   const now = 1765843200000;
   const save = freshSave({ now, random: () => 0.5 });
   const start = W.state(save);
-  assert.deepEqual(start.open, [true, false, false, false, false], "the premise is told from the start");
+  assert.deepEqual(start.open, [true, false, false, false, false, false, false, false], "the premise is told from the start");
   assert.equal(start.count, 1);
   assert.equal(start.next.id, "first-run");
   assert.equal(start.next.job, "wool-express");
@@ -504,11 +508,20 @@ test("The Wool Run opens chapter by chapter with Lowfold medals, and keeps nothi
   // Chapters open in any order: the stunt show before the lambs.
   finishRun(save, "lowfold", "ridge-stunts", { tier: 3, score: 5000 }, { now, run: "c" });
   const two = W.state(save);
-  assert.deepEqual(two.open, [true, true, false, false, true]);
+  assert.deepEqual(two.open, [true, true, false, false, true, false, false, false]);
   assert.deepEqual(W.fresh(one, two).map((c) => c.id), ["show"]);
   assert.equal(two.next.id, "park", "the next chapter is the first still closed");
   finishRun(save, "lowfold", "lamb-roundup", { tier: 1, score: 4 }, { now, run: "d" });
   finishRun(save, "lowfold", "harbour-sprint", { tier: 2, score: 3 }, { now, run: "e" });
+  const five = W.state(save);
+  assert.equal(five.count, 5);
+  assert.equal(five.next.id, "fog", "the first five told, the later jobs are next");
+  assert.ok(!five.done);
+  finishRun(save, "lowfold", "harbour-drop", { tier: 1, score: 6, time: 150000 }, { now, run: "f" });
+  finishRun(save, "lowfold", "loft-run", { tier: 2, score: 6, time: 80000 }, { now, run: "g" });
+  assert.deepEqual(W.fresh(five, W.state(save)).map((c) => c.id), ["fog", "roofs"]);
+  assert.equal(W.state(save).next.id, "due");
+  finishRun(save, "lowfold", "devils-due", { tier: 3, score: 4, time: 40000 }, { now, run: "h" });
   const all = W.state(save);
   assert.ok(all.done && all.next === null && all.count === W.chapters.length);
   assert.deepEqual(W.fresh(all, all), []);
@@ -605,4 +618,411 @@ test("the story's places stand in the same streets in every universe", () => {
   // The red vans are cars of the ordinary traffic, also on a phone's shorter list.
   assert.ok(L.redVans.length === 2 && L.redVans.every((i) => i < L.trafficStart(18).length));
   assert.ok(L.redVans.some((i) => i < 10));
+});
+
+// ---- The Wool Run's later jobs: Harbour Drop, Loft Run, Devil's Due ------------------
+const withMedals = (...ids) => ({ medals: Object.fromEntries(ids.map((id) => ["lowfold/" + id, { tier: 1 }])) });
+const why = (id, save) => locked("lowfold", eventOf("lowfold", id), save);
+
+test("a later job opens with medals in the jobs its story names, on the card and in the streets", () => {
+  const first = ["wool-express", "lamb-roundup", "harbour-sprint", "ridge-stunts"];
+  const none = withMedals();
+  for (const id of ["roam", ...first]) assert.equal(why(id, none), "", id + " is open from the start");
+  assert.equal(why("harbour-drop", none), W.jobs["harbour-drop"].why);
+  assert.equal(why("harbour-drop", withMedals("harbour-sprint")), "");
+  assert.equal(why("harbour-drop", withMedals("ridge-stunts", "wool-express")), W.jobs["harbour-drop"].why);
+  assert.equal(why("loft-run", withMedals("harbour-sprint")), W.jobs["loft-run"].why);
+  assert.equal(why("loft-run", withMedals("ridge-stunts")), "");
+  assert.equal(why("devils-due", withMedals(...first)), W.jobs["devils-due"].why);
+  assert.equal(why("devils-due", withMedals("harbour-drop")), W.jobs["devils-due"].why);
+  assert.equal(why("devils-due", withMedals("harbour-drop", "loft-run")), "");
+  // A finish without a medal opens nothing.
+  assert.ok(why("harbour-drop", { medals: { "lowfold/harbour-sprint": { tier: 0 } } }));
+  // Every job named in an `after` is a job of the story, told in an earlier chapter, and its reason names it.
+  const order = W.chapters.map((c) => c.job);
+  for (const [id, j] of Object.entries(W.jobs)) {
+    assert.equal(W.jobOpen(none, id), !j.after, id);
+    assert.equal(W.jobWhy(none, id), j.after ? j.why : "");
+    for (const need of j.after || []) {
+      assert.ok(order.indexOf(need) > 0 && order.indexOf(need) < order.indexOf(id), id + " after " + need);
+      assert.ok(j.why.includes(eventOf("lowfold", need).name), id + " says which medal opens it");
+    }
+  }
+  // So whatever medals a save holds, the story's next job is one the player can start.
+  const ids = Object.keys(W.jobs);
+  for (let mask = 0; mask < 1 << ids.length; mask++) {
+    const save = withMedals(...ids.filter((_, i) => mask & (1 << i)));
+    const next = W.state(save).next;
+    if (next) assert.equal(why(next.job, save), "", "next job " + next.job + " with medals " + Object.keys(save.medals));
+  }
+  // On the card the later jobs are a group of their own, after the first four.
+  const big = catalogue.lowfold.filter((e) => e.group === "big").map((e) => e.id);
+  assert.deepEqual(big, ["harbour-drop", "loft-run", "devils-due"]);
+  assert.deepEqual(catalogue.lowfold.slice(-3).map((e) => e.id), big);
+  assert.equal(eventOf("lowfold", "harbour-drop").next, "loft-run");
+  assert.equal(eventOf("lowfold", "devils-due").next, undefined);
+});
+
+test("the later jobs' places: Warehouse 7 on the quay, the loft over Neon Row, the boat at the east pier", () => {
+  const sp = L.storyPlaces(lots);
+  assert.equal(sp.warehouse.kind, "warehouse");
+  assert.equal(sp.warehouse.quarter, "harbour");
+  assert.equal(sp.loft.kind, "tower");
+  assert.equal(sp.loft.quarter, "neon");
+  assert.ok(sp.loft.h >= 20 && sp.loft.h <= 24, "a tower the jetpack still reaches from the street");
+  // Each door is on the pavement, against its building.
+  const door = (at, lot) => Math.max(Math.abs(at[0] - lot.x) - lot.w / 2, Math.abs(at[1] - lot.z) - lot.d / 2);
+  assert.deepEqual(L.drop.door, L.markers.find((m) => m.event === "harbour-drop").at);
+  assert.deepEqual(L.loft.door, L.markers.find((m) => m.event === "loft-run").at);
+  assert.deepEqual(L.due.gate, L.markers.find((m) => m.event === "devils-due").at);
+  assert.ok(door(L.drop.door, sp.warehouse) > 1 && door(L.drop.door, sp.warehouse) < 4);
+  assert.ok(door(L.loft.door, sp.loft) > 1 && door(L.loft.door, sp.loft) < 4);
+  assert.ok(door(L.due.gate, sp.mill) > 1 && door(L.due.gate, sp.mill) < 4);
+  // A car on the quay road can unload at the warehouse door.
+  assert.ok(L.onRoad(L.drop.door[0], L.line(6) - 3.5) && Math.hypot(0, L.line(6) - 3.5 - L.drop.door[1]) < L.drop.unload);
+  // The boat lies in the water beside the east pier, and his run ends on the quay at that pier's head.
+  assert.equal(L.piers.length, 4);
+  assert.ok(sp.boat[1] > L.SHORE && Math.abs(sp.boat[0] - L.piers[3]) > 3 && Math.abs(sp.boat[0] - L.piers[3]) < 9);
+  const end = L.pathAt(L.due.run, L.duePath);
+  assert.ok(Math.hypot(end.x - sp.pier[0], end.z - sp.pier[1]) < 1e-6);
+  assert.equal(sp.pier[0], L.piers[3]);
+});
+
+// ---- Bots: a car that follows the roads, a sheep with a jetpack ---------------------
+const DT = 1 / 60;
+const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const roads = [0, 1, 2, 3, 4, 5, 6].map(L.line);
+const road = (v) => roads.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+/** The way from a to b along the roads' centre lines: the corners to drive through, then b. */
+function gridWay(a, b) {
+  const onX = (p) => Math.abs(p[1] - road(p[1])) <= L.ROAD / 2 + 0.01, onZ = (p) => Math.abs(p[0] - road(p[0])) <= L.ROAD / 2 + 0.01;
+  if ((onX(a) && onX(b) && road(a[1]) === road(b[1])) || (onZ(a) && onZ(b) && road(a[0]) === road(b[0]))) return [b];
+  if (onX(a) && onZ(b)) return [[road(b[0]), road(a[1])], b];
+  if (onZ(a) && onX(b)) return [[road(a[0]), road(b[1])], b];
+  const pick = (u, v) => roads.reduce((m, l) => (Math.abs(u - l) + Math.abs(v - l) < Math.abs(u - m) + Math.abs(v - m) ? l : m));
+  if (onX(a)) {
+    const x = pick(a[0], b[0]);
+    return [[x, road(a[1])], [x, road(b[1])], b];
+  }
+  const z = pick(a[1], b[1]);
+  return [[road(a[0]), z], [road(b[0]), z], b];
+}
+const car = (x, z, yaw) => ({ x, z, y: 0, yaw, speed: 0, slip: 0, meter: 1, air: false, vy: 0, spin: 0 });
+/** One step toward (tx, tz): slow for a sharp turn, and down to `turnIn` by the time the car is there. */
+function botDrive(c, spec, tx, tz, turnIn) {
+  const err = turn(Math.atan2(tx - c.x, tz - c.z) - c.yaw);
+  let limit = Math.abs(err) > 0.5 ? 9 : Math.abs(err) > 0.2 ? 16 : spec.top * 2;
+  const brake = Math.max(0, (c.speed * c.speed - turnIn * turnIn) / (2 * spec.accel * 2.4));
+  if (Math.hypot(tx - c.x, tz - c.z) < brake + 6) limit = Math.min(limit, turnIn);
+  L.driveStep(c, DT, { gas: c.speed > limit + 1 ? -1 : c.speed > limit ? 0 : 1, steer: Math.max(-1, Math.min(1, -err * 2.5)) }, spec);
+  L.pushOut(lots, c, 1.4, 0);
+  L.clampCity(c, 1);
+}
+
+test("Harbour Drop: bales by the road, three to a car, a van shakes one loose, a slow car unloads at the door", () => {
+  const D = L.drop;
+  assert.equal(D.bales.length, 6);
+  assert.equal(D.bales.length % D.carry, 0, "two full loads");
+  for (const [x, z] of D.bales) assert.ok(L.onRoad(x, z) && clearOf(x, z, 1.5), `bale at ${x},${z} lies on a road`);
+  // Four lie at the heads of the piers, on the quay road.
+  for (const x of L.piers) assert.ok(D.bales.some((b) => b[0] === x && Math.abs(b[1] - L.line(6)) < L.ROAD / 2));
+  // The vans keep to the harbour's roads, and none starts on top of the runner.
+  const fresh = L.dropStart();
+  assert.deepEqual(fresh.bales, Array(6).fill("out"));
+  for (const [k, van] of D.vans.entries()) {
+    assert.ok(Math.hypot(fresh.vans[k].x - D.door[0], fresh.vans[k].z - (L.line(6) - 3.5)) > 30, "van " + k + " starts away from the door");
+    for (let s = 0; s < L.pathLength(van.path); s += 4) {
+      const at = L.vanAt(van, s);
+      assert.ok(L.onRoad(at.x, at.z) && clearOf(at.x, at.z, 1), `van ${k} on the road at ${s}`);
+      assert.ok(at.z >= L.line(5) - L.ROAD / 2, "van " + k + " keeps to the harbour's roads");
+    }
+  }
+  // The rules, with the vans far away: a car within reach picks up, three at most.
+  const far = () => {
+    const d = L.dropStart();
+    d.step = (carAt) => {
+      // Hold the vans still, far from everything, so only the car matters.
+      const out = L.dropStep(d, 0, carAt);
+      return out;
+    };
+    return d;
+  };
+  const d = far();
+  const at = (i, speed = 20) => ({ x: D.bales[i][0], z: D.bales[i][1], speed });
+  assert.deepEqual(d.step(null), [], "on foot nothing comes aboard");
+  assert.deepEqual(d.step({ x: D.bales[0][0] + D.reach + 0.5, z: D.bales[0][1], speed: 20 }), [], "out of reach");
+  assert.deepEqual(d.step(at(0)), [{ got: 0 }], "at any speed");
+  assert.deepEqual(d.step(at(0)), [], "once");
+  assert.deepEqual(d.step(at(1)), [{ got: 1 }]);
+  assert.deepEqual(d.step(at(2)), [{ got: 2 }]);
+  assert.deepEqual(d.step(at(3)), [], "a car carries three");
+  assert.deepEqual(d.load, [0, 1, 2]);
+  // At the door: too fast unloads nothing, slow unloads the lot.
+  const door = (speed) => ({ x: D.door[0], z: L.line(6) - 3.5, speed });
+  assert.deepEqual(d.step(door(D.unloadSpeed + 1)), []);
+  assert.deepEqual(d.step({ x: D.door[0] + D.unload + 2, z: L.line(6) - 3.5, speed: 0 }), [], "not from down the road");
+  assert.deepEqual(d.step(door(D.unloadSpeed - 1)), [{ unloaded: 3 }]);
+  assert.deepEqual([d.done, d.load.length, d.bales.filter((b) => b === "in").length], [3, 0, 3]);
+  assert.deepEqual(d.step(door(0)), [], "an empty car unloads nothing");
+  // A van against a loaded car shakes the last bale back to where it lay; then it is calm for a while.
+  assert.deepEqual(d.step(at(3)), [{ got: 3 }]);
+  assert.deepEqual(d.step(at(4)), [{ got: 4 }]);
+  const van = d.vans[0];
+  const beside = { x: van.x + D.shake - 0.5, z: van.z, speed: 10 };
+  assert.deepEqual(d.step(beside), [{ lost: 4, van: 0 }]);
+  assert.equal(d.bales[4], "out");
+  assert.deepEqual(d.load, [3]);
+  assert.deepEqual(d.step(beside), [], "calm: the next bale is safe for now");
+  assert.ok(d.calm === D.calm);
+  L.dropStep(d, D.calm + 0.1, null);
+  assert.equal(d.calm, 0);
+  // An empty car has nothing to lose.
+  const e = far();
+  assert.deepEqual(e.step({ x: e.vans[1].x, z: e.vans[1].z, speed: 5 }), []);
+});
+
+test("Harbour Drop: a car that follows the guide through the vans' rounds brings in all six for silver", () => {
+  const D = L.drop, spec = L.carSpec("merino");
+  const d = L.dropStart();
+  const stop = [D.door[0], L.line(6) - 3.5];
+  const c = car(stop[0], stop[1], -Math.PI / 2);
+  let t = 0, goal = null, way = [], lost = 0;
+  while (d.done < D.bales.length && t < D.limit) {
+    // The game's guide: the nearest bale still out, or the door with a full load or none left.
+    let near = -1, nd = Infinity;
+    D.bales.forEach((b, i) => {
+      const far = Math.hypot(b[0] - c.x, b[1] - c.z);
+      if (d.bales[i] === "out" && far < nd) (nd = far), (near = i);
+    });
+    const want = d.load.length >= D.carry || near < 0 ? "door" : near;
+    if (want !== goal) (goal = want), (way = gridWay([c.x, c.z], want === "door" ? stop : D.bales[want]));
+    if (way.length > 1 && Math.hypot(way[0][0] - c.x, way[0][1] - c.z) < 6) way.shift();
+    botDrive(c, spec, way[0][0], way[0][1], way.length > 1 ? 11 : goal === "door" ? D.unloadSpeed - 2 : spec.top);
+    t += DT;
+    for (const e of L.dropStep(d, DT, c)) if (e.lost !== undefined) lost++;
+    assert.ok(d.load.length <= D.carry);
+  }
+  assert.equal(d.done, 6, "all six in Warehouse 7");
+  assert.ok(d.bales.every((b) => b === "in"));
+  assert.ok(L.dropTier(d.done, t) >= 2, `silver or better: ${t.toFixed(1)} s with ${lost} bale(s) shaken loose`);
+  assert.ok(t > 40, "and it is a drive, not a hop: " + t.toFixed(1));
+});
+
+test("on foot: walking, running, the jump and the jetpack are the numbers the city has always had", () => {
+  const m = { walk: L.foot.walk, run: L.foot.run, jump: L.foot.jump, fuel: L.foot.fuel, charge: 1, lots, roof: "flat" };
+  const sheep = (x = L.places.pad[0], z = L.places.pad[1] + 6) => ({ x, y: 0, z, vy: 0, yaw: 0, fuel: m.fuel, grounded: true });
+  // A second of walking and of running, due south.
+  const a = sheep(), b = sheep();
+  for (let i = 0; i < 60; i++) L.footStep(a, DT, { want: 0, mag: 1 }, m), L.footStep(b, DT, { want: 0, mag: 1, run: true }, m);
+  assert.ok(near(a.z - sheep().z, L.foot.walk, 1e-6) && near(b.z - sheep().z, L.foot.run, 1e-6));
+  assert.ok(a.grounded && a.y === 0 && a.moving === L.foot.walk);
+  // A jump rises v²/2g and comes down; the sounds say so.
+  const j = sheep();
+  let top = 0;
+  const heard = [];
+  for (let i = 0; i < 90; i++) {
+    const sound = L.footStep(j, DT, { want: 0, mag: 0, jumpOnce: i === 0 }, m);
+    if (sound) heard.push(sound);
+    top = Math.max(top, j.y);
+  }
+  assert.ok(Math.abs(top - L.foot.jump ** 2 / (2 * L.GRAVITY)) < 0.15, "jump height " + top);
+  assert.deepEqual(heard, ["jump", "land"]);
+  assert.ok(j.grounded && j.y === 0);
+  // Held in the air, the jetpack climbs while the tank lasts: some 26 m, enough for the loft's roof.
+  const f = sheep();
+  let peak = 0;
+  for (let i = 0; i < 600; i++) {
+    L.footStep(f, DT, { want: 0, mag: 0, jumpOnce: i === 0, jump: i > 0 }, m);
+    peak = Math.max(peak, f.y);
+    if (i === 30) assert.ok(!f.grounded && f.fuel < m.fuel, "in the air, the tank draining");
+  }
+  assert.ok(peak > 24.5 && peak < 30, "a tank climbs " + peak.toFixed(1) + " m");
+  assert.ok(peak > L.storyPlaces(lots).loft.h, "over the loft's roof");
+  // Back on the ground the tank refills, to its own size and no further.
+  assert.ok(f.grounded && f.fuel === m.fuel);
+  // A larger tank (worn gear) climbs higher.
+  const big = { ...m, fuel: 1.3 }, g = { ...sheep(), fuel: 1.3 };
+  let higher = 0;
+  for (let i = 0; i < 700; i++) (L.footStep(g, DT, { want: 0, mag: 0, jumpOnce: i === 0, jump: i > 0 }, big), (higher = Math.max(higher, g.y)));
+  assert.ok(higher > peak + 5, "a 30% larger tank climbs " + higher.toFixed(1) + " m");
+  assert.equal(g.fuel, 1.3);
+  // A wall stops a walker; from above, the roof is a floor.
+  const lot = L.storyPlaces(lots).bobbin;
+  const w = sheep(lot.x, lot.z + lot.d / 2 + 3);
+  for (let i = 0; i < 120; i++) L.footStep(w, DT, { want: Math.PI, mag: 1 }, m);
+  assert.ok(w.z >= lot.z + lot.d / 2 + 0.44, "kept out by the wall");
+  const r = { ...sheep(lot.x, lot.z), y: lot.h + 3, grounded: false };
+  for (let i = 0; i < 120; i++) L.footStep(r, DT, { want: 0, mag: 0 }, m);
+  assert.ok(r.grounded && r.y === lot.h, "stands on the roof");
+});
+
+/** A sheep that runs the Loft Run: run at the skylight, jump at edges and walls, hold the jetpack up to what is ahead. */
+function loftBot(roof) {
+  const route = L.loftRoute(lots, roof);
+  const m = { walk: L.foot.walk, run: L.foot.run, jump: L.foot.jump, fuel: L.foot.fuel, charge: 1, lots, roof };
+  const p = { x: route.start[0], y: route.start[1], z: route.start[2], vy: 0, yaw: 0, fuel: m.fuel, grounded: true };
+  const top = (x, z) => L.floorAt(lots, x, z, 999, roof);
+  let k = 0, t = 0, low = 0;
+  while (k < route.stops.length && t < L.loft.limit * 2) {
+    const [tx, ty, tz] = route.stops[k];
+    const far = Math.hypot(tx - p.x, tz - p.z), want = Math.atan2(tx - p.x, tz - p.z);
+    const ax = p.x + Math.sin(want) * 1.4, az = p.z + Math.cos(want) * 1.4;
+    const edge = L.floorAt(lots, ax, az, p.y, roof) < p.y - 1 || top(ax, az) > p.y + 0.5;
+    const need = Math.max(ty, top(ax, az), far > 4 ? top(p.x + Math.sin(want) * 4, p.z + Math.cos(want) * 4) : 0) + 1.6;
+    // On a roof's edge with a low tank, wait for it to fill before the next hop.
+    const wait = p.grounded && edge && far > 6 && p.fuel < 0.9 * m.fuel;
+    L.footStep(p, DT, { want, mag: wait ? 0 : 1, run: true, jumpOnce: p.grounded && edge && !wait && far > L.loft.reach * 0.6, jump: !p.grounded && p.y < need && far > 1.2 }, m);
+    L.clampCity(p);
+    t += DT;
+    if (p.grounded && p.y === 0) low += DT;
+    if (L.loftAt(route.stops[k], p)) k++;
+  }
+  return { done: k, time: t, low };
+}
+
+test("Loft Run: the same six roofs in every universe, a skylight on each universe's own roof", () => {
+  assert.equal(L.loft.stops.length, 6);
+  const loftLot = L.storyPlaces(lots).loft;
+  for (const roof of L.roofKinds) {
+    const route = L.loftRoute(lots, roof);
+    assert.deepEqual(route.start, [loftLot.x, loftLot.h, loftLot.z], "off the loft's flat roof in " + roof);
+    assert.deepEqual(route.stops.map(([x, , z]) => [x, z]), L.loft.stops.map((p) => [...p]), "the same roofs in " + roof);
+    for (const [x, y, z] of route.stops) {
+      const lot = L.lotAt(lots, x, z);
+      assert.ok(lot && lot.quarter === "old", "a roof of Old Fold");
+      assert.equal(y, lot.h + L.roofAt(lot, x, z, roof));
+      assert.equal(y, lot.h + L.roofRise(lot, roof), "on the highest line of the roof in " + roof);
+      assert.ok(y < loftLot.h, "below the loft");
+      // Standing there counts; in the street below, or on the next roof, does not.
+      assert.ok(L.loftAt([x, y, z], { x, y, z }));
+      assert.ok(!L.loftAt([x, y, z], { x, y: 0, z }) && !L.loftAt([x, y, z], { x: x + L.loft.reach + 0.5, y, z }));
+    }
+  }
+  // The last skylight is the Bobbin's own.
+  const last = L.loft.stops.at(-1), bobbin = L.storyPlaces(lots).bobbin;
+  assert.deepEqual(last, [bobbin.x, bobbin.z]);
+  // Each hop crosses a street or two.
+  let from = [loftLot.x, loftLot.z];
+  for (const stop of L.loft.stops) {
+    const hop = Math.hypot(stop[0] - from[0], stop[1] - from[1]);
+    assert.ok(hop > 25 && hop < 60, "a hop of " + hop.toFixed(0) + " m");
+    from = stop;
+  }
+});
+
+test("Loft Run: a sheep with a jetpack delivers all six skeins for silver on every kind of roof", () => {
+  for (const roof of L.roofKinds) {
+    const run = loftBot(roof);
+    assert.equal(run.done, 6, roof + ": all six skylights");
+    assert.ok(L.loftTier(run.done, run.time) >= 2, `${roof}: silver or better, ${run.time.toFixed(1)} s`);
+    assert.ok(run.time > 25, roof + ": no faster than a sheep can run the distance");
+    assert.ok(run.low < run.time * 0.3, roof + ": mostly over the roofs, " + run.low.toFixed(1) + " s in the street");
+  }
+});
+
+test("Devil's Due: his run keeps to the roads and ends at his boat; left alone, he sails", () => {
+  const U = L.due;
+  const lap = L.pathLength(L.duePath);
+  assert.ok(U.run > lap && U.run < 2 * lap, "once round and most of a second lap");
+  for (const [x, z] of L.duePath) assert.ok(L.onRoad(x, z) && clearOf(x, z, 1.5));
+  for (let s = 0; s <= U.run; s += 4) {
+    const at = L.pathAt(s, L.duePath);
+    assert.ok(L.onRoad(at.x, at.z) && clearOf(at.x, at.z, 1.2), "on the road at " + s);
+  }
+  // He leaves from the road by the mill's gate.
+  const out = L.pathAt(0, L.duePath);
+  assert.ok(Math.hypot(out.x - U.gate[0], out.z - U.gate[1]) < 20);
+  // The vans that come the other way keep to their own side of his road.
+  for (const van of U.vans) {
+    assert.ok(van.v < 0);
+    for (let s = 0; s < lap; s += 6) {
+      const at = L.vanAt(van, s), mid = L.pathAt(s, L.duePath);
+      assert.ok(L.onRoad(at.x, at.z) && Math.abs(Math.hypot(at.x - mid.x, at.z - mid.z) - L.LANE) < 1e-6);
+      assert.ok(Math.abs(turn(at.yaw - mid.yaw)) > 3.1, "facing him");
+    }
+  }
+  // Untagged he drives the whole way: more than the gold and silver times, well inside two minutes.
+  const d = { s: U.lead, pages: 0, surge: 0, calm: 0 };
+  let t = 0;
+  while (d.s < U.run && t < 300) (L.dueStep(d, DT), (t += DT));
+  assert.ok(t > U.silver + 20 && t < 120, "he reaches the boat in " + t.toFixed(1) + " s");
+  assert.equal(d.s, U.run, "and stops there");
+  assert.equal(L.dueTier(d.pages, t), 0);
+  // He eases off in corners, like any rival.
+  const straight = { s: 60, pages: 0, surge: 0, calm: 0 }, corner = { s: 216 - 5, pages: 0, surge: 0, calm: 0 };
+  L.dueStep(straight, DT);
+  L.dueStep(corner, DT);
+  assert.equal(straight.v, U.speeds[0]);
+  assert.ok(near(corner.v, U.speeds[0] * U.corner));
+});
+
+test("Devil's Due: a car on his bumper shakes a page loose, he surges, and four pages stop the van", () => {
+  const U = L.due;
+  const d = { s: 100, pages: 0, surge: 0, calm: 0 };
+  assert.equal(L.dueTag(d), true);
+  assert.deepEqual([d.pages, d.calm, d.surge], [1, U.calm, U.surgeFor]);
+  assert.equal(L.dueTag(d), false, "still shaken from the last: no second page yet");
+  L.dueStep(d, DT);
+  assert.ok(near(d.v, U.speeds[1] * U.surge), "a page lighter, he finds more speed and surges");
+  for (let i = 0; i < (U.calm + 0.1) / DT; i++) L.dueStep(d, DT);
+  assert.equal(d.calm, 0);
+  assert.equal(d.surge, 0);
+  assert.equal(d.v, U.speeds[1]);
+  assert.ok(U.speeds.every((v, i) => i === 0 || v > U.speeds[i - 1]), "faster with every page");
+  assert.ok(U.speeds.at(-1) * U.surge > L.carSpec("merino").top && U.speeds.at(-1) < L.carSpec("merino").top, "the stock car catches him, but not in his surge");
+  // His van is solid: a car that runs into it is pushed back and held under his speed.
+  const q = L.pathAt(d.s, L.duePath);
+  const c = { x: q.x + 1, z: q.z, speed: 30 };
+  assert.equal(L.dueBump(d, q, c), true);
+  assert.ok(near(Math.hypot(c.x - q.x, c.z - q.z), U.solid) && c.speed < d.v);
+  assert.equal(L.dueBump(d, q, { x: q.x + U.solid + 0.1, z: q.z, speed: 30 }), false);
+  // The fourth page: no surge, the van rolls to a stop, and no page after it.
+  d.pages = 3;
+  assert.equal(L.dueTag(d), true);
+  assert.deepEqual([d.pages, d.surge], [4, 0]);
+  const s0 = d.s;
+  for (let i = 0; i < 3 / DT; i++) L.dueStep(d, DT);
+  assert.equal(d.v, 0);
+  assert.ok(d.s - s0 > 5 && d.s - s0 < 30, "it rolls " + (d.s - s0).toFixed(1) + " m");
+  assert.equal(L.dueTag(d), false);
+});
+
+test("Devil's Due: the stock car, driven along his road, takes all four pages before the boat for silver", () => {
+  const U = L.due, spec = L.carSpec("merino");
+  const start = L.pathAt(0, L.duePath);
+  const c = car(start.x + 8, start.z + 2, start.yaw);
+  const d = { s: U.lead, pages: 0, surge: 0, calm: 0 };
+  let t = 0, at = 0;
+  const tags = [];
+  while (d.pages < U.pages && d.s < U.run && t < 200) {
+    const q = L.dueStep(d, DT);
+    // Where the car is along his road, searched forward from where it was.
+    let best = at, bd = Infinity;
+    for (let s = at - 5; s < at + 60; s += 1) {
+      const p = L.pathAt(s, L.duePath), far = Math.hypot(p.x - c.x, p.z - c.z);
+      if (far < bd) (bd = far), (best = s);
+    }
+    at = best;
+    // Aim at his van when it is close and straight ahead, else along the road toward it.
+    const gap = Math.hypot(q.x - c.x, q.z - c.z);
+    const ahead = L.pathAt(Math.min(d.s, at + 16), L.duePath);
+    const aim = gap < 30 && Math.abs(turn(Math.atan2(q.x - c.x, q.z - c.z) - q.yaw)) < 0.5 ? q : ahead;
+    const err = turn(Math.atan2(aim.x - c.x, aim.z - c.z) - c.yaw);
+    // Brake for the road's corners.
+    const here = L.pathAt(at, L.duePath);
+    let limit = spec.top * 2;
+    for (const look of [10, 20, 30, 40])
+      if (Math.abs(turn(L.pathAt(at + look, L.duePath).yaw - here.yaw)) > 0.3) limit = Math.min(limit, Math.sqrt(144 + 2 * spec.accel * 2.4 * Math.max(0, look - 8)));
+    if (Math.abs(err) > 0.5) limit = Math.min(limit, 10);
+    L.driveStep(c, DT, { gas: c.speed > limit + 1 ? -1 : c.speed > limit ? 0 : 1, steer: Math.max(-1, Math.min(1, -err * 2.5)) }, spec);
+    L.pushOut(lots, c, 1.4, 0);
+    L.clampCity(c, 1);
+    t += DT;
+    if (Math.hypot(q.x - c.x, q.z - c.z) < U.reach && L.dueTag(d)) tags.push(t);
+    L.dueBump(d, q, c);
+  }
+  assert.equal(d.pages, U.pages, "four pages before the boat (he was at " + d.s.toFixed(0) + " of " + U.run + " m)");
+  assert.ok(L.dueTier(d.pages, t) >= 2, "silver or better: " + t.toFixed(1) + " s");
+  assert.ok(tags.every((at, i) => i === 0 || at - tags[i - 1] >= U.calm), "never two pages inside his calm");
+  assert.ok(tags[0] > 5, "the first page takes a chase: " + tags[0].toFixed(1) + " s");
 });

@@ -7,7 +7,7 @@
 // player as "tu", as Portuguese games usually do, with Portugal's spelling and
 // words: ecrã, telemóvel, comando, rato, transferir.
 import games from "./pt-PT-games.js?v=c47d72e80cc1";
-import lowfold from "./pt-PT-lowfold.js?v=7f807c205079";
+import lowfold from "./pt-PT-lowfold.js?v=916ac590d8d4";
 
 export default Object.freeze({
   // The rebuilt games (section E) keep their lines in pt-PT-games.js.
