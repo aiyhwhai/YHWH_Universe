@@ -16,10 +16,10 @@
 import { wild, creature, battle, turn, chance, intent, ready, catchLine, power, elements, advantage, ballMax } from "../../src/wild.js?v=065088391fbe";
 import { friendlyTeam, resolve } from "../../src/arena.js?v=b54300f69025";
 import { sheep as sheepIds, wildFlock } from "../../src/save/catalog.js?v=e8ffea0d21b5";
-import { sheep, group } from "./classic-sheep.js?v=b1b1cb56338a";
-import { skyDome, starField } from "./engine.js?v=78343ef906a9";
+import { sheep, group } from "./classic-sheep.js?v=4f0e9a8aff44";
+import { skyDome, starField } from "./engine.js?v=20a279e9b92a";
 import { stepBonuses } from "./steps.js?v=360c6fc33264";
-import { sheepLooks } from "./models.js?v=9f35d0ec3664";
+import { sheepLooks } from "./models.js?v=f12e974fdd9d";
 import { wildTier, duelTier } from "./play-events.js?v=54b06b0abf25";
 import { powers, wildLevels } from "./pilots.js?v=0b1cd0db70f2";
 import { t, N_ } from "./strings.js?v=4b49f7192471";

@@ -242,14 +242,16 @@ Sheep Devil is pilot 101 of the character list (`docs/fleecefall/pilots.md`),
 in a wardrobe group of his own, Lowfold. Any medal in Devil's Due opens him:
 his is the one earn rule that names a single event (`{ event:
 "lowfold/devils-due", tier: 1 }` in `src/save/pilots.js`). The city draws his
-pilot model like the crew's: each art universe's own model of him, and in The
-RocketSheep the stand-in sheep in his own pieces (`devilParts` in
-`models.js`), whose tail the city swishes. Down here he walks and drives, so
+pilot model like the crew's: each universe's own model of him, The
+RocketSheep's from Blender like its other pilots
+(`art/fleecefall/sheep/lowfold.py`). While that model downloads the house
+draws the stand-in sheep in his own pieces (`devilParts` in `models.js`).
+Either way the city swishes his tail. Down here he walks and drives, so
 he is made without the rocket pack (`make("ff.sheep", { look, pack: false
 })`), and he stands a head taller than the flock. A runner who walks up to
 the mill dressed as him gets a line for it.
 
-![Sheep Devil as a pilot, worn on the home island in the four universes: the house's stand-in in his own pieces, and each art universe's model of him](style/lowfold-devil-pilot.jpg)
+![Sheep Devil as a pilot, worn on the home island in the four universes: the house's stand-in in his own pieces, which it draws until his Blender model has downloaded (that model is pictured in pilots.md), and each art universe's model of him](style/lowfold-devil-pilot.jpg)
 
 **Chapters.** Like the island story, The Wool Run is told in chapters that
 open by playing, never by buying.

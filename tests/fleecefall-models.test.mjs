@@ -255,6 +255,59 @@ test("a universe's pilot brings a part of its own into the rig: Sheep Devil's ta
   assert.equal(god.userData.rig.tail, undefined);
 });
 
+test("the house's own Sheep Devil hinges his tail at his back, clear of the ground, and seats the pack on his cape", async () => {
+  const { make, swishTail, T } = await import("../fleecefall/src/models.js");
+  // In the city he leaves the pack off (game-lowfold.js).
+  const devil = make("ff.sheep", { look: "devil", pack: false });
+  const rig = devil.userData.rig;
+  const standIn = rig.tail;
+  assert.ok(devil.userData.placeholder && standIn, "the stand-in wears his own tail until the model arrives");
+  await until(() => !devil.userData.placeholder, "Sheep Devil dressed");
+  assert.equal(devil.userData.rig, rig, "the rig object the game holds is kept");
+  assert.equal(rig.head?.name, "Devil_Head");
+  assert.equal(rig.tail?.name, "Devil_Tail", "the tail is its own part");
+  assert.notEqual(rig.tail, standIn, "the stand-in's tail went with the stand-in");
+  assert.equal(rig.pack, null, "no pack in the city");
+  assert.equal(rig.flames.length, 0, "and no flames");
+  // Hinged where it leaves his back, under the cape: the swish leaves the root
+  // in place and carries the arrowhead forward and back along his left side.
+  devil.updateMatrixWorld(true);
+  const root0 = rig.tail.getWorldPosition(new T.Vector3());
+  assert.ok(root0.z < -0.1 && root0.y > 0.3 && Math.abs(root0.x) < 1e-6, "behind him, on his middle line, off the ground: " + root0.toArray());
+  const box = () => (devil.updateMatrixWorld(true), new T.Box3().setFromObject(rig.tail, true));
+  const rest = box().getCenter(new T.Vector3());
+  assert.ok(rest.x > 0.2, "it curls out to his left: " + rest.toArray());
+  const drawn = rig.tail.rotation.clone();
+  let low = Infinity, fore = -Infinity, aft = Infinity;
+  for (let t = 0; t < 6; t += 0.05) {
+    swishTail(rig, t, t * 7, 9);
+    const b = box();
+    low = Math.min(low, b.min.y);
+    const z = b.getCenter(new T.Vector3()).z - rest.z;
+    fore = Math.max(fore, z);
+    aft = Math.min(aft, z);
+  }
+  assert.ok(fore > 0.05 && aft < -0.05, "at a run it swings both ways: " + aft + " to " + fore);
+  assert.ok(low > 0.04, "and never touches the ground: " + low);
+  assert.ok(rig.tail.getWorldPosition(new T.Vector3()).distanceTo(root0) < 1e-6, "from its root");
+  swishTail(rig, 1.3, 2, 9, true);
+  assert.deepEqual(rig.tail.rotation.toArray().slice(0, 3), drawn.toArray().slice(0, 3), "reduced motion: the tail rests");
+  // Flying, he wears the pack like any pilot: on the cape, its flames behind his back.
+  const flyer = make("ff.sheep", { look: "devil" });
+  const fr = flyer.userData.rig;
+  await until(() => !flyer.userData.placeholder && fr.pack && !fr.pack.userData.placeholder, "Sheep Devil dressed with his pack");
+  assert.equal(fr.tail?.name, "Devil_Tail");
+  assert.notEqual(fr.tail, rig.tail, "each copy swings its own tail");
+  assert.equal(fr.flames.length, 2);
+  flyer.updateMatrixWorld(true);
+  const fb = new T.Box3().setFromObject(flyer);
+  assert.ok(Math.abs(fb.min.y) < 0.05, "feet on the ground: " + fb.min.y);
+  for (const f of fr.flames) {
+    const q = f.getWorldPosition(new T.Vector3());
+    assert.ok(q.z < -0.2 && q.y > 0.3 && q.y < 0.8, "flame under the pack, behind the back: " + q.toArray());
+  }
+});
+
 test("the Blender rocket keeps its launch flame and the player's paint, and the pad runs its own lights", async () => {
   const { make, T } = await import("../fleecefall/src/models.js");
   const red = make("ff.rocket", { paint: "#ff3366" });

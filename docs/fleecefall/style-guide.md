@@ -241,7 +241,8 @@ in Blender the way it will in the game.
   holds its hue when its strongest channel is about half or more and the
   other two are not near zero: Sumi's kimono is `#18225E` in her portrait and
   `#38489A` in the game, Iona's face `#6A3A22` and `#966040`, Morel's robe
-  `#24105E` and `#5E36A0`. Parts that are meant to be black (pupils, hooves,
+  `#24105E` and `#5E36A0`, Sheep Devil's crimson curls `#8A000E` and
+  `#D23A44`. Parts that are meant to be black (pupils, hooves,
   black horns) stay as they are. Check a new pilot in the game itself, or
   under its three lights and tone curve, before its colours are final.
 

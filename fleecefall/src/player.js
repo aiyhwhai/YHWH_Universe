@@ -1,6 +1,6 @@
 // The sheep on foot: generous, floaty movement, a jump, a twin-rocket jetpack
 // and the edge recovery (a fall, a backflip and a rocket boost back to land).
-import { T, make, swishTail } from "./models.js?v=9f35d0ec3664";
+import { T, make, swishTail } from "./models.js?v=f12e974fdd9d";
 
 const GRAVITY = 24;
 const JUMP = 8.2;
