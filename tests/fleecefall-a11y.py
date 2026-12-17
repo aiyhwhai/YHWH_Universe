@@ -80,6 +80,26 @@ def axe(page, screen):
     return out
 
 
+def map_settled(page):
+    """After a pick the star map's camera glides to the place for a second or
+    so, and its labels follow, one layout per frame. Wait until two frames in
+    a row put every label in the same place (a slow runner draws a frame in
+    up to a second), so axe reads the layout a player would see."""
+    page.evaluate('''() => new Promise((done) => {
+      const snap = () => [...document.querySelectorAll("#starmap .pin")].map((b) => b.style.display + b.style.left + b.style.top).join("|");
+      let last = "", same = 0;
+      const t0 = performance.now();
+      const step = () => {
+        const now = snap();
+        same = now === last ? same + 1 : 0;
+        last = now;
+        if (same >= 2 || performance.now() - t0 > 15000) return done();
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    })''')
+
+
 def focus_ring(page, screen, selector='#panel'):
     """Tab through every control in the open panel; each must show a ring, Tab must wrap."""
     count = page.evaluate(f'''() => [...document.querySelectorAll("{selector} button:not([disabled]), {selector} input, {selector} select, {selector} textarea, {selector} a[href], {selector} [tabindex]:not([tabindex='-1'])")]
@@ -251,7 +271,7 @@ def guest_screens(page, label, scale_check=False):
     page.wait_for_timeout(400)
     for place in page.evaluate('[...document.querySelectorAll(".pin")].map(p => p.dataset.place)'):
         page.evaluate(f'fleecefall.map.pick("{place}")')
-        page.wait_for_timeout(150)
+        map_settled(page)
         axe(page, s(f'star map, {place}'))
     if scale_check:
         overflow(page, s('star map'))
@@ -291,6 +311,7 @@ def guest_screens(page, label, scale_check=False):
     page.keyboard.press('m')
     page.wait_for_selector('#starmap:not([hidden])')
     page.evaluate('fleecefall.map.pick("wallsheep")')
+    map_settled(page)
     axe(page, s('WallSheep gate'))
     page.click('#mapCard [data-act-map="wallsheepOn"]')
     page.click('#mapCard [data-warp="wallsheep"]')
