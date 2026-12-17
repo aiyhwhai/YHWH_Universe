@@ -140,6 +140,9 @@ def loft_run(page):
         page.evaluate(f'fleecefall.play.teleport({x}, {z}, 0, {y + 1.5})')
         wait(page, f'fleecefall.play.state.info.n >= {n}')
         if n == 1:
+            # A skein counts as soon as the sheep is over its skylight, which
+            # on a quick machine is a frame or two before it lands.
+            wait(page, 'fleecefall.play.state.info.grounded')
             i = info(page)
             assert i['grounded'] and abs(i['y'] - y) < 0.05, i
             snap(page, 'loft-run')
@@ -191,9 +194,8 @@ with sync_playwright() as pw:
     # Walk: the sheep moves.
     z0 = i['z']
     page.keyboard.down('KeyW')
-    time.sleep(2)
+    wait(page, f'Math.abs(fleecefall.play.state.info.z - ({z0})) > 1')
     page.keyboard.up('KeyW')
-    assert abs(info(page)['z'] - z0) > 1, info(page)
     snap(page, 'roam')
 
     # A Hop car at its rank: walk up, E gets in, W drives, E gets out once slow.
@@ -205,9 +207,13 @@ with sync_playwright() as pw:
     wait(page, 'fleecefall.play.state.info.speed > 5')
     page.keyboard.up('KeyW')
     snap(page, 'driving')
+    # Brake. Held on, the brake becomes reverse, so "slow" lasts only a frame
+    # or two: let go once the car is nearly stopped or rolling back, and get
+    # out when it has come to rest (a door stays shut above 4 m/s).
     page.keyboard.down('KeyS')
-    wait(page, 'Math.abs(fleecefall.play.state.info.speed) < 2')
+    wait(page, 'fleecefall.play.state.info.speed < 2')
     page.keyboard.up('KeyS')
+    wait(page, 'Math.abs(fleecefall.play.state.info.speed) < 1')
     page.keyboard.press('e')
     wait(page, 'fleecefall.play.state.info.car === null')
 
