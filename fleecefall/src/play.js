@@ -17,34 +17,39 @@
 // start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=126c921198ff";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=6bd8fe5e6a29";
-import { N_ } from "./strings.js?v=7017b3cfd037";
-import { sfx } from "./audio.js?v=dccfb6d2885e";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=beb43176cefd";
-import { finishRun, ff } from "./rules.js?v=08d9e93a5b24";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=2a9572a9bde2";
+import { N_ } from "./strings.js?v=9bca1473af35";
+import { sfx } from "./audio.js?v=874c2d01be63";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=0aad7c985257";
+import { finishRun, ff } from "./rules.js?v=e1595c1b06bf";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=edef6906062c";
 import { reportStart, reportProgress, reportFinish, reportLeave } from "../../src/activity-feed.js?v=0f44afd7fdc8";
 import { heatEventsOf } from "../../src/live-heats.js?v=e4c99fc96637";
-import { storyState, newChapters } from "./story.js?v=5db19b4c13b7";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=0cb91085806a";
+import { storyState, newChapters } from "./story.js?v=4305efced7b9";
+import * as woolRun from "./lowfold-story.js?v=481a1462f11e";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=154cbd6f994f";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=bdf34b102cf6"),
-  "cloud-court": () => import("./game-court.js?v=7c2b4273aece"),
-  "comet-wing": () => import("./game-wing.js?v=f4e479035110"),
-  "lyras-lantern": () => import("./game-lyra.js?v=90c764a4fadc"),
-  "sunbreak-surf": () => import("./game-festival.js?v=053e68604275"),
-  "snowboard-downhill": () => import("./game-festival.js?v=053e68604275"),
-  "wild-flock": () => import("./game-wild.js?v=5c848aec1ba8"),
-  "comet-capers": () => import("./game-capers.js?v=f8c21e19a27a"),
-  "rocket-circuit": () => import("./game-circuit.js?v=b66c943e31d9"),
-  "ring-rally": () => import("./game-sky.js?v=3c4853deb16d"),
-  "sky-mail": () => import("./game-sky.js?v=3c4853deb16d"),
-  "comet-chase": () => import("./game-sky.js?v=3c4853deb16d"),
-  lowfold: () => import("./game-lowfold.js?v=50064272d30d"),
+  "fleece-speed": () => import("./game-speed.js?v=e8fce1bf0934"),
+  "cloud-court": () => import("./game-court.js?v=b5963e2852ca"),
+  "comet-wing": () => import("./game-wing.js?v=497f14f9af17"),
+  "lyras-lantern": () => import("./game-lyra.js?v=75c1fede90ae"),
+  "sunbreak-surf": () => import("./game-festival.js?v=e7e3b0173cbb"),
+  "snowboard-downhill": () => import("./game-festival.js?v=e7e3b0173cbb"),
+  "wild-flock": () => import("./game-wild.js?v=59583b48c06a"),
+  "comet-capers": () => import("./game-capers.js?v=dd9ad8175d11"),
+  "rocket-circuit": () => import("./game-circuit.js?v=95ca0c3bf762"),
+  "ring-rally": () => import("./game-sky.js?v=5782adb8834b"),
+  "sky-mail": () => import("./game-sky.js?v=5782adb8834b"),
+  "comet-chase": () => import("./game-sky.js?v=5782adb8834b"),
+  lowfold: () => import("./game-lowfold.js?v=f3ed85728cc0"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
+
+// A game with a story of its own (title, chapters, state(save), fresh(before,
+// after), end): its card tells it and its results show the chapters a run opened.
+export const tales = Object.freeze({ lowfold: woolRun });
 
 // A game's choices on this device, with defaults filled in.
 export function readPrefs(game, touch = false) {
@@ -333,7 +338,7 @@ export function createPlay(ctx) {
       return false;
     }
     const a = api(game, { ...ev, ...opts });
-    session = { game, event: ev.id, opts, story: storyState(ctx.save), api: a, run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    session = { game, event: ev.id, opts, story: storyState(ctx.save), tale: tales[game]?.state(ctx.save) ?? null, api: a, run: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
     ctx.playing = session;
     // Hide the district and the walking pilot while the game runs.
     if (ctx.world) ctx.world.group.visible = false;
@@ -472,15 +477,25 @@ export function createPlay(ctx) {
     const story = newChapters(session.story, storyState(ctx.save))
       .map((c) => `<div class="storyNew"><p><b>${t("Island story · {title}", { title: esc(t(c.title)) })}</b></p><p class="note">${esc(t(c.text))}</p></div>`)
       .join("");
+    // The game's own story: the chapters this run opened, and what was said of the run.
+    const tale = tales[game];
+    const told = tale && session.tale
+      ? tale.fresh(session.tale, tale.state(ctx.save))
+          .map((c) => `<div class="storyNew"><p><b>${esc(t(tale.title))} · ${esc(t(c.title))}</b></p><p class="note">${esc(t(c.text))}</p></div>`)
+          .join("")
+      : "";
+    const quote = Array.isArray(result.quote) && result.quote[1] ? `<p class="storyLine"><b>${esc(result.quote[0])}</b> ${esc(result.quote[1])}</p>` : "";
     openPanel(
       head,
       `<div class="resultHead">${medalDots(shown)}<span class="big">${esc(result.headline || "")}</span></div>
        <p>${t("{game} · {event}", { game: esc(games[game].name), event: esc(ev.name) })}${(rep.best && !practice) || (practice && result.best) ? ` · <b>${t("New best")}</b>` : ""}${rep.raised ? ` · <b>${t("Medal raised")}</b>` : ""}</p>
        ${lines.length ? `<div class="resultLines">${lines.map(([a, b]) => `<span>${esc(a)}</span><span>${esc(b)}</span>`).join("")}</div>` : ""}
+       ${quote}
        ${result.targets ? `<p class="note">${esc(result.targets)}</p>` : ""}
        ${woolLine}
        ${rep.games.length ? `<p><b>${t("{game} reached {tier}!", { game: esc(games[game].name), tier: tierNames[rep.games.at(-1).tier] })}</b></p>` : ""}
        ${story}
+       ${told}
        ${rank ? `<p><b>${t("{district} district: {rank} rank", { district: districts[rank.district].name, rank: ranks[rank.rank].name })}</b> <small>${t("A new set piece is open in the builder.")}</small></p>` : ""}
        <div class="row">${result.resume ? `<button class="primary" type="button" data-play="resume-event">${esc(result.resume.label)}</button>` : ""}<button class="${result.resume ? "" : "primary"}" type="button" data-play="again">${t("Play again")}</button>${next ? `<button type="button" data-play="next">${t("Next: {event}", { event: esc(next.name) })}</button>` : ""}<button type="button" data-play="leave">${t("Leave")}</button></div>`,
       { onClose: () => ended && session && leave() },
@@ -501,6 +516,11 @@ export function createPlay(ctx) {
     const evs = catalogue[game];
     const progress = ctx.save.progress[game] || {};
     let html = `<div class="gameCard"><h3>${esc(g.name)} <span class="tag">${g.kind === "flagship" ? t("Flagship") : t("Short game")}</span></h3><p>${esc(g.blurb)}</p>`;
+    const tale = tales[game];
+    if (tale) {
+      const st = tale.state(ctx.save);
+      html += `<div class="storyNew"><p><b>${esc(t(tale.title))}</b> · ${t("{n} of {total} chapters", { n: st.count, total: tale.chapters.length })}</p><p class="note">${esc(t(st.next ? st.next.goal : tale.end))}</p><button type="button" data-play-tale="${esc(game)}">${t("Read the story")}</button></div>`;
+    }
     let group = null;
     html += `<div class="eventList">`;
     for (const ev of evs) {
@@ -526,9 +546,32 @@ export function createPlay(ctx) {
         .join("")}</div>`;
     }
     html += `<div class="row"><button type="button" data-act="board" data-game="${game}">${t("Friends board")}</button>${heatEventsOf(game).length ? `<button type="button" data-act="heats" data-game="${game}">${t("Race friends live")}</button>` : ""}${g.links.map((l) => `<button type="button" data-classic="${esc(l.open)}">${esc(t("Classic: {name}", { name: l.label }))}</button>`).join("")}</div></div>`;
-    html += `<p class="note">${t("Every finish pays Wool and your first medal of each colour pays a bonus. The classic version still opens from here and its medals come home too.")}</p>`;
+    // Only a game with a classic version says so (the city has none).
+    html += `<p class="note">${g.links?.length ? t("Every finish pays Wool and your first medal of each colour pays a bonus. The classic version still opens from here and its medals come home too.") : t("Every finish pays Wool and your first medal of each colour pays a bonus.")}</p>`;
     if (note) html = `<p class="note"><b>${esc(note)}</b></p>` + html;
     openPanel(g.name, html, { wide: true, focus: "[data-play-start]:not([disabled])" });
+    panelGame = game;
+  }
+  // A game's own story: the chapters told so far, and how to open the next.
+  function talePanel(game) {
+    const tale = tales[game];
+    if (!tale) return;
+    const st = tale.state(ctx.save);
+    const playable = (id) => id && eventOf(game, id) && !locked(game, eventOf(game, id), ctx.save);
+    openPanel(
+      t(tale.title),
+      `<p>${t("{n} of {total} chapters. Every chapter opens by playing.", { n: st.count, total: tale.chapters.length })}</p>
+       <div class="progress"><i style="width:${(st.count / tale.chapters.length) * 100}%"></i></div>
+       ${tale.chapters
+         .map((c, i) =>
+           st.open[i]
+             ? `<section class="storyChapter"><h3>${i + 1}. ${esc(t(c.title))}</h3><p>${esc(t(c.text))}</p></section>`
+             : `<section class="storyChapter locked"><h3>${i + 1}. ${esc(t(c.title))}</h3><p class="note">${esc(t(c.goal))}</p>${playable(c.job) ? `<button type="button" data-play-start="${esc(c.job)}">${t("Play {event}", { event: esc(eventOf(game, c.job).name) })}</button>` : ""}</section>`,
+         )
+         .join("")}
+       <div class="row"><button type="button" data-play-card="${esc(game)}">${t("Back to {game}", { game: esc(games[game].name) })}</button></div>`,
+      { wide: true },
+    );
     panelGame = game;
   }
   // Lessons, routes and free play keep their own records in the save's progress.
@@ -555,6 +598,10 @@ export function createPlay(ctx) {
   $("#panelBody").addEventListener("click", (e) => {
     const s = e.target.closest("[data-play-start]");
     if (s && panelGame) return start(panelGame, s.dataset.playStart);
+    const tale = e.target.closest("[data-play-tale]");
+    if (tale) return sfx("open"), talePanel(tale.dataset.playTale);
+    const card = e.target.closest("[data-play-card]");
+    if (card) return sfx("open"), panel(card.dataset.playCard);
     const o = e.target.closest("[data-play-opt]");
     if (o && panelGame) {
       const p = readPrefs(panelGame, input.state.touch);

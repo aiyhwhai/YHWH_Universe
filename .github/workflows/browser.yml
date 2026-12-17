@@ -20,11 +20,13 @@ jobs:
       fail-fast: false
       matrix:
         suites:
-          - starwing festival explore panels studio leap
+          # The city's suite (five to seven minutes: the city loads in four
+          # universes) rides with the shortest shard.
+          - starwing festival explore panels studio leap fleecefall-lowfold
           - jetpack orbits league lyra gear habitats startup sports
           - stargames browser ride plaza atelier listening early-play
           - speed flight guardians training wild snooker
-          - speed-upgrades activities fleecefall-shop live_together fleecefall-lowfold
+          - speed-upgrades activities fleecefall-shop live_together
           # Fleecefall draws the Blender pilots, rocket and pad in software
           # (nine minutes or more here), so it gets a runner of its own.
           - fleecefall
