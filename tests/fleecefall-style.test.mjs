@@ -130,12 +130,15 @@ test("every token is in the style guide, and the guide names no token the game l
 
 // ---- Materials ------------------------------------------------------------
 // art/fleecefall/sheep/cast.py, g_class_mat: roughness and metalness per class
-// (glass: art/fleecefall/sheep/gallery.py, for the clear domes some pilots wear).
+// (glass: art/fleecefall/sheep/gallery.py, for the clear parts over a pilot's
+// face; gloss fleece: gallery_b4.py, a fleece of glass, named so that the
+// fleece dye and the phone copies know it is wool).
 export const classes = {
   matte: { roughness: 0.68, metallic: 0 },
   satin: { roughness: 0.42, metallic: 0 },
   paint: { roughness: 0.3, metallic: 0 },
   gloss: { roughness: 0.18, metallic: 0 },
+  "gloss fleece": { roughness: 0.12, metallic: 0 },
   metal: { roughness: 0.25, metallic: 1 },
   emit: { roughness: 0.2, metallic: 0 },
   glass: { roughness: 0.06, metallic: 0 },
@@ -146,7 +149,7 @@ function glbJson(path) {
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8"));
 }
 
-test("every Blender model uses only the seven material classes, with no textures", () => {
+test("every Blender model uses only the eight material classes, with no textures", () => {
   const map = JSON.parse(read("fleecefall/models.json"));
   const seen = new Set();
   let files = 0;
@@ -157,8 +160,10 @@ test("every Blender model uses only the seven material classes, with no textures
       files++;
       assert.ok(!json.images?.length && !json.textures?.length, `${url} has textures`);
       for (const m of json.materials || []) {
-        const k = m.name.match(/^FFH GLB (matte|satin|paint|gloss|metal|emit|glass)\b/)?.[1];
-        assert.ok(k, `${url}: material "${m.name}" is not one of the seven classes`);
+        const k = m.name.match(/^FFH GLB (matte|satin|paint|gloss fleece|gloss|metal|emit|glass)\b/)?.[1];
+        assert.ok(k, `${url}: material "${m.name}" is not one of the eight classes`);
+        // Nothing but emit carries a part's name: a class is its whole name.
+        if (k !== "emit") assert.equal(m.name, "FFH GLB " + k, `${url}: material "${m.name}"`);
         const pbr = m.pbrMetallicRoughness || {};
         // Blender writes 32-bit floats: 0.3 comes back as 0.30000001.
         const near = (a, b) => Math.abs(a - b) < 1e-4;
