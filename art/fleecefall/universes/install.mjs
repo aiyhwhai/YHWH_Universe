@@ -1,6 +1,6 @@
 // Install one universe's Blender exports into the game.
 //
-//   GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <exports> <style>
+//   GT=/path/to/node_modules node art/fleecefall/universes/install.mjs <exports> <style> [sheep]
 //
 // <exports> is the folder run.py writes to (it holds cartoonsheep/,
 // hand-of-yhwh/ and real-sheep/, each with glb/ and its sheep.json and
@@ -11,16 +11,20 @@
 // names as fleecefall/models.json, so the game swaps them in with no code of
 // its own. GT points at a node_modules with @gltf-transform/core,
 // extensions and functions 4 (not a game dependency).
+//
+// With "sheep" as a third argument only the pilots in the export's sheep.json
+// are installed (a rebuild of some of them, say), and their entries replace
+// the ones in models.json: every other model, and its file, is left as it is.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 
-const [, , exportsDir, style] = process.argv;
+const [, , exportsDir, style, only] = process.argv;
 const ID = { cartoon: "cartoonsheep", hand: "hand-of-yhwh", real: "real-sheep" }[style];
-if (!exportsDir || !ID) {
-  console.error("usage: node install.mjs <exports> <cartoon|hand|real>");
+if (!exportsDir || !ID || (only && only !== "sheep")) {
+  console.error("usage: node install.mjs <exports> <cartoon|hand|real> [sheep]");
   process.exit(2);
 }
 const repo = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -72,8 +76,10 @@ async function install(file, sceneName) {
 }
 
 const sheep = JSON.parse(readFileSync(join(src, "sheep.json"), "utf8"));
-const props = JSON.parse(readFileSync(join(src, "props.json"), "utf8"));
-const map = {};
+const mapFile = join(repo, "fleecefall/universes", ID, "models.json");
+// Pilots only: start from the map as installed and leave the props out.
+const props = only ? {} : JSON.parse(readFileSync(join(src, "props.json"), "utf8"));
+const map = only ? JSON.parse(readFileSync(mapFile, "utf8")) : {};
 const P = (k) => props[k] && !props[k].error;
 
 if (P("pack")) map["ff.pack"] = { url: await install("pack.glb", "pack"), lazy: true, nozzles: props.pack.nozzles };
@@ -111,6 +117,5 @@ for (const k of Object.keys(props).sort()) {
   if (kind === "venue") map["ff.venue." + id] = { url: await install(k + ".glb", k), scale: 1, y: 0, lazy: true, rig: { top: "Venue_Top" } };
 }
 const lines = Object.entries(map).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
-const out = join(repo, "fleecefall/universes", ID, "models.json");
-writeFileSync(out, "{\n" + lines.join(",\n") + "\n}\n");
-console.log(ID, Object.keys(map).length, "models ->", out);
+writeFileSync(mapFile, "{\n" + lines.join(",\n") + "\n}\n");
+console.log(ID, only ? Object.keys(sheep).length + " pilots of" : "", Object.keys(map).length, "models ->", mapFile);

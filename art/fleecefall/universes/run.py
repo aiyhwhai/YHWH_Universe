@@ -30,10 +30,10 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
         light("Key", "SUN", (2, -3, 6), (0, 0, 0), 2.2, "#fff6e6", angle=8)
         render_setup(w, h, samples, view="Standard")
     else:
-        sky_world(0.6, 18, 35)
-        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 4.0, "#fff1dc", angle=1.5)
-        light("Fill", "AREA", (-3, -4, 2.5), (0, 0, 1), 250, "#cfe0ff", size=4)
-        render_setup(w, h, samples, view="AgX", look="AgX - Medium High Contrast")
+        sky_world(0.16, 18, 35)
+        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.2, "#fff1dc", angle=1.5)
+        light("Fill", "AREA", (-3, -4, 2.5), (0, 0, 1), 140, "#cfe0ff", size=4)
+        render_setup(w, h, samples, view="AgX", look="AgX - Punchy")
     g = ground_plane(mat("FF ground " + style, {"cartoon": "#bfe8a8", "hand": "#efe4cc", "real": "#6f7d52"}[style], rough=0.9), 30)
     t = Vector(target)
     cam = camera(t + Vector((dist * 0.62, -dist * 0.78, dist * 0.32)), t, lens)
@@ -53,6 +53,23 @@ def pick(ids):
     return ids
 
 
+# What Blender may write for one pilot. The installer keeps about 79% of it
+# (it packs the normals and the vertex colours), and the game's tests hold an
+# installed pilot to 900 KB.
+FILE_CAP = 1_150_000
+
+# How wide one of The Real Sheep's pilots may stand. The city's cars seat an
+# upright pilot at half the size of its file and shrink one wider than the
+# seat; the game's tests refuse a pilot shrunk to under seven tenths, which
+# is a file 1.428 wide.
+SEAT_WIDE = 1.42
+
+
+def width(objs):
+    xs = [(world_matrix(o) @ v.co).x for o in objs for v in o.data.vertices]
+    return round(max(xs) - min(xs), 3)
+
+
 def job_sheep(style, ids, preview=False):
     import sheep as SH
     from cast import CAST, NEW
@@ -66,33 +83,49 @@ def job_sheep(style, ids, preview=False):
     budget_for = lambda sid: budget - 2000 if style == "real" and sid in ("astro", "rocket", "bubble") else budget
     for sid in ids:
         t0 = time.time()
-        reset()
         try:
-            root, body, head, seat = SH.build(style, sid)
-            # Parts with a node of their own (Sheep Devil's tail): small, so
-            # they count toward the budget but are never thinned.
-            extra = [o for o in root.children if o.type == "MESH" and o not in (body, head)]
-            more = sum(tris(o) for o in extra)
-            n0 = tris(body) + tris(head) + more
-            if n0 > budget_for(sid):
-                r = (budget_for(sid) - more) / (n0 - more)
-                decimate(body, int(tris(body) * r))
-                decimate(head, int(tris(head) * r))
-            if style == "real":
-                bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
-            # sheep- keeps pilots apart from the props (the roster has a "rocket").
-            p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
-            size = export_glb(p, [root], colors=(style == "real"))
+            want = budget_for(sid)
+            for attempt in range(5):
+                reset()
+                root, body, head, seat = SH.build(style, sid)
+                # Parts with a node of their own (Sheep Devil's tail): small, so
+                # they count toward the budget but are never thinned.
+                extra = [o for o in root.children if o.type == "MESH" and o not in (body, head)]
+                more = sum(tris(o) for o in extra)
+                n0 = tris(body) + tris(head) + more
+                if n0 > want:
+                    r = (want - more) / (n0 - more)
+                    decimate(body, int(tris(body) * r))
+                    decimate(head, int(tris(head) * r))
+                if style == "real":
+                    bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
+                # sheep- keeps pilots apart from the props (the roster has a "rocket").
+                p = os.path.join(out_dir(style, "glb"), "sheep-" + sid + ".glb")
+                size = export_glb(p, [root], colors=(style == "real"))
+                # The file has a budget too: a pilot made of many loose sheets
+                # (wings, capes) has more corners than its triangles suggest,
+                # so it is built again with fewer until the file fits.
+                if size <= FILE_CAP:
+                    break
+                log(sid, "is", size, "bytes: building again with fewer triangles")
+                want = int(min(want, n0) * min(0.95, FILE_CAP / size * 0.97))
+            else:
+                log(sid, "is still over", FILE_CAP, "bytes")
             from cast import BY_ID
             node = BY_ID[sid]["node"]
-            meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat)
+            meta[sid] = dict(node=node, tris=tris(body) + tris(head) + more, bytes=size, pack=seat, wide=width([body, head] + extra))
+            if style == "real" and meta[sid]["wide"] > SEAT_WIDE:
+                log(sid, "is", meta[sid]["wide"], "wide: over", SEAT_WIDE, "it rides too small in the city's cars")
             if extra:
                 # rig part -> node, for the model map: {"tail": "SheepDevil_Tail"}.
                 meta[sid]["parts"] = {o.name[len(node) + 1:].lower(): o.name for o in extra}
             log(sid, meta[sid], round(time.time() - t0, 1), "s")
             if preview:
                 # The Real Sheep stand upright: frame the whole figure.
-                preview_stage(style, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
+                # FF_PREVIEW=<pixels>,<samples> makes the check renders smaller
+                # and quicker (they are for looking over a build, never installed).
+                px, smp = (int(v) for v in os.environ.get("FF_PREVIEW", "900,48").split(","))
+                preview_stage(style, w=px, h=px, samples=smp, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
                 render(os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
         except Exception:
             traceback.print_exc()
@@ -137,10 +170,14 @@ def portrait_stage(style, head_objs):
     size = max(hi.x - lo.x, hi.z - lo.z, 0.5)
     d = size * 3.1
     if style == "real":
-        sky_world(0.7, 22, 35)
-        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.6, "#fff1dc", angle=2)
-        light("Fill", "AREA", tuple(c + Vector((-2.5, -3, 1))), tuple(c), 120, "#cfe0ff", size=3)
-        render_setup(480, 480, 96, view="AgX", look="AgX - Medium High Contrast", exposure=-0.6)
+        # A low sky and a clear sun: with more sky the fill flattens every
+        # colour to pastel (a red jacket came out pink).
+        sky_world(0.16, 22, 35)
+        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.0, "#fff1dc", angle=2)
+        light("Fill", "AREA", tuple(c + Vector((-2.5, -3, 1))), tuple(c), 60, "#cfe0ff", size=3)
+        # 48 samples: the portrait is shown at a third of this size, and the
+        # denoiser has cleaned what is left long before that.
+        render_setup(480, 480, 48, view="AgX", look="AgX - Punchy")
         ground_plane(mat("FF portrait ground", "#6f7d52", rough=0.9), 40)
     else:
         top, bottom = BACKDROP[style]

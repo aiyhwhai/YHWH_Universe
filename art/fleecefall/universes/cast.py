@@ -30,11 +30,8 @@ CAST = [
     dict(id="nova", node="Supernova", name="Supernova", wool="#807afa", face="#1e1b4a", horn="#42f9fc", iris="#42f9fc", look="nova"),
 ]
 # The roster's new pilots (21 to 100), dressed from their traits (parts.py).
-try:
-    from parts import cast_entries
-    NEW = cast_entries([c["node"] for c in CAST])
-except Exception:
-    NEW = []
+from parts import cast_entries
+NEW = cast_entries([c["node"] for c in CAST])
 # Roster pilots with a look of their own in sheep.py, in place of parts.py's
 # reading of their sentence. Sheep Devil (pilot 101) is the wool baron of
 # Lowfold: sheep.devil() dresses him.
@@ -43,7 +40,12 @@ DEDICATED = {
                   keep=("#b3202a", "#15111a", "#b3261e")),
 }
 for _c in NEW:
-    _c.update(DEDICATED.get(_c["id"], {}))
+    if _c["id"] in DEDICATED:
+        # Built by its own function at full detail: nothing read from the
+        # sentence applies.
+        for _k in ("parts", "tuft", "tuft2", "wool2", "muzzle", "shut", "hornstripe", "horntip", "legs"):
+            _c.pop(_k, None)
+        _c.update(DEDICATED[_c["id"]], detail=1.0)
 ALL = CAST + NEW
 BY_ID = {c["id"]: c for c in ALL}
 BY_NODE = {c["node"]: c for c in ALL}
