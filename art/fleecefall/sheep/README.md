@@ -20,6 +20,7 @@ builder.
 | `gallery.py` | The gallery pilots, numbers 21 to 100 of the hundred-character roster (part 26), built ten at a time on the same builder in the gallery's own look: light faces, big glossy eyes with two catchlights, long pink-lined ears, open smiles and one outfit each. Batch 1 (21 to 30): RocketSheep's glass bubble helmet, harness and toy rocket; Aureus' ram horns, wizard beard, crown of light, royal cape and little sun; Candy Sheep's heart shades, striped top hat, waistcoat, bow tie and two sweets; Golden GodSheep's pixel shades, gold horns, curls like flames and a blaze behind; Frost's beanie, goggles, puffer, snow pants and board; Bubble's scarf, leg warmers and soap bubble; Pepper's white quiff, race jacket, pants and helmet under the arm; Cotton's bob, headset, flight suit and glider wings; Nova's (Streak in Blender) swept hair, rainbow visor and chrome suit; Mochi's racing helmet, bunches, bubblegum, overalls and chequered flag. Also the gallery stage spot, test shots, portraits and exports, and `GLB_SPLIT`, the export step that keeps stripes and ridges crisp in the game models (see below) |
 | `gallery_b2.py` | Gallery batch 2 (31 to 40), loaded after `gallery.py`: Blaze's swept horns, striped racing jacket and speed hull; Rally's headband, polo, pleated skirt, striped socks, racket and ball; WallSheep's powdered curls, monocle on a chain, pinstripe suit, cravat, gold coin and chart tablet (a plain star on the coin, no logos); Crown of Lyra's coral crown, patterned cape with tassels, satchel of scrolls, golden lyre, seashell and sea spray; Cinder Regent's flame curls, lava-rock horns with glowing grooves, gi, wrapped hooves and fireball; Rimewing's silver horns, ice-crystal wings, crystal collar and aurora; The Night Weaver's hood, horns hung with chains of stars, moon on the brow, cloak of moons and a woven constellation; Kumo's mask, gi, rope belt, scroll, long scarf, hoof wraps and paper cranes; Flint's ridged ram horns, white brows and beard, shaggy fleece and mail satchel; Pip's red scarf and bell |
 | `gallery_b3.py` | Gallery batch 3 (41 to 50), the island sports flock, loaded after `gallery_b2.py`: Mare's golden curls, hibiscus, zipped rash vest with a wave band, shorts, flame surfboard and breaking wave; Toru's teal fringe, pointed beard and ear hoop, leaf-print board shorts and striped surfboard; Slush's snowflake trapper hat with ear flaps, braided ties and pompoms, puffer snow jacket, cargo pants, snow boots, striped snowboard and grind rail; Solstice's bun with a snowflake pin, three-tier skating dress, lace-up skates and ice trail; Topspin's ram horns, sun visor, polo, shorts, striped socks, racket and ball; Clementine's braid in a ribbon, freckles and fierce brows, polo and pleated skirt, wristbands, racket and clay dust; Mint's pompadour, rolled-sleeve shirt, waistcoat, bow tie, trousers, cue and pool balls; Rose's rose-bud curls, cut-away tailcoat over a waistcoat, bow tie, boutonniere, baton cue and pool balls; Skippa's bucket hat, neck headphones, hoodie, baggy pants, knee pads and star skateboard; Gale's patched fleece, vented trail helmet, pushed-up goggles, panelled jersey, elbow and knee guards, gloves and mountain bike |
+| `gallery_b4.py` | Gallery batch 4 (51 to 60), the racing and workshop flock, loaded after `gallery_b3.py`: Axle's striped ram horns, backwards red cap, bushy grey beard and handlebar moustache, grease smudges, olive jumpsuit open over a dark tee with rolled sleeves, a pocket of tools and a knotted belt, and a chrome wheel; Vinyl's lilac and mint curls, see-through pink safety goggles, hoop earrings, chequered tee, paint-splashed teal dungarees with brushes in the pocket, a roll of holographic wrap with a flame print, and flying paint drops; Drift's purple mane with a white streak, nub horns, purple race suit with a chequered yoke and arm bands, harness straps, chequered legs and steering wheel; Piston's cow-spotted fleece, face and ears, cream leather aviator cap with ear flaps and red stripes, amber goggles, blond fringe and long red scarf; Vesper's crimson waves and long plait tied in gold, brown fleece cuffs, black winner's suit with magenta panels piped in gold, laurel collar and thigh print, gold trophy and confetti; Wooldart's golden fleece and dark face, white racing helmet with an orange visor, gold wings at the ears and a gold bolt down the back; Manta's magenta fleece, dark mask round a white muzzle, silver nub horns, mirrored goggles pushed up, chest harness and wingsuit membranes with glowing vents; Halo's cream topknot, opaque gold visor with a blade at each temple, white armoured flight suit with a tinted breastplate, and the hover ring with thruster pods round the waist; Rivet's dark curls, cream ram horns, auburn fleece and side puffs, freckles, welding mask flipped up, navy shirt and rolled trousers, leather tool apron with stitching, and wrench; Tachyon's blown-glass blue fleece with glowing circuit traces, navy face, lime eyes and cheek marks, dark horns with lit tips, robot limbs and a trail of pixels. Also `ffh_class`, a material that names its own game class (see below) |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -30,7 +31,7 @@ In Blender's Python console, with an output folder of your choice:
 import os
 OUT = r"C:\path\to\output"            # renders go here, GLBs to OUT\glb
 SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
-for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py"):
+for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
 c_lineup_build()                       # all pilots, on the cast scene
@@ -61,13 +62,17 @@ ga_build(batch=3)                      # batch 3; gallery_b3.py raises the camer
 ga_shots(GAL_BATCH[3], tag="t3")       # the pilots who stand on a board, a rail or skates
 ga_portraits(GAL_BATCH[3])
 ga_export(GAL_BATCH[3])
+ga_build(batch=4)                      # batch 4, the racing and workshop flock
+ga_shots(GAL_BATCH[4], tag="t4")
+ga_portraits(GAL_BATCH[4])
+ga_export(GAL_BATCH[4])
 g_cleanup()
 ```
 
 Cycles bakes the shaded colours into vertex colours, so the GLBs need no
 textures and use the shared material classes (matte, satin, gloss, metal and
-emit, and glass for the one clear dome, RocketSheep's helmet; see the style
-guide). A GPU helps: the bake switches Cycles to OptiX for the export and
+emit, and glass for the two clear parts, RocketSheep's helmet dome and
+Vinyl's safety goggles; see the style guide). A GPU helps: the bake switches Cycles to OptiX for the export and
 switches it back after. The wardrobe portraits are the square from (60, 60) to
 (1020, 1020) of each 1080 by 1350 portrait, scaled to 160 pixels and saved as
 WebP at quality 80. Then, for each GLB:
@@ -81,7 +86,8 @@ node tests/fleecefall-models.test.mjs --write   # refresh the ?v= versions in fl
 `art/fleecefall/phone.mjs` (build list K3) writes the lighter phone version of
 every model the map lists, or only the files you name; phone mode loads those
 instead. It keeps the nodes, materials and vertex colours, keeps faces, shades,
-teeth, glows and thin pieces exact, and thins wool curls and big surfaces. Its
+teeth, glows and thin pieces exact, and thins wool curls and big surfaces
+(Tachyon's glossy fleece too: wool is any material named `... fleece`). Its
 header says what to install and why each rule is there.
 
 ## Conventions the game relies on
@@ -107,7 +113,9 @@ header says what to install and why each rule is there.
   and Kumo's paper cranes; and the island sports flock's boards and set pieces:
   Mare's surfboard and wave, Toru's surfboard, Slush's snowboard and rail,
   Solstice's ice trail, Clementine's clay dust, the pool balls round Mint and
-  Rose, Skippa's skateboard and Gale's mountain bike. The renders keep them. A
+  Rose, Skippa's skateboard and Gale's mountain bike; and from the racing and
+  workshop flock, Axle's wheel, Vinyl's flying paint drops, Vesper's confetti
+  and Tachyon's pixel trail. The renders keep them. A
   pilot built standing on a board is lifted in Blender (`body.lift`); the
   export puts its hooves back on y = 0.
 - Slimming a pilot to 16,000 triangles melts colour patterns into blotches:
@@ -116,7 +124,9 @@ header says what to install and why each rule is there.
   stripes are rows of faces, not a texture), and `GLB_SPLIT` names the parts
   whose material borders the export cuts apart before slimming: Blaze's jacket,
   sleeves and horn tips, Rally's skirt band, the ridged horns of Cinder
-  Regent, Rimewing, Flint and Topspin, Mare's rash vest and Gale's jersey. The decimator keeps an open border's line, so the
+  Regent, Rimewing, Flint and Topspin, Mare's rash vest, Gale's jersey,
+  Vinyl's chequered tee, Drift's and Vesper's race suits and Manta's wing
+  membranes. The decimator keeps an open border's line, so the
   stripes stay straight, and still thins the border, so the triangle count is
   the same. Use it for garments over the body and ridged horns, checked in
   three.js, and never for faces or ears, where a hairline gap between the
@@ -127,6 +137,21 @@ header says what to install and why each rule is there.
   shorts, the vents on Gale's helmet and Clementine's freckles. They cost one
   face layer instead of a solid shell, and `GLB_KEEP` lists them, with the
   cues' small gold inlays, so the export keeps every one of their triangles.
+  Batch 4 adds Axle's grease smudges, Piston's face and ear spots, Vinyl's
+  paint splats and the flame on her wrap, Drift's leg checks, Vesper's laurel
+  print, the painted cheek marks, the scratches on Rivet's mask, the stitching
+  on her apron and Tachyon's circuit traces. Vinyl's chequered sleeve cuffs
+  are kept whole too: at six triangles a check they are already as light as
+  they can be.
+- A garment worn under another stops behind the outer one's belt or hem and
+  sits 2 cm inside it (Vinyl's tee under her dungarees). Slimming moves both
+  surfaces, and a layer only 1 cm inside shows through in white slivers.
+- A pilot's own material can name its game class with the custom property
+  `ffh_class` (`gallery_b4.py`). Tachyon's blown-glass fleece is `gloss
+  fleece`: as shiny as gloss, and wool by its name, so the game's fleece dye
+  colours it and `phone.mjs` thins it like other wool. A named class needs a
+  value of its own (this one's roughness is 0.12, a little glassier than
+  gloss): `quantize.mjs` merges materials that are equal, whatever their names.
 - Pip is built at 0.88 of the others' size, but the export measures each
   pilot from its own root, so his GLB has the common rig (head pivot, pack
   seat) and `fleecefall/models.json` gives him `scale` 0.51 (0.58 times 0.88).
@@ -136,7 +161,7 @@ header says what to install and why each rule is there.
 
 ## Still to come
 
-Gallery batches 4 to 8 (pilots 51 to 100); until each lands, those pilots fly
+Gallery batches 5 to 8 (pilots 61 to 100); until each lands, those pilots fly
 as placeholders in their own colours. The first cast's album-art Candy Sheep,
 whose game export never shipped, gave way to the gallery's Candy Sheep (pilot
 23): `gallery.py` redefines `CAST["Candy"]`, so once it is loaded the starters'
