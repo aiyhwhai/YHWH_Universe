@@ -1606,6 +1606,19 @@ function dressPilot(group, rig, clone, o) {
   Object.assign(rig, { body, head: clone.getObjectByName(o.rig.head) || null, legs: [], flames, pack });
   for (const [part, node] of Object.entries(o.rig)) if (part !== "head" && typeof node === "string") rig[part] = clone.getObjectByName(node) || null;
 }
+/** A pilot that brings a tail of its own (Sheep Devil) swishes it: a lazy sway
+ * standing still, and a flick in step with the walk. `t` is seconds, `stride`
+ * the walk-cycle angle and `pace` the speed over the ground. `still` (the
+ * reduced-motion setting) holds the tail where the model drew it. A rig with
+ * no tail is left alone, so any loop that moves a pilot can call this. */
+export function swishTail(rig, t, stride = 0, pace = 0, still = false) {
+  const tail = rig?.tail;
+  if (!tail) return;
+  const rest = (tail.userData.rest ??= tail.rotation.clone());
+  const k = still ? 0 : 1;
+  tail.rotation.y = rest.y + k * (Math.sin(t * 2.1) * 0.26 + Math.sin(stride) * Math.min(0.2, pace * 0.03));
+  tail.rotation.z = rest.z + k * Math.sin(t * 2.1 + 0.9) * 0.1;
+}
 /** Make a model by stable name. Returns a Group whose `userData.rig` holds the
  * moving parts; a GLB override replaces the placeholder in place, and a pilot
  * keeps a working rig (see dressPilot). */

@@ -217,20 +217,34 @@ test("a universe's pilot brings a part of its own into the rig: Sheep Devil's ta
   let inside = false;
   for (let p = rig.tail; p; p = p.parent) inside ||= p === devil;
   assert.ok(inside, "the tail belongs to him");
-  // Pivoted where it leaves the body: a swish swings the arrowhead sideways
-  // and leaves the root where it was.
+  // Pivoted where it leaves the body: the game's swish swings the arrowhead
+  // to both sides and leaves the root where it was.
   devil.updateMatrixWorld(true);
   const root0 = rig.tail.getWorldPosition(new cs.T.Vector3());
-  const side = () => new cs.T.Box3().setFromObject(rig.tail).getCenter(new cs.T.Vector3()).x;
+  const side = () => (devil.updateMatrixWorld(true), new cs.T.Box3().setFromObject(rig.tail).getCenter(new cs.T.Vector3()).x);
   const rest = side();
-  rig.tail.rotation.z = 0.25;
-  devil.updateMatrixWorld(true);
-  assert.ok(Math.abs(side() - rest) > 0.03, "the tail swings: " + rest + " to " + side());
+  const drawn = rig.tail.rotation.clone();
+  const sway = [];
+  for (let t = 0; t < 3; t += 0.1) cs.swishTail(rig, t), sway.push(side() - rest);
+  assert.ok(Math.max(...sway) > 0.03 && Math.min(...sway) < -0.03, "the tail swings both ways: " + Math.min(...sway) + " to " + Math.max(...sway));
   assert.ok(rig.tail.getWorldPosition(new cs.T.Vector3()).distanceTo(root0) < 1e-6, "from its root");
   assert.ok(root0.z < 0 && root0.y > 0.3, "behind him, off the ground: " + root0.toArray());
-  // A pilot with no such part gets none.
+  // At a run it flicks wider than it sways standing still.
+  const reach = (pace) => {
+    let far = 0;
+    for (let t = 0; t < 6; t += 0.05) cs.swishTail(rig, t, t * 7, pace), (far = Math.max(far, Math.abs(rig.tail.rotation.y - drawn.y)));
+    return far;
+  };
+  assert.ok(reach(9) > reach(0) + 0.1, "a run flicks it wider: " + reach(0) + " standing, " + reach(9) + " running");
+  // Reduced motion holds it exactly as the model drew it.
+  cs.swishTail(rig, 1.3, 2, 9, true);
+  assert.deepEqual(rig.tail.rotation.toArray().slice(0, 3), drawn.toArray().slice(0, 3), "reduced motion: the tail rests");
+  // A pilot with no such part gets none, and the swish leaves it alone.
   const god = cs.make("ff.sheep", { look: "god" });
   await until(() => !god.userData.placeholder, "CartoonSheep's GodSheep dressed");
+  assert.equal(god.userData.rig.tail, undefined);
+  cs.swishTail(god.userData.rig, 1);
+  cs.swishTail(undefined, 1);
   assert.equal(god.userData.rig.tail, undefined);
 });
 

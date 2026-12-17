@@ -1,8 +1,8 @@
 // The places the sheep can walk: the home island and the five district hubs.
 // Each world returns its group, walkable radius, colliders, things to use and
 // a per-frame update. Placeholder models come from models.js by stable name.
-import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=3184d3709cee";
-import { decorateRocket } from "./looks.js?v=8624d0a203ba";
+import { T, make, label, ball, cyl, box, mat, clearIsland } from "./models.js?v=2e672a366537";
+import { decorateRocket } from "./looks.js?v=d55fb1daaf09";
 import { gameTier } from "../../src/save/schema.js?v=edef6906062c";
 import { districts, games, stations, stationRadius, pieces, islandRadius, features, ranks } from "./data.js?v=ee915be95423";
 import { t as tr } from "./strings.js?v=3503204c4125";
