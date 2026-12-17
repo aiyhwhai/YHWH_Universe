@@ -16,9 +16,10 @@ For each screen this suite checks, in a real browser:
 Screens: opening, tutorial, home HUD, pause menu, settings, controls, how
 to play, diagnostics, Wool, trophy shelf, wardrobe, garage, goals, cups,
 island visitors, Flock, account, Loomworks, builder, star map and every
-island card, a district hub and its game card, the WallSheep gate, hall and
-venue panel, photo mode, and (against a local Live Flock) the signed-in
-Flock, goals, Loomworks room and the age question.
+island card, a district hub and its game card, the city's card and its story
+(The Wool Run), the WallSheep gate, hall and venue panel, photo mode, and
+(against a local Live Flock) the signed-in Flock, goals, Loomworks room and
+the age question.
 
 Serve the repository root, then run
 python tests/fleecefall-a11y.py http://localhost:8021/ [core|large|all]
@@ -269,6 +270,22 @@ def guest_screens(page, label, scale_check=False):
     focus_ring(page, s('game card'))
     if scale_check:
         overflow(page, s('game card'))
+    page.click('#panelClose')
+    # The city's card and its story, The Wool Run (docs/fleecefall/lowfold.md).
+    page.evaluate('fleecefall.play.panel("lowfold")')
+    page.wait_for_selector('#panel:not([hidden]) [data-play-tale]')
+    page.wait_for_timeout(250)
+    axe(page, s('city card'))
+    focus_ring(page, s('city card'))
+    if scale_check:
+        overflow(page, s('city card'))
+    page.click('[data-play-tale]')
+    page.wait_for_selector('#panel:not([hidden]) .storyChapter')
+    page.wait_for_timeout(250)
+    axe(page, s('city story'))
+    focus_ring(page, s('city story'))
+    if scale_check:
+        overflow(page, s('city story'))
     page.click('#panelClose')
     # WallSheep gate, hall and a venue.
     page.keyboard.press('m')

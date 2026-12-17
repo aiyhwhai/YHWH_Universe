@@ -2426,3 +2426,6 @@ body.photoMode #toasts {
 .storyChapter.locked h3{color:#cbbcff}
 .storyChapter button{margin-top:6px}
 .storyNew{margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,210,63,.12);border:1px solid rgba(255,210,63,.4)}
+.storyNew button{margin-top:6px}
+.storyLine{margin:8px 0;font-style:italic}
+.storyLine b{font-style:normal;margin-right:6px}

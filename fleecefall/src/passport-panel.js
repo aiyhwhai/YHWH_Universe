@@ -1,9 +1,9 @@
 // The passport panel (D7): places, arcade stamps, missions, finds and pilot
 // levels. Loaded on first use; the rules are in passport.js.
-import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=6bd8fe5e6a29";
-import { districts, destinations } from "./data.js?v=beb43176cefd";
+import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=2a9572a9bde2";
+import { districts, destinations } from "./data.js?v=0aad7c985257";
 import { sheep } from "../../src/save/catalog.js?v=60b0d54eee84";
-import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=86d53cef3e80";
+import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=912fbdc3fb65";
 
 // ---- The passport panel -------------------------------------------------------
 export function passportPanel(save, { names = {} } = {}) {
