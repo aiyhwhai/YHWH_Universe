@@ -11,9 +11,9 @@
 //
 // Trust rules: the server keeps the clock and the order; a heat pays no Wool
 // of its own. The game's ordinary finish claim is what pays.
-import { esc, t } from "./ui.js?v=2a9572a9bde2";
-import { N_ } from "./strings.js?v=9bca1473af35";
-import { games } from "./data.js?v=0aad7c985257";
+import { esc, t } from "./ui.js?v=114611a80975";
+import { N_ } from "./strings.js?v=3503204c4125";
+import { games } from "./data.js?v=ee915be95423";
 import {
   HEAT_CHECKPOINTS,
   limits,

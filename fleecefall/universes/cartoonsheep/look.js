@@ -69,7 +69,7 @@ export function createLook({ phone, reducedMotion, universe }) {
 
   const finish = finishMaterial(
     `uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uRes; uniform float uTime; uniform float uNear; uniform float uFar;
-     uniform vec3 uLine; uniform float uThick; varying vec2 vUv;
+     uniform vec3 uLine; uniform float uThick; uniform vec2 uFade; varying vec2 vUv;
      ${DEPTH_GLSL}
      ${EDGE_GLSL}
      void main(){
@@ -77,7 +77,7 @@ export function createLook({ phone, reducedMotion, universe }) {
        vec4 c = texture2D(tColor, vUv);
        vec2 e = ffEdges(vUv, px);
        float d = ffDepth(vUv);
-       float far = 1.0 - smoothstep(45.0, 210.0, d);
+       float far = 1.0 - smoothstep(uFade.x, uFade.y, d);
        float line = max(smoothstep(0.18, 0.4, e.x), smoothstep(0.22, 0.42, e.y) * 0.85) * far;
        vec3 col = c.rgb;
        // A touch more saturation, kept in range: cartoon colour never clips to white.
@@ -88,7 +88,7 @@ export function createLook({ phone, reducedMotion, universe }) {
        #include <tonemapping_fragment>
        #include <colorspace_fragment>
      }`,
-    { uLine: { value: new T.Color(OUTLINE) }, uThick: { value: 1 } },
+    { uLine: { value: new T.Color(OUTLINE) }, uThick: { value: 1 }, uFade: { value: new T.Vector2(45, 210) } },
   );
 
   let finisher, engine, clouds;
@@ -135,6 +135,9 @@ export function createLook({ phone, reducedMotion, universe }) {
       fog.color.set("#bcd9ff");
       fog.near = near * 1.4;
       fog.far = far * 1.5;
+      // Outlines fade with a thick fog (Lowfold's Harbour Drop), so none is
+      // drawn on what the fog has hidden. In the usual fog they fade as before.
+      finish.uniforms.uFade.value.set(Math.min(45, fog.near * 0.46), Math.min(210, fog.far * 0.54));
     },
   };
   return look;
