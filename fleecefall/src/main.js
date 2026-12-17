@@ -9,7 +9,7 @@ import { createPlayer } from "./player.js?v=4b442fcfca30";
 import { buildHome, buildHub } from "./worlds.js?v=cc3229c49bdb";
 import { playOpening, createTutorial, repairRocket, popStations } from "./intro.js?v=e76c840ac94f";
 import { createBuilder } from "./builder.js?v=9820c00bba4f";
-import { createStarMap } from "./starmap.js?v=5e26dc3d044d";
+import { createStarMap } from "./starmap.js?v=e5241a18f7b3";
 import { createOnline } from "./online.js?v=7c22855edf45";
 import { createSocial } from "./social.js?v=e27b4c0c2e9c";
 import { t, N_, setLanguage, detectLanguage, translatePage, languages, language } from "./strings.js?v=3503204c4125";
@@ -1222,7 +1222,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=a053dd21e30c").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=868b4ba8c100").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
