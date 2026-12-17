@@ -73,6 +73,20 @@ test("the choice is a device setting: ?universe= wins and is kept, unknown ids f
   assert.equal(universeById("nope").id, "rocketsheep");
 });
 
+// The Real Sheep tints each sheen between the surface's own colour and white.
+// A preset with a sheen and no tint made that colour not a number, and every
+// pilot's skin (face, arms and legs) drew flat black.
+test("The Real Sheep: every material preset with a sheen says how it is tinted", () => {
+  const js = readFileSync(new URL("fleecefall/universes/real-sheep/look.js", root), "utf8");
+  const from = js.indexOf("const PRESET = {");
+  const rows = [...js.slice(from, js.indexOf("\n};", from)).matchAll(/^ +(\w+): \{([^}]*)\}/gm)];
+  assert.ok(rows.length >= 15, "the presets are read");
+  const sheens = rows.filter(([, , body]) => /\bsheen:/.test(body));
+  assert.ok(sheens.some(([, name]) => name === "skin") && sheens.some(([, name]) => name === "wool"));
+  for (const [, name, body] of sheens) assert.match(body, /\bsheenTint: (0\.\d+|0|1)\b/, name + " has a sheen tint from 0 to 1");
+  assert.match(js, /1 - \(pre\.sheenTint \?\? 1\)/, "a preset that forgets its tint still gets a colour");
+});
+
 for (const u of art) {
   const dir = new URL(`fleecefall/universes/${u.id}/`, root);
   test(`${u.name}: a look module with the look API, its skin and its fonts`, () => {

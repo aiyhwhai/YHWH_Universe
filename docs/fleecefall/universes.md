@@ -90,3 +90,9 @@ that exist at their cache version, triangle and size budgets, allowed glTF
 extensions, rigs the game drives, a portrait for every pilot and a card for
 every universe. After replacing GLBs run
 `node tests/fleecefall-universes.test.mjs --write`.
+
+It also checks that every material preset of The Real Sheep with a sheen
+names its `sheenTint` (how far the sheen takes the surface's own colour, 1,
+rather than white, 0). A sheen with no tint has a colour that is not a
+number, which three.js draws as flat black: that is how every pilot's skin
+went black there until the skin preset got its tint.

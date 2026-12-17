@@ -44,7 +44,7 @@ export const universes = Object.freeze([
     style: N_("Realistic 3D"),
     blurb: N_("Real fleece, real light and brushed metal, like a nature film shot on a floating island."),
     card: "../assets/fleecefall/universes/cards/real-sheep.webp",
-    load: () => import("../universes/real-sheep/look.js?v=a18e503ab566"),
+    load: () => import("../universes/real-sheep/look.js?v=f39bee1cfe4f"),
   }),
 ]);
 
