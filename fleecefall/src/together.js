@@ -301,6 +301,25 @@ export function createTogether(ctx) {
   }
 
   // ---- Loomworks rooms ---------------------------------------------------------------
+  // Room parts redraw on every heartbeat and the focus clock every second.
+  // Write a part only when it changed, and if the keyboard was on a control
+  // inside it, put focus back on the same control, so Tab never falls out of
+  // the panel and a button never vanishes under a press.
+  const focusKey = (e) =>
+    e?.id ? "#" + CSS.escape(e.id) : e?.dataset?.act ? `[data-act="${CSS.escape(e.dataset.act)}"]${["pilot", "min", "url", "block", "n"].map((k) => (e.dataset[k] !== undefined ? `[data-${k}="${CSS.escape(e.dataset[k])}"]` : "")).join("")}` : null;
+  function swap(box, html) {
+    if (!box || box.dataset.html === html) return;
+    const had = box.contains(document.activeElement) ? document.activeElement : null;
+    const key = focusKey(had);
+    const value = had && "value" in had ? had.value : null;
+    box.innerHTML = box.dataset.html = html;
+    if (!had) return;
+    const again = (key && box.querySelector(key)) || box.querySelector("button, input, select, textarea, a[href]") || box.closest("#panel")?.querySelector("#panelClose");
+    if (again) {
+      if (value !== null && "value" in again && again.tagName !== "BUTTON") again.value = value;
+      again.focus({ preventScroll: true });
+    }
+  }
   let room = null; // the open room: { id, after, messages, timer, tick, state }
   function stopRoom() {
     if (!room) return;
@@ -391,7 +410,7 @@ export function createTogether(ctx) {
     const s = room.state;
     $("#loomName").textContent = s.name || "Loomworks";
     const owner = s.role === "owner";
-    $("#loomCodeBox").innerHTML = owner ? `<button type="button" data-act="loom-code">${room.code ? t("Code {code} · new code", { code: esc(room.code) }) : t("Show the invitation code")}</button>` : "";
+    swap($("#loomCodeBox"), owner ? `<button type="button" data-act="loom-code">${room.code ? t("Code {code} · new code", { code: esc(room.code) }) : t("Show the invitation code")}</button>` : "");
     const log = $("#loomLog");
     const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
     if (!log.children.length && !fresh.length) log.innerHTML = `<li class="note">${t("No messages yet. Say hello.")}</li>`;
@@ -405,16 +424,16 @@ export function createTogether(ctx) {
     }
     if (atEnd || fresh.some((m) => m.pilot === myPilot)) log.scrollTop = log.scrollHeight;
     const members = Array.isArray(s.members) ? s.members : [];
-    $("#loomMembers").innerHTML = members
+    swap($("#loomMembers"), members
       .map((m) => `<li data-pilot="${esc(m.pilot)}"><span class="dot ${m.here ? "on" : ""}" role="img" aria-label="${m.here ? t("here now") : t("away")}"></span><span class="who"><b>${esc(nameOf(m.pilot))}</b><small>${m.role === "owner" ? t("Owner") : t("Member")}${m.muted ? " · " + t("muted") : ""}<span class="callTag"></span></small></span>
         ${m.pilot !== myPilot ? `<button type="button" data-act="person" data-pilot="${esc(m.pilot)}" aria-label="${esc(t("Safety options"))}">⋯</button>${owner ? `<button type="button" data-act="loom-kick" data-pilot="${esc(m.pilot)}">${t("Remove")}</button>` : ""}` : ""}</li>`)
-      .join("");
+      .join(""));
     const pins = Array.isArray(s.pins) ? s.pins : [];
-    $("#loomPins").innerHTML =
+    swap($("#loomPins"),
       ageBand === "adult"
         ? `<h3>${t("Pinned links")}</h3>${pins.length ? `<ul class="pins">${pins.map((p) => `<li><a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener noreferrer">${esc(host(p.url))}</a><button type="button" class="linkish" data-act="loom-unpin" data-url="${esc(p.url)}">${t("Unpin")}</button></li>`).join("")}</ul>` : ""}
            <form data-form="loom-pin" class="row"><label class="sr" for="loomPin">${t("Pin a share link")}</label><input id="loomPin" name="url" type="url" inputmode="url" placeholder="https://docs.google.com/…"><button type="submit">${t("Pin")}</button></form>`
-        : "";
+        : "");
     drawFocus();
     drawCall();
   }
@@ -454,12 +473,7 @@ export function createTogether(ctx) {
         <p class="note">${t("A shared screen is view-only: others watch, nobody can control it, and no logins are shared. Share a window rather than your whole screen when you can.")}</p>
         ${v.error || sc.error ? `<p class="warn" role="alert">${esc(t(callErrors[v.error || sc.error] || callErrors.failed))}</p>` : ""}`;
       // Only redraw what changed, so a button never moves under a press.
-      if (html !== box.dataset.html) {
-        const focused = document.activeElement?.dataset?.act;
-        box.innerHTML = html;
-        box.dataset.html = html;
-        if (focused && box.contains(document.activeElement) === false) box.querySelector(`[data-act="${focused}"]`)?.focus();
-      }
+      swap(box, html);
       for (const li of document.querySelectorAll("#loomMembers li[data-pilot]")) {
         const p = li.dataset.pilot, tag = li.querySelector(".callTag");
         const st = p === myPilot ? (v.on ? "connected" : null) : peers.get(p);
@@ -504,7 +518,7 @@ export function createTogether(ctx) {
         <div class="row"><button type="button" data-act="loom-focus" data-min="25">${t("Start 25 minutes")}</button><button type="button" data-act="loom-focus" data-min="50">${t("Start 50 minutes")}</button></div>
         <p class="note">${t("Seen for 80% of a block pays {n} Wool per 25 minutes, up to four a day.", { n: fmt(payouts.focus) })}</p>`;
     }
-    if (box.dataset.html !== html) box.innerHTML = box.dataset.html = html;
+    swap(box, html);
   }
   async function roomAct(op, extra = {}, then) {
     if (!room) return;

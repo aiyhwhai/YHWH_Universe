@@ -65,8 +65,10 @@ jobs:
           printf '%s\n' $SUITES | xargs -P 1 -I{} bash -c '
             start=$(date +%s)
             # Fleecefall draws every Blender model in software: allow it longer.
-            limit=900; case {} in fleecefall|fleecefall-games) limit=1500;; esac
-            if SHOTS=shots/{} timeout $limit python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
+            # The accessibility runs take 10 to 12 minutes, too near 900 s.
+            limit=900; case {} in fleecefall|fleecefall-games|fleecefall-a11y|fleecefall-a11y-large) limit=1500;; esac
+            # Unbuffered, so a run stopped at its limit still shows how far it got.
+            if SHOTS=shots/{} PYTHONUNBUFFERED=1 timeout $limit python tests/{}.py http://localhost:8021/ > logs/{}.log 2>&1; then
               echo "PASS {} $(( $(date +%s)-start ))s"
             else
               echo "FAIL {} $(( $(date +%s)-start ))s"; tail -60 logs/{}.log; touch logs/{}.failed
