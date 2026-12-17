@@ -6,7 +6,7 @@
 # anchors with the universe's own kit, so a party hat is a toy cone in
 # CartoonSheep, a wobbly paper cone in Hand of YHWH and a foil card cone in
 # The Real Sheep.
-import math, random, zlib
+import math, os, random, zlib
 from mathutils import Vector, Matrix, Euler, noise
 from common import *
 from kits import CartoonKit, HandKit, RealKit
@@ -28,6 +28,67 @@ def mirror_pts(pts):
     return [Vector((-p[0], p[1], p[2])) for p in pts]
 
 
+def horn_tube(S, name, colour, pts, radius, cls="horn", sides=12, res=8, stripe=None, bands=8):
+    """A horn along pts. With a stripe colour it is built in bands of the two
+    colours (a shell's rings, cooling lava), each band a short tube."""
+    if not stripe:
+        return [S.tube(name, colour, pts, radius, cls=cls, sides=sides, res=res)]
+    lean = S.detail < 1
+    path = catmull([Vector(p) for p in pts], 2 if lean else 5)
+    n = len(path) - 1
+    rad = radius if callable(radius) else (lambda t: radius)
+    out = []
+    for b in range(bands):
+        i0, i1 = round(b * n / bands), round((b + 1) * n / bands)
+        if i1 - i0 < 1:
+            continue
+        t0, t1 = i0 / n, i1 / n
+        out.append(S.band(name, stripe if b % 2 else colour, path[i0:i1 + 1], lambda t, t0=t0, t1=t1: rad(t0 + (t1 - t0) * t), cls=cls, sides=sides))
+    return out
+
+
+def grow_horns(S, C, A, P, ram, u, cls="horn", sides=12, res=8):
+    """The pilot's horns, as its look names them: a ram's curl (ram(side, size)
+    gives the universe's own path and radius), big, small and swept, nubs, a
+    flat shell spiral, or a Jacob sheep's four. None when the look names none.
+    u is the head's size against CartoonSheep's."""
+    kind = C.get("horns", True)
+    if not kind or C["look"] in ("flare", "storm", "coral", "bat", "astro"):
+        return
+    kind = "ram" if kind is True else kind
+    horn, stripe, tip = C["horn"], C.get("hornstripe"), C.get("horntip")
+    for s in (-1, 1):
+        b = A["hornb"][0 if s < 0 else 1]
+        ear = A["ears"][0 if s < 0 else 1]
+        q = lambda x, y, z: b + V(s * x, y, z) * u
+        jobs = []
+        if kind in ("ram", "big"):
+            jobs.append(ram(s, 1.3 if kind == "big" else 1.0))
+        elif kind == "small":
+            jobs.append(([q(0, 0, -0.03), q(0.1, 0.05, 0.15), q(0.22, 0.16, 0.21), q(0.3, 0.27, 0.19)], lambda t: (0.075 * (1 - t) + 0.014) * u))
+        elif kind == "nub":
+            jobs.append(([q(0, 0, -0.04), q(0.02, 0, 0.07), q(0.05, 0.01, 0.16)], lambda t: (0.066 * (1 - t) + 0.012) * u))
+        elif kind == "spiral":
+            c = ear + V(s * 0.06, 0.1, 0.17) * u
+            pts = [q(0, 0, -0.03)]
+            for i in range(15):
+                t = i / 14
+                ang = math.radians(118) + t * 2.2 * math.tau
+                r = 0.25 * (1 - 0.86 * t) * u
+                pts.append(c + V(s * (0.07 * t - 0.03) * u, -math.cos(ang) * r, math.sin(ang) * r))
+            jobs.append((pts, lambda t: (0.088 * (1 - t) ** 0.8 + 0.02) * u))
+        elif kind == "four":
+            jobs.append(([q(0, 0, -0.03), q(0.05, 0.0, 0.2), q(0.13, 0.03, 0.37)], lambda t: (0.06 * (1 - t) + 0.012) * u))
+            jobs.append(([q(0.12, 0.03, -0.08), q(0.28, 0.04, -0.03), q(0.36, 0.05, -0.17), q(0.3, 0.0, -0.3)], lambda t: (0.055 * (1 - t) + 0.012) * u))
+        for pts, rad in jobs:
+            # A spiral is drawn through many points already: fewer rings between them.
+            objs = horn_tube(S, "horn", horn, pts, rad, cls=cls, sides=sides, res=min(res, 4) if kind == "spiral" and S.detail < 1 else res, stripe=stripe)
+            P["head"] += objs
+            A.setdefault("horns", []).extend(objs)
+            if tip:
+                P["head"].append(S.sphere("horntip", tip, Vector(pts[-1]), rad(1.0) * 1.7, cls="glow", seg=12, ring=8))
+
+
 # ---------------------------------------------------------------------------
 # CartoonSheep: chibi proportions, cloud-lobe wool, giant glossy eyes.
 # ---------------------------------------------------------------------------
@@ -35,6 +96,7 @@ def cartoon_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
     rnd = random.Random(seed_of(C["id"]))
+    legs = C.get("legs", face)
     B = V(0, 0.05, 0.84)
     # Body: a cloud of overlapping lobes, fused and softened.
     parts = [sphere("lobe", None, B, 0.6, (1.0, 1.12, 0.78))]
@@ -50,14 +112,16 @@ def cartoon_sheep(C, S):
     decimate(body, 5200)
     P["body"].append(body)
     # Stubby legs and round hooves.
+    legs4 = []
     for x, y in ((0.26, -0.3), (-0.26, -0.3), (0.26, 0.34), (-0.26, 0.34)):
-        P["body"].append(S.cyl("leg", face, (x, y, 0.3), 0.105, 0.36, 0.095, seg=16))
-        P["body"].append(S.sphere("hoof", shade(face, 1, 0.7), (x, y - 0.02, 0.09), 0.13, (1, 1.1, 0.75), cls="hoof", seg=18, ring=10))
+        legs4.append(dict(pts=[V(x, y, 0.5), V(x, y, 0.12)], r=0.105))
+        P["body"].append(S.cyl("leg", legs, (x, y, 0.3), 0.105, 0.36, 0.095, seg=16))
+        P["body"].append(S.sphere("hoof", shade(legs, 1, 0.7), (x, y - 0.02, 0.09), 0.13, (1, 1.1, 0.75), cls="hoof", seg=18, ring=10))
     # Head: big, round, dark face; white eyes do the talking.
     H = V(0, -0.6, 1.47)
     head = S.sphere("face", face, H, 1, (0.41, 0.37, 0.38), cls="skin")
-    muz = S.sphere("muzzle", shade(face, 0.8, 1.45), (0, -0.86, 1.34), 1, (0.24, 0.16, 0.17), cls="skin")
-    nose = S.sphere("nose", "#ff8fb1", (0, -1.0, 1.395), 1, (0.075, 0.04, 0.05), cls="nose")
+    muz = S.sphere("muzzle", C.get("muzzle") or shade(face, 0.8, 1.45), (0, -0.86, 1.34), 1, (0.24, 0.16, 0.17), cls="skin")
+    nose = S.sphere("nose", "#ff8fb1", (0, -1.0, 1.395), 1, (0.075, 0.04, 0.05), cls="nose", **S.lean(18, 12))
     P["head"] += [head, muz, nose]
     smile = [V(-0.095, -0.99, 1.285), V(-0.045, -1.012, 1.255), V(0, -1.016, 1.262), V(0.045, -1.012, 1.255), V(0.095, -0.99, 1.285)]
     if C.get("mean"):
@@ -65,14 +129,20 @@ def cartoon_sheep(C, S):
         smile = [V(-0.1, -0.985, 1.262), V(-0.045, -1.01, 1.262), V(0, -1.016, 1.258), V(0.05, -1.01, 1.268), V(0.105, -0.985, 1.305)]
     P["head"].append(S.tube("mouth", "#1a1020", smile, 0.014, cls="ink", sides=8))
     for s in (-1, 1):
-        P["head"].append(S.sphere("cheek", "#ff7fae", (s * 0.255, -0.87, 1.37), 0.07, (1, 0.35, 0.62), cls="skin"))
+        P["head"].append(S.sphere("cheek", "#ff7fae", (s * 0.255, -0.87, 1.37), 0.07, (1, 0.35, 0.62), cls="skin", **S.lean(16, 10)))
     eyes = []
     for s in (-1, 1):
         ex = s * 0.155
         eyes.append(V(ex, -0.93, 1.55))
+        if s in C.get("shut", ()):
+            # A shut eye: a lid the colour of the face and a happy arc of lash.
+            P["head"].append(S.sphere("lid", shade(face, 1, 1.12), (ex, -0.89, 1.555), 1, (0.135, 0.075, 0.165), cls="skin"))
+            arc = [V(ex - 0.115, -0.925, 1.565), V(ex - 0.06, -0.958, 1.515), V(ex, -0.968, 1.5), V(ex + 0.06, -0.958, 1.515), V(ex + 0.115, -0.925, 1.565)]
+            P["head"].append(S.tube("lash", "#1a1020", arc, 0.017, cls="ink", sides=8))
+            continue
         P["head"].append(S.sphere("eyewhite", C.get("sclera", "#ffffff"), (ex, -0.89, 1.555), 1, (0.135, 0.075, 0.165), cls="eye"))
-        P["head"].append(S.sphere("iris", C["iris"] if C["look"] != "crazy" else ("#43a8ff" if s < 0 else "#ff63b4"), (ex + s * 0.008, -0.945, 1.535), 1, (0.088, 0.03, 0.108), cls="eye"))
-        P["head"].append(S.sphere("pupil", "#120a1e", (ex + s * 0.01, -0.968, 1.53), 1, (0.02, 0.02, 0.088) if C.get("slit") else (0.052, 0.02, 0.068), cls="eye"))
+        P["head"].append(S.sphere("iris", C["iris"] if C["look"] != "crazy" else ("#43a8ff" if s < 0 else "#ff63b4"), (ex + s * 0.008, -0.945, 1.535), 1, (0.088, 0.03, 0.108), cls="eye", **S.lean(22, 14)))
+        P["head"].append(S.sphere("pupil", "#120a1e", (ex + s * 0.01, -0.968, 1.53), 1, (0.02, 0.02, 0.088) if C.get("slit") else (0.052, 0.02, 0.068), cls="eye", **S.lean(20, 12)))
         mean = C.get("mean")
         P["head"].append(S.sphere("shine", "#ffffff", (ex + 0.032, -0.985, 1.585) if not mean else (ex + 0.03, -0.986, 1.548), 0.031 if not mean else 0.026, cls="shine", seg=12, ring=8))
         P["head"].append(S.sphere("shine", "#ffffff", (ex - 0.03, -0.982, 1.488), 0.015, cls="shine", seg=10, ring=6))
@@ -91,23 +161,33 @@ def cartoon_sheep(C, S):
                 front = lambda c, r: c.y - r.y * math.sqrt(max(0.04, 1 - ((x - c.x) / r.x) ** 2 - ((z - c.z) / r.z) ** 2))
                 brow.append(V(x, min(front(lc, lr), front(H, V(0.41, 0.37, 0.38))) - 0.012, z))
             P["head"].append(S.tube("brow", "#15111a", brow, lambda t: 0.02 + 0.013 * t, cls="ink", sides=10))
-    # Wool tuft on the head.
-    tuft = join([sphere("t", None, p, r) for p, r in ((V(0, -0.6, 1.82), 0.19), (V(0.15, -0.58, 1.78), 0.14), (V(-0.15, -0.58, 1.78), 0.14), (V(0, -0.76, 1.76), 0.13), (V(0, -0.44, 1.8), 0.15))], "tuft")
-    remesh(tuft, 0.018, 4)
-    set_mat(tuft, S.material(wool, "wool"))
-    decimate(tuft, 1400)
-    P["head"].append(tuft)
+    # Wool tuft on the head: the pilot's own curls, or the colour its look
+    # names for the top ("dark curls on top"); none under a hat that covers it.
+    if C.get("tuft", wool):
+        tuft = join([sphere("t", None, p, r) for p, r in ((V(0, -0.6, 1.82), 0.19), (V(0.15, -0.58, 1.78), 0.14), (V(-0.15, -0.58, 1.78), 0.14), (V(0, -0.76, 1.76), 0.13), (V(0, -0.44, 1.8), 0.15))], "tuft")
+        remesh(tuft, 0.018, 4)
+        set_mat(tuft, S.material(C.get("tuft", wool), "wool"))
+        decimate(tuft, int(1400 * min(1.0, S.detail + 0.1)))
+        P["head"].append(tuft)
+        if C.get("tuft2"):
+            for p, r in ((V(0.08, -0.7, 1.86), 0.085), (V(-0.1, -0.56, 1.93), 0.09), (V(0.16, -0.5, 1.86), 0.08), (V(-0.17, -0.68, 1.8), 0.07)):
+                P["head"].append(S.sphere("curl", C["tuft2"], p, r, cls="wool", seg=16, ring=10))
     for s in (-1, 1):
-        P["head"].append(S.sphere("ear", face, (s * 0.45, -0.55, 1.5), 1, (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), cls="skin"))
-        P["head"].append(S.sphere("earin", "#ff9fc0", (s * 0.46, -0.6, 1.495), 1, (0.13, 0.025, 0.055), (0, s * 0.45, s * 0.25), cls="skin"))
+        P["head"].append(S.sphere("ear", face, (s * 0.45, -0.55, 1.5), 1, (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(22, 12)))
+        P["head"].append(S.sphere("earin", "#ff9fc0", (s * 0.46, -0.6, 1.495), 1, (0.13, 0.025, 0.055), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(16, 10)))
     A = dict(H=H, hs=V(0.41, 0.37, 0.38), eyes=eyes, er=0.15, fy=-0.97, nose=V(0, -1.0, 1.395), mouth=V(0, -1.01, 1.26), crown=V(0, -0.6, 1.98), brow=V(0, -0.92, 1.7),
              ears=[V(-0.47, -0.55, 1.5), V(0.47, -0.55, 1.5)], hornb=[V(-0.26, -0.5, 1.72), V(0.26, -0.5, 1.72)], neck=V(0, -0.42, 1.22), B=B, bs=V(0.7, 0.8, 0.55),
-             back=V(0, 0.55, 1.05), top=V(0, 0.05, 1.42), tail=V(0, 0.8, 1.0), body=body, headobj=head, scale=1.0)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
-        for s in (-1, 1):
-            pts = [V(0.26, -0.5, 1.7), V(0.4, -0.44, 1.87), V(0.58, -0.32, 1.84), V(0.66, -0.28, 1.64), V(0.56, -0.38, 1.47), V(0.46, -0.48, 1.53)]
-            pts = pts if s > 0 else mirror_pts(pts)
-            P["head"].append(S.tube("horn", horn, pts, lambda t: 0.105 * (1 - t) + 0.032 * t, cls="horn" if C["look"] != "god" else "gold", sides=14))
+             back=V(0, 0.55, 1.05), top=V(0, 0.05, 1.42), tail=V(0, 0.8, 1.0), body=body, headobj=head, scale=1.0, face=(H, V(0.41, 0.37, 0.38), (0, 0, 0)),
+             # Where a hat sits: the rim's centre and half-widths, the dome's height, the rim's tilt (wear.py).
+             hat=dict(c=V(0, -0.59, 1.72), rx=0.345, ry=0.315, h=0.235, tilt=0.0),
+             # The legs, front pair first: what a trouser leg or a sleeve goes round.
+             legs4=legs4)
+
+    def ram(s, k):
+        b = V(0.26, -0.5, 1.7)
+        pts = [b + (V(*q) - b) * k for q in ((0.26, -0.5, 1.7), (0.4, -0.44, 1.87), (0.58, -0.32, 1.84), (0.66, -0.28, 1.64), (0.56, -0.38, 1.47), (0.46, -0.48, 1.53))]
+        return (pts if s > 0 else mirror_pts(pts)), (lambda t: (0.105 * (1 - t) + 0.032 * t) * (1 + (k - 1) * 0.8))
+    grow_horns(S, C, A, P, ram, 1.0, cls="horn" if C["look"] != "god" else "gold", sides=14)
     return P, A
 
 
@@ -152,32 +232,48 @@ def hand_sheep(C, S):
             ang = tt * turns * math.tau + rnd.random() * 0.2
             rr = r * (0.25 + 0.75 * tt)
             pts.append(p + n * 0.012 + (t1 * math.cos(ang) + t2 * math.sin(ang)) * rr)
-        st = S.stroke("curl", pts, 0.012, on=body)
+        st = S.stroke("curl", pts, 0.012, on=body, res=2 if S.detail < 1 else None)
         if st:
             P["body"].append(st)
     # Long thin legs, a little bent, with blot hooves.
+    legs4 = []
     for x, y in ((0.24, -0.34), (-0.22, -0.3), (0.21, 0.38), (-0.24, 0.36)):
         k = rnd.uniform(-0.04, 0.04)
         pts = [V(x, y, 0.75), V(x + k, y + 0.03, 0.42), V(x - k * 0.5, y, 0.1)]
-        P["body"].append(S.tube("leg", face, pts, lambda t: 0.042 - 0.01 * t, cls="skin", sides=8))
-        P["body"].append(S.sphere("hoof", shade(face, 1, 0.6), (x - k * 0.5, y - 0.03, 0.055), 0.07, (1, 1.3, 0.7), cls="hoof", seg=12, ring=8))
+        legs4.append(dict(pts=pts, r=0.042))
+        P["body"].append(S.tube("leg", C.get("legs", face), pts, lambda t: 0.042 - 0.01 * t, cls="skin", sides=8))
+        P["body"].append(S.sphere("hoof", shade(C.get("legs", face), 1, 0.6), (x - k * 0.5, y - 0.03, 0.055), 0.07, (1, 1.3, 0.7), cls="hoof", seg=12, ring=8))
     # Head: a long bean leaning forward.
     H = V(0, -0.72, 1.52)
     # A lighter face than the legs, so the ink features read on it.
     face_l = mix(face, "#e9dcc4", C.get("facelight", 0.42))
     head = S.sphere("face", face_l, H, 1, (0.23, 0.3, 0.22), (-0.45, 0, 0), cls="skin")
     P["head"].append(head)
+    if C.get("muzzle"):
+        # A muzzle of another colour: the tip of the same bean, a hair proud
+        # of the face, so the ink of nose and mouth still lies on top.
+        muz = sphere("muzzle", S.material(C["muzzle"], "skin"), H, 1, (0.2335, 0.3045, 0.2235), (-0.45, 0, 0))
+        cut(muz, (0, -0.86, 1.42), (0, -1, -0.62))
+        P["head"].append(muz)
     eyes = []
     for s in (-1, 1):
         ex = s * 0.1
         eyes.append(V(ex, -0.88, 1.63))
-        ok, q, n = surface_point(head, (ex, -3, 1.632), (0, 1, 0), 6) if C.get("sclera") else (False, None, None)
+        # The eye lies on the face where a line from the front meets it (the
+        # bean leans back, so a fixed depth would bury the eye in the head).
+        ok, q, n = surface_point(head, (ex, -3, 1.632), (0, 1, 0), 6)
         if ok:
-            # Lit eyes: a coloured lens lying on the face, glowing a little,
-            # with the pupil painted on it.
+            eyes[-1] = q.copy()
+        if ok and s in C.get("shut", ()):
+            # A shut eye: one happy arc of ink.
+            P["head"].append(S.stroke("shut", [q + V(-0.05, 0.004, 0.016) + n * 0.012, q + V(0, 0, -0.014) + n * 0.014, q + V(0.05, 0.004, 0.016) + n * 0.012], 0.022, on=head))
+            continue
+        if ok:
+            # A lens lying on the face with the pupil painted on it: white for
+            # most, coloured and glowing a little for lit eyes.
             rot = n.to_track_quat("-Y", "Z").to_euler()
-            dot = sphere("eyedot", S.material(C["sclera"], "glow"), q - n * 0.004, 1, (0.066, 0.02, 0.074), rot)
-            pup = sphere("pupil", S.material(S.INK, "ink"), q + n * 0.011 + V(s * 0.008, 0, -0.004), 1, (0.013, 0.01, 0.052) if C.get("slit") else (0.03, 0.01, 0.03), rot)
+            dot = sphere("eyedot", S.material(C["sclera"], "glow") if C.get("sclera") else S.material("#fffaf0", "shine"), q - n * 0.004, 1, (0.066, 0.02, 0.074), rot, seg=20, ring=12)
+            pup = sphere("pupil", S.material(S.INK, "ink"), q + n * 0.011 + V(s * 0.008, 0, -0.004), 1, (0.013, 0.01, 0.052) if C.get("slit") else (0.03, 0.01, 0.03), rot, seg=14, ring=8)
             P["head"] += [dot, pup]
             if C.get("mean"):
                 # A scowl, drawn the way a child draws one: the top of the
@@ -193,38 +289,51 @@ def hand_sheep(C, S):
                 lift = (0.009, 0.022, 0.022, 0.009)
                 P["head"].append(S.stroke("brow", [p0 + t * u + n * lift[i] + up * 0.008 for i, u in enumerate((-0.092, -0.03, 0.035, 0.1))], 0.042, on=head))
         else:
-            P["head"].append(sphere("eyedot", S.material("#fffaf0", "shine"), (ex, -0.875, 1.64), 1, (0.062, 0.035, 0.07)))
-            P["head"].append(sphere("pupil", S.material(S.INK, "ink"), (ex + s * 0.012, -0.905, 1.632), 1, (0.03, 0.03, 0.03)))
+            P["head"].append(sphere("eyedot", S.material("#fffaf0", "shine"), (ex, -0.875, 1.64), 1, (0.062, 0.035, 0.07), seg=20, ring=12))
+            P["head"].append(sphere("pupil", S.material(S.INK, "ink"), (ex + s * 0.012, -0.905, 1.632), 1, (0.03, 0.03, 0.03), seg=14, ring=8))
         # A brow, raised and a bit uneven: the character is in the brows.
         bh = 1.72 + (0.02 if s > 0 else 0)
         if not C.get("mean"):
             P["head"].append(S.stroke("brow", [V(ex - s * 0.05, -0.87, bh - 0.01), V(ex, -0.885, bh + 0.02), V(ex + s * 0.055, -0.875, bh + 0.005)], 0.016, on=head))
-    P["head"].append(sphere("nose", S.material(S.INK, "ink"), (0, -1.0, 1.45), 1, (0.035, 0.02, 0.022)))
+    P["head"].append(sphere("nose", S.material(S.INK, "ink"), (0, -1.0, 1.45), 1, (0.035, 0.02, 0.022), seg=14, ring=8))
     smile = [V(-0.05, -0.99, 1.38), V(0, -1.0, 1.36), V(0.04, -0.99, 1.385)]
     if C.get("mean"):
         smile = [V(-0.055, -0.99, 1.362), V(0, -1.0, 1.366), V(0.05, -0.99, 1.395)]
+    # The smile lies on the face too.
+    for q in smile:
+        ok, hit, _ = surface_point(head, (q.x, -3, q.z), (0, 1, 0), 6)
+        if ok:
+            q.y = hit.y - 0.012
     P["head"].append(S.stroke("mouth", smile, 0.012, on=head))
-    # Wool tuft, scribbled.
-    tuft = sphere("tuft", S.material(wool, "wool"), (0.02, -0.66, 1.76), 1, (0.17, 0.17, 0.1))
-    freeze(tuft)
-    displace_noise(tuft, fn=lambda co, n: 0.03 * abs(noise.noise(co * 9)))
-    P["head"].append(tuft)
-    for i in range(5):
-        a = i * 1.3
-        c = V(0.02 + math.cos(a) * 0.07, -0.66 + math.sin(a) * 0.06, 1.82)
-        P["head"].append(S.stroke("tuftcurl", [c + V(math.cos(t) * 0.035 * (0.3 + t / 6), math.sin(t) * 0.035 * (0.3 + t / 6), 0.01) for t in [k * 0.55 for k in range(12)]], 0.01, on=tuft))
+    # Wool tuft, scribbled: the pilot's own, or the colour its look names for
+    # the top; none under a hat that covers it.
+    if C.get("tuft", wool):
+        tuft = sphere("tuft", S.material(C.get("tuft", wool), "wool"), (0.02, -0.66, 1.76), 1, (0.17, 0.17, 0.1), **(dict(seg=22, ring=12) if S.detail < 1 else {}))
+        freeze(tuft)
+        displace_noise(tuft, fn=lambda co, n: 0.03 * abs(noise.noise(co * 9)))
+        P["head"].append(tuft)
+        for i in range(5):
+            a = i * 1.3
+            c = V(0.02 + math.cos(a) * 0.07, -0.66 + math.sin(a) * 0.06, 1.82)
+            P["head"].append(S.stroke("tuftcurl", [c + V(math.cos(t) * 0.035 * (0.3 + t / 6), math.sin(t) * 0.035 * (0.3 + t / 6), 0.01) for t in [k * 0.55 for k in range(12)]], 0.01, on=tuft))
+        if C.get("tuft2"):
+            for q, r in ((V(0.09, -0.72, 1.8), 0.055), (V(-0.06, -0.62, 1.85), 0.06), (V(0.1, -0.58, 1.82), 0.05)):
+                P["head"].append(S.sphere("curl", C["tuft2"], q, r, cls="wool", seg=14, ring=8))
     # Floppy leaf ears, one up and one down.
     for s in (-1, 1):
         droop = 0.6 if s > 0 else 0.1
-        P["head"].append(S.sphere("ear", face_l, (s * 0.24, -0.6, 1.66), 1, (0.17, 0.05, 0.07), (0, s * droop, s * 0.3), cls="skin"))
-    A = dict(H=H, hs=V(0.23, 0.3, 0.22), eyes=eyes, er=0.06, fy=-0.92, nose=V(0, -1.0, 1.45), mouth=V(0, -1.0, 1.37), crown=V(0, -0.66, 1.84), brow=V(0, -0.88, 1.74),
+        P["head"].append(S.sphere("ear", face_l, (s * 0.24, -0.6, 1.66), 1, (0.17, 0.05, 0.07), (0, s * droop, s * 0.3), cls="skin", **S.lean(20, 11)))
+    A = dict(H=H, hs=V(0.23, 0.3, 0.22), eyes=eyes, er=0.06, fy=min(e.y for e in eyes) - 0.012, nose=V(0, -1.0, 1.45), mouth=V(0, smile[1].y, 1.37), crown=V(0, -0.66, 1.84), brow=V(0, -0.88, 1.74),
              ears=[V(-0.26, -0.6, 1.66), V(0.26, -0.6, 1.66)], hornb=[V(-0.13, -0.58, 1.72), V(0.13, -0.58, 1.72)], neck=V(0, -0.5, 1.3), B=B, bs=V(0.6, 0.74, 0.54),
-             back=V(0, 0.5, 1.3), top=V(0, 0.0, 1.56), tail=V(0, 0.74, 1.18), body=body, headobj=head, scale=0.7)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
-        for s in (-1, 1):
-            b = A["hornb"][0 if s < 0 else 1]
-            pts = [b, b + V(s * 0.08, 0.02, 0.07), b + V(s * 0.16, 0.08, 0.03), b + V(s * 0.17, 0.05, -0.06), b + V(s * 0.12, 0.0, -0.04)]
-            P["head"].append(S.tube("horn", horn, pts, lambda t: 0.04 * (1 - t) + 0.014 * t, cls="horn", sides=8))
+             back=V(0, 0.5, 1.3), top=V(0, 0.0, 1.56), tail=V(0, 0.74, 1.18), body=body, headobj=head, scale=0.7, face=(H, V(0.23, 0.3, 0.22), (-0.45, 0, 0)),
+             # The bean leans back and its eyes sit high: a hat goes on the back of the head, tipped up at the front.
+             hat=dict(c=V(0, -0.68, 1.67), rx=0.19, ry=0.19, h=0.15, tilt=-0.37), legs4=legs4)
+
+    def ram(s, k):
+        b = A["hornb"][0 if s < 0 else 1]
+        pts = [b, b + V(s * 0.08, 0.02, 0.07) * k, b + V(s * 0.16, 0.08, 0.03) * k, b + V(s * 0.17, 0.05, -0.06) * k, b + V(s * 0.12, 0.0, -0.04) * k]
+        return pts, (lambda t: (0.04 * (1 - t) + 0.014 * t) * (1 + (k - 1) * 0.8))
+    grow_horns(S, C, A, P, ram, 0.56, sides=8)
     return P, A
 
 
@@ -247,21 +356,18 @@ def real_sheep(C, S):
         v = noise.voronoi(co * freq + V(off, off * 0.5, 0), distance_metric="DISTANCE", exponent=2.5)[0]
         return amp * (0.55 - v[0]) + noise.noise(co * 46.0) * 0.003 + 0.012 * noise.noise(co * 3)
 
-    skin = face
+    skin = C.get("legs", face)
     # Fleece: chest, belly, hips, shoulders, upper arms and thighs in one coat.
     sh = 0.25
-    parts_ = [
-        sphere("c", None, (0, 0.0, 1.36), 1, (0.27, 0.19, 0.26)),   # chest
-        sphere("c", None, (0, 0.01, 1.13), 1, (0.24, 0.18, 0.2)),   # belly
-        sphere("c", None, (0, 0.03, 0.95), 1, (0.23, 0.17, 0.14)),  # hips
-        sphere("c", None, (0, 0.04, 1.5), 1, (0.2, 0.15, 0.12)),    # upper back
-    ]
-    for s in (-1, 1):
-        parts_ += [
-            sphere("c", None, (s * sh, 0.02, 1.48), 1, (0.12, 0.12, 0.11)),             # shoulder
-            sphere("c", None, (s * 0.31, 0.02, 1.33), 1, (0.085, 0.085, 0.13)),         # sleeve
-            sphere("c", None, (s * 0.12, 0.02, 0.78), 1, (0.115, 0.115, 0.2)),          # thigh
-        ]
+    # The torso's shapes are kept (A["torso"]): clothes are cut to them.
+    torso = [(V(0, 0.0, 1.36), V(0.27, 0.19, 0.26)),    # chest
+             (V(0, 0.01, 1.13), V(0.24, 0.18, 0.2)),    # belly
+             (V(0, 0.03, 0.95), V(0.23, 0.17, 0.14)),   # hips
+             (V(0, 0.04, 1.5), V(0.2, 0.15, 0.12))]     # upper back
+    torso += [(V(s * sh, 0.02, 1.48), V(0.12, 0.12, 0.11)) for s in (-1, 1)]    # shoulders
+    thighs = [(V(s * 0.12, 0.02, 0.78), V(0.115, 0.115, 0.2)) for s in (-1, 1)]
+    parts_ = [sphere("c", None, c, 1, tuple(r)) for c, r in torso + thighs]
+    parts_ += [sphere("c", None, (s * 0.31, 0.02, 1.33), 1, (0.085, 0.085, 0.13)) for s in (-1, 1)]   # sleeves
     body = join(parts_, "fleece")
     remesh(body, 0.018, 4)
     displace_noise(body, fn=locks)
@@ -275,9 +381,10 @@ def real_sheep(C, S):
     displace_noise(ruff, fn=lambda co, n: locks(co, n, 0.018, 26.0))
     P["body"].append(ruff)
     # Arms: bare forearms from the sleeve, hands with three fingers and a thumb.
-    hands = []
+    hands, arms, shins = [], [], []
     for s in (-1, 1):
         sho, elb, wri = V(s * 0.32, 0.03, 1.32), V(s * 0.37, 0.0, 1.08), V(s * 0.39, -0.06, 0.86)
+        arms.append((sho, elb, wri))
         P["body"].append(S.tube("forearm", skin, [sho, elb, wri], lambda t: 0.062 - 0.016 * t + 0.008 * math.exp(-((t - 0.3) / 0.15) ** 2), cls="skin", sides=12))
         P["body"].append(S.sphere("elbowtuft", wool, sho + V(0, 0, -0.02), 1, (0.07, 0.07, 0.05), cls="wool", seg=14, ring=8))
         palm = wri + V(s * 0.005, -0.01, -0.06)
@@ -295,6 +402,7 @@ def real_sheep(C, S):
     # Legs: bare shins below the fleece, cloven hooves for feet.
     for s in (-1, 1):
         kn, an = V(s * 0.125, 0.0, 0.56), V(s * 0.13, 0.03, 0.12)
+        shins.append((kn, an))
         P["body"].append(S.tube("shin", skin, [kn + V(0, 0, 0.06), kn, an], lambda t: 0.068 - 0.026 * t + 0.014 * math.exp(-((t - 0.3) / 0.14) ** 2), cls="skin", sides=12))
         for t in (-1, 1):
             P["body"].append(S.cyl("hoof", "#2a2420", an + V(t * 0.026, -0.03, -0.075), 0.033, 0.1, 0.026, rot=(0.15, 0, 0), scale=(0.9, 1.55, 1), cls="hoof", seg=12))
@@ -312,6 +420,10 @@ def real_sheep(C, S):
     set_mat(head, S.material(face, "skin"))
     decimate(head, 4200)
     P["head"].append(head)
+    if C.get("muzzle"):
+        # A muzzle of another colour: the snout again, a hair larger.
+        P["head"].append(S.sphere("muzzle", C["muzzle"], (0, -0.152, 1.848), 1, (0.107, 0.124, 0.103), cls="skin", seg=24, ring=14))
+        P["head"].append(S.sphere("muzzle", C["muzzle"], (0, -0.247, 1.814), 1, (0.083, 0.063, 0.073), cls="skin", seg=24, ring=14))
     nose = V(0, -0.302, 1.83)
     for s in (-1, 1):
         P["head"].append(S.sphere("nostril", shade(face, 1, 0.4), nose + V(s * 0.026, 0.004, -0.004), 1, (0.014, 0.008, 0.01), (0, 0, s * 0.5), cls="nose", seg=10, ring=6))
@@ -329,6 +441,12 @@ def real_sheep(C, S):
         e = V(s * 0.07, -0.168, 1.935)
         eyes.append(e)
         look_dir = V(s * 0.25, -1, 0).normalized()
+        if s in C.get("shut", ()):
+            # A shut eye: the lid drawn down, a line of lashes along its edge.
+            P["head"].append(S.sphere("lid", face, e + V(0, 0.002, 0.002), 1, (0.041, 0.04, 0.036), cls="skin", seg=16, ring=10))
+            P["head"].append(S.tube("lash", "#1c1612", [e + V(-s * 0.034, -0.022, -0.004), e + V(0, -0.04, -0.016), e + V(s * 0.036, -0.02, -0.002)], 0.0045, cls="wool", sides=6, res=4))
+            P["head"].append(S.tube("brow", shade(wool, 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.05), e + V(s * 0.04, -0.005, 0.04)], 0.011, cls="wool", sides=8, res=3))
+            continue
         P["head"].append(S.sphere("eyewhite", C.get("sclera", "#f4f0e8"), e, 0.036, cls="eye", seg=20, ring=12))
         q = look_dir.to_track_quat("Z", "Y").to_euler()
         P["head"].append(S.cyl("iris", iris, e + look_dir * 0.03, 0.019, 0.012, rot=q, cls="glow" if C.get("eyeglow") else "eye", seg=20))
@@ -344,32 +462,44 @@ def real_sheep(C, S):
         if not C.get("mean"):
             P["head"].append(S.tube("brow", shade(wool, 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.054), e + V(s * 0.04, -0.005, 0.046)], 0.011, cls="wool", sides=8, res=3))
     # Forelock: a fringe of fleece over the brow, and the ears.
-    fl = join([sphere("f", None, (0, -0.04, 2.05), 1, (0.14, 0.13, 0.07)), sphere("f", None, (0, -0.11, 2.03), 1, (0.1, 0.07, 0.05))], "forelock")
-    remesh(fl, 0.01, 2)
-    displace_noise(fl, fn=lambda co, n: 0.016 * (0.5 - noise.voronoi(co * 18 + V(off, 0, 0), distance_metric="DISTANCE")[0][0]))
-    set_mat(fl, S.material(wool, "wool"))
-    decimate(fl, 900)
-    P["head"].append(fl)
+    # The pilot's own fleece, or the colour its look names for the top; none
+    # under a hat that covers it.
+    if C.get("tuft", wool):
+        fl = join([sphere("f", None, (0, -0.04, 2.05), 1, (0.14, 0.13, 0.07)), sphere("f", None, (0, -0.11, 2.03), 1, (0.1, 0.07, 0.05))], "forelock")
+        remesh(fl, 0.01, 2)
+        displace_noise(fl, fn=lambda co, n: 0.016 * (0.5 - noise.voronoi(co * 18 + V(off, 0, 0), distance_metric="DISTANCE")[0][0]))
+        set_mat(fl, S.material(C.get("tuft", wool), "wool"))
+        decimate(fl, 900)
+        P["head"].append(fl)
+        if C.get("tuft2"):
+            for q, r in ((V(0.05, -0.1, 2.075), 0.036), (V(-0.06, -0.02, 2.105), 0.04), (V(0.08, 0.02, 2.08), 0.034), (V(-0.07, -0.12, 2.05), 0.03)):
+                lock = S.sphere("curl", C["tuft2"], q, r, cls="wool", seg=14, ring=8)
+                displace_noise(lock, fn=lambda co, n: 0.006 * (0.5 - noise.voronoi(co * 30 + V(off, 0, 0), distance_metric="DISTANCE")[0][0]))
+                P["head"].append(lock)
     for s in (-1, 1):
         P["head"].append(S.sphere("ear", face, (s * 0.19, -0.0, 1.93), 1, (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), cls="skin", seg=18, ring=10))
         P["head"].append(S.sphere("earin", "#c98a86", (s * 0.2, -0.012, 1.932), 1, (0.075, 0.015, 0.016), (0.15, 0, s * -0.3), cls="skin", seg=14, ring=8))
     A = dict(H=H, hs=V(0.15, 0.2, 0.17), eyes=eyes, er=0.036, fy=-0.205, nose=nose, mouth=mouth, crown=V(0, -0.03, 2.08), brow=V(0, -0.16, 1.99),
              ears=[V(-0.21, 0, 1.93), V(0.21, 0, 1.93)], hornb=[V(-0.1, 0.0, 2.03), V(0.1, 0.0, 2.03)], neck=V(0, -0.01, 1.62), B=V(0, 0.01, 1.2), bs=V(0.27, 0.19, 0.38),
              back=V(0, 0.2, 1.38), top=V(0, 0.02, 1.62), tail=V(0, 0.2, 0.92), body=body, headobj=head, scale=0.42,
-             glasses=[V(-0.07, -0.215, 1.94), V(0.07, -0.215, 1.94)], gy=-0.22, ger=0.045, hand=hands[1] + V(0, -0.03, -0.12), upright=True, seatz=1.36)
-    if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
-        for s in (-1, 1):
-            b = A["hornb"][0 if s < 0 else 1]
-            # A ram's spiral: out, back, down and forward around the ear.
-            pts = []
-            for k in range(16):
-                t = k / 15
-                ang = t * 1.55 * math.tau
-                r = 0.15 * (1 - 0.5 * t)
-                pts.append(b + V(s * (0.03 + 0.17 * t), r * math.sin(ang) + 0.04 * t, r * (1 - math.cos(ang)) * -0.85 + 0.04))
-            o = S.tube("horn", horn, pts, lambda t: 0.05 * (1 - t) + 0.011, cls="horn" if C["look"] != "god" else "gold", sides=16, res=6)
-            displace_noise(o, fn=lambda co, n: 0.003 * math.sin((co.x * 7 + co.y * 120 + co.z * 120)))
-            P["head"].append(o)
+             glasses=[V(-0.07, -0.215, 1.94), V(0.07, -0.215, 1.94)], gy=-0.22, ger=0.045, hand=hands[1] + V(0, -0.03, -0.12), hands=hands, upright=True, seatz=1.36,
+             face=(H, V(0.15, 0.16, 0.17), (0, 0, 0)), torso=torso, thighs=thighs, arms=arms, shins=shins)
+
+    def ram(s, k):
+        b = A["hornb"][0 if s < 0 else 1]
+        # A ram's spiral: out, back, down and forward around the ear.
+        pts = []
+        for i in range(16):
+            t = i / 15
+            ang = t * 1.55 * math.tau
+            r = 0.15 * k * (1 - 0.5 * t)
+            pts.append(b + V(s * (0.03 + 0.17 * k * t), r * math.sin(ang) + 0.04 * t, r * (1 - math.cos(ang)) * -0.85 + 0.04))
+        return pts, (lambda t: (0.05 * (1 - t) + 0.011) * (1 + (k - 1) * 0.8))
+    grow_horns(S, C, A, P, ram, 0.4, cls="horn" if C["look"] != "god" else "gold", sides=16, res=6 if S.detail >= 1 else 3)
+    for o in A.get("horns", []):
+        # Growth rings.
+        freeze(o)
+        displace_noise(o, fn=lambda co, n: 0.003 * math.sin((co.x * 7 + co.y * 120 + co.z * 120)))
     # A head a little larger than life reads at game distance: grow it from
     # the neck, anchors with it.
     hk, N = 1.14, A["neck"]
@@ -381,6 +511,8 @@ def real_sheep(C, S):
         A[key] = g(A[key])
     for key in ("eyes", "ears", "hornb", "glasses"):
         A[key] = [g(p) for p in A[key]]
+    A["face"] = (A["H"], A["face"][1] * hk, A["face"][2])
+    A["hat"] = dict(c=g(V(0, -0.02, 2.002)), rx=0.15, ry=0.16, h=0.125, tilt=-0.08)
     A["hs"] = A["hs"] * hk
     A["er"], A["ger"] = A["er"] * hk, A["ger"] * hk
     A["fy"], A["gy"] = N.y + (A["fy"] - N.y) * hk, N.y + (A["gy"] - N.y) * hk
@@ -504,7 +636,7 @@ def acc(S, A, C, P, style):
     elif look == "astro":
         H = A["H"]
         rad = max(A["hs"]) * 1.45 + 0.06
-        P["head"].append(S.sphere("helmet", "#cfeaff", H + V(0, -0.02, 0.04), rad, cls="glass", seg=40, ring=24))
+        P["head"].append(S.sphere("helmet", "#cfeaff", H + V(0, -0.02, 0.04), rad, cls="bubble" if style == "hand" else "glass", seg=40, ring=24))
         P["head"].append(S.torus("helmetring", "#eef1f8", H + V(0, 0.04, -rad * 0.62), rad * 0.8, 0.05 * k + 0.012, rot=(0.25, 0, 0), cls="metal"))
         P["head"].append(S.cyl("antenna", "#eef1f8", H + V(0.12, 0.05, rad + 0.06), 0.012, 0.16))
         P["head"].append(S.sphere("antball", "#ff4f5e", H + V(0.12, 0.05, rad + 0.15), 0.035, cls="glow"))
@@ -832,6 +964,8 @@ def build(style, sid):
     fn, Kit = BUILDERS[style]
     S = Kit(seed=len(sid) * 17 + 3)
     S.keep = {c.lower() for c in C.get("keep", ())}
+    S.rich = True
+    S.detail = C.get("detail", 1.0)
     P, A = fn(C, S)
     acc(S, A, C, P, style)
     # The pack seat, from the wool alone (accessories don't count): the back's
@@ -841,6 +975,15 @@ def build(style, sid):
     y = hit.y if hit else A["B"].y + A["bs"].y * 0.8
     A["seat"] = [0.0, round(z, 3), round(-(y - {"cartoon": 0.12, "hand": 0.08, "real": 0.1}[style]), 3)]
     N = C["node"]
+    if os.environ.get("FF_TRIS"):
+        # What each kind of piece costs, before they are joined.
+        for part in ("head", "body"):
+            by = {}
+            for o in P[part]:
+                if o is not None:
+                    k = o.name.split(".")[0]
+                    by[k] = by.get(k, 0) + tris(o)
+            print("[parts]", sid, style, part, sum(by.values()), " ".join(f"{k}:{v}" for k, v in sorted(by.items(), key=lambda kv: -kv[1])), flush=True)
     body = join([o for o in P["body"] if o], N + "_Body")
     head = join([o for o in P["head"] if o], N + "_Head")
     root = empty(N)

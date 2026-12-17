@@ -30,10 +30,10 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
         light("Key", "SUN", (2, -3, 6), (0, 0, 0), 2.2, "#fff6e6", angle=8)
         render_setup(w, h, samples, view="Standard")
     else:
-        sky_world(0.6, 18, 35)
-        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 4.0, "#fff1dc", angle=1.5)
-        light("Fill", "AREA", (-3, -4, 2.5), (0, 0, 1), 250, "#cfe0ff", size=4)
-        render_setup(w, h, samples, view="AgX", look="AgX - Medium High Contrast")
+        sky_world(0.16, 18, 35)
+        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.2, "#fff1dc", angle=1.5)
+        light("Fill", "AREA", (-3, -4, 2.5), (0, 0, 1), 140, "#cfe0ff", size=4)
+        render_setup(w, h, samples, view="AgX", look="AgX - Punchy")
     g = ground_plane(mat("FF ground " + style, {"cartoon": "#bfe8a8", "hand": "#efe4cc", "real": "#6f7d52"}[style], rough=0.9), 30)
     t = Vector(target)
     cam = camera(t + Vector((dist * 0.62, -dist * 0.78, dist * 0.32)), t, lens)
@@ -137,10 +137,12 @@ def portrait_stage(style, head_objs):
     size = max(hi.x - lo.x, hi.z - lo.z, 0.5)
     d = size * 3.1
     if style == "real":
-        sky_world(0.7, 22, 35)
-        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.6, "#fff1dc", angle=2)
-        light("Fill", "AREA", tuple(c + Vector((-2.5, -3, 1))), tuple(c), 120, "#cfe0ff", size=3)
-        render_setup(480, 480, 96, view="AgX", look="AgX - Medium High Contrast", exposure=-0.6)
+        # A low sky and a clear sun: with more sky the fill flattens every
+        # colour to pastel (a red jacket came out pink).
+        sky_world(0.16, 22, 35)
+        light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.0, "#fff1dc", angle=2)
+        light("Fill", "AREA", tuple(c + Vector((-2.5, -3, 1))), tuple(c), 60, "#cfe0ff", size=3)
+        render_setup(480, 480, 96, view="AgX", look="AgX - Punchy")
         ground_plane(mat("FF portrait ground", "#6f7d52", rough=0.9), 40)
     else:
         top, bottom = BACKDROP[style]
