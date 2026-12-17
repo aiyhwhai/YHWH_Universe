@@ -7,7 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=9bca1473af35";
+import { N_ } from "./strings.js?v=3503204c4125";
+import { jobWhy } from "./lowfold-story.js?v=8a5ea50223df";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=ec534bba4445";
 
 const list = (rows) => {
@@ -47,6 +48,7 @@ export const groups = Object.freeze({
   streets: N_("Streets"),
   jobs: N_("Jobs"),
   city: N_("Street events"),
+  big: N_("Big jobs"),
 });
 
 const skyCup = [
@@ -122,6 +124,10 @@ export const catalogue = Object.freeze({
     { id: "lamb-roundup", name: "Lamb Roundup", kind: N_("Six runaway lambs, on foot"), group: "jobs", next: null },
     { id: "harbour-sprint", name: "Harbour Sprint", kind: N_("Two laps against three rivals"), group: "city" },
     { id: "ridge-stunts", name: "Ridge Stunts", kind: N_("Air, spins and clean landings"), group: "city", next: null },
+    // The Wool Run's later jobs: each opens with medals in the jobs before it (lowfold-story.js `after`).
+    { id: "harbour-drop", name: "Harbour Drop", kind: N_("Six bales out of the fog, three to a car"), group: "big" },
+    { id: "loft-run", name: "Loft Run", kind: N_("Six skylights over the roofs, on foot"), group: "big" },
+    { id: "devils-due", name: "Devil's Due", kind: N_("Catch Sheep Devil before he reaches his boat"), group: "big" },
   ]),
   "fleece-speed": list([
     ...speedEvents.map((id, i) => ({ id, name: speedNames[i], kind: speedKinds[i], group: i < 5 ? "street" : "orbit", race: i, final: i % 5 === 4 })),
@@ -164,6 +170,8 @@ export function locked(game, ev, save) {
   if (game === "rocket-circuit" && ev.pulse && !tier(circuitTracks[ev.track])) return N_("Opens when you finish this track in the standard class.");
   if (game === "cloud-court" && ev.cup > 1 && !tier("sky-cup-" + (ev.cup - 1))) return N_("Win the round before to play here.");
   if (game === "cloud-court" && ev.tourStop && !tier("sky-cup-1")) return N_("Opens when you win the first Sky Cup round.");
+  // A later job of The Wool Run opens with medals in the jobs its story names.
+  if (game === "lowfold") return jobWhy(save, ev.id);
   if (game === "fleece-speed" && ev.final) {
     const first = ev.race - 4;
     let stars = 0;

@@ -12,7 +12,11 @@ points the guide at a Golden Bell and the boost trails a flame. The city tells
 its story, The Wool Run: Flint hails a newcomer, the guide leads to the story's
 next job, a job is briefed over the radio and cut into by Sheep Devil, a medal
 opens its chapter on the results and on the city's card, and Sheep Devil has a
-word for a runner who walks up to Brimstone Mill. No page errors anywhere.
+word for a runner who walks up to Brimstone Mill. The story's later jobs open
+with medals and run to their results: the Loft Run over The Real Sheep's
+gables, the Harbour Drop out of the fog into Warehouse 7, and Devil's Due,
+the chase that takes four pages off Sheep Devil's van and tells the last
+chapter. No page errors anywhere.
 Serve the repository root, then run
 python tests/fleecefall-lowfold.py http://localhost:8021/"""
 import json
@@ -88,6 +92,44 @@ def in_game(page, event):
     wait(page, f'fleecefall.play.state && fleecefall.play.state.event === "{event}" && !!fleecefall.play.state.info')
 
 
+def loft_run(page):
+    """The Loft Run over the roofs this universe has: off the loft with a
+    skein, a drop onto each skylight in turn, and Kiri's word on the results."""
+    page.evaluate('fleecefall.play.start("lowfold", "loft-run")')
+    in_game(page, 'loft-run')
+    i = info(page)
+    loft = i['loft']
+    # On the loft's roof, 24 m up; the skylights are on the ridges below.
+    assert [i['x'], i['y'], i['z']] == loft['start'] and i['y'] == 24 and i['car'] is None, i
+    assert len(loft['stops']) == 6 and all(8 < s[1] < 24 for s in loft['stops']), loft
+    assert 'over the roofs' in i['story']['said'] and 'Kiri' in page.inner_text('#toasts'), i['story']
+    page.evaluate('fleecefall.play.fast(8)')
+    wait(page, 'fleecefall.play.state.info.time > 0')
+    # The guide points down from the loft to the first skylight.
+    wait(page, 'document.querySelector("#play .pHint").textContent.includes("▼")')
+    # In the street under a skylight nothing is delivered.
+    x, y, z = loft['stops'][0]
+    page.evaluate(f'fleecefall.play.teleport({x}, {z + 12}, 0)')
+    time.sleep(0.5)
+    assert info(page)['n'] == 0
+    for n, (x, y, z) in enumerate(loft['stops'], 1):
+        page.evaluate(f'fleecefall.play.teleport({x}, {z}, 0, {y + 1.5})')
+        wait(page, f'fleecefall.play.state.info.n >= {n}')
+        if n == 1:
+            i = info(page)
+            assert i['grounded'] and abs(i['y'] - y) < 0.05, i
+            snap(page, 'loft-run')
+        if n == 3:
+            wait(page, 'fleecefall.play.state.info.story.said.includes("mittens")')
+            assert 'Urze' in page.inner_text('#toasts')
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
+    card = page.inner_text('#panel')
+    assert page.inner_text('#panel .storyLine').startswith('Kiri'), card
+    assert '6 of 6 skeins' in card and 'The Wool Run · Mittens for the Inspector' in card, card
+    assert page.evaluate('fleecefall.save.medals["lowfold/loft-run"].tier') == 3, 'six skylights in seconds is gold'
+    snap(page, 'loft-results')
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROME'), args=['--enable-unsafe-swiftshader'])
     page = browser.new_page(viewport={'width': 1280, 'height': 720})
@@ -115,6 +157,8 @@ with sync_playwright() as pw:
     story = i['story']
     assert story['count'] == 1 and story['next'] == 'first-run', story
     assert story['folk'] == ['flint', 'fernwick', 'brine', 'skippa', 'urze', 'devil'] and story['vans'] == 2, story
+    # The later jobs are not on the street yet.
+    assert story['marks'] == ['wool-express', 'lamb-roundup', 'harbour-sprint', 'ridge-stunts'], story
     wait(page, 'document.querySelector("#toasts").textContent.includes("Find me at the post depot")')
     assert 'Flint' in page.inner_text('#toasts')
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Post depot")')
@@ -186,14 +230,22 @@ with sync_playwright() as pw:
     page.wait_for_selector('#panel:not([hidden]) [data-play-start="roam"]')
     # The card tells the story so far and how to open the next chapter.
     card = page.inner_text('#panel')
-    assert 'The Wool Run' in card and '2 of 5 chapters' in card and 'Fernwick waits at the lamb pen' in card, card
+    assert 'The Wool Run' in card and '2 of 8 chapters' in card and 'Fernwick waits at the lamb pen' in card, card
+    # The later jobs are on the card, closed, each saying what opens it.
+    assert page.locator('#panel [data-play-start]:not([disabled])').count() == 5
+    for job, medal in [('harbour-drop', 'Harbour Sprint'), ('loft-run', 'Ridge Stunts'), ('devils-due', 'Harbour Drop and Loft Run')]:
+        row = page.locator(f'#panel [data-play-start="{job}"][disabled]')
+        assert row.count() == 1 and medal in row.inner_text() and 'Opens when' in row.inner_text(), job
     page.click('[data-play-tale]')
     page.wait_for_selector('#panel:not([hidden]) .storyChapter')
     tale = page.inner_text('#panel')
     assert 'Knock twice' in tale and 'parcels marked SOCKS' in tale and 'Nobody leaves it' in tale, tale
     assert 'six pedals' not in tale, 'a closed chapter is not told'
-    assert page.locator('#panel .storyChapter.locked').count() == 3
+    assert page.locator('#panel .storyChapter.locked').count() == 6
     assert page.locator('#panel .storyChapter.locked [data-play-start="lamb-roundup"]').count() == 1
+    # A closed chapter offers its job only once that job is open.
+    assert page.locator('#panel .storyChapter.locked [data-play-start]').count() == 3
+    assert 'Axle waits at Warehouse 7' in tale and 'thick as a fleece' not in tale, tale
     snap(page, 'story')
     page.click('[data-play-card]')
     page.wait_for_selector('#panel:not([hidden]) [data-play-start="roam"]')
@@ -237,6 +289,8 @@ with sync_playwright() as pw:
         i = info(page)
         assert -141.5 < i['z'] < -136.2 and i['grounded'], (universe, i)
         assert abs(i['y'] - roof_y(kind, i['z'])) < 0.05, (universe, i, roof_y(kind, i['z']))
+        if universe == 'real-sheep':
+            loft_run(page)
         page.evaluate('fleecefall.play.leave()')
     page.goto(ff + '?universe=rocketsheep')
     wait(page, 'window.fleecefall !== undefined')
@@ -310,6 +364,129 @@ with sync_playwright() as pw:
     page.keyboard.up('KeyW')
     page.evaluate('fleecefall.play.leave()')
 
+    # The later jobs. The runner now has a medal in each of the first four
+    # jobs (three of them given here) and won the Loft Run over the gables.
+    page.evaluate("""() => {
+        const m = fleecefall.save.medals;
+        for (const id of ['lamb-roundup', 'harbour-sprint', 'ridge-stunts']) m['lowfold/' + id] = { ...m['lowfold/wool-express'] };
+    }""")
+    page.evaluate('fleecefall.play.panel("lowfold")')
+    page.wait_for_selector('#panel:not([hidden]) [data-play-start="harbour-drop"]:not([disabled])')
+    card = page.inner_text('#panel')
+    assert '6 of 8 chapters' in card and 'Axle waits at Warehouse 7' in card, card
+    assert page.locator('#panel [data-play-start="devils-due"][disabled]').count() == 1
+    snap(page, 'card-later')
+    page.evaluate('fleecefall.play.start("lowfold", "roam")')
+    in_game(page, 'roam')
+    story = info(page)['story']
+    assert story['marks'][-2:] == ['harbour-drop', 'loft-run'] and 'axle' in story['folk'] and 'kiri' in story['folk'] and 'collie' not in story['folk'], story
+    assert story['next'] == 'fog', story
+    # Harbour Drop from its marker at Warehouse 7.
+    page.evaluate('fleecefall.play.fast(4)')
+    page.evaluate('fleecefall.play.teleport(-18.5, 153.5)')
+    wait(page, 'document.querySelector("#play .pHint").textContent.includes("Six bales")')
+    snap(page, 'warehouse')
+    page.keyboard.press('e')
+    in_game(page, 'harbour-drop')
+    i = info(page)
+    assert i['car'] == 'own' and i['drop']['bales'] == ['out'] * 6 and len(i['drop']['vans']) == 3, i
+    assert 'Warehouse 7' in i['story']['said'] and 'Axle' in page.inner_text('#toasts'), i['story']
+    # The vans wait at their starts, away from the door, until the lights go out.
+    assert all(abs(x - i['x']) + abs(z - i['z']) > 30 for x, z in i['drop']['vans']), i['drop']
+    snap(page, 'harbour-drop')
+    page.evaluate('fleecefall.play.fast(8)')
+    wait(page, 'fleecefall.play.state.info.time > 0')
+    bales = [(-120, 167), (-40, 167), (60, 167), (130, 167), (-135, 111.5), (81, 111.5)]
+    most = 0
+    for turn in range(40):
+        i = info(page)
+        if i['over'] or i['n'] >= 6:
+            break
+        d = i['drop']
+        most = max(most, d['load'])
+        assert d['load'] <= 3, d
+        out = [k for k, where in enumerate(d['bales']) if where == 'out']
+        if d['load'] < 3 and out:
+            # Drive over the next bale: it comes aboard (a passing van may shake one off again).
+            x, z = bales[out[0]]
+            page.evaluate(f'fleecefall.play.teleport({x}, {z}, 0)')
+            wait(page, f'fleecefall.play.state.info.drop.bales[{out[0]}] !== "out" || fleecefall.play.state.info.drop.load < {d["load"]}', 20)
+        else:
+            # A full car (or nothing left to fetch): stop at the door and unload.
+            page.evaluate('fleecefall.play.teleport(-18.5, 158.5, 0)')
+            wait(page, f'fleecefall.play.state.info.n > {i["n"]} || fleecefall.play.state.info.drop.load < {d["load"]}', 20)
+            if info(page)['n'] == 3:
+                wait(page, 'fleecefall.play.state.info.story.said.includes("pier two")')
+                assert 'Captain Brine' in page.inner_text('#toasts')
+    assert most == 3, 'a car carried three bales'
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
+    card = page.inner_text('#panel')
+    assert page.inner_text('#panel .storyLine').startswith('Axle'), card
+    assert '6 of 6 bales' in card and 'The Wool Run · Bales in the fog' in card and 'thick as a fleece' in card, card
+    assert page.evaluate('fleecefall.save.medals["lowfold/harbour-drop"].tier') >= 1
+    snap(page, 'drop-results')
+    # Back in the streets the last job is out: Inspector Collie waits at the mill's gate.
+    page.click('[data-play="resume-event"]')
+    in_game(page, 'roam')
+    story = info(page)['story']
+    assert story['next'] == 'due' and story['count'] == 7 and story['marks'][-1] == 'devils-due' and 'collie' in story['folk'], story
+    page.evaluate('fleecefall.play.fast(4)')
+    page.keyboard.press('e')
+    wait(page, 'fleecefall.play.state.info.car === null')
+    page.evaluate('fleecefall.play.teleport(121, 116.5, 0)')
+    wait(page, 'document.querySelector("#play .pHint").textContent.includes("bolted with the licence")')
+    snap(page, 'inspector')
+    page.keyboard.press('e')
+    in_game(page, 'devils-due')
+    i = info(page)
+    # His van is 42 m up the road while the lights count down, and he is not at his mill.
+    assert i['car'] == 'own' and i['due']['pages'] == 0 and abs(i['due']['s'] - 42) < 1e-6 and abs(i['due']['x'] - 66) < 1e-6, i
+    assert 'devil' not in i['story']['folk'] and 'Inspector Collie' in page.inner_text('#toasts') and 'ledger' in i['story']['said'], i['story']
+    snap(page, 'devils-due')
+    wait(page, 'fleecefall.play.state.info.time > 0')
+    wait(page, 'fleecefall.play.state.info.due.s > 50')
+    for n in range(1, 5):
+        # Head him off: wait on his road just ahead of him, and his bumper finds the car.
+        for turn in range(60):
+            d = info(page)['due']
+            if d['pages'] >= n:
+                break
+            if d['calm'] <= 0:
+                a = d['ahead']
+                page.evaluate(f'fleecefall.play.teleport({a["x"]}, {a["z"]}, {a["yaw"]})')
+            time.sleep(0.2)
+        d = info(page)['due']
+        assert d['pages'] >= n, (n, d)
+        if n == 1:
+            assert d['sheets'] > 0, 'pages fly out of the van'
+            snap(page, 'page')
+        if n == 2:
+            wait(page, 'fleecefall.play.state.info.story.said.includes("ledger is private")')
+            assert 'Sheep Devil' in page.inner_text('#toasts')
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume-event"]', timeout=30000)
+    card = page.inner_text('#panel')
+    assert page.inner_text('#panel .storyLine').startswith('Inspector Collie'), card
+    assert '4 of 4 pages' in card and 'jumper drawer' in card, card
+    assert "The Wool Run · Devil's due" in card and 'whether the Bobbin is hiring' in card, card
+    assert page.evaluate('fleecefall.save.medals["lowfold/devils-due"].tier') >= 1
+    snap(page, 'due-results')
+    # The story is told: the card says so, and Sheep Devil is back at his mill, knitting.
+    page.click('[data-play="resume-event"]')
+    in_game(page, 'roam')
+    story = info(page)['story']
+    assert story['count'] == 8 and story['next'] is None and 'devil' in story['folk'], story
+    page.evaluate('fleecefall.play.fast(4)')
+    page.keyboard.press('e')
+    wait(page, 'fleecefall.play.state.info.car === null')
+    page.evaluate('fleecefall.play.teleport(129, 114.5, 0)')
+    wait(page, 'fleecefall.play.state.info.story.said.includes("honest jumpers")')
+    page.evaluate('fleecefall.play.leave()')
+    wait(page, '!fleecefall.play.state')
+    page.wait_for_selector('#panel:not([hidden]) [data-play-start="roam"]')
+    card = page.inner_text('#panel')
+    assert '8 of 8 chapters' in card and 'The wool trade is free' in card, card
+    assert page.locator('#panel [data-play-start][disabled]').count() == 0
+
     assert not errors, errors
-    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card')
+    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, and its later jobs: Loft Run, Harbour Drop and Devil\'s Due')
     browser.close()

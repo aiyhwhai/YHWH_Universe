@@ -20,8 +20,10 @@ game's map, districts, characters, story, missions, names, interface or art.
 - The city's story, **The Wool Run**, is a parody of smuggling sagas in which
   the product is wool (see below). It borrows the genre's manner and none of
   its content: no drugs, drink or smoke and nothing that stands for taking
-  them, no weapons, nobody hurt. What the player does in a job stays what it
-  was: deliver parcels, catch lambs, race and do stunts.
+  them, no weapons, nobody hurt. What the player does in a job is what such
+  a game has always done: deliver parcels, catch lambs, race, do stunts,
+  fetch bales, carry yarn over the roofs and stay on a van's bumper until
+  its paperwork blows out of the back.
 - Single player. No chat, no other players, so the age rules (16+ for social
   features, 18+ for buying Wool) are not touched. Nothing can be traded.
 - Results pay Wool only through the common game frame (`play.js`,
@@ -44,7 +46,10 @@ game's map, districts, characters, story, missions, names, interface or art.
 ## The city
 
 A grid of 6 × 6 blocks (54 m a block including the road), about 330 m
-across, with a ring road and the harbour water along the south edge.
+across, with a ring road and the harbour water along the south edge. The
+land ends at the shore, 175 m south of the centre, and the sea begins
+there: the water lies a few centimetres lower than the road, so ground
+under it would hide it.
 
 | Quarter | Where | Character |
 |---|---|---|
@@ -129,12 +134,21 @@ and runs on bare hooves, as before.
 | `roam` Free roam | Streets | Explore, find Golden Bells, start missions from markers | Practice, no Wool |
 | `wool-express` | Jobs | Drive five parcels from the post depot to doors across the city | All five for bronze; silver and gold by time |
 | `lamb-roundup` | Jobs | Six lambs escaped into Ridge Park; catch them on foot | Four for bronze, six for silver, six fast for gold |
-| `harbour-sprint` | Street | Race three rivals round the harbour and Neon Row, two laps | Third, second, first |
-| `ridge-stunts` | Street | 75 seconds in the stunt park: air, spins and clean landings | Points |
+| `harbour-sprint` | Street events | Race three rivals round the harbour and Neon Row, two laps | Third, second, first |
+| `ridge-stunts` | Street events | 75 seconds in the stunt park: air, spins and clean landings | Points |
+| `harbour-drop` | Big jobs | Fetch six bales out of the fog, three to a car, into Warehouse 7 | All six for bronze; silver in 115 s, gold in 85 s |
+| `loft-run` | Big jobs | Carry six skeins over the roofs to six skylights, on foot with the jetpack | All six for bronze; silver in 85 s, gold in 60 s |
+| `devils-due` | Big jobs | Stay on Sheep Devil's bumper until four pages of his ledger shake loose, before he reaches his boat | All four for bronze; silver in 60 s, gold in 42 s |
 
-Later slices: `flock-taxi` (drive passengers to places), `rooftop-dash` (on
-foot by jetpack across roofs), the patrol's own chase event, and passport
-stamps for the Golden Bells.
+The three **Big jobs** are the story's later chapters and open by playing:
+Harbour Drop with a medal in Harbour Sprint, Loft Run with a medal in Ridge
+Stunts, Devil's Due with a medal in each of the other two. Until then the
+city's card shows the job greyed out with the reason ("Opens when you win a
+medal in Harbour Sprint.") and the city has no marker for it. Their rules
+are under *The later jobs* below.
+
+Later slices: `flock-taxi` (drive passengers to places), the patrol's own
+chase event, and passport stamps for the Golden Bells.
 
 ## The Wool Run (the city's story)
 
@@ -179,7 +193,9 @@ fleece is simply nicer than polyester.
 | Fernwick | Keeps Ridge Park; gives Lamb Roundup at the lamb pen | Pilot `fernwick` |
 | Captain Brine | Lands the bales; gives Harbour Sprint at the start line | Pilot `brine` |
 | Skippa | Runs the stunt bowl; gives Ridge Stunts | Pilot `skippa` |
-| Inspector Collie | Leads the Sheepdog Patrol | Named in the chapters; the patrol cars are the Inspector's |
+| Axle | Keeps Warehouse 7; gives Harbour Drop at its door | Pilot `axle` |
+| Kiri | Runs the roofs; gives Loft Run at the loft's street door | Pilot `kiri` |
+| Inspector Collie | Leads the Sheepdog Patrol; gives Devil's Due at the gate of Brimstone Mill | The Inspector's own figure (`collieMesh`): a black and white border collie in a navy patrol cap with a gold badge, a blue collar and a plume of a tail |
 | Sheep Devil | Owns Brimstone Mill | His own figure: crimson wool, hooked black horns, yellow eyes, a goatee, a cape and an arrow tail |
 
 Sheep Devil joins the character list as pilot 101 in a later slice, with a
@@ -197,6 +213,23 @@ open by playing, never by buying.
 | 3 | Friends in Ridge Park | Any medal in Lamb Roundup |
 | 4 | The quay route | Any medal in Harbour Sprint |
 | 5 | A grand distraction | Any medal in Ridge Stunts |
+| 6 | Bales in the fog | Any medal in Harbour Drop (offered after chapter 4) |
+| 7 | Mittens for the Inspector | Any medal in Loft Run (offered after chapter 5) |
+| 8 | Devil's due | Any medal in Devil's Due (offered after chapters 6 and 7) |
+
+The story ends well for everybody. The Inspector's laboratory finds the
+Brimstone Blend is half polyester, which breaks the licence's own small
+print; Sheep Devil bolts for his boat with the licence and the ledger, the
+runner shakes the ledger out of his van a page at a time, and the licence
+ends up on the Bobbin's wall "where anyone may borrow it". Sheep Devil has
+to knit one honest jumper for every itchy one he sold, and asks whether the
+Bobbin is hiring. After that he still stands at his mill, with a new line.
+
+A job's `after` (in `lowfold-story.js`) names the jobs that must have a
+medal before it is offered; `jobOpen` and `jobWhy` answer for a save, and
+the frame's `locked()` asks them. However the medals are won, a save that
+has not finished the story always has its next job open (tested for every
+combination).
 
 The story has no save field. Its state is worked out from the Lowfold medals
 in the save (`state(save)`), so it follows a save to another device, is the
@@ -209,15 +242,18 @@ has their chapters open at once.
   the story under the blurb: how many chapters are open, how to open the
   next one, and **Read the story**. That panel tells the open chapters in
   full and shows each closed one's goal with a button that starts its job.
-- *In free roam* each job's giver stands by the job's marker and turns to
-  the player (on a phone only the next job's giver, to keep the city light),
-  Urze stands at the Bobbin, and Sheep Devil stands in front of Brimstone
-  Mill with a line for any runner who walks up to him. Two red Brimstone
-  vans drive in the traffic. The guide arrow leads to the story's next job,
-  the minimap marks the mill, and a newcomer is hailed by Flint.
+- *In free roam* each offered job's giver stands by the job's marker and
+  turns to the player (on a phone only the next job's giver, to keep the
+  city light), Urze stands at the Bobbin, and Sheep Devil stands in front
+  of Brimstone Mill with a line for any runner who walks up to him. Two red
+  Brimstone vans drive in the traffic. The guide arrow leads to the story's
+  next job, the minimap marks the mill, and a newcomer is hailed by Flint.
+  A job that is not offered yet has no marker and no giver.
 - *In a job* the giver briefs the run over the radio as it starts, and one
-  line cuts in part-way: Sheep Devil at the third door of Wool Express and
-  on the second lap of the Harbour Sprint, Flint in the other two.
+  line cuts in part-way: Sheep Devil at the third door of Wool Express, on
+  the second lap of the Harbour Sprint and at the second page of Devil's
+  Due; Flint in Lamb Roundup and Ridge Stunts; Captain Brine at the first
+  unloading of Harbour Drop; Urze at the third skylight of Loft Run.
 - *On the results* the giver says what they make of the run (one line with a
   medal, another without), and a first medal tells the chapter it opened.
 
@@ -225,17 +261,71 @@ has their chapters open at once.
 the Harbour, with a 30 m banded chimney that glows and smokes, horns on its
 roof and its sign. The Bobbin is a house in Old Fold, one block north of the
 post depot, with four round washer windows, a gold awning and a hanging
-bobbin. Both stand on the same lots in every universe (tested) and are
-restyled like the rest of the city.
+bobbin. **Warehouse 7** is the small warehouse on the quay road in the
+middle of the Harbour, with a roller door and its number over it. **The
+loft** is the top of a tower on the edge of Neon Row that looks over Old
+Fold: a street door with a brass plate (PIANO LESSONS · top floor) and the
+Bobbin's reel on a mast on its roof. Sheep Devil's boat, the **S.S.
+Polyester**, lies along the east pier. All of them stand on the same lots
+in every universe (tested) and are restyled like the rest of the city.
 
 ![Sheep Devil in front of Brimstone Mill in the four universes](style/lowfold-story-devil.jpg)
 
 ![Brimstone Mill from a roof in Neon Row in the four universes: the red mill, its horns, its sign and its smoking chimney](style/lowfold-story-mill.jpg)
 
+![Sheep Devil's boat, the S.S. Polyester, at the east pier in the four universes](style/lowfold-harbour.jpg)
+
 ![The Wool Run on the city's card, in the story panel, in a job's briefing on the radio and on the results](style/lowfold-story.jpg)
 
-Later slices: three more jobs with their chapters (Harbour Drop, Loft Run
-and the showdown, Devil's Due), and Sheep Devil on the character list.
+### The later jobs
+
+![Harbour Drop in the fog in The Real Sheep, Loft Run over the roofs in Hand of YHWH, Devil's Due on his bumper in The RocketSheep, and Inspector Collie beside Sheep Devil at the mill gate in CartoonSheep](style/lowfold-jobs.jpg)
+
+**Harbour Drop** (in the player's car, 170 seconds). The fog is in: the
+harbour can be seen for about a hundred metres. Six bales lie along it, one
+at the head of each of the four piers and two in the lane behind the
+warehouses, each under a pale beam. Driving over a bale takes it aboard; a
+car carries three, shown stacked on its roof. Slowing down at Warehouse 7's
+door unloads whatever is aboard. Three red vans drive fixed rounds of the
+harbour (the rest of the traffic stays home): a van that comes within three
+metres of a loaded car shakes the last bale loose, and it goes back to
+where it lay. A van cannot shake another for 3.5 seconds. Each van keeps to
+one side of its road all the way round, whichever way it is heading: two
+drive the pier side of the quay, past the bales at the pier heads, and one
+the warehouse side, past the door. The guide points at the nearest bale
+still out, or at the door with a full load.
+
+**Loft Run** (on foot, 130 seconds). The run starts on the loft's roof with
+a skein on the sheep's back. Six skylights wait on six roofs, from the edge
+of Neon Row across Old Fold to the Bobbin, the same six in every universe;
+each sits on that universe's roof, so on the ridge where the roof has one.
+A skylight counts only for a sheep standing at it on the roof: the street
+below does not count. They are taken in order, each lights up as its skein
+goes down, and the guide shows ▲ or ▼ when the next one is more than three
+metres above or below. A tank of jetpack climbs about 26 m and refills on
+any roof, and nothing stops a sheep that drops to the street from flying
+up again; it only costs time.
+
+**Devil's Due** (in the player's car). Sheep Devil leaves the mill gate 42 m
+ahead, at the wheel of a red van, the long way round to his boat: once
+round the city's inner roads, most of the way round again and out along
+the quay to the east pier, 1,868 m. Each time the player's car comes within
+3.6 m of his van a page of the ledger flies out and he finds more speed: a
+surge for two seconds and a faster cruise for the rest of the run (19, 20,
+21, then 22 m/s; the stock car does 30.8). He cannot lose another page for
+three seconds. His van is solid and eases off in corners like any rival;
+two more red vans come the other way on his road, on the runner's own side
+of it (head-on, on purpose: the way round them is the other lane). The
+fourth page stops the clock and his van rolls to a stop. If he drives the
+whole way untouched he sails in 100 seconds, and the result is "He made his
+boat" with whatever pages were won.
+
+In all three, the medal is bronze for the whole job (six bales, six skeins,
+four pages) with silver and gold by time, like Wool Express. A bot that
+plays each job by its guide alone, in Node, wins at least silver, in Loft
+Run on every kind of roof.
+
+Later slices: Sheep Devil on the character list.
 
 ## Saves, ids and server
 
@@ -283,11 +373,12 @@ hangars and the depot are flat everywhere.
 
 - `fleecefall/src/lowfold-data.js`: pure layout, lanes, markers, events'
   rules and grading, roof shapes, universe flavours and kits, the player's
-  own car and gear (`carSpec`, `carLook`, `ownBuild`, `driveStep`, `perks`)
-  and the story's places (tested in Node).
+  own car and gear (`carSpec`, `carLook`, `ownBuild`, `driveStep`, `perks`),
+  the sheep on foot (`footStep`), the story's places and the later jobs'
+  rules (`dropStep`, `loftRoute`, `dueStep`), all of it tested in Node.
 - `fleecefall/src/lowfold-story.js`: The Wool Run: the cast, each job's
-  radio lines, the chapters and the state worked out from medals (pure data,
-  tested in Node).
+  radio lines and what must be won before it is offered, the chapters and
+  the state worked out from medals (pure data, tested in Node).
 - `fleecefall/src/game-lowfold.js`: the game module on the common frame:
   city meshes, the sheep on foot, cars, traffic, pedestrians, patrol,
   missions, the story's people and houses, minimap and camera.

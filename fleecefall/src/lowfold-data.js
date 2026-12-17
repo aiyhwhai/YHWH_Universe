@@ -9,7 +9,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=9bca1473af35";
+import { N_ } from "./strings.js?v=3503204c4125";
 import { fleet, handling, buildSpec } from "../../src/paddock.js?v=5be989b87c42";
 
 export const BLOCKS = 6;
@@ -25,6 +25,8 @@ export const LOT = BLOCK / 2 - 3;
 // The playable square, a little beyond the ring road.
 export const LIMIT = HALF + ROAD / 2 + 4;
 export const SHORE = HALF + ROAD / 2 + 6;
+// The four piers of the harbour run south from the shore at these x.
+export const piers = Object.freeze([-120, -40, 60, 130]);
 
 export const line = (k) => -HALF + k * CELL;
 export const blockCentre = (b) => -HALF + CELL / 2 + b * CELL;
@@ -254,12 +256,24 @@ export const places = Object.freeze({
   start: [line(1) + 10, line(6)],
   patrol: side(2, 4, "w"),
 });
+// The Wool Run's later jobs (chapters 6 to 8): Warehouse 7 on the quay road,
+// the loft's street door in Neon Row, and the gate of Brimstone Mill.
+export const WAREHOUSE = [2, 5];
+export const LOFT = [4, 3];
+export const MILL = [5, 5];
+export const BOBBIN = [3, 2];
+const warehouseDoor = Object.freeze(side(WAREHOUSE[0], WAREHOUSE[1], "s", 8.5));
+const loftDoor = Object.freeze(side(LOFT[0], LOFT[1], "w", -8.5));
+const millGate = Object.freeze(side(MILL[0], MILL[1], "n", -14));
 // Mission markers in free roam: event id and where it starts.
 export const markers = Object.freeze([
   { event: "wool-express", at: places.depot, name: N_("Post depot"), icon: "✉" },
   { event: "lamb-roundup", at: places.park, name: N_("Lamb pen"), icon: "🐑" },
   { event: "harbour-sprint", at: [line(1) + 4, line(6) - 10], name: N_("Harbour start line"), icon: "🏁" },
   { event: "ridge-stunts", at: places.bowl, name: N_("Stunt bowl"), icon: "★" },
+  { event: "harbour-drop", at: warehouseDoor, name: N_("Warehouse 7"), icon: "📦" },
+  { event: "loft-run", at: loftDoor, name: N_("Loft door"), icon: "🧶" },
+  { event: "devils-due", at: millGate, name: N_("Brimstone Mill gate"), icon: "📜" },
 ]);
 // Hop cars: free cars at ranks round the city, for anyone on foot.
 export const hopRanks = Object.freeze([
@@ -273,16 +287,23 @@ export const hopRanks = Object.freeze([
 // ---- The Wool Run's places (lowfold-story.js) -------------------------------------
 // Brimstone Mill is the big warehouse of the harbour's south-east block, with
 // its chimney behind it; the Bobbin is the house across the road from the
-// post depot. The same lots in every universe.
-export const MILL = [5, 5];
-export const BOBBIN = [3, 2];
+// post depot; Warehouse 7 is the small warehouse by the quay road in the
+// middle of the harbour; the loft is the top of a tower on the edge of Neon
+// Row, looking over Old Fold. The same lots in every universe.
 export function storyPlaces(lots = cityLots()) {
   const mill = lots.find((l) => l.bx === MILL[0] && l.bz === MILL[1] && l.w > 20);
   const bobbin = lots.find((l) => l.bx === BOBBIN[0] && l.bz === BOBBIN[1] && l.x < blockCentre(BOBBIN[0]) && l.z > blockCentre(BOBBIN[1]));
+  const warehouse = lots.find((l) => l.bx === WAREHOUSE[0] && l.bz === WAREHOUSE[1] && l.x > blockCentre(WAREHOUSE[0]) && l.z > blockCentre(WAREHOUSE[1]));
+  const loft = lots.find((l) => l.bx === LOFT[0] && l.bz === LOFT[1] && l.x < blockCentre(LOFT[0]) && l.z < blockCentre(LOFT[1]));
   return {
     mill,
     bobbin,
+    warehouse,
+    loft,
     chimney: [blockCentre(MILL[0]), blockCentre(MILL[1]) + 0.25],
+    // Sheep Devil's boat lies along the east pier; the quay at the pier's head is where he runs to.
+    boat: [piers[3] + 6.5, SHORE + 15],
+    pier: [piers[3], line(BLOCKS)],
     // Sheep Devil keeps watch on the pavement in front of his mill.
     devil: [mill.x - 6, mill.z - mill.d / 2 - 1.1],
     // Urze by the Bobbin's door, on the road side.
@@ -295,6 +316,9 @@ export const stands = Object.freeze({
   "lamb-roundup": Object.freeze([places.park[0] + 2.6, places.park[1] - 2.4]),
   "harbour-sprint": Object.freeze([line(1) + 9.7, line(6) - 9.8]),
   "ridge-stunts": Object.freeze([places.bowl[0] + 2.6, places.bowl[1] - 0.6]),
+  "harbour-drop": Object.freeze([warehouseDoor[0] + 2.6, warehouseDoor[1] - 1.3]),
+  "loft-run": Object.freeze([loftDoor[0] + 1.3, loftDoor[1] + 2.6]),
+  "devils-due": Object.freeze([millGate[0] + 2.6, millGate[1] + 1.9]),
 });
 // Two of the cars in traffic are Brimstone's red vans.
 export const redVans = Object.freeze([3, 11]);
@@ -492,6 +516,194 @@ export function stuntPoints(air, turned, clean) {
 }
 export const stuntTier = (score) => (score >= stunts.gold ? 3 : score >= stunts.silver ? 2 : score >= stunts.bronze ? 1 : 0);
 
+// ---- The Wool Run's later jobs (lowfold-story.js, chapters 6 to 8) -------------------
+const loop = (x0, z0, x1, z1) => Object.freeze([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map((p) => Object.freeze(p)));
+
+// Harbour Drop: Captain Brine's six bales, left along the harbour in the fog.
+// A car carries three, and all six go to Warehouse 7. Three red vans drive
+// their rounds; a van that comes up against a loaded car shakes one bale
+// loose, and it goes back to where it lay.
+export const drop = Object.freeze({
+  limit: 170,
+  silver: 115,
+  gold: 85,
+  carry: 3,
+  reach: 3.6,
+  unload: 6.5,
+  unloadSpeed: 7,
+  shake: 3,
+  calm: 3.5,
+  door: warehouseDoor,
+  // Four at the heads of the piers, two off the cart in the lane behind the warehouses.
+  bales: Object.freeze(
+    [...piers.map((x) => [x, line(6) + 5]), [blockCentre(0), line(5) + 3.5], [blockCentre(4), line(5) + 3.5]].map((p) => Object.freeze(p)),
+  ),
+  // Each van: metres a second, the side of the road it keeps, where on its
+  // round it starts, and the round itself (a closed path, see pathAt).
+  vans: Object.freeze([
+    Object.freeze({ v: 12.5, lane: 3.5, s: 150, path: loop(line(0), line(5), line(3), line(6)) }),
+    Object.freeze({ v: 13.5, lane: 3.5, s: 40, path: loop(line(3), line(5), line(6), line(6)) }),
+    Object.freeze({ v: 11.5, lane: -3.5, s: 20, path: loop(line(2), line(5), line(4), line(6)) }),
+  ]),
+});
+export function dropTier(delivered, time) {
+  if (delivered < drop.bales.length) return 0;
+  return time <= drop.gold ? 3 : time <= drop.silver ? 2 : 1;
+}
+/** Where a van on its round is: the path's point, moved to the van's side of the road. */
+export function vanAt(van, s) {
+  const q = pathAt(s, van.path);
+  return { x: q.x + Math.cos(q.yaw) * van.lane, z: q.z - Math.sin(q.yaw) * van.lane, yaw: van.v < 0 ? q.yaw + Math.PI : q.yaw };
+}
+/** A fresh Harbour Drop: where each bale is ("out", "car" or "in"), what the car carries, the vans. */
+export function dropStart() {
+  return { bales: drop.bales.map(() => "out"), load: [], done: 0, calm: 0, vans: drop.vans.map((v) => ({ s: v.s, ...vanAt(v, v.s) })) };
+}
+/**
+ * One step of Harbour Drop. `car` is the runner's car ({ x, z, speed }), or
+ * null while the runner is on foot. The vans drive on, easing off in corners;
+ * a bale within reach comes aboard, three at most; a van that comes up
+ * against a loaded car shakes the last bale back to where it lay; a slow car
+ * at the warehouse door unloads all it carries. Returns what happened, in
+ * order: { got: bale }, { lost: bale, van } or { unloaded: how many }.
+ */
+export function dropStep(d, dt, car) {
+  const out = [];
+  d.calm = Math.max(0, d.calm - dt);
+  d.vans.forEach((v, k) => {
+    const van = drop.vans[k];
+    const here = pathAt(v.s, van.path), ahead = pathAt(v.s + 14, van.path);
+    const corner = Math.abs(Math.atan2(Math.sin(ahead.yaw - here.yaw), Math.cos(ahead.yaw - here.yaw))) > 0.3;
+    v.s += van.v * (corner ? 0.72 : 1) * dt;
+    Object.assign(v, vanAt(van, v.s));
+  });
+  if (!car) return out;
+  drop.bales.forEach(([x, z], i) => {
+    if (d.bales[i] !== "out" || d.load.length >= drop.carry || Math.hypot(x - car.x, z - car.z) > drop.reach) return;
+    d.bales[i] = "car";
+    d.load.push(i);
+    out.push({ got: i });
+  });
+  d.vans.forEach((v, k) => {
+    if (!d.load.length || d.calm > 0 || Math.hypot(v.x - car.x, v.z - car.z) > drop.shake) return;
+    const i = d.load.pop();
+    d.bales[i] = "out";
+    d.calm = drop.calm;
+    out.push({ lost: i, van: k });
+  });
+  if (d.load.length && Math.abs(car.speed) < drop.unloadSpeed && Math.hypot(drop.door[0] - car.x, drop.door[1] - car.z) < drop.unload) {
+    const n = d.load.length;
+    for (const i of d.load) d.bales[i] = "in";
+    d.load.length = 0;
+    d.done += n;
+    out.push({ unloaded: n });
+  }
+  return out;
+}
+
+// Loft Run: six skeins from the loft over the roofs to six skylights, on foot
+// with the jetpack. The skylights are the same six roofs in every universe;
+// each sits on that universe's roof (on the ridge, where there is one).
+export const loft = Object.freeze({
+  limit: 130,
+  silver: 85,
+  gold: 60,
+  reach: 2.6,
+  door: loftDoor,
+  // The middles of six roofs, from the edge of Neon Row across Old Fold to the Bobbin.
+  stops: Object.freeze([[35.5, 36], [18.5, 72.5], [-18.5, 72.5], [-18.5, 35.5], [-14.5, -14.5], [18.5, -18.5]].map((p) => Object.freeze(p))),
+});
+/** The run in a universe: the start on the loft's roof and the six skylights, each [x, y, z]. */
+export function loftRoute(lots = cityLots(), roof = "flat") {
+  const on = (x, z) => {
+    const l = lotAt(lots, x, z);
+    return [x, l.h + roofAt(l, x, z, roof), z];
+  };
+  const top = storyPlaces(lots).loft;
+  return { start: on(top.x, top.z), stops: loft.stops.map(([x, z]) => on(x, z)) };
+}
+/** Is a sheep at p ({ x, y, z }) standing at this skylight ([x, y, z])? In the street below does not count. */
+export const loftAt = (stop, p) => Math.hypot(stop[0] - p.x, stop[2] - p.z) < loft.reach && Math.abs(p.y - stop[1]) < 1.5;
+export function loftTier(done, time) {
+  if (done < loft.stops.length) return 0;
+  return time <= loft.gold ? 3 : time <= loft.silver ? 2 : 1;
+}
+
+// Devil's Due: Sheep Devil bolts from his mill for his boat with the licence
+// and the ledger, the long way round. Each time the runner's car comes up to
+// his bumper a page shakes loose and he finds a little more speed; with four
+// pages gone the van is out of puff. If he drives the whole way, he sails.
+// Two red vans come the other way on his road.
+const legs = (path, n) => path.slice(0, n).reduce((L, a, i) => L + Math.hypot(path[i + 1][0] - a[0], path[i + 1][1] - a[1]), 0);
+export const duePath = Object.freeze(
+  [
+    [line(5), line(5)],
+    [line(1), line(5)],
+    [line(1), line(2)],
+    [line(4), line(2)],
+    [line(4), line(4)],
+    [line(6), line(4)],
+    [line(6), line(6)],
+    [line(5), line(6)],
+  ].map((p) => Object.freeze(p)),
+);
+export const due = Object.freeze({
+  pages: 4,
+  reach: 3.6,
+  solid: 2.8,
+  calm: 3,
+  surge: 1.45,
+  surgeFor: 2,
+  speeds: Object.freeze([19, 20, 21, 22]),
+  corner: 0.72,
+  lead: 42,
+  // Metres from the mill gate to the pier where his boat waits: once round,
+  // then six more legs and along the quay to the pier's head.
+  run: pathLength(duePath) + legs(duePath, 6) + (line(6) - piers[3]),
+  silver: 60,
+  gold: 42,
+  gate: millGate,
+  vans: Object.freeze([Object.freeze({ v: -12, lane: -3.5, s: 420, path: duePath }), Object.freeze({ v: -13, lane: -3.5, s: 800, path: duePath })]),
+});
+/**
+ * One step of Sheep Devil's van: `d` is { s, pages, surge, calm } (metres
+ * driven, pages lost, seconds of surge and of calm left). He eases off in
+ * corners like any rival. Returns where the van is.
+ */
+export function dueStep(d, dt) {
+  if (d.pages < due.pages) {
+    const here = pathAt(d.s, duePath), ahead = pathAt(d.s + 14, duePath);
+    const corner = Math.abs(Math.atan2(Math.sin(ahead.yaw - here.yaw), Math.cos(ahead.yaw - here.yaw))) > 0.3;
+    const v = due.speeds[Math.min(d.pages, due.speeds.length - 1)] * (d.surge > 0 ? due.surge : 1) * (corner ? due.corner : 1);
+    d.s = Math.min(due.run, d.s + v * dt);
+    d.v = v;
+  } else d.v = Math.max(0, (d.v || 0) - 14 * dt), (d.s += d.v * dt);
+  d.surge = Math.max(0, d.surge - dt);
+  d.calm = Math.max(0, d.calm - dt);
+  return pathAt(d.s, duePath);
+}
+/** The runner's car has come up to his bumper: a page goes, unless he is still shaken from the last. */
+export function dueTag(d) {
+  if (d.calm > 0 || d.pages >= due.pages) return false;
+  d.pages++;
+  d.calm = due.calm;
+  d.surge = d.pages < due.pages ? due.surgeFor : 0;
+  return true;
+}
+/** His van is solid: a car that runs into it (at q, from dueStep) is pushed back and held to just under his speed. */
+export function dueBump(d, q, c) {
+  const dx = c.x - q.x, dz = c.z - q.z, g = Math.hypot(dx, dz);
+  if (g >= due.solid || g === 0) return false;
+  c.x += (dx / g) * (due.solid - g);
+  c.z += (dz / g) * (due.solid - g);
+  c.speed = Math.min(c.speed, (d.v || 0) * 0.9);
+  return true;
+}
+export function dueTier(pages, time) {
+  if (pages < due.pages) return 0;
+  return time <= due.gold ? 3 : time <= due.silver ? 2 : 1;
+}
+
 // ---- Fuss and the Sheepdog Patrol (free roam) ----------------------------------
 export const fuss = Object.freeze({ max: 3, bump: 0.6, pavement: 0.25, cool: 8, decay: 0.2, catch: 3 });
 /** Add fuss, kept between 0 and the maximum. */
@@ -627,6 +839,48 @@ export function driveStep(c, dt, i, spec) {
 
 // On foot: metres a second walking and running, the jump, the jetpack's tank.
 export const foot = Object.freeze({ walk: 5.2, run: 9.6, jump: 7.6, fuel: 1 });
+export const GRAVITY = 22;
+const turnTo = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/**
+ * One step on foot: go toward the heading `i.want` at `i.mag` (0 to 1) of
+ * walking or running speed, jump from a floor, hold the jetpack in the air
+ * while the tank lasts, fall, and stand on the ground, a ramp or a roof.
+ * Pure, like driveStep, so Node tests can fly the Loft Run. `m` holds the
+ * pilot's numbers (walk, run, jump, fuel, charge) and the city (lots, roof).
+ * Returns the sound the step made ("jump", "land") or null.
+ */
+export function footStep(p, dt, i, m) {
+  const mag = Math.min(1, i.mag || 0);
+  const speed = (i.run ? m.run : m.walk) * mag;
+  if (mag > 0.05) {
+    p.yaw += turnTo(i.want - p.yaw) * Math.min(1, dt * 12);
+    p.x += Math.sin(i.want) * speed * dt;
+    p.z += Math.cos(i.want) * speed * dt;
+  }
+  p.moving = speed;
+  let sound = null;
+  const ramp = rampAt(p.x, p.z);
+  const floor = Math.max(floorAt(m.lots, p.x, p.z, p.y, m.roof), ramp ? ramp.y : 0);
+  // Walking down a roof or a ramp, the sheep keeps its feet on the slope.
+  if (p.grounded && !i.jumpOnce && p.y > floor && p.y - floor < 0.45) p.y = floor;
+  if (p.grounded && i.jumpOnce) (p.vy = m.jump), (p.grounded = false), (sound = "jump");
+  else if (!p.grounded && i.jump && p.fuel > 0 && p.vy < 7) {
+    p.vy += 30 * dt;
+    p.fuel = Math.max(0, p.fuel - dt * 0.38);
+    p.thrust = true;
+  } else p.thrust = false;
+  p.vy -= GRAVITY * dt;
+  p.y += p.vy * dt;
+  if (p.y <= floor) {
+    if (!p.grounded && p.vy < -6) sound = "land";
+    p.y = floor;
+    p.vy = 0;
+    p.grounded = true;
+    p.fuel = Math.min(m.fuel, p.fuel + dt * 0.5 * (m.charge || 1));
+  } else if (p.y > floor + 0.05) p.grounded = false;
+  pushOut(m.lots, p, 0.45, p.y, m.roof);
+  return sound;
+}
 
 // What worn gear does on the ground, per rank (1 to 3). The names are the
 // shop's own (fleecefall/src/shop.js `gearInfo`). Rackets and boards do
@@ -752,5 +1006,8 @@ export const eventText = Object.freeze({
   "lamb-roundup": N_("Six lambs bolted from the itchy Brimstone jumpers. Run them down on foot and give each a hug."),
   "harbour-sprint": N_("Two laps round the harbour and Neon Row against Party, Astro and Sunny. The podium drives the quay route."),
   "ridge-stunts": N_("Put on a show while the Bobbin's wagon slips across town. Points for air time, spins and clean landings."),
+  "harbour-drop": N_("Six bales lie along the harbour in the fog. Drive over each one, three to a car, and unload at Warehouse 7. Keep clear of the red vans."),
+  "loft-run": N_("Six skeins, six skylights, over the roofs on foot. Jump, hold the jetpack, land soft."),
+  "devils-due": N_("Sheep Devil has bolted with the licence. Stay on his bumper until four pages of the ledger shake loose, before he reaches his boat."),
   roam: N_("Explore the city. Find Golden Bells, start jobs from the glowing markers."),
 });
