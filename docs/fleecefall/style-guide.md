@@ -229,6 +229,21 @@ in Blender the way it will in the game.
   has no bloom on phones, so a light reads through its colour, not a halo.
 - Districts may tint the sky and fog (`engine.setSky`, `setFog`) but keep the
   three lights.
+- **Deep colours are lighter in the game than in a portrait.** The pilots'
+  portraits are not look-dev: their stage is lit about a stop and a half
+  brighter and graded soft, so a colour reads paler there, while the game's
+  film curve darkens the middle tones and presses a deep, strong colour down
+  to near black. One colour cannot serve both when it is deep: a navy that
+  reads true in a portrait is a black shape in the game. So a pilot may list
+  **game colours** for its deep parts (`GA_GAME_COL` in
+  `art/fleecefall/sheep/gallery_b6.py`): the export builds the pilot in them,
+  writes the game model and puts the portrait colours back. A game colour
+  holds its hue when its strongest channel is about half or more and the
+  other two are not near zero: Sumi's kimono is `#18225E` in her portrait and
+  `#38489A` in the game, Iona's face `#6A3A22` and `#966040`, Morel's robe
+  `#24105E` and `#5E36A0`. Parts that are meant to be black (pupils, hooves,
+  black horns) stay as they are. Check a new pilot in the game itself, or
+  under its three lights and tone curve, before its colours are final.
 
 ## Budgets
 
