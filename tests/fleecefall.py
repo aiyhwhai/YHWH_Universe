@@ -725,30 +725,36 @@ with sync_playwright() as pw:
         assert page.locator('#loomPins form').count() == 1, 'adults can pin links'
         snap(page, 'loomworks')
         print('Loomworks: a room by code, text both ways, members, owner tools and a focus block')
-        # Leaving needs a second press.
+        # Leaving needs a second press. The button's promise lasts ten seconds
+        # by the page's clock, and a slow runner uses those up from out here:
+        # a click waits for several drawn frames, and two games are drawing in
+        # software. Twice a run failed with the note already on screen, because
+        # the page took longer than a five-second wait to say so. So nothing in
+        # this step is timed from outside: the page keeps what the button said,
+        # and makes the deciding presses itself.
         page2.click('#panelClose')
         page2.keyboard.press('Escape')
         page2.click('[data-act=loom]')
         page2.click('[data-act=loom-open]')
         page2.wait_for_selector('#loomRoom')
+        page2.evaluate('''() => {
+            const b = document.querySelector('[data-act=loom-leave]');
+            window.leaveSaid = [];
+            new MutationObserver(() => window.leaveSaid.push(b.textContent)).observe(b, { childList: true });
+        }''')
         page2.click('[data-act=loom-leave]')
-        page2.wait_for_function('document.querySelector("[data-act=loom-leave]").textContent.includes("again")')
+        page2.wait_for_function('window.leaveSaid.length > 0')
+        assert 'again' in page2.evaluate('window.leaveSaid[0]'), 'the first press only asks'
         assert page2.locator('#loomRoom').count() == 1
-        # The confirmation lasts ten seconds. A click waits for several drawn
-        # frames, and with two games drawing in software the two clicks land
-        # 6 s apart on two fast cores, so on a slow runner the second one can
-        # arrive after the ten seconds and only ask again. When the note hasn't
-        # come, press the button itself, well inside the fresh ten seconds,
-        # and keep doing so; a press that wasn't needed only asks again.
-        page2.click('[data-act=loom-leave]')
-        for attempt in range(8):
-            try:
-                page2.wait_for_selector('.okNote', timeout=5000)
-                break
-            except Exception:
-                if attempt == 7:
-                    raise
-                page2.evaluate('document.querySelector("[data-act=loom-leave]")?.click()')
+        # Two presses in one go. Inside the ten seconds the first of them
+        # leaves and the second only asks again; after the ten seconds the
+        # first asks again and the second leaves. Either way the room is left,
+        # and left once.
+        page2.evaluate('() => { const b = document.querySelector("[data-act=loom-leave]"); b.click(); b.click(); }')
+        page2.wait_for_selector('.okNote')
+        assert page2.inner_text('.okNote') == 'You left the room.'
+        assert page2.locator('#loomRoom').count() == 0
+        assert page2.evaluate('fleecefall.online.call("loom-rooms").then(r => r.body.rooms.length)') == 0, 'the server agrees'
         assert not errors, errors
         assert not errors2, errors2
         ctx.close()
