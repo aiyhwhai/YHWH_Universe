@@ -85,16 +85,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 
 | # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
 |---|---|---|---|---|---|---|---|
-| 071 | Kiri | `kiri` | Grey wool with a white swept mane, small horns, green eyes, a teal mask and scarf, a navy ninja suit, a cloud of mist | `#8A8494` / `#5A5262` / `#3A3440` | Gone before you blink | Mist · Mist Veil · shield | A bronze medal in Wild Flock |
-| 072 | Tsubaki | `tsubaki` | Pink curls with camellia flowers, red folding fans, a golden-red dress with a sash, falling petals | `#FFB0C8` / `#F7D9BC` / `#D8203A` | Dances through every fight | Bloom · Camellia Fan · echo | Silver rank in the Story district |
-| 073 | Sumi | `sumi` | Black-and-white patched wool, black ram horns, a navy kimono with a gold sash, a giant calligraphy brush | `#F4F2EE` / `#F7D9BC` / `#2A2228` | Writes legends with one stroke | Mist · Ink Stroke · stun | A bronze medal in Comet Capers |
-| 074 | Ryoku | `ryoku` | Olive-green curls, a green jacket with knotted buttons, white trousers, a flying kick with a jade swirl | `#6A8A2A` / `#F3CFA8` / `#3FD77A` | All spring and no stop | Bloom · Jade Kick · burst | A gold medal in Wild Flock |
-| 075 | Lotus | `lotus` | Cream curls in a topknot, a lilac face, eyes closed, prayer beads, an orange robe, floating on a pink lotus with glowing orbs | `#FFF4E6` / `#B8A0D8` / `#FF8AB8` | Calm as still water | Bloom · Calm Bloom · drain | Growing your island to stage 8 of 10 |
-| 076 | Orion | `orion` | Storm-grey wool with a white mane, black horns, a navy gi with a purple sash, holding a swirling galaxy overhead | `#6A6278` / `#F3D2C4` / `#1E1830` | Trains among the stars | Spark · Galaxy Fist · burst | A gold medal in Comet Chase |
-| 077 | Fernwick | `fernwick` | Cream curls, a ranger hat with a sprig, green eyes and freckles, a green cape, a compass, a satchel of scrolls, a treasure map | `#FFF0D4` / `#F7D9BC` / `#6A8A2A` | Never met a path worth skipping | Bloom · Trailblazer · echo | A bronze medal in Lyra's Lantern |
-| 078 | Iona | `iona` | Pink curls with ram horns, a brown face, silver-and-blue armour, a red cape, a round shield with a white lily | `#FFC8D8` / `#6B4A3A` / `#E89AB0` | Stands between friends and any storm | Mist · Lily Guard · shield | A gold medal in Comet Capers |
-| 079 | Morel | `morel` | A lilac old wizard: a white beard, round spectacles, a purple starry hat with a gem, robes, riding an open spellbook, a glowing butterfly | `#C8A8F0` / `#F7D9BC` / `#F2C640` | Knows a spell for everything, remembers half | Mist · Page Turner · echo | A gold medal in Lyra's Lantern |
-| 080 | Zephyr | `zephyr` | Cream-and-brown spotted wool, a white mane with a feather, a green scarf, gliding under a big leaf | `#FFF0DC` / `#F7D9BC` / `#3FA84A` | Goes wherever the breeze goes | Mist · Leaf Glide · slow | A bronze medal in Comet Wing |
+| 071 | Kiri | `kiri` | Storm-grey wool with a white swept mane, dark ram horns, stern green eyes, red cheek marks, a teal mask and long scarf, navy trousers tied with a knotted rope, a cloud of mist and autumn leaves | `#8A8494` / `#5A5262` / `#3A3440` | Gone before you blink | Mist · Mist Veil · shield | A bronze medal in Wild Flock |
+| 072 | Tsubaki | `tsubaki` | Pink curls in two big buns tied with camellia bows, red eyes with long lashes, two red folding fans, a wine-red dress with gold peonies and a pink sash, falling petals | `#FFB0C8` / `#F7D9BC` / `#D8203A` | Dances through every fight | Bloom · Camellia Fan · echo | Silver rank in the Story district |
+| 073 | Sumi | `sumi` | White wool with black ink patches, dark ram horns, an ink mark on one cheek, two small fangs, a navy kimono with white waves and a gold sash, a giant calligraphy brush, a sweeping stroke of ink | `#F4F2EE` / `#F7D9BC` / `#2A2228` | Writes legends with one stroke | Mist · Ink Stroke · stun | A bronze medal in Comet Capers |
+| 074 | Ryoku | `ryoku` | A mane of olive-green curls, woolly white brows, small horns and two fangs, a green jacket with knotted buttons, white trousers, a red rope belt, wrapped forearms and ankles, a jade swirl round one hoof | `#6A8A2A` / `#F3CFA8` / `#3FD77A` | All spring and no stop | Bloom · Jade Kick · burst | A gold medal in Wild Flock |
+| 075 | Lotus | `lotus` | Cream curls in a topknot tied with red cord, a pearl on the brow, a lilac face with eyes closed, big jade prayer beads, an orange robe with a red drape, a glowing orb over each hoof, seated on a pink lotus | `#FFF4E6` / `#B8A0D8` / `#FF8AB8` | Calm as still water | Bloom · Calm Bloom · drain | Growing your island to stage 8 of 10 |
+| 076 | Orion | `orion` | Storm-grey wool with a white mane, black bull horns, bright blue eyes, a navy gi edged in silver with a purple sash, silver bracers with stars, holding a swirling galaxy overhead | `#6A6278` / `#F3D2C4` / `#1E1830` | Trains among the stars | Spark · Galaxy Fist · burst | A gold medal in Comet Chase |
+| 077 | Fernwick | `fernwick` | Cream curls, a ranger hat with a buckle, a feather and two leafy sprigs, green eyes and freckles, a green cape with a leaf clasp, a gold compass, a satchel of scrolls, a treasure map | `#FFF0D4` / `#F7D9BC` / `#6A8A2A` | Never met a path worth skipping | Bloom · Trailblazer · echo | A bronze medal in Lyra's Lantern |
+| 078 | Iona | `iona` | Pink curls with pink ridged ram horns, a brown face, blue eyes, silver-and-blue armour with fleurs-de-lis, a red cape, a round blue shield with a white lily | `#FFC8D8` / `#6B4A3A` / `#E89AB0` | Stands between friends and any storm | Mist · Lily Guard · shield | A gold medal in Comet Capers |
+| 079 | Morel | `morel` | A lilac old wizard: a long white beard and curled moustache, bushy brows, round gold spectacles, a bent purple hat with moons, a gem and tassels, a purple robe with moons, an open spellbook, a glowing moth | `#C8A8F0` / `#F7D9BC` / `#F2C640` | Knows a spell for everything, remembers half | Mist · Page Turner · echo | A gold medal in Lyra's Lantern |
+| 080 | Zephyr | `zephyr` | Cream wool with brown patches, a white mane with a leaf tucked behind one ear, freckles, an orange vest, a green scarf, gliding under a big leaf beaded with dew | `#FFF0DC` / `#F7D9BC` / `#3FA84A` | Goes wherever the breeze goes | Mist · Leaf Glide · slow | A bronze medal in Comet Wing |
 
 ## Candy & music · 081–090
 
@@ -167,11 +167,12 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
 - The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
-  batch: `gallery_b2.py` to `gallery_b5.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
+  batch: `gallery_b2.py` to `gallery_b6.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
   pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), batch 4, pilots 051 to 060
-  (Axle to Tachyon), and batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep), have
-  landed: each is a Blender model with its phone version and a wardrobe portrait. Until a later pilot's batch
-  lands it flies as the simple placeholder sheep in its own colours.
+  (Axle to Tachyon), batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep), and
+  batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), have landed: each is a Blender
+  model with its phone version and a wardrobe portrait. Until a later pilot's batch lands it flies as the
+  simple placeholder sheep in its own colours.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
@@ -181,9 +182,12 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   Gale's mountain bike; and from the racing and workshop flock, Axle's wheel, Vinyl's paint drops, Vesper's
   confetti and Tachyon's trail of pixels; and from the new Wild Flock, Sporeling's fern, Puddle's falling
   raindrops, Bramble's acorns, Dune's swirl of sand, Nori's bubbles, Opaline's opal shell, Cumulus's gust and
-  leaves, Crackle's egg and Flicker's trail of lights. In the game they keep what they hold and wear: rackets,
-  cues, skates, helmets, Vinyl's holographic wrap, Vesper's trophy, Rivet's spanner, Puddle's umbrella,
-  Gloam's star and Nori's starfish.
+  leaves, Crackle's egg and Flicker's trail of lights; and from the heroes and adventurers, Kiri's mist and
+  leaves, Tsubaki's petals, Sumi's stroke of ink, Ryoku's jade swirl, Lotus's orbs, lotus and petals, Orion's
+  galaxy, Fernwick's and Zephyr's blown leaves, and Morel's moth and flying page. In the game they keep
+  what they hold and wear: rackets, cues, skates, helmets, Vinyl's holographic wrap, Vesper's trophy, Rivet's
+  spanner, Puddle's umbrella, Gloam's star, Nori's starfish, Tsubaki's fans, Sumi's brush, Fernwick's map,
+  Iona's shield, Morel's spellbook and Zephyr's leaf glider.
 - The racing flock's vehicles are not modelled yet: Drift's car, Piston's rally truck, Wooldart's jet dart and
   Rivet's turbine on its toolbox. Drift holds her steering wheel and Rivet her spanner instead.
 - Toru's portrait shows him standing with his board rather than mid-wipeout, and Rose's fleece is cream under
@@ -206,6 +210,18 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   pilot. Crackle has hatched in the game and keeps a piece of his shell as a hat; his portrait shows him still
   in the egg. Opaline's fleece shines like pearl in the game (the glossy fleece the style guide describes), and
   Flicker's glows a little in his portrait, where the stage's pink light would turn his yellow tan.
+- Three of the heroes stand where their reference art shows them in the air: Ryoku is on guard rather than
+  mid-kick, with the jade swirl round one hoof; Morel holds his spellbook open in one hoof rather than riding
+  it, so he keeps it in the game; and Lotus sits on the lotus in the portrait only. Orion's puff tail stays in
+  his portrait too: it sits where the jetpack goes.
+- Five of the heroes follow their reference art where it shows more than three colours can say: Sumi's white
+  fleece carries black ink patches, Ryoku's face is a golden tan, Orion's face is the fleece's grey round a
+  pale muzzle, Iona's horns are a deeper pink than her curls, and Zephyr's cream fleece and face carry brown
+  patches. The colour rows, which the game reads, are unchanged.
+- From batch 6 on a pilot can carry two sets of colours for its deep parts: the deep ones of its portrait and
+  lighter game colours. The portraits are lit bright and soft, and the game's film look darkens a deep colour
+  to near black, so Sumi's navy kimono, Morel's purple robe and the dark faces of Kiri, Lotus and Iona are a
+  step lighter in the game models than in the portraits (the style guide's lighting section has the rule).
 - Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
@@ -217,3 +233,5 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 4, pilots 051 to 060: the game models in three.js and their Blender portraits](style/pilots-batch-4.jpg)
 
 ![Gallery batch 5, pilots 061 to 070: the game models in three.js and their Blender portraits](style/pilots-batch-5.jpg)
+
+![Gallery batch 6, pilots 071 to 080: the game models under the game's own light and their Blender portraits](style/pilots-batch-6.jpg)

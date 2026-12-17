@@ -4,8 +4,8 @@
 // with a line that "boils" (redrawn eight times a second, like an animated
 // drawing); pigment pools darker where washes meet; the page has grain,
 // fibres and a warm vignette. Smoke and sparks are ink scribbles.
-import { T } from "../../src/models.js?v=f8cf16bd8305";
-import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, EDGE_GLSL, NOISE_GLSL, WORLD_VERT, WORLD_VERT_DECL, canvasTexture, useStyleSheet } from "../look-common.js?v=8649f3ad8407";
+import { T } from "../../src/models.js?v=9f35d0ec3664";
+import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, EDGE_GLSL, NOISE_GLSL, WORLD_VERT, WORLD_VERT_DECL, canvasTexture, useStyleSheet } from "../look-common.js?v=106b934cf0c3";
 
 const INK = "#2a2546";
 const PAPER = "#f3ead6";

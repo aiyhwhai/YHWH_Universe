@@ -3,8 +3,8 @@
 // Groundlift, a beam of light down through the clouds, drops the sheep into
 // the city's free roam; a kiosk opens the city's card (events, medals); the
 // rocket flies home. Far below, the city's lights show through the haze.
-import { T, make, label, box, cyl, clearIsland } from "./models.js?v=f8cf16bd8305";
-import { decorateRocket } from "./looks.js?v=bff18585911c";
+import { T, make, label, box, cyl, clearIsland } from "./models.js?v=9f35d0ec3664";
+import { decorateRocket } from "./looks.js?v=7ed8fcc1a682";
 import { gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
 import { t as tr } from "./strings.js?v=4b49f7192471";
 

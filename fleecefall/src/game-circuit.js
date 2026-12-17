@@ -8,8 +8,8 @@
 import { startRace, raceStep, laps } from "../../src/aurora.js?v=45e47ad27097";
 import { raceView } from "../../src/race-view.js?v=42c1426f85c5";
 import { useCandy } from "../../src/candy-race.js?v=359421ba2426";
-import { sheep, group } from "./classic-sheep.js?v=4ffda3c89230";
-import { skyDome, starField } from "./engine.js?v=62551f76c45c";
+import { sheep, group } from "./classic-sheep.js?v=b1b1cb56338a";
+import { skyDome, starField } from "./engine.js?v=78343ef906a9";
 import { circuitTier } from "./play-events.js?v=54b06b0abf25";
 import { t } from "./strings.js?v=4b49f7192471";
 
