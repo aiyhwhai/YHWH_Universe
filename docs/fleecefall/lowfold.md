@@ -270,7 +270,7 @@ he is made without the rocket pack (`make("ff.sheep", { look, pack: false
 })`), and he stands a head taller than the flock. A runner who walks up to
 the mill dressed as him gets a line for it.
 
-![Sheep Devil as a pilot, worn on the home island in the four universes: the house's stand-in in his own pieces, which it draws until his Blender model has downloaded (that model is pictured in pilots.md), and each art universe's model of him](style/lowfold-devil-pilot.jpg)
+![Sheep Devil as a pilot, worn on the home island in the four universes: The RocketSheep's Blender model of him and each art universe's own](style/lowfold-devil-pilot.jpg)
 
 **Chapters.** Like the island story, The Wool Run is told in chapters that
 open by playing, never by buying.
@@ -318,6 +318,14 @@ has their chapters open at once.
   Brimstone vans drive in the traffic. The guide arrow leads to the story's
   next job, the minimap marks the mill, and a newcomer is hailed by Flint.
   A job that is not offered yet has no marker and no giver.
+  Each of them stands under a name tag that hangs half a metre over the top
+  of the figure itself, whatever that is: a bare head, a party hat, the
+  Inspector's cap or Sheep Devil's horns. The city measures the figure for
+  it (`hang` in `game-lowfold.js`), once for the stand-in and again when the
+  universe's own model of it has loaded, so a tag sits as close over a
+  short model as over a tall one (tested in the four universes). The half
+  metre is in the figure's own measure: Sheep Devil is drawn a quarter
+  larger than the flock, his tag and its gap with him.
 - *In a job* the giver briefs the run over the radio as it starts, and one
   line cuts in part-way: Sheep Devil at the third door of Wool Express, on
   the second lap of the Harbour Sprint and at the second page of Devil's
@@ -338,7 +346,7 @@ Bobbin's reel on a mast on its roof. Sheep Devil's boat, the **S.S.
 Polyester**, lies along the east pier. All of them stand on the same lots
 in every universe (tested) and are restyled like the rest of the city.
 
-![Sheep Devil in front of Brimstone Mill in the four universes](style/lowfold-story-devil.jpg)
+![Sheep Devil in front of Brimstone Mill in the four universes, in each universe's model of him, his name tag over his horns](style/lowfold-story-devil.jpg)
 
 ![Brimstone Mill from a roof in Neon Row in the four universes: the red mill, its horns, its sign and its smoking chimney](style/lowfold-story-mill.jpg)
 
