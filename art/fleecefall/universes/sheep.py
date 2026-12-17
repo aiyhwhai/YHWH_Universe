@@ -179,78 +179,124 @@ def hand_sheep(C, S):
 
 
 # ---------------------------------------------------------------------------
-# The Real Sheep: real anatomy, fleece in locks, wet eyes with level pupils.
+# The Real Sheep: upright, half human and half sheep. Human proportions and
+# posture (about six heads tall), a fleece that grows like a thick jumper over
+# chest, shoulders, hips and thighs, bare sheep-skin forearms and shins, hands
+# with three fingers and a thumb ending in hoof-horn nails, cloven hooves for
+# feet. The head keeps the sheep's muzzle, ears and horns, but the eyes look
+# forward under brows, with round irises and whites, and the mouth has lips.
 # ---------------------------------------------------------------------------
 def real_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
     rnd = random.Random((hash(C["id"]) * 13) & 0xffff)
-    B = V(0, 0.08, 0.98)
-    # Barrel body: chest, belly and rump fused, then fleece locks on top.
-    core = [sphere("c", None, B, 1, (0.5, 0.78, 0.46)), sphere("c", None, (0, -0.42, 1.02), 1, (0.44, 0.4, 0.44)), sphere("c", None, (0, 0.55, 1.0), 1, (0.46, 0.38, 0.44)),
-            sphere("c", None, (0, -0.62, 1.2), 1, (0.26, 0.3, 0.3))]
-    body = join(core, "fleece")
-    remesh(body, 0.02, 4)
     off = rnd.random() * 40
 
-    def locks(co, n):
-        # Fleece locks: a cellular pattern of rounded clumps with fine crimp.
-        c = co * 11.0 + V(off, off * 0.5, 0)
-        v = noise.voronoi(c, distance_metric="DISTANCE", exponent=2.5)[0]
-        f1 = v[0]
-        crimp = noise.noise(co * 42.0) * 0.004
-        return 0.06 * (0.55 - f1) + crimp + 0.02 * noise.noise(co * 3)
+    def locks(co, n, amp=0.045, freq=13.0):
+        # Fleece locks: rounded clumps from a cellular pattern, fine crimp.
+        v = noise.voronoi(co * freq + V(off, off * 0.5, 0), distance_metric="DISTANCE", exponent=2.5)[0]
+        return amp * (0.55 - v[0]) + noise.noise(co * 46.0) * 0.003 + 0.012 * noise.noise(co * 3)
+
+    skin = face
+    # Fleece: chest, belly, hips, shoulders, upper arms and thighs in one coat.
+    sh = 0.25
+    parts_ = [
+        sphere("c", None, (0, 0.0, 1.36), 1, (0.27, 0.19, 0.26)),   # chest
+        sphere("c", None, (0, 0.01, 1.13), 1, (0.24, 0.18, 0.2)),   # belly
+        sphere("c", None, (0, 0.03, 0.95), 1, (0.23, 0.17, 0.14)),  # hips
+        sphere("c", None, (0, 0.04, 1.5), 1, (0.2, 0.15, 0.12)),    # upper back
+    ]
+    for s in (-1, 1):
+        parts_ += [
+            sphere("c", None, (s * sh, 0.02, 1.48), 1, (0.12, 0.12, 0.11)),             # shoulder
+            sphere("c", None, (s * 0.31, 0.02, 1.33), 1, (0.085, 0.085, 0.13)),         # sleeve
+            sphere("c", None, (s * 0.12, 0.02, 0.78), 1, (0.115, 0.115, 0.2)),          # thigh
+        ]
+    body = join(parts_, "fleece")
+    remesh(body, 0.018, 4)
     displace_noise(body, fn=locks)
     mod(body, "SMOOTH", factor=0.4, iterations=1)
     apply(body)
     set_mat(body, S.material(wool, "wool"))
-    decimate(body, 15000)
+    decimate(body, 11000)
     P["body"].append(body)
-    # Legs: thigh into wool, knee, slim cannon bone, cloven hoof.
-    for x, y, back in ((0.2, -0.42, False), (-0.2, -0.42, False), (0.2, 0.5, True), (-0.2, 0.5, True)):
-        knee = V(x * 1.02, y + (0.05 if back else -0.02), 0.42)
-        pts = [V(x, y, 0.85), knee, V(x * 1.02, y, 0.12)]
-        P["body"].append(S.tube("leg", face, pts, lambda t: 0.1 - 0.055 * t + 0.012 * math.exp(-((t - 0.5) / 0.08) ** 2), cls="skin", sides=12))
-        for s in (-1, 1):
-            # Cloven hoof: two toes, wider at the ground.
-            P["body"].append(S.cyl("hoof", "#2a2420", (x * 1.02 + s * 0.021, y - 0.012, 0.045), 0.026, 0.09, 0.02, rot=(0.12, 0, 0), scale=(0.95, 1.5, 1), cls="hoof", seg=12))
-    # Neck and head: long face, side-set eyes, soft nose.
-    P["body"].append(S.tube("neck", wool, [V(0, -0.5, 1.12), V(0, -0.7, 1.32), V(0, -0.82, 1.48)], lambda t: 0.25 - 0.06 * t, cls="wool", sides=18))
-    H = V(0, -0.92, 1.58)
-    skull = [sphere("s", None, H, 1, (0.2, 0.22, 0.2)), sphere("s", None, (0, -1.12, 1.47), 1, (0.13, 0.2, 0.12)), sphere("s", None, (0, -1.26, 1.4), 1, (0.105, 0.08, 0.095))]
-    head = join(skull, "head")
-    remesh(head, 0.012, 6)
-    displace_noise(head, fn=lambda co, n: 0.003 * noise.noise(co * 60))
-    set_mat(head, S.material(face, "skin"))
-    decimate(head, 3600)
-    P["head"].append(head)
-    # Nostrils and mouth line.
+    # Woolly ruff at the neck, like a jumper's collar.
+    ruff = S.torus("ruff", wool, (0, 0.0, 1.645), 0.1, 0.07, rot=(0.12, 0, 0), cls="wool", seg=32, ring=12)
+    displace_noise(ruff, fn=lambda co, n: locks(co, n, 0.018, 26.0))
+    P["body"].append(ruff)
+    # Arms: bare forearms from the sleeve, hands with three fingers and a thumb.
+    hands = []
     for s in (-1, 1):
-        P["head"].append(S.sphere("nostril", shade(face, 1, 0.45), (s * 0.035, -1.335, 1.425), 1, (0.018, 0.01, 0.012), (0, 0, s * 0.5), cls="nose", seg=10, ring=6))
-    P["head"].append(S.tube("mouth", shade(face, 1, 0.4), [V(-0.05, -1.29, 1.33), V(0, -1.33, 1.345), V(0.05, -1.29, 1.33)], 0.006, cls="skin", sides=6))
+        sho, elb, wri = V(s * 0.32, 0.03, 1.32), V(s * 0.37, 0.0, 1.08), V(s * 0.39, -0.06, 0.86)
+        P["body"].append(S.tube("forearm", skin, [sho, elb, wri], lambda t: 0.062 - 0.016 * t + 0.008 * math.exp(-((t - 0.3) / 0.15) ** 2), cls="skin", sides=12))
+        P["body"].append(S.sphere("elbowtuft", wool, sho + V(0, 0, -0.02), 1, (0.07, 0.07, 0.05), cls="wool", seg=14, ring=8))
+        palm = wri + V(s * 0.005, -0.01, -0.06)
+        P["body"].append(S.sphere("palm", skin, palm, 1, (0.03, 0.05, 0.06), (0.15, 0, 0), cls="skin", seg=16, ring=10))
+        for i, dy in enumerate((-0.03, 0.0, 0.03)):
+            b = palm + V(s * 0.004, dy, -0.05)
+            tip = b + V(s * 0.006, dy * 0.3 - 0.012, -0.075)
+            P["body"].append(S.tube("finger", skin, [b, (b + tip) / 2 + V(0, -0.01, 0), tip], 0.014, cls="skin", sides=8, res=3))
+            P["body"].append(S.sphere("nail", "#2a2420", tip + V(0, -0.004, -0.008), 1, (0.014, 0.015, 0.02), cls="hoof", seg=10, ring=6))
+        tb = palm + V(-s * 0.01, -0.045, -0.01)
+        tt = tb + V(-s * 0.012, -0.035, -0.045)
+        P["body"].append(S.tube("thumb", skin, [tb, tt], 0.014, cls="skin", sides=8, res=2))
+        P["body"].append(S.sphere("nail", "#2a2420", tt + V(0, -0.006, -0.006), 1, (0.013, 0.014, 0.017), cls="hoof", seg=10, ring=6))
+        hands.append(palm)
+    # Legs: bare shins below the fleece, cloven hooves for feet.
+    for s in (-1, 1):
+        kn, an = V(s * 0.125, 0.0, 0.56), V(s * 0.13, 0.03, 0.12)
+        P["body"].append(S.tube("shin", skin, [kn + V(0, 0, 0.06), kn, an], lambda t: 0.068 - 0.026 * t + 0.014 * math.exp(-((t - 0.3) / 0.14) ** 2), cls="skin", sides=12))
+        for t in (-1, 1):
+            P["body"].append(S.cyl("hoof", "#2a2420", an + V(t * 0.026, -0.03, -0.075), 0.033, 0.1, 0.026, rot=(0.15, 0, 0), scale=(0.9, 1.55, 1), cls="hoof", seg=12))
+    tail = S.sphere("tail", wool, (0, 0.2, 0.92), 1, (0.06, 0.06, 0.08), cls="wool", seg=14, ring=8)
+    P["body"].append(tail)
+    # Neck.
+    P["body"].append(S.tube("neck", skin, [V(0, 0.01, 1.55), V(0, -0.0, 1.66), V(0, -0.02, 1.76)], 0.088, cls="skin", sides=14))
+    # Head: skull, shorter muzzle, soft nose; cheeks for a face that can smile.
+    H = V(0, -0.03, 1.9)
+    skull = [sphere("s", None, H, 1, (0.15, 0.16, 0.17)), sphere("s", None, (0, -0.15, 1.85), 1, (0.105, 0.12, 0.1)), sphere("s", None, (0, -0.245, 1.815), 1, (0.08, 0.06, 0.07)),
+             sphere("s", None, (0.07, -0.11, 1.84), 1, (0.06, 0.06, 0.06)), sphere("s", None, (-0.07, -0.11, 1.84), 1, (0.06, 0.06, 0.06))]
+    head = join(skull, "head")
+    remesh(head, 0.008, 6)
+    displace_noise(head, fn=lambda co, n: 0.0025 * noise.noise(co * 70))
+    set_mat(head, S.material(face, "skin"))
+    decimate(head, 4200)
+    P["head"].append(head)
+    nose = V(0, -0.302, 1.83)
+    for s in (-1, 1):
+        P["head"].append(S.sphere("nostril", shade(face, 1, 0.4), nose + V(s * 0.026, 0.004, -0.004), 1, (0.014, 0.008, 0.01), (0, 0, s * 0.5), cls="nose", seg=10, ring=6))
+    # Lips: a soft smile.
+    mouth = V(0, -0.3, 1.765)
+    P["head"].append(S.tube("lip", shade(face, 1.1, 0.62), [mouth + V(-0.05, 0.03, 0.012), mouth + V(-0.025, 0.004, 0.0), mouth, mouth + V(0.025, 0.004, 0.0), mouth + V(0.05, 0.03, 0.012)], 0.007, cls="skin", sides=8))
+    P["head"].append(S.tube("philtrum", shade(face, 1, 0.6), [nose + V(0, 0.01, -0.03), mouth + V(0, 0.004, 0.012)], 0.004, cls="skin", sides=6, res=2))
+    iris = C.get("iris") or "#8a5a1e"
     eyes = []
     for s in (-1, 1):
-        ex = s * 0.155
-        e = V(ex, -0.98, 1.63)
+        e = V(s * 0.07, -0.168, 1.935)
         eyes.append(e)
-        P["head"].append(S.sphere("eyeball", "#5b3a12" if C["look"] not in ("nova", "lune", "sleet") else C["iris"], e, 0.045, (1, 1, 1), cls="eye", seg=20, ring=12))
-        # The level, slot-shaped pupil of a real sheep, on the outer side.
-        P["head"].append(S.sphere("pupil", "#0a0806", e + V(s * 0.036, -0.022, 0), 1, (0.008, 0.024, 0.009), (0, 0, s * -0.9), cls="eye", seg=12, ring=6))
-        P["head"].append(S.sphere("lid", face, e + V(0, 0.002, 0.012), 1, (0.05, 0.052, 0.038), (0.25, 0, 0), cls="skin", seg=16, ring=10))
-    # Forelock and ears.
-    fl = join([sphere("f", None, (0, -0.88, 1.76), 1, (0.17, 0.14, 0.08)), sphere("f", None, (0, -0.98, 1.74), 1, (0.12, 0.1, 0.06))], "forelock")
-    remesh(fl, 0.012, 2)
-    displace_noise(fl, fn=lambda co, n: 0.02 * (0.5 - noise.voronoi(co * 14, distance_metric="DISTANCE")[0][0]))
+        look_dir = V(s * 0.25, -1, 0).normalized()
+        P["head"].append(S.sphere("eyewhite", "#f4f0e8", e, 0.036, cls="eye", seg=20, ring=12))
+        q = look_dir.to_track_quat("Z", "Y").to_euler()
+        P["head"].append(S.cyl("iris", iris, e + look_dir * 0.03, 0.019, 0.012, rot=q, cls="eye", seg=20))
+        P["head"].append(S.cyl("pupil", "#0a0806", e + look_dir * 0.0365, 0.009, 0.004, rot=q, cls="eye", seg=14))
+        P["head"].append(S.sphere("glint", "#ffffff", e + look_dir * 0.035 + V(-0.008, 0, 0.01), 0.0045, cls="shine", seg=8, ring=6))
+        # Upper lid and brow: the lid hides the top of the eye, the brow arches.
+        P["head"].append(S.sphere("lid", face, e + V(0, 0.006, 0.02), 1, (0.04, 0.038, 0.022), (0.45, 0, 0), cls="skin", seg=16, ring=10))
+        P["head"].append(S.tube("brow", shade(wool, 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.054), e + V(s * 0.04, -0.005, 0.046)], 0.011, cls="wool", sides=8, res=3))
+    # Forelock: a fringe of fleece over the brow, and the ears.
+    fl = join([sphere("f", None, (0, -0.04, 2.05), 1, (0.14, 0.13, 0.07)), sphere("f", None, (0, -0.11, 2.03), 1, (0.1, 0.07, 0.05))], "forelock")
+    remesh(fl, 0.01, 2)
+    displace_noise(fl, fn=lambda co, n: 0.016 * (0.5 - noise.voronoi(co * 18 + V(off, 0, 0), distance_metric="DISTANCE")[0][0]))
     set_mat(fl, S.material(wool, "wool"))
     decimate(fl, 900)
     P["head"].append(fl)
     for s in (-1, 1):
-        P["head"].append(S.sphere("ear", face, (s * 0.26, -0.86, 1.64), 1, (0.13, 0.05, 0.035), (0.2, 0, s * -0.25), cls="skin", seg=18, ring=10))
-        P["head"].append(S.sphere("earin", "#c98a86", (s * 0.27, -0.875, 1.645), 1, (0.1, 0.02, 0.02), (0.2, 0, s * -0.25), cls="skin", seg=14, ring=8))
-    A = dict(H=H, hs=V(0.2, 0.3, 0.2), eyes=eyes, er=0.05, fy=-1.0, nose=V(0, -1.34, 1.43), mouth=V(0, -1.32, 1.34), crown=V(0, -0.9, 1.82), brow=V(0, -1.02, 1.72),
-             ears=[V(-0.3, -0.86, 1.64), V(0.3, -0.86, 1.64)], hornb=[V(-0.12, -0.86, 1.76), V(0.12, -0.86, 1.76)], neck=V(0, -0.72, 1.36), B=B, bs=V(0.52, 0.95, 0.5),
-             back=V(0, 0.4, 1.36), top=V(0, 0.08, 1.46), tail=V(0, 0.96, 1.08), body=body, headobj=head, scale=0.62,
-             glasses=[V(-0.1, -1.08, 1.665), V(0.1, -1.08, 1.665)], gy=-1.1, ger=0.062)
+        P["head"].append(S.sphere("ear", face, (s * 0.19, -0.0, 1.93), 1, (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), cls="skin", seg=18, ring=10))
+        P["head"].append(S.sphere("earin", "#c98a86", (s * 0.2, -0.012, 1.932), 1, (0.075, 0.015, 0.016), (0.15, 0, s * -0.3), cls="skin", seg=14, ring=8))
+    A = dict(H=H, hs=V(0.15, 0.2, 0.17), eyes=eyes, er=0.036, fy=-0.205, nose=nose, mouth=mouth, crown=V(0, -0.03, 2.08), brow=V(0, -0.16, 1.99),
+             ears=[V(-0.21, 0, 1.93), V(0.21, 0, 1.93)], hornb=[V(-0.1, 0.0, 2.03), V(0.1, 0.0, 2.03)], neck=V(0, -0.01, 1.62), B=V(0, 0.01, 1.2), bs=V(0.27, 0.19, 0.38),
+             back=V(0, 0.2, 1.38), top=V(0, 0.02, 1.62), tail=V(0, 0.2, 0.92), body=body, headobj=head, scale=0.42,
+             glasses=[V(-0.07, -0.215, 1.94), V(0.07, -0.215, 1.94)], gy=-0.22, ger=0.045, hand=hands[1] + V(0, -0.03, -0.12), upright=True, seatz=1.36)
     if C["look"] not in ("flare", "storm", "coral", "bat", "astro") and C.get("horns", True):
         for s in (-1, 1):
             b = A["hornb"][0 if s < 0 else 1]
@@ -259,12 +305,25 @@ def real_sheep(C, S):
             for k in range(16):
                 t = k / 15
                 ang = t * 1.55 * math.tau
-                r = 0.2 * (1 - 0.5 * t)
-                pts.append(b + V(s * (0.04 + 0.26 * t), r * math.sin(ang) + 0.05 * t, r * (1 - math.cos(ang)) * -0.85 + 0.06))
-            o = S.tube("horn", horn, pts, lambda t: 0.07 * (1 - t) + 0.014, cls="horn" if C["look"] != "god" else "gold", sides=16, res=6)
-            # Growth ridges across the horn.
-            displace_noise(o, fn=lambda co, n: 0.004 * math.sin((co.x * 7 + co.y * 90 + co.z * 90)))
+                r = 0.15 * (1 - 0.5 * t)
+                pts.append(b + V(s * (0.03 + 0.17 * t), r * math.sin(ang) + 0.04 * t, r * (1 - math.cos(ang)) * -0.85 + 0.04))
+            o = S.tube("horn", horn, pts, lambda t: 0.05 * (1 - t) + 0.011, cls="horn" if C["look"] != "god" else "gold", sides=16, res=6)
+            displace_noise(o, fn=lambda co, n: 0.003 * math.sin((co.x * 7 + co.y * 120 + co.z * 120)))
             P["head"].append(o)
+    # A head a little larger than life reads at game distance: grow it from
+    # the neck, anchors with it.
+    hk, N = 1.14, A["neck"]
+    M = Matrix.Translation(N) @ Matrix.Scale(hk, 4) @ Matrix.Translation(-N)
+    for o in P["head"]:
+        freeze(o).data.transform(M)
+    g = lambda p: N + (p - N) * hk
+    for key in ("H", "nose", "mouth", "crown", "brow"):
+        A[key] = g(A[key])
+    for key in ("eyes", "ears", "hornb", "glasses"):
+        A[key] = [g(p) for p in A[key]]
+    A["hs"] = A["hs"] * hk
+    A["er"], A["ger"] = A["er"] * hk, A["ger"] * hk
+    A["fy"], A["gy"] = N.y + (A["fy"] - N.y) * hk, N.y + (A["gy"] - N.y) * hk
     return P, A
 
 
@@ -523,7 +582,7 @@ def build(style, sid):
     acc(S, A, C, P, style)
     # The pack seat, from the wool alone (accessories don't count): the back's
     # surface at seat height, from behind, sunk a little into the wool.
-    z = {"cartoon": 1.02, "hand": 1.2, "real": 1.18}[style]
+    z = A.get("seatz") or {"cartoon": 1.02, "hand": 1.2, "real": 1.18}[style]
     ok, hit, _ = surface_point(A["body"], (0, 6, z), (0, -1, 0), 12)
     y = hit.y if ok else A["B"].y + A["bs"].y * 0.8
     A["seat"] = [0.0, round(z, 3), round(-(y - {"cartoon": 0.12, "hand": 0.08, "real": 0.1}[style]), 3)]

@@ -342,9 +342,11 @@
     "effect": "echo"
    },
    "unlock": {
-    "kind": "wallsheep"
+    "kind": "rank",
+    "district": "moonpool",
+    "tier": 1
    },
-   "earned_by": "Opening the WallSheep district",
+   "earned_by": "Bronze rank in the Moonpool district",
    "group_name": "Original collection",
    "element": "Spark"
   },
@@ -812,9 +814,9 @@
     "effect": "echo"
    },
    "unlock": {
-    "kind": "paint"
+    "kind": "rocket-part"
    },
-   "earned_by": "Repainting your rocket in the garage",
+   "earned_by": "Buying a part for your rocket in the shop",
    "group_name": "Racing & workshop",
    "element": "Bloom"
   },

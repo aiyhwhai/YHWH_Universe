@@ -81,7 +81,8 @@ def job_sheep(style, ids, preview=False):
             meta[sid] = dict(node=BY_ID[sid]["node"], tris=tris(body) + tris(head), bytes=size, pack=seat)
             log(sid, meta[sid], round(time.time() - t0, 1), "s")
             if preview:
-                preview_stage(style)
+                # The Real Sheep stand upright: frame the whole figure.
+                preview_stage(style, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
                 render(os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
         except Exception:
             traceback.print_exc()
@@ -175,7 +176,8 @@ def job_card(style):
         root.location = (x * 0.78 + fwd * 0.62, x * 0.62 - fwd * 0.78, 0)
         root.rotation_euler = (0, 0, face + fan)
         objs += [body, head]
-    preview_stage(style, target=(0, 0, 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
+    # The Real Sheep stand upright, so their row is framed a little higher.
+    preview_stage(style, target=(0, 0, 1.15 if style == "real" else 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
     if style == "hand":
         freestyle(2.4)
     render(os.path.join(out_dir(style, "cards"), "card.png"))
