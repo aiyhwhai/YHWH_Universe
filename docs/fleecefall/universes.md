@@ -89,10 +89,12 @@ A look is read in two steps. `parts.py` turns the sentence into pieces (a
 racing helmet, striped overalls, a checkered flag, cherry blossom) and into
 traits of the body: horns only where the look names them and of the kind it
 names (a ram's curl, a bull's upswept pair, big, small, nubs, a shell spiral,
-a Jacob sheep's four; plain, ridged, or in bands of two colours like a candy
-cane), a dark face or a white muzzle, curls in two colours, ears of their own
-colour or standing up, and eyes that sparkle, have painted lids, or are shut:
-closed, arched by a laugh, or screwed up tight. `wear.py` then builds each
+a Jacob sheep's four; plain, ridged, ringed in gold, or in bands of two
+colours like a candy cane), a dark face or a white muzzle, curls in two
+colours or dyed in several, ears of their own colour, tipped in another,
+standing or pricked up, and eyes that sparkle, have painted lids, are
+half-lidded, or are shut: closed, arched by a laugh, or screwed up tight.
+`wear.py` then builds each
 piece on whichever body the universe gives the pilot, four-legged in
 CartoonSheep and Hand of YHWH, upright in The Real Sheep: a hat sits on the
 head's own hat frame and hides the curls it covers, a garment is cut to the
@@ -100,15 +102,30 @@ fleece under it (with sleeves and legs, and with its stripes, panels or tiles
 cut into the cloth), and what the pilot holds goes to a hand or, on four
 legs, to the shoulder. Overalls with buttons at the bib are cut as a bib with
 straps, so the fleece shows at the shoulders. A mouth a look opens (a laugh,
-two front teeth, a tongue out) is cut into the four-legged faces; The Real
-Sheep, whose mouth lies under its muzzle, drops its jaw. What a look says is
-worked on the cloth (gold peonies, white waves, moons, fleurs-de-lis, piping
-along an edge, knotted buttons) is laid on the cut garment where rays from
-the front, the sides and above land on it, so it shows on every body, and a
-cape is cut to the garment under it, not to the fleece. What floats round a
-pilot (petals, planets, a galaxy swirl, a leaf to glide under) and what it
-rides (a board, a macaron, a lotus, a cup of bubble tea to stand in) is built
-too; a vehicle is not. The fleece that the clothes hide is removed (on the
+a gasp of wonder, two front teeth, a tongue out) is cut into the four-legged
+faces; The Real Sheep, whose mouth lies under its muzzle, drops its jaw. What
+a look says is worked on the cloth (gold peonies, white waves, moons,
+fleurs-de-lis, piping along an edge, knotted buttons, painted tile flowers, a
+wave at the hem, gold constellations) is laid on the cut garment where rays
+from the front, the sides and above land on it, so it shows on every body,
+and a cape is cut to the garment under it, not to the fleece. A scarf can fly
+out behind like a cape, end in a patchwork bib, or be knotted at the shoulder
+with its tassels laid on the chest; a shawl is a short cape with a scalloped
+hem and a long fringe, and a sash goes behind it. What floats round a pilot
+(petals, planets, a galaxy swirl, a leaf to glide under) and what it rides (a
+board, a macaron, a lotus, a cup of bubble tea to stand in, a paper plane) is
+built too; a vehicle is not.
+
+Three things a look can say about the fleece itself. A robot's body is not
+cloth: the fleece comes off and a closed shell takes its place, with a ring
+round it, bellows for arms and legs and a screen for a face in a hood of
+curls; a shell is never cut away under clothes or thinned. A natural coat
+hangs in rows of locks laid on the body. And curls dyed in several colours
+are built of coloured curls on four legs and, in The Real Sheep, whose fleece
+is one mesh, dyed lock by lock; that universe softens a look's dyes, so a
+pilot's hint can name colours it must keep as given.
+
+The fleece that the clothes hide is removed (on the
 upright body with any lock that would come through the cloth by a hair, so no
 fleck of wool shows on a jacket), and a pilot over its triangle budget has
 its fleece thinned before anything else, so faces and clothes keep their
