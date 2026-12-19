@@ -99,6 +99,12 @@ def acc_notes(ctx, notes=((0.30, 0.95, 2.20, 0.16, 0, True, 0.2),), cols=('#FF4F
         U = Vector((0.0, math.cos(lean), math.sin(lean))); V = Wn.cross(U).normalized()
         heads = [(0.0, 0.0)] + ([(1.25, 0.18)] if pair else [])
         tops = []
+        # No face of a beam or a flag lies in the plane of a stem's face. Where two faces share a
+        # plane a renderer may draw either one, or shade one by the other: as boxes of one
+        # thickness ending flush, the crossings came out as dark patches on a processor and clean
+        # on a graphics card. So a beam is a little thicker than its stems, reaches a little past
+        # them, and their tops end inside it; a flag is a little thinner than its stem and starts
+        # inside it.
         for (hu, hv) in heads:
             r = bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=8, radius=1.0)
             ca, sa = math.cos(0.38), math.sin(0.38)
@@ -107,17 +113,20 @@ def acc_notes(ctx, notes=((0.30, 0.95, 2.20, 0.16, 0, True, 0.2),), cols=('#FF4F
                 a, b = q.x*0.50*sz, q.y*0.36*sz
                 v_.co = C + U*(hu*sz + a*ca - b*sa) + V*(hv*sz + a*sa + b*ca) + Wn*(q.z*0.16*sz)
             top = (hu + 0.43, hv + 1.65)
-            ga_prism_m(bm, [((hu + 0.36)*sz, (hv + 0.05)*sz), ((hu + 0.50)*sz, (hv + 0.05)*sz), ((hu + 0.50)*sz, top[1]*sz), ((hu + 0.36)*sz, top[1]*sz)],
+            st = top[1] - (0.05 if pair else 0.0)
+            ga_prism_m(bm, [((hu + 0.36)*sz, (hv + 0.05)*sz), ((hu + 0.50)*sz, (hv + 0.05)*sz), ((hu + 0.50)*sz, st*sz), ((hu + 0.36)*sz, st*sz)],
                        0.16*sz, C, U, V, Wn, mi=0)
             tops.append(top)
         if pair:
             (u0, v0), (u1, v1) = tops
-            ga_prism_m(bm, [((u0 - 0.07)*sz, (v0 - 0.30)*sz), ((u1 + 0.07)*sz, (v1 - 0.30)*sz), ((u1 + 0.07)*sz, v1*sz), ((u0 - 0.07)*sz, v0*sz)],
-                       0.16*sz, C, U, V, Wn, mi=0)
+            sl = (v1 - v0)/(u1 - u0 + 0.14); e = 0.008       # the beam's slope; how far it reaches past a stem
+            ga_prism_m(bm, [((u0 - 0.07 - e)*sz, (v0 - 0.30 - e*sl)*sz), ((u1 + 0.07 + e)*sz, (v1 - 0.30 + e*sl)*sz), ((u1 + 0.07 + e)*sz, (v1 + e*sl)*sz),
+                            ((u0 - 0.07 - e)*sz, (v0 - e*sl)*sz)], 0.176*sz, C, U, V, Wn, mi=0)
         else:
             (u0, v0) = tops[0]
-            ga_prism_m(bm, [((u0 - 0.07)*sz, v0*sz), ((u0 + 0.55)*sz, (v0 - 0.42)*sz), ((u0 + 0.62)*sz, (v0 - 0.85)*sz), ((u0 + 0.42)*sz, (v0 - 0.52)*sz),
-                            ((u0 - 0.07)*sz, (v0 - 0.34)*sz)], 0.16*sz, C, U, V, Wn, mi=0)
+            k = 0.04                                         # how far inside the stem the flag starts, along its own edges
+            ga_prism_m(bm, [((u0 - 0.07 + k)*sz, (v0 - k*0.42/0.62)*sz), ((u0 + 0.55)*sz, (v0 - 0.42)*sz), ((u0 + 0.62)*sz, (v0 - 0.85)*sz),
+                            ((u0 + 0.42)*sz, (v0 - 0.52)*sz), ((u0 - 0.07 + k)*sz, (v0 - 0.34 - k*0.18/0.49)*sz)], 0.144*sz, C, U, V, Wn, mi=0)
         for k, f in enumerate(bm.faces):
             if k >= n0:
                 f.material_index = ci
@@ -672,10 +681,11 @@ def acc_sundae(ctx, hand='L', glass='#EAF6FF', layers=('#FF8FAE', '#FFF3DC', '#E
     Wn = (X3 @ Vector((1.0, -0.25, 0.35))).normalized()
     U, V = c_basis(Wn, X3 @ Vector((0.25, 0.0, 1.0)))
     ga_prism_m(wb, c_poly('rrect', w=0.075, h=0.075, r=0.012), 0.018, Wc, U, V, Wn, mi=0, bevel=0.004)
+    # the lines one way stand a little over the lines the other way: at one height their tops shared a plane where they cross
     for q in (-0.036, 0.0, 0.036):
-        for (A, B) in ((U, V), (V, U)):
+        for (A, B, hw, th) in ((U, V, 0.0110, 0.0060), (V, U, 0.0112, 0.0076)):
             n0 = len(wb.faces)
-            ga_band(wb, [Wc + A*q - B*0.066 + Wn*0.011, Wc + A*q + B*0.066 + Wn*0.011], [0.008]*2, 0.006, A)
+            ga_band(wb, [Wc + A*q - B*0.066 + Wn*hw, Wc + A*q + B*0.066 + Wn*hw], [0.008]*2, th, A)
             wb.faces.ensure_lookup_table()
             for k in range(n0, len(wb.faces)):
                 wb.faces[k].material_index = 2
@@ -1171,9 +1181,9 @@ def acc_tea_splash(ctx, z1=0.80, R1=0.60, crests=((1.42, 0.20, 0.27, 0.090), (1.
     f2_obj(pfx + ' ' + name, bm, [ctx['tea']], root, coll)
 
 
-ARM_RIM_L = [(0.02, 0.40, 1.22), (0.30, 0.52, 1.06), (0.53, 0.26, 0.93)]
+ARM_BOBA_L = [(0.02, 0.40, 1.22), (0.30, 0.52, 1.06), (0.53, 0.26, 0.93)]
 
-CAST['Boba'] = ga_cast('Boba', 265, iris='#5A3216', arm_l=ARM_RIM_L, arm_r=w_mirror(ARM_RIM_L),
+CAST['Boba'] = ga_cast('Boba', 265, iris='#5A3216', arm_l=ARM_BOBA_L, arm_r=w_mirror(ARM_BOBA_L),
                        skin=dict(blush='#F2707E', blush_k=0.0),
                        face=dict(m_w=0.22, m_h=0.23, teeth_n=6, tongue='in'),
                        eyes=dict(R=0.150, glow=0.5, iris_ang=0.94, pupil_ang=0.54),
@@ -1274,7 +1284,7 @@ def acc_track_trousers(ctx, color='#FFC81E', stripe=('#14A89E', '#FFFFFF'), cuff
     f2_obj(pfx + ' ' + name + ' cuffs', wb, [f2_mat(pfx + ' ' + name + ' cuff', cuff, rough=0.75, sheen=0.7)], root, coll)
 
 
-def acc_bolt(ctx, z=1.135, ph=0.40, size=1.0, color='#FFFFFF', name='Bolt'):
+def acc_chest_bolt(ctx, z=1.135, ph=0.40, size=1.0, color='#FFFFFF', name='Bolt'):
     """Pogo: a lightning bolt on the jacket's chest (the jacket must be built first)."""
     root, coll, pfx, BP = ctx['root'], ctx['coll'], ctx['pfx'], ctx['BP']
     spt, oh, ridge = ctx['jacket']
@@ -1346,7 +1356,7 @@ CAST['Pogo'] = ga_cast('Pogo', 266, arm_l=ARM_POGO_L, arm_r=w_mirror(ARM_POGO_L)
                             ('acc_track_trousers', dict()),
                             ('acc_bomber', dict(color='#FFC81E', rib='#14A89E', line='#FFFFFF', hem_z=0.60, open_bot=0.03, open_top=0.06,
                                                 panel=(1.00, 1.27, 1.05, '#14A89E'), stripes=('#14A89E', '#FFFFFF'), blouse=0.016)),
-                            ('acc_bolt', dict()),
+                            ('acc_chest_bolt', dict()),
                             ('acc_pogo_stick', dict()),
                             ('lf_rich_wool', dict(sheen=0.20, tint='#FF7A6A', spec='#FF6A5A', skip=()))])
 CAST['Pogo']['wool'] = GA_RED
@@ -1408,10 +1418,10 @@ def acc_dj_deck(ctx, at=(0.74, 0.0, 0.90), tilt=0.70, W=0.47, D=0.30, T=0.07, te
         f2_obj(pfx + ' ' + name + tag, b_, mats, root, coll)
 
 
-ARM_CUP_L = [(0.02, 0.40, 1.24), (0.22, 0.76, 1.34), (0.26, 0.70, 1.66)]
+ARM_TEMPO_L = [(0.02, 0.40, 1.24), (0.22, 0.76, 1.34), (0.26, 0.70, 1.66)]
 ARM_DECK_R = [(0.02, -0.40, 1.22), (0.34, -0.56, 1.10), (0.70, -0.14, 1.07)]
 
-CAST['Tempo'] = ga_cast('Tempo', 267, arm_l=ARM_CUP_L, arm_r=ARM_DECK_R, eyes=False,
+CAST['Tempo'] = ga_cast('Tempo', 267, arm_l=ARM_TEMPO_L, arm_r=ARM_DECK_R, eyes=False,
                         skin=dict(blush='#F2707E', blush_k=0.0),
                         face=dict(m_dir=(1.0, 0.0, -0.50), m_w=0.20, m_h=0.13, teeth_n=6, tongue='out', tongue_side=-0.06, tongue_out_len=0.13,
                                   tongue_out_w=0.090, tongue_out_t=0.024),

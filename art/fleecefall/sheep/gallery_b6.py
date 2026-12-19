@@ -249,8 +249,8 @@ def acc_sash(ctx, color='#FF6F8A', z=0.90, w=0.11, extra=0.022, knot=0.9, knot_r
     ctx['sash'] = (K, Wn, Sd)
 
 
-def acc_belt(ctx, color='#6B3A22', buckle='#F2C640', z=0.88, w=0.085, extra=0.020, ph=0.0, size=0.062, name='Belt', pad=None, hem_z=0.50,
-             flare=0.06, holes=False):
+def acc_buckle_belt(ctx, color='#6B3A22', buckle='#F2C640', z=0.88, w=0.085, extra=0.020, ph=0.0, size=0.062, name='Belt', pad=None, hem_z=0.50,
+                    flare=0.06, holes=False):
     """A leather belt round the waist over the pilot's gown (or the body, with pad), with a square
     metal buckle with rounded corners at the angle ph."""
     root, coll, pfx, BP = ctx['root'], ctx['coll'], ctx['pfx'], ctx['BP']
@@ -2563,7 +2563,7 @@ CAST['Morel'] = ga_cast('Morel', 259, iris='#8A5A2A', arm_l=ARM_MOTH_L, arm_r=AR
                              ('acc_kimono', dict(name='Robe', color='#24105E', lining='#1C0C4C', collar='#F2C640', hem_z=0.42, flare=0.20,
                                                  v_z=1.02, v_top=0.36, sleeve=0.50, drop=0.36, body_waves=(), sleeve_waves=())),
                              ('acc_robe_moons', dict()),
-                             ('acc_belt', dict(color='#7A3A9A', buckle='#F2B21E', z=0.86, w=0.10, size=0.075, ph=0.42)),
+                             ('acc_buckle_belt', dict(color='#7A3A9A', buckle='#F2B21E', z=0.86, w=0.10, size=0.075, ph=0.42)),
                              ('acc_spellbook', dict(hand='R')),
                              ('ga_leg_wool', dict(z0=0.20, z1=0.40, r=0.070, R=0.085)),
                              ('acc_glow_moth', dict(hand='L', at=(0.14, -0.04, 0.20))),
@@ -2591,7 +2591,7 @@ CAST['Zephyr'] = ga_cast('Zephyr', 260, iris='#D98A1E', arm_l=ARM_GLIDE_L, arm_r
                               ('acc_ear_leaf', dict(side='R', d=(-0.05, 0.86, 0.30), lean=(-0.10, 0.75, 0.65), L=0.62)),
                               ('acc_vest', dict(c1='#B03000', c2='#B03000', trim='#F2B83A', hem_z=0.72, top_z=1.36, v_top=0.50, v_z=1.00,
                                                 buttons=2, pockets=False)),
-                              ('acc_belt', dict(color='#6B3A22', z=0.80, pad=0.15, size=0.065)),
+                              ('acc_buckle_belt', dict(color='#6B3A22', z=0.80, pad=0.15, size=0.065)),
                               ('acc_wind_scarf', dict(color='#2E9A22', tip='#86CC36', z=1.27, R=0.50, r=0.065, folds=1, knot=3.9, tails=(
                                   (((-0.05, -0.25, 0.04), (-0.02, -0.48, 0.14), (0.04, -0.66, 0.06), (0.02, -0.74, 0.16)), 0.24, 1.2),
                                   (((-0.08, -0.22, -0.08), (-0.04, -0.44, -0.24), (0.02, -0.60, -0.16), (0.0, -0.72, -0.34)), 0.22, -1.1)))),
