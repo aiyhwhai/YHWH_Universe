@@ -11,7 +11,8 @@
 //
 // A game module exports `create(api, start)` and returns:
 //   { update(dt, now), dispose(), help: [[keys, what]...], pad: [buttons],
-//     restart?(), title?, events?, scene?, camera?, course?() }
+//     restart?(), title?, events?, scene?, camera?, course?(), stick? }
+// `stick: false` hides the touch move stick for a game played only by taps.
 // `course()`, from 0 to 1, is how much of a course is behind the player. The
 // frame passes it to the activity feed (src/activity-feed.js) with the run's
 // start, finish and leave, so a game that has it can be raced in live heats.
@@ -36,8 +37,8 @@ export const modules = {
   "cloud-court": () => import("./game-court.js?v=6d42bd6def35"),
   "comet-wing": () => import("./game-wing.js?v=a28a8f847430"),
   "lyras-lantern": () => import("./game-lyra.js?v=b72755375e65"),
-  "sunbreak-surf": () => import("./game-festival.js?v=d7fcb95d545d"),
-  "snowboard-downhill": () => import("./game-festival.js?v=d7fcb95d545d"),
+  "sunbreak-surf": () => import("./game-festival.js?v=7abf66cbf340"),
+  "snowboard-downhill": () => import("./game-festival.js?v=7abf66cbf340"),
   "wild-flock": () => import("./game-wild.js?v=87544e80493e"),
   "comet-capers": () => import("./game-capers.js?v=c900c36a70c0"),
   "rocket-circuit": () => import("./game-circuit.js?v=0284b3398342"),
@@ -101,6 +102,7 @@ const CSS = `
 #play .pPad button.on{background:#ff6a3d}
 body.playing #hud .hudLeft,body.playing #hud .hudRight,body.playing #prompt,body.playing #teach,body.playing #fuel,body.playing #goal,body.playing #useBtn,body.playing #jumpBtn{display:none!important}
 body.playing #touch:not([hidden]) #stickZone{right:50%}
+body.playing.noStick #stickZone,body.playing.noStick #stick,body.playing.noStick #lookZone{display:none!important}
 .resultHead{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .resultHead .big{font-size:1.5em;font-weight:900}
 .resultLines{display:grid;grid-template-columns:auto auto;gap:4px 16px;margin:8px 0}
@@ -356,6 +358,7 @@ export function createPlay(ctx) {
     if (!session) return false;
     reportStart(game + "/" + ev.id);
     padButtons(session.game$.pad);
+    document.body.classList.toggle("noStick", session.game$.stick === false);
     input.clear();
     keys.clear();
     sfx("whoosh");
@@ -429,7 +432,7 @@ export function createPlay(ctx) {
     end();
     ctx.playing = null;
     root.hidden = true;
-    document.body.classList.remove("playing");
+    document.body.classList.remove("playing", "noStick");
     engine.show();
     engine.renderer.toneMapping = toneWas;
     engine.scene.fog = fogWas;
