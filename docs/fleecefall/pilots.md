@@ -115,16 +115,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 
 | # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
 |---|---|---|---|---|---|---|---|
-| 091 | Postie | `postie` | Cream curls, a navy postal cap with gold wings, a navy jacket, a yellow scarf, a red mailbag, riding a paper plane with a love letter | `#FFF0DC` / `#F7D9BC` / `#FFD23F` | Never loses a letter | Mist · Special Delivery · echo | A gold medal in Sky Mail |
-| 092 | Captain Brine | `brine` | A pirate ram: a mint braided beard, an eye patch, a tricorn with a red plume, a red coat, a striped shirt, a spyglass, a treasure chest | `#FFF4E6` / `#F7D9BC` / `#A0603A` | Loud, generous and terrible at maps | Mist · Broadside · burst | A gold medal in Trick shots |
-| 093 | Azulejo | `azulejo` | Cream curls with a red carnation, a blue-and-white tile-patterned dress, a black lace shawl, a red sash, a Portuguese guitar | `#FFF4E6` / `#F7D9BC` / `#2A5AC8` | Sings fado to the sea | Bloom · Fado · echo | Growing your island to stage 7 of 10 |
-| 094 | Kepler | `kepler` | Cream curls, round gold glasses, a blue scarf, a starry cape with a bow, peering through a brass telescope | `#FFF0D4` / `#F7D9BC` / `#C8963A` | Has named a star after every friend | Mist · Star Chart · echo | A bronze medal in Comet Chase |
-| 095 | Orbit | `orbit` | A robot sheep: cream curls on a white-and-yellow robot body, a screen face with a smile, an antenna, a magnet arm, thrusters | `#FFF4E6` / `#2A2E3A` / `#FFC830` | Built to help, loves to beep | Spark · Magnet Pull · drain | A bronze medal in Ring Rally |
-| 096 | Urze | `urze` | A natural ewe: long creamy shaggy wool, short curved horns, a woven heather-red collar with a bell | `#E8DCC8` / `#D8CCBC` / `#C8B08A` | Knows every hill by heart | Bloom · Heather Hill · shield | Growing your island to stage 3 of 10 |
-| 097 | Bram | `bram` | A natural Jacob sheep: cream wool with brown patches, four dark horns, a black-and-white face, a green collar | `#F0E6D8` / `#2A2228` / `#4A3A30` | Four horns, zero worries | Bloom · Four Horns · stun | Growing your island to stage 6 of 10 |
-| 098 | Saffron | `saffron` | A natural lamb: ginger-brown ringlets, a white blaze, a blue gingham bandana, caught mid-leap | `#B8703A` / `#C88A5A` / `#4A80D8` | Leaps first, looks later | Bloom · Spring Leap · burst | Growing your island to stage 4 of 10 |
-| 099 | Onyx | `onyx` | A natural black ram: thick black wool, big dark curled horns, amber eyes, a flowing gold silk cape | `#241E22` / `#1E1A1E` / `#3A2E28` | Quiet strength, gold at heart | Spark · Obsidian Charge · burst | Growing your island to stage 9 of 10 |
-| 100 | Astral Crown | `astral` | A cosmic queen: rainbow-galaxy curls, a dark starry face, golden ram horns, a star crown, a purple cape, planets in orbit | `#8FD8FF` / `#1E1A4A` / `#F2C640` | The flock's guiding star | Mist · Galaxy Crown · shield | Growing your island to stage 10 of 10 |
+| 091 | Postie | `postie` | Cream curls under a navy postal cap with a leather band and gold wings, a wink, freckles, a navy jacket with gold buttons and yellow piping, a yellow fringed scarf streaming behind, a red mailbag of stamped letters, a love letter sealed with a heart held out in one hoof, riding a paper plane | `#FFF0DC` / `#F7D9BC` / `#FFD23F` | Never loses a letter | Mist · Special Delivery · echo | A gold medal in Sky Mail |
+| 092 | Captain Brine | `brine` | A pirate ram: cream curls, brown ridged horns, a navy tricorn bound in gold with a red plume, an eye patch, a laugh with a gold tooth, a mint beard in a long braid with red beads, a red coat with gold buttons over a navy-striped shirt, a brass spyglass, a treasure chest of gold and gems | `#FFF4E6` / `#F7D9BC` / `#A0603A` | Loud, generous and terrible at maps | Mist · Broadside · burst | A gold medal in Trick shots |
+| 093 | Azulejo | `azulejo` | Cream curls painted with blue tile flowers, a red carnation, a golden face with happy closed eyes, a white dress painted with blue tile flowers and a blue wave at the hem, a black lace shawl with gold flowers and a long fringe, a red sash with a bow, playing a Portuguese guitar among falling petals | `#FFF4E6` / `#F0B93A` / `#2A5AC8` | Sings fado to the sea | Bloom · Fado · echo | Growing your island to stage 7 of 10 |
+| 094 | Kepler | `kepler` | Cream curls, big amber eyes behind round gold glasses, brown-tipped ears, a mouth open in wonder, a sky-blue scarf, a navy capelet edged in gold and worked with gold constellations, a starry bow tie, one hoof up at what he sees through a brass telescope on a wooden tripod | `#FFF0D4` / `#F7D9BC` / `#C8963A` | Has named a star after every friend | Mist · Star Chart · echo | A bronze medal in Comet Chase |
+| 095 | Orbit | `orbit` | A robot sheep: cream curls round a black screen face with green pixel eyes and a smile, yellow metal ears, a spring antenna with a red ball, a white egg-shaped body with a yellow ring, a leather tool belt, bellows arms and legs, a gripper hand, a horseshoe-magnet hand pulling a nut, thruster hooves with blue flames | `#FFF4E6` / `#2A2E3A` / `#FFC830` | Built to help, loves to beep | Spark · Magnet Pull · drain | A bronze medal in Ring Rally |
+| 096 | Urze | `urze` | A natural ewe: long creamy fleece hanging in shaggy locks, short horns swept back, amber eyes with lashes, a woven heather-red collar with white diamonds, a brass bell and a sprig of heather, tufts of heather at her hooves | `#E8DCC8` / `#D8CCBC` / `#C8B08A` | Knows every hill by heart | Bloom · Heather Hill · shield | Growing your island to stage 3 of 10 |
+| 097 | Bram | `bram` | A natural Jacob sheep: cream wool with dark brown patches, four dark ridged horns, two standing tall and two curling at the sides, a black face with a white blaze and muzzle, amber eyes, a green leather collar with a brass compass medallion | `#F0E6D8` / `#2A2228` / `#4A3A30` | Four horns, zero worries | Bloom · Four Horns · stun | Growing your island to stage 6 of 10 |
+| 098 | Saffron | `saffron` | A natural lamb: ginger ringlets, white socks, a white blaze and muzzle, big brown eyes, ears pricked up, a blue bandana with a patchwork bib of gingham and flowers and a white star, caught mid-leap over crocuses with a butterfly | `#B8703A` / `#C88A5A` / `#4A80D8` | Leaps first, looks later | Bloom · Spring Leap · burst | Growing your island to stage 4 of 10 |
+| 099 | Onyx | `onyx` | A natural black ram: thick black wool with a shaggy mane, big dark ridged horns curling right round, half-lidded amber eyes, a grey muzzle, a gold silk scarf knotted at the shoulder with two tassels, its long end flying behind like a cape | `#241E22` / `#1E1A1E` / `#3A2E28` | Quiet strength, gold at heart | Spark · Obsidian Charge · burst | Growing your island to stage 9 of 10 |
+| 100 | Astral Crown | `astral` | A cosmic queen: galaxy curls running from teal and blue through violet to pink and orange, strewn with stars, a dark indigo face with star freckles, a brow star and big blue eyes, pearl ram horns ringed in gold, a gold crown with a shining star in a halo, a gold heart breastplate with a teal gem, a purple starry cape lined in indigo, three planets in orbit | `#8FD8FF` / `#1E1A4A` / `#F2C640` | The flock's guiding star | Mist · Galaxy Crown · shield | Growing your island to stage 10 of 10 |
 
 ## Lowfold · 101
 
@@ -171,14 +171,16 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   (BeetjiceeSheep took the slot), so the new Candy Sheep builds on it.
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
-- The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
-  batch: `gallery_b2.py` to `gallery_b7.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
+- The art arrived in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
+  batch: `gallery_b2.py` to `gallery_b8.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
   pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), batch 4, pilots 051 to 060
   (Axle to Tachyon), batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep),
-  batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), and batch 7, pilots 081 to 090
-  (Taffy to Tambor, the sweet shop and the band), have landed: each is a Blender model with its phone
-  version and a wardrobe portrait. Sheep Devil (101) came on his own after batch 6 (`lowfold.py`). Until a
-  later pilot's batch lands it flies as the simple placeholder sheep in its own colours.
+  batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), batch 7, pilots 081 to 090
+  (Taffy to Tambor, the sweet shop and the band), and batch 8, pilots 091 to 100 (Postie to Astral Crown,
+  the islanders and the cosmic legends), have all landed: each is a Blender model with its phone version
+  and a wardrobe portrait. Sheep Devil (101) came on his own after batch 6 (`lowfold.py`). So all hundred
+  of the gallery, and Sheep Devil, now have a model of their own; the simple placeholder sheep in a
+  pilot's colours shows only while its model downloads.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
@@ -193,11 +195,16 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   galaxy, Fernwick's and Zephyr's blown leaves, and Morel's moth and flying page; and from the sweet shop
   and the band, Sorbet's puff tail, Mac's macarons and their crumbs, Truffle's ribbon of chocolate, Boba's
   splashes of tea, Pogo's pogo stick, Tempo's and Aria's music notes, the foot of Aria's microphone stand and
-  Tambor's confetti. In the game they keep what they hold and wear: rackets, cues, skates, helmets, Vinyl's
-  holographic wrap, Vesper's trophy, Rivet's spanner, Puddle's umbrella, Gloam's star, Nori's starfish,
-  Tsubaki's fans, Sumi's brush, Fernwick's map, Iona's shield, Morel's spellbook, Zephyr's leaf glider,
-  Taffy's ribbon of taffy, Sorbet's sundae, Truffle's whisk and bowl, Boba's cup and straw, Tempo's deck,
-  Riff's guitar, Aria's microphone and Tambor's drum and sticks.
+  Tambor's confetti; and from the islanders and the cosmic legends, Postie's paper plane, Captain Brine's
+  treasure chest, Azulejo's falling petals, Kepler's telescope and its tripod, the nut flying to Orbit's
+  magnet and the flames of his thrusters, the heather at Urze's hooves, Saffron's crocuses and butterfly,
+  and Astral Crown's planets and their orbits. In the game they keep what they hold and wear: rackets,
+  cues, skates, helmets, Vinyl's holographic wrap, Vesper's trophy, Rivet's spanner, Puddle's umbrella,
+  Gloam's star, Nori's starfish, Tsubaki's fans, Sumi's brush, Fernwick's map, Iona's shield, Morel's
+  spellbook, Zephyr's leaf glider, Taffy's ribbon of taffy, Sorbet's sundae, Truffle's whisk and bowl,
+  Boba's cup and straw, Tempo's deck, Riff's guitar, Aria's microphone, Tambor's drum and sticks, Postie's
+  mailbag and love letter, Captain Brine's spyglass, Azulejo's guitar, Orbit's magnet and tool belt, and
+  the sprig of heather in Urze's collar.
 - The racing flock's vehicles are not modelled yet: Drift's car, Piston's rally truck, Wooldart's jet dart and
   Rivet's turbine on its toolbox. Drift holds her steering wheel and Rivet her spanner instead.
 - Toru's portrait shows him standing with his board rather than mid-wipeout, and Rose's fleece is cream under
@@ -251,6 +258,39 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   hold the edge between two colours), Aria's pearls and Truffle's coat buttons are built with fewer faces and
   kept whole, and Taffy's swirl lollipops and wrapped sweets are built lighter so her phone version stays
   within its budget.
+- Three of the islanders are in the air in their portraits only: Postie rides a paper plane, Orbit hovers
+  on his thrusters and Saffron is caught mid-leap, and all three stand on their own hooves in the game.
+  Kepler's telescope stays in his portrait, so in the game he simply throws up his hooves in wonder.
+- Six of the last ten follow their reference art where it shows more than three colours can say: Azulejo's
+  cream curls are painted with blue tile flowers like her dress, Bram's black face carries a white blaze
+  and muzzle and his cream wool dark brown patches, Saffron has white socks, a white blaze and a white
+  muzzle, Onyx's muzzle is grey, and Astral Crown wears her sky blue only on the crown of her head: her
+  fleece is cream, her hair runs through the galaxy's colours, and her horns are pearl ringed in gold, the
+  gold of her colour row. Orbit has no eyes of his own: his face is a screen, and its green pixels are his
+  eyes and smile. Azulejo's face is golden in her reference art, and her colour row now says so (it had
+  the flock's peach); the other colour rows, which the game reads, are unchanged.
+- The four natural breeds of this batch (Urze, Bram, Saffron, Onyx) keep truer proportions, like Flint and
+  Pip before them: a plain muzzle with no teeth (closed on the three grown sheep; Saffron, the lamb,
+  laughs), smaller eyes, horns and coats as the breed wears them (Urze's long locks, Bram's four horns and
+  patches, Saffron's white socks, Onyx's mane), and a collar, a bandana or a scarf as their one piece of
+  dress.
+- The deep colours of this batch are a step lighter in the game models than in the portraits, like batch
+  6's and 7's: Bram's black face, dark patches and horns, Saffron's ginger wool and face, all of Onyx
+  (wool, face, horns, and a scarf of a lighter gold that is plain silk, not the portrait's metal thread),
+  and Astral Crown's indigo face, galaxy hair and cape. Azulejo's golden face, her cheek marks and the top
+  of her guitar are deeper in her portrait too, where the stage's bright light would bleach them to pale
+  butter; the game keeps the gold of her colour row.
+- Nine of this batch are also built a little differently for the game, where slimming would spoil them or
+  they would weigh too much: Urze's long fleece has fewer, fatter locks, kept whole; Astral Crown's galaxy
+  hair is made of fewer, larger curls and her stars of fewer faces; the woolliest (Urze, Bram, Saffron,
+  Onyx, Astral Crown) have fewer, larger curls on the body, which slim to cleaner shapes; the muzzles of
+  Bram, Saffron and Onyx and the blazes of Bram and Saffron are thin parts of their own, like Pogo's; the
+  tile paint on Azulejo's curls and dress and the gold flowers of her shawl are drawn with fewer faces;
+  and three kinds of small part are made of a few pieces of few faces and kept whole, like Truffle's
+  buttons: the gold buttons of Postie's jacket and Captain Brine's coat, the fringes of Postie's and
+  Kepler's scarves, and Urze's sprig of heather, which is also a lighter purple in the game. Urze and
+  Astral Crown, who are made of many small pieces that the phone version cannot slim, are exported at
+  15,200 and 15,500 triangles so that their phone versions stay within budget.
 - Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
@@ -266,5 +306,7 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 6, pilots 071 to 080: the game models under the game's own light and their Blender portraits](style/pilots-batch-6.jpg)
 
 ![Gallery batch 7, pilots 081 to 090: the game models under the game's own light and their Blender portraits](style/pilots-batch-7.jpg)
+
+![Gallery batch 8, pilots 091 to 100: the game models under the game's own light and their Blender portraits](style/pilots-batch-8.jpg)
 
 ![Sheep Devil, pilot 101: his Blender portrait, four sides of the model, and the game model in the game itself: worn on the home island from the front and from the back with the rocket pack on his cape, at Brimstone Mill in Lowfold, and at the wheel of his van in Devil's Due](style/pilot-sheep-devil.jpg)

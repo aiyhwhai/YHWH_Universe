@@ -15,8 +15,8 @@
 // between two colours and never along the edge of a shadow, and lays the
 // tones and their dots from the light. Drawn any other way (a builder
 // thumbnail), a material shades itself in the same two tones.
-import { T } from "../../src/models.js?v=1eea3ae24252";
-import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=31226d36ad4f";
+import { T } from "../../src/models.js?v=97fbca2bf0bf";
+import { keep, kindOf, carry, restyler, patch, createFinisher, finishMaterial, DEPTH_GLSL, NOISE_GLSL, canvasTexture, useStyleSheet } from "../look-common.js?v=5d65933e6b5a";
 
 const INK = "#0f0d18";
 const PAPER = "#fffdf6";
