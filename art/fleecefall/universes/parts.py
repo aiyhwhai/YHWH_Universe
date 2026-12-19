@@ -1,9 +1,9 @@
 # The roster's pilots (21 to 101) are dressed from their written looks: the
 # "traits to keep in every art style" in docs/fleecefall/pilots.json (copied
 # here as pilots.json). This file reads a look; wear.py builds what it names
-# with the universe's own kit, so the same Frost is a chibi in CartoonSheep, a
-# sketch in Hand of YHWH and a half-human ram in The Real Sheep, wearing the
-# same things.
+# with the universe's own kit, so the same Frost is a chibi in CartoonSheep, an
+# anime hero in Hand of YHWH and a half-human ram in The Real Sheep, wearing
+# the same things.
 #
 # A look is a list of clauses ("a red cap on backwards", "an olive mechanic's
 # jumpsuit with a red rag"). Reading one gives two things:

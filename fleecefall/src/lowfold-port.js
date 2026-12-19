@@ -6,7 +6,7 @@
 import { T, make, label, box, cyl, clearIsland } from "./models.js?v=1eea3ae24252";
 import { decorateRocket } from "./looks.js?v=e17ce6bd529e";
 import { gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
-import { t as tr } from "./strings.js?v=e1ea479dd7dc";
+import { t as tr } from "./strings.js?v=410b006c0d88";
 
 export function buildSkyport(save, { drop } = {}) {
   const group = new T.Group();

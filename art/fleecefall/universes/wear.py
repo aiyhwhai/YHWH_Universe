@@ -2,7 +2,7 @@
 # a look, placed from the body builder's anchors with the universe's own kit.
 #
 # Three bodies wear the same pieces: CartoonSheep's chibi and Hand of YHWH's
-# sketch walk on four legs, The Real Sheep stands upright with arms. So a piece
+# anime sheep walk on four legs, The Real Sheep stands upright with arms. So a piece
 # never uses fixed coordinates: hats go on the hat frame (A["hat"]: where the
 # rim sits on that head and how it tilts), clothes are cut to the fleece they
 # cover (rays find its surface), and a held prop goes to the hand or, with no
@@ -114,11 +114,14 @@ class Dresser:
         return d.S.sphere(name, colour, loc, r, scale, rot, cls=cls, seg=11, ring=8)
 
     def fleece(d, name, colour, loc, r, scale=(1, 1, 1), lean=False):
-        """A ball of wool: a puff for the chibi, a wobbly one for the sketch,
-        a lump of locks for the real sheep."""
+        """A ball of wool: a puff for the chibi, a burst of pointed locks for
+        the anime sheep, a lump of locks for the real sheep."""
         # A small puff (a fringe under a hat) needs fewer faces than a beard's;
         # so does one of many (lean).
         small = r < 0.34 * d.hatf["rx"]
+        if d.style == "hand":
+            # Drawn wool breaks into points.
+            return d.S.burst(name, colour, loc, r, scale, fine=not small and not lean, turn=d.rnd.random() * math.tau)
         o = d.S.sphere(name, colour, loc, r, scale, cls="wool", seg=14 if small else (16 if lean else 18), ring=9 if small else (10 if lean else 12))
         if d.style == "real":
             freeze(o)
@@ -294,10 +297,10 @@ class Dresser:
         the part within au (sideways) and av (up and down) of axis; with no
         av, to a round patch of half-angle au."""
         c, r, rot = d.A["face"]
-        k = {"cartoon": 1.018, "hand": 1.03, "real": 1.03}[d.style]
+        k = {"cartoon": 1.018, "hand": 1.02, "real": 1.03}[d.style]
         if d.style == "hand":
-            # The sketch's face is wobbled by hand, so its markings are that
-            # very shape: a true ellipsoid would sink into it in places.
+            # Hand of YHWH's face narrows to the chin, so its markings are that
+            # very shape: a true ellipsoid would stand off it there.
             o = shell(d.A["headobj"], d.S._name(name), d.S.material(colour, cls), c, k)
         else:
             o = sphere(d.S._name(name), d.S.material(colour, cls), c, 1, tuple(r * k), rot, seg=26, ring=16)
@@ -463,11 +466,10 @@ class Dresser:
             d.body.append(d.S.torus("cuff", cuff, path[-1], rr * 1.0, 0.016 * d.f, rot=(path[-1] - path[-2]).to_track_quat("Z", "Y").to_euler(), cls=cls, seg=14, ring=5))
 
     def sew(d, name, fn, nu, nv, colour_at, cls="fabric", to=None):
-        wob = (0.006, 2.0, d.rnd.random() * 50) if d.style == "hand" else None
-        objs = cloth(d.S, name, fn, nu, nv, colour_at, d.thick, cls, wob)
+        objs = cloth(d.S, name, fn, nu, nv, colour_at, d.thick, cls)
         (to if to is not None else d.body).extend(objs)
         d.over.extend(objs)
-        d.wob = wob                  # how this cloth wobbles: what is sewn onto it wobbles with it
+        d.wob = None                 # no universe wobbles its cloth now; what is sewn onto a cloth would wobble with it
         return objs
 
     def stamp(d, objs, spots):
@@ -602,7 +604,7 @@ def _helmet(d, q):
     c = d.col(q["colour"])
     fc, fr, frot = d.A["face"]
     h = d.hatf
-    k = {"cartoon": 1.1, "hand": 1.17, "real": 1.15}[d.style]
+    k = {"cartoon": 1.1, "hand": 1.12, "real": 1.15}[d.style]
     up = d.up_axis()
     cen = fc + up * 0.03 * d.u
     brow = d.hp(0, -1.0, 0.12)
@@ -997,22 +999,14 @@ def _sprouts(d, q):
 def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False, strap=None, big=1.0):
     """Glasses or goggles. where: 'eyes', or 'up' for pushed up on the brow
     (or on the hat, when one is on). Each lens faces the way the face does
-    where it sits: straight ahead on most heads, up and forward on the
-    sketch's leaning bean."""
+    where it sits: straight ahead on most heads, and tilted with the face
+    on a head that leans."""
     S = d.S
     eyes = d.A.get("glasses", d.A["eyes"])
     er = d.A.get("ger", d.er)
     if where == "eyes":
-        if d.style == "hand":
-            cs = []
-            for e in eyes:
-                hit, n = hit_any(d.faces, V(e.x, e.y - 1, e.z), (0, 1, 0), 3)
-                n = n if hit else V(0, -1, 0)
-                cs.append(((hit if hit else e) + n * 0.03, n))
-            er = er * 1.3          # the drawn eye is larger than its anchor
-        else:
-            y = d.A.get("gy", d.A["fy"] - 0.03 * d.k)
-            cs = [(V(e.x, y, e.z), V(0, -1, 0)) for e in eyes]
+        y = d.A.get("gy", d.A["fy"] - 0.03 * d.k)
+        cs = [(V(e.x, y, e.z), V(0, -1, 0)) for e in eyes]
     else:
         # On the brow, lying back along the forehead or the hat.
         t = d.hat_top if d.hat_top is not None else 0.25
@@ -1028,9 +1022,6 @@ def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False
     if where != "eyes":
         w, hgt = w * 0.85, hgt * 0.85
 
-    # Hand of YHWH draws a clear lens over the eyes as its rim alone: its
-    # glass is paint, and the eyes would be lost under it.
-    clear = d.style == "hand" and where == "eyes" and lens_cls == "glass"
 
     def frame_of(n):
         """Rotation whose local y is the lens's facing and local z its up."""
@@ -1039,35 +1030,7 @@ def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False
         x = n.cross(z) * -1
         return Matrix((x, -n, z)).transposed()
     sides = None
-    if single and clear:
-        # The sketch's safety goggles: one loop of the lens's colour drawn
-        # round both eyes and lying on the face, the way a child draws them.
-        c = (cs[0][0] + cs[1][0]) / 2
-        n = (cs[0][1] + cs[1][1]).normalized()
-        M = frame_of(n)
-        X, Z = M.col[0], M.col[2]
-        a, b = abs(cs[1][0].x - cs[0][0].x) / 2 + er * 1.1, er * 1.16
-        face = [d.A["headobj"]]
-        pts, back = [], 0.0
-        for i in range(24):
-            t = math.tau * i / 24
-            cx, sz = math.cos(t), math.sin(t)
-            # A rounded box more than an oval.
-            p = c + X * (a * math.copysign(abs(cx) ** 0.62, cx)) + Z * (b * math.copysign(abs(sz) ** 0.62, sz))
-            hit = None
-            for shrink in (1.0, 0.94, 0.88, 0.8, 0.7):
-                q = c + (p - c) * shrink
-                hit, _ = hit_any(face, q + n * 0.4, -n, 1.0)
-                if hit is not None:
-                    # Where the face has turned away, the loop goes round it
-                    # at the depth of the last of the face.
-                    back = (hit - q).dot(n) - (1 - shrink) * 0.25
-                    break
-            pts.append(p + n * (back + 0.016))
-        rim = tube(S._name("rim"), S.material(lens, "plastic"), pts, 0.017, res=2, sides=8, closed=True)
-        d.head.append(S.finish(rim, "plastic", 0.5))
-        sides = {1: pts[0], -1: pts[12]}
-    elif single:
+    if single:
         # One wide lens across both eyes: safety goggles.
         c = (cs[0][0] + cs[1][0]) / 2
         n = (cs[0][1] + cs[1][1]).normalized()
@@ -1081,9 +1044,8 @@ def _lenses(d, frame, lens, where, shape="round", lens_cls="glass", single=False
             if shape == "star":
                 d.head += d.star("starlens", lens, c, w * 1.25, cls="plastic", axis=n)
                 continue
-            if not clear:
-                d.head.append(S.sphere("lens", lens, c, 1, (w, 0.02 * d.u + 0.004, hgt), M.to_euler(), cls=lens_cls, seg=20, ring=10))
-            d.head.append(S.torus("rim", frame, c, 1, (0.13 if big <= 1 else 0.17) * (1.5 if clear else 1), rot=(M @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler(), scale=(w, hgt, w), cls="metal", seg=22, ring=6))
+            d.head.append(S.sphere("lens", lens, c, 1, (w, 0.02 * d.u + 0.004, hgt), M.to_euler(), cls=lens_cls, seg=20, ring=10))
+            d.head.append(S.torus("rim", frame, c, 1, 0.13 if big <= 1 else 0.17, rot=(M @ Matrix.Rotation(math.pi / 2, 3, "X")).to_euler(), scale=(w, hgt, w), cls="metal", seg=22, ring=6))
         (l, ln), (r, rn) = cs
         mid = (l + r) / 2 + (ln + rn).normalized() * 0.012 * d.u
         d.head.append(S.tube("bridge", frame, [l + V(w * 0.9, 0, hgt * 0.15), mid + V(0, 0, hgt * 0.3), r + V(-w * 0.9, 0, hgt * 0.15)], 0.03 * d.u + 0.003, cls="metal", sides=6, res=3))
@@ -1168,7 +1130,7 @@ def _facepatch(d, q):
     e = d.A["eyes"][1]
     c, r, rot = d.A["face"]
     ax = (V(e.x * 1.25, e.y, e.z) - c)
-    ang = math.atan2(d.er * {"cartoon": 1.45, "hand": 2.1, "real": 1.9}[d.style], max(0.05, (e - c).length))
+    ang = math.atan2(d.er * {"cartoon": 1.45, "hand": 1.5, "real": 1.9}[d.style], max(0.05, (e - c).length))
     d.head.append(d.face_patch("facepatch", d.col(q["colour"], "#fff1dd"), ax, ang))
 
 
@@ -1191,7 +1153,7 @@ def _eyemask(d, q):
     c, rad, rot = d.A["face"]
     mid = (l + r) / 2
     ax = (mid - c)
-    av = math.atan2(d.er * {"cartoon": 1.32, "hand": 1.7, "real": 1.9}[d.style], max(0.05, (l - c).length))
+    av = math.atan2(d.er * {"cartoon": 1.32, "hand": 1.36, "real": 1.9}[d.style], max(0.05, (l - c).length))
     d.head.append(d.face_patch("eyemask", col, ax, math.radians(82), av))
 
 
@@ -1201,8 +1163,8 @@ def _ninjamask(d, q):
     c = d.col(q["colour"] or (top and top["colour"]), "#1d2a6b")
     n, m = d.A["nose"], d.A["mouth"]
     mid = (n + m) / 2
-    k = {"cartoon": (0.0, 0.14, -0.01, 0.275, 0.2, 0.21), "hand": (0.0, 0.085, 0.045, 0.2, 0.15, 0.15), "real": (0.0, 0.075, 0.0, 0.11, 0.115, 0.09)}[d.style]
-    d.head.append(d.ball("ninjamask", c, mid + V(k[0], k[1], k[2]), 1, (k[3], k[4], k[5]), (-0.45, 0, 0) if d.style == "hand" else (0, 0, 0), cls="fabric", fine=True))
+    k = {"cartoon": (0.0, 0.14, -0.01, 0.275, 0.2, 0.21), "hand": (0.0, 0.1, -0.035, 0.228, 0.18, 0.15), "real": (0.0, 0.075, 0.0, 0.11, 0.115, 0.09)}[d.style]
+    d.head.append(d.ball("ninjamask", c, mid + V(k[0], k[1], k[2]), 1, (k[3], k[4], k[5]), cls="fabric", fine=True))
     # The band it hangs from, round the back of the head.
     h = d.hatf
     for e in d.A["ears"]:
@@ -1267,17 +1229,7 @@ def _lashes(d, q):
             continue
         for i, th in enumerate((0.42, 0.82, 1.2)):
             cs, sn = math.cos(th), math.sin(th)
-            if d.style == "hand":
-                # Drawn on the face in ink, from the rim of the eye.
-                pts = []
-                for k in (1.15, 1.6, 2.05):
-                    x, z = e.x + s * 0.066 * cs * k, e.z + 0.074 * sn * k
-                    p, n = d.face_at(x, z)
-                    pts.append(p + n * 0.012)
-                st = d.S.stroke("lash", pts, 0.016, on=d.A["headobj"])
-                if st:
-                    d.head.append(st)
-            elif d.style == "cartoon":
+            if d.style in ("cartoon", "hand"):
                 a = V(e.x + s * er * 0.9 * cs, e.y + er * (0.1 + 0.25 * cs), e.z + er * 1.1 * sn)
                 b = a + V(s * cs, 0.12, sn * 0.9) * er * 0.5
                 c = b + V(s * (cs + 0.5), 0.3, sn * 0.5) * er * 0.24
@@ -1301,7 +1253,7 @@ def _brows(d, q):
         rim = d.hp(0, -1.0, 0.0).z
         lift = min(lift, (rim - 0.3 * er - max(e.z for e in d.A["eyes"])) / er)
     # Spectacles on: the brows bush out over their upper rims.
-    specs = d.has("shades") and d.style != "hand"
+    specs = d.has("shades")
     gy = d.A.get("gy", d.A["fy"] - 0.03 * d.k)
     for e in d.A["eyes"]:
         s = 1 if e.x > 0 else -1
@@ -2121,7 +2073,7 @@ def _cape(d, q):
         # A cape goes over the clothes: where a garment lies on the back the
         # cape is cut to the garment, not to the fleece under it.
         under = [o for o in d.over if o is not None and o.type == "MESH" and o.name.split(".")[0] in ("garment", "pants", "skirt")]
-        clear = d.thick * 0.5 + (0.016 if d.style == "hand" else 0.006) - off
+        clear = d.thick * 0.5 + 0.006 - off
         R, last = [], None
         for j in range(nv + 1):
             y = y0 + (y1 - y0) * j / nv
@@ -2547,7 +2499,7 @@ def _shell(d, q):
         r = R * v * (1 + 0.05 * math.cos(a * 11))
         return base + V(math.sin(a) * r * wide, lean * r * math.cos(a) + 0.1 * R * (1 - math.cos(a * 0.8)) * -1, math.cos(a) * r)
     tints = ["#f6d8e8", "#e2dcf8", "#d8eef6", "#f6ecd8"]
-    d.body += cloth(d.S, "shell", fan, 22, 5, lambda i, j: tints[(i // 2) % len(tints)], 0.03 * d.f, "paint", (0.006, 2.0, 7.0) if d.style == "hand" else None)
+    d.body += cloth(d.S, "shell", fan, 22, 5, lambda i, j: tints[(i // 2) % len(tints)], 0.03 * d.f, "paint")
     d.body.append(d.ball("shellhinge", shade(c, 1, 0.92), base, 0.11 * (d.f if not d.up else 0.75), cls="paint"))
 
 
@@ -2777,7 +2729,8 @@ def _leafglider(d, q):
         base, tip, W = V(0.0, 0.72, d.cr.z - 0.06), V(0.0, -0.22, d.cr.z + 0.3), 0.85
         hold = d.side + V(0, 0, 0.1)
     else:
-        z = d.cr.z + 0.34 * d.u
+        # (Hand of YHWH's hair stands up off the crown: the leaf clears its points.)
+        z = d.cr.z + (0.34 + (0.36 if d.style == "hand" and d.C.get("tuft", d.wool) else 0.0)) * d.u
         base, tip, W = V(0, d.B.y + d.bs.y * 1.05, z - 0.5 * d.f), V(0, d.H.y - d.hs.y * 0.9, z), 1.25 * d.w
         hold = d.A.get("top", d.B + V(0, 0, d.bs.z))
     ax = tip - base
@@ -3078,6 +3031,9 @@ def _hair(d, q):
         return
     if d.hat in ("cap", "beanie", "bucket", "flightcap", "helmet", "hood", "widehat", "cone", "tricorn"):
         return
+    if d.style == "hand" and (kind == "mohawk" or (kind == "mane" and "curls" not in q["clause"].split()) or (kind == "tuft" and "cord" not in q["mods"] and {"quiff", "topknot"} & set(q["clause"].split()))):
+        # Hand of YHWH wears these as its hair: the head was built with them (sheep.hand_sheep).
+        return
     if kind == "mane":
         _mane(d, q, c)
     elif kind == "tuft" and "cord" in q["mods"]:
@@ -3309,14 +3265,23 @@ def _strip_hidden(d):
         wool.data.update()
     bm.free()
     axis = (lambda c: V(0, 0.02, c.z)) if d.up else (lambda c: V(0, c.y, d.B.z))
+
+    def covered(c):
+        n = (c - axis(c)).normalized()
+        return hit_any(cover, c + n * 0.5, -n, 0.495)[0] is not None
     keep = []
     for o in d.body:
         if o is not None and o is not wool and o not in cover and o.name.split(".")[0] == "curl":
-            mw = world_matrix(o)
-            c = sum((mw @ v.co for v in o.data.vertices), Vector()) / max(1, len(o.data.vertices))
-            n = (c - axis(c)).normalized()
-            hit, _ = hit_any(cover, c + n * 0.5, -n, 0.495)
-            if hit is not None:
+            if "ff_on" in o:
+                # A lock that stands off the fleece: it goes if cloth covers
+                # the fleece anywhere along where it lies (its point would
+                # come through the cloth; its own middle is outside it).
+                q = list(o["ff_on"])
+                at = [V(*q[i:i + 3]) for i in range(0, len(q), 3)]
+            else:
+                mw = world_matrix(o)
+                at = [sum((mw @ v.co for v in o.data.vertices), Vector()) / max(1, len(o.data.vertices))]
+            if any(covered(c) for c in at):
                 bpy.data.objects.remove(o, do_unlink=True)
                 continue
         keep.append(o)
@@ -3326,7 +3291,7 @@ def _strip_hidden(d):
 # The triangles a pilot may have in each universe (run.py's budgets), and how
 # far its fleece may be thinned to stay inside them.
 BUDGET = {"cartoon": 16000, "hand": 16000, "real": 24000}
-FLOOR = {"cartoon": 4200, "hand": 3400, "real": 7600}
+FLOOR = {"cartoon": 4200, "hand": 500, "real": 7600}
 
 
 def dress(S, A, C, P, style):

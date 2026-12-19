@@ -1275,8 +1275,8 @@ export default Object.freeze({
   "Glossy candy colours, soft light and the cast as you first met them.": "Cores brilhantes de rebuçado, luz suave e o elenco tal como o conheceste.",
   "Cel-shaded cartoon": "Desenho animado cel-shaded",
   "Bold outlines, flat bright colour and bouncy chibi sheep, like a Saturday-morning cartoon.": "Contornos grossos, cores vivas e planas e ovelhas chibi saltitantes, como um desenho animado de sábado de manhã.",
-  "Hand-drawn": "Desenhado à mão",
-  "Ink and watercolour on warm paper. Lines that wobble, washes that bleed, a world drawn by hand.": "Tinta e aguarela sobre papel quente. Linhas que tremem, aguadas que escorrem, um mundo desenhado à mão.",
+  "Hand-drawn anime": "Anime desenhado à mão",
+  "Bold ink lines, flat cel colour and halftone dots, with speed lines when you fly. An anime drawn by hand on a comic page.": "Traço forte a tinta, cores planas e pontos de retícula, com linhas de velocidade quando voas. Um anime desenhado à mão numa página de banda desenhada.",
   "Realistic 3D": "3D realista",
   "Real fleece, real light and brushed metal, like a nature film shot on a floating island.": "Lã verdadeira, luz verdadeira e metal escovado, como um documentário de natureza filmado numa ilha flutuante.",
 });

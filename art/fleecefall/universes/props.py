@@ -214,11 +214,9 @@ def build_rocket(S, st):
         fl = [lathe("flame", S.material("#ff9a1a", "glow"), [(0.55, 0.05), (0.62, -0.25), (0.48, -0.8), (0.22, -1.4), (0.0, -1.75)], 16),
               lathe("flamecore", S.material("#fff1a0", "glow"), [(0.32, 0.04), (0.34, -0.2), (0.2, -0.6), (0.0, -0.95)], 12)]
     elif st == "hand":
-        hull = lathe("hull", paint, [(0.0, 0.55), (0.7, 0.6), (0.92, 1.0), (0.96, 2.0), (0.9, 3.1), (0.82, 3.6), (0.0, 3.62)], 20, jit=0.04, seed=2)
-        jitter(hull, 0.03, 0.8, 4)
+        hull = lathe("hull", paint, [(0.0, 0.55), (0.7, 0.6), (0.92, 1.0), (0.96, 2.0), (0.9, 3.1), (0.82, 3.6), (0.0, 3.62)], 28)
         p.add(hull)
-        nose = lathe("nose", S.material("#a63d40", "paint"), [(0.84, 3.55), (0.8, 3.9), (0.55, 4.55), (0.2, 5.1), (0.0, 5.3)], 16, jit=0.05, seed=5)
-        nose.rotation_euler = (0.05, 0.03, 0)
+        nose = lathe("nose", S.material("#a63d40", "paint"), [(0.84, 3.55), (0.8, 3.9), (0.55, 4.55), (0.2, 5.1), (0.0, 5.3)], 28)
         p.add(nose)
         p.ball("#e2c25e", (0.06, 0.12, 5.34), 0.12, cls="glow")
         # Patches riveted on, and the rivets drawn in ink.
@@ -235,11 +233,10 @@ def build_rocket(S, st):
         for i in range(3):
             a = i / 3 * math.tau + math.pi / 2 + 0.08
             fin = plate("fin", S.material("#a63d40", "paint"), [(0.0, 0.0), (0.7, -0.4), (0.78, 0.25), (0.22, 1.35), (0.0, 1.5)], 0.08)
-            jitter(fin, 0.03, 1.2, i)
             fin.location = (math.cos(a) * 0.86, math.sin(a) * 0.86, 0.45)
             fin.rotation_euler = (0, 0.04, a)
             p.add(fin)
-        p.add(lathe("bell", S.material("#3c3b52", "metal"), [(0.38, 0.6), (0.44, 0.45), (0.56, 0.12), (0.6, 0.05)], 14, jit=0.04))
+        p.add(lathe("bell", S.material("#3c3b52", "metal"), [(0.38, 0.6), (0.44, 0.45), (0.56, 0.12), (0.6, 0.05)], 20))
         # A paper-cut flame: three crossed flame cards.
         fl = []
         for i in range(3):
@@ -387,7 +384,6 @@ def build_garage(S, st):
     elif st == "hand":
         p.box("#e8d9b5", (0, 0.1, 1.2), (3.9, 3.1, 2.4), rot=(0, 0.01, 0.01), cls="wood")
         roof = cyl("vault", S.material("#a63d40", "paint"), (0, 0.1, 2.4), 2.1, 3.5, rot=(math.pi / 2, 0, 0.02), seg=16, scale=(1, 0.66, 1))
-        jitter(roof, 0.05, 0.6, 3)
         p.add(roof)
         for i in range(9):
             a = math.pi * i / 8
@@ -560,7 +556,6 @@ def build_kit(S, st):
         elif st == "hand":
             o = ico("stone", mat("HY stone", white, rough=1.0, kind="stone"), (0, 0, 0.05), 0.14, 1, sq)
             freeze(o)
-            jitter(o, 0.02, 5, i)
         else:
             o = ico("stone", mat("RS stone", white, rough=0.9, kind="stone"), (0, 0, 0.05), 0.14, 3, sq)
             freeze(o)
@@ -704,9 +699,6 @@ def build_piece(S, st, pid):
     elif pid == "cottage":
         p.box(cream, (0, 0, 1.0), (2.6, 2.2, 2.0), cls="wood" if st != "real" else "stone")
         roof = cyl("roof", S.material(C("#ff6a5a", "#a63d40", "#7a3a2a"), "wood"), (0, 0, 2.6), 2.1, 1.4, 0.02, seg=4, rot=(0, 0, math.pi / 4))
-        if st == "hand":
-            freeze(roof)
-            jitter(roof, 0.06, 0.8, 9)
         p.add(roof)
         p.box(trunk, (0, -1.11, 0.65), (0.7, 0.06, 1.3), cls="wood")
         for x in (-0.85, 0.85):
@@ -924,13 +916,19 @@ def preview(st, objs, path, dist=None):
     lo, hi = bounds([o for o in objs if o.type == "MESH"] or objs)
     c = (lo + hi) / 2
     size = max((hi - lo).length, 0.5)
-    run.preview_stage(st, target=tuple(c), dist=dist or size * 1.6)
-    render(path)
+    # FF_PREVIEW=<pixels>,<samples>: smaller, quicker check renders (as for pilots).
+    px, smp = (int(v) for v in os.environ.get("FF_PREVIEW", "900,48").split(","))
+    run.preview_stage(st, target=tuple(c), dist=dist or size * 1.6, w=px, h=px, samples=smp)
+    run.shoot(st, path)
 
 
 def export_one(st, key, fn, budget=12000, do_preview=False):
     reset()
     S = KITS[st](seed=len(key) * 7 + 1)
+    if st == "hand":
+        # Hand of YHWH's colours in this file were picked as pigments, for
+        # paper. Its kit brings them up to cel paint: fuller and a little lighter.
+        S.lift = (1.4, 1.1)
     res = fn(S, st)
     meta = {}
     if res is None:

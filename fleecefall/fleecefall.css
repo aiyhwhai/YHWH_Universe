@@ -2122,8 +2122,8 @@ code.mint {
   background: radial-gradient(circle at 50% 40%, #8fc2ff, #3f6dff);
 }
 #universeVeil[data-to="hand-of-yhwh"] {
-  background: #f1e6cc;
-  color: #2a2546;
+  background: repeating-conic-gradient(from 0deg at 50% 46%, #1b50d8 0 7deg, #2a67ee 7deg 12deg);
+  color: #fffdf6;
 }
 #universeVeil[data-to="real-sheep"] {
   background: radial-gradient(circle at 50% 30%, #f6d6a6, #3a4a5c 70%);
