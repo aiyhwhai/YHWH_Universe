@@ -253,7 +253,7 @@ export function createLook({ phone, reducedMotion, universe }) {
          vec2 k = vec2(cos(a), sin(a));
          float fr = floor(uTime * 12.0);
          float n = ffNoise2(k * 31.0 + fr * 5.3) * 0.62 + ffNoise2(k * 83.0 - fr * 3.1) * 0.38;
-         float start = 0.95 - 0.43 * uSpeed + 0.3 * (ffNoise2(k * 11.0 + fr * 1.7) - 0.5);
+         float start = 0.95 - 0.36 * uSpeed + 0.3 * (ffNoise2(k * 11.0 + fr * 1.7) - 0.5);
          float w = smoothstep(start, start + 0.4, rr);
          float gate = 0.74 - 0.13 * uSpeed - 0.09 * w;
          float streak = smoothstep(gate, gate + 0.02, n) * step(0.001, w);
@@ -392,9 +392,11 @@ export function createLook({ phone, reducedMotion, universe }) {
     lastCamera = camera;
     pace += (speed - pace) * Math.min(1, 7 * step);
     // A walk (6.4 m/s) draws none and a sprint (9.2) a few, from the
-    // corners; a car in town or a fall draws those and little more, and only
-    // real speed, a race or a long dive, fills the edge of the frame.
-    const want = reducedMotion ? 0 : pace < 16 ? 0.35 * Math.max(0, (pace - 7.6) / 8.4) : 0.35 + 0.65 * Math.min(1, (pace - 16) / 29);
+    // corners; a car in town or a fall draws those and little more. A race
+    // (30 to 60 m/s) lines the sides of the frame and leaves the road ahead
+    // clear, and only its fastest moments, a speed pad or a long dive, draw
+    // the whole burst.
+    const want = reducedMotion ? 0 : pace < 16 ? 0.35 * Math.max(0, (pace - 7.6) / 8.4) : pace < 60 ? 0.35 + 0.45 * ((pace - 16) / 44) : 0.8 + 0.2 * Math.min(1, (pace - 60) / 40);
     rush += (want - rush) * Math.min(1, (want > rush ? 6 : 3) * step);
     if (!(rush > 0.004)) rush = 0;
     return rush;
