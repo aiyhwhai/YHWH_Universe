@@ -294,7 +294,9 @@ def acc_paper_plane(ctx, yaw=0.25, pitch=5.0, roll=22.0, L=1.90, ahead=1.00, W=0
     cf = 0.085; beta = dihedral/(W - cf)
 
     def on(u, v, off=0.005):
-        """A point just over a wing's top."""
+        """A point just over a wing's top. What is printed lies in three layers, the fold lines
+        lowest, the dashes over them and the stripes on top: in one layer their faces shared a
+        plane where they cross, and a renderer may draw either face there."""
         return P(u, v, beta*(abs(v) - cf*(1.0 - u/L)) + off)
 
     def quad(b_, pts, mi=0):
@@ -311,13 +313,14 @@ def acc_paper_plane(ctx, yaw=0.25, pitch=5.0, roll=22.0, L=1.90, ahead=1.00, W=0
         nx, ny = -W/ln, -sg*L/ln
 
         def E(t, d, sg=sg, nx=nx, ny=ny):
-            return on(L*t + nx*d, sg*W*(1.0 - t) + ny*d)
+            return on(L*t + nx*d, sg*W*(1.0 - t) + ny*d, 0.007)
         for k in range(ns_):
             t0 = 0.035 + 0.86*(k + 0.10)/ns_; t1 = 0.035 + 0.86*(k + 0.60)/ns_; sl = 0.86*0.30/ns_
             quad(sb, [E(t0, 0.012), E(t1, 0.012), E(t1 + sl, 0.012 + bw), E(t0 + sl, 0.012 + bw)], k % 2)
         # two fold lines from the nose
         for fv in (0.36, 0.66):
-            quad(ib, [on(0.02, sg*(W*fv - 0.007)), on(0.02, sg*(W*fv + 0.007)), on(L*0.93, sg*(W*fv*0.07 + 0.004)), on(L*0.93, sg*(W*fv*0.07 - 0.004))], 1)
+            quad(ib, [on(0.02, sg*(W*fv - 0.007), 0.003), on(0.02, sg*(W*fv + 0.007), 0.003), on(L*0.93, sg*(W*fv*0.07 + 0.004), 0.003),
+                      on(L*0.93, sg*(W*fv*0.07 - 0.004), 0.003)], 1)
     f2_obj(pfx + ' ' + name + ' print', ib, [f2_mat(pfx + ' ' + name + ' ink', ink, rough=0.6), f2_mat(pfx + ' ' + name + ' fold', shade, rough=0.7)],
            root, coll, smooth=False)
     f2_obj(pfx + ' ' + name + ' stripes', sb, [f2_mat(pfx + ' ' + name + ' red', red, rough=0.6), f2_mat(pfx + ' ' + name + ' blue', blue, rough=0.6)],
@@ -687,8 +690,9 @@ def acc_treasure_chest(ctx, at=(0.34, 0.70), yaw=-0.55, W=0.48, Dp=0.34, Hh=0.26
     wb = bmesh.new(); gb = bmesh.new(); jb = bmesh.new(); cb = bmesh.new()
     # the box: its front in the plane U, Z, facing Fw
     c_prism(wb, c_poly('rrect', w=W*0.5, h=Hh*0.5, r=0.02), Dp, O + Z*(Hh*0.5), U, Z, Fw, bevel=0.012)
+    # the straps stand a little proud of the bands they cross: at one depth their faces shared a plane, and a renderer may draw either face there
     for u in (-W*0.5 + 0.045, W*0.5 - 0.045):
-        c_prism(gb, c_poly('rrect', w=0.036, h=Hh*0.5 + 0.008, r=0.008), Dp + 0.020, O + U*u + Z*(Hh*0.5), U, Z, Fw, bevel=0.006)
+        c_prism(gb, c_poly('rrect', w=0.036, h=Hh*0.5 + 0.008, r=0.008), Dp + 0.028, O + U*u + Z*(Hh*0.5), U, Z, Fw, bevel=0.006)
     c_prism(gb, c_poly('rrect', w=W*0.5 + 0.008, h=0.026, r=0.008), Dp + 0.020, O + Z*(Hh - 0.022), U, Z, Fw, bevel=0.006)
     c_prism(gb, c_poly('rrect', w=W*0.5 + 0.008, h=0.022, r=0.008), Dp + 0.020, O + Z*0.024, U, Z, Fw, bevel=0.006)
     c_prism(gb, c_poly('rrect', w=0.050, h=0.060, r=0.014), 0.022, O + Fw*(Dp*0.5 + 0.012) + Z*(Hh*0.62), U, Z, Fw, bevel=0.005)
@@ -1061,9 +1065,9 @@ def acc_fado_guitar(ctx, at=(0.67, -0.14, 0.86), neck=(0.0, 0.86, 0.50), face=(1
         f2_obj(pfx + ' ' + name + tag, b_, [m], root, coll)
 
 
-def acc_petals(ctx, color='#E0202A', deep='#B40E18', seed=94, name='Petals',
-               at=((0.30, -1.02, 1.86), (0.20, 0.98, 2.30), (0.45, 1.04, 1.44), (0.50, -0.98, 0.74), (0.35, 0.92, 0.62), (0.15, -0.72, 2.66),
-                   (0.40, 0.55, 2.78))):
+def acc_carnation_petals(ctx, color='#E0202A', deep='#B40E18', seed=94, name='Petals',
+                         at=((0.30, -1.02, 1.86), (0.20, 0.98, 2.30), (0.45, 1.04, 1.44), (0.50, -0.98, 0.74), (0.35, 0.92, 0.62),
+                             (0.15, -0.72, 2.66), (0.40, 0.55, 2.78))):
     """Azulejo: carnation petals on the air round her, for the stills."""
     root, coll, pfx, BP = ctx['root'], ctx['coll'], ctx['pfx'], ctx['BP']
     rnd = random.Random(seed)
@@ -1105,7 +1109,7 @@ CAST['Azulejo'] = ga_cast('Azulejo', 273, arm_l=ARM_FADO_L, arm_r=ARM_FADO_R, cr
                                ('acc_lace_shawl', dict()),
                                ('acc_fado_guitar', dict(top='#C87A00')),
                                ('ga_leg_wool', dict()),
-                               ('acc_petals', dict())])
+                               ('acc_carnation_petals', dict())])
 CAST['Azulejo']['wool'] = GA_CREAM
 
 
@@ -1505,7 +1509,8 @@ def acc_metal_ears(ctx, color=ORBIT_YELLOW, steel='#C9CED6', dark='#2A2630', at=
         ga_dome(sb, Hc + Wn*h, Wn, 0.050, flat=0.36, seg=14, rows=6)
         for q in (0.0, math.pi/2):
             Uq = D*math.cos(q) + V*math.sin(q); Vq = Wn.cross(Uq)
-            c_prism(kb, c_poly('rrect', w=0.034, h=0.0065, r=0.005), 0.008, Hc + Wn*(h + 0.050*0.36 - 0.001), Uq, Vq, Wn)
+            # the second slot of the cross is a little deeper than the first, so that their faces share no plane where they cross
+            c_prism(kb, c_poly('rrect', w=0.034, h=0.0065, r=0.005), 0.009 if q else 0.008, Hc + Wn*(h + 0.050*0.36 - 0.001), Uq, Vq, Wn)
         for t in (0.46, 0.80):
             ga_dome(sb, Hc + D*(L*t) + Wn*(T*0.5), Wn, 0.019, flat=0.45, seg=10, rows=4)
     for b_ in (yb, sb, kb):
@@ -1863,7 +1868,8 @@ def acc_thruster_flames(ctx, cols=('#1238FF', '#1C9CFF', '#9CE4FF'), L=0.16, R=0
         Cn = Vector((BP['foot_dx'], s*BP['leg_y']*1.04, BP['lift'] + 0.012))
         for i, b_ in enumerate(bms):
             k = 1.0 - 0.27*i; Lk = L*(0.62 + 0.19*i)
-            c_lathe(b_, [(0.0, 0.0), (0.0, R*k), (-Lk*0.30, R*k*0.86), (-Lk*0.70, R*k*0.42), (-Lk, 0.0)], 14, c_frame_m4(Cn, Z))
+            # each inner flame starts a little lower than the one round it, so that their flat tops share no plane
+            c_lathe(b_, [(0.0, 0.0), (0.0, R*k), (-Lk*0.30, R*k*0.86), (-Lk*0.70, R*k*0.42), (-Lk, 0.0)], 14, c_frame_m4(Cn - Z*(0.003*i), Z))
     for i, b_ in enumerate(bms):
         bmesh.ops.recalc_face_normals(b_, faces=b_.faces[:])
         f2_obj(pfx + ' ' + name + ' %d' % i, b_, [c_glossy(pfx + ' ' + name + ' %d' % i, '#040A2A', rough=0.6, coat=0.0, emit=cols[i], es=es*(1.0 + 0.25*i), spec=0.0)], root, coll)
@@ -2323,12 +2329,12 @@ CAST['Bram']['wool'] = ga_jacob_wool
 # ---- Saffron
 
 SAFFRON_LIFT = 0.26
-GA_GINGER = ('#9C4210', '#B0521A', '#8A3A0C', '#BA6020')
+GA_RUSSET = ('#9C4210', '#B0521A', '#8A3A0C', '#BA6020')
 ARM_LEAP_R = [(0.02, -0.40, 1.24), (0.08, -0.76, 1.16), (0.16, -0.98, 1.12)]
 ARM_HAIL_L = [(0.02, 0.40, 1.24), (0.14, 0.78, 1.30), (0.22, 0.86, 1.58)]
 
 
-def ga_sock_wool(ends, r=0.19, low=None, sock=('#FBF4EA', '#FFFFFF', '#F2E8DA'), pal=GA_GINGER):
+def ga_sock_wool(ends, r=0.19, low=None, sock=('#FBF4EA', '#FFFFFF', '#F2E8DA'), pal=GA_RUSSET):
     """A palette by position: ginger curls, and white ones within r of each of `ends` and below
     the height `low` (Saffron's white socks: the ends of her arms, and the two lowest rings of
     curls on each leg)."""
@@ -2483,7 +2489,7 @@ def acc_patch_bib(ctx, z=1.35, R=0.50, W=0.504, pad=0.135, g=0.0105, Rn=0.43, co
     f2_obj(pfx + ' ' + name + ' star', sb, [f2_mat(pfx + ' ' + name + ' star', '#FFFFFF', rough=0.6, sheen=0.2)], root, coll)
 
 
-def acc_lamb_tail(ctx, keys=((-0.46, 0.0, 0.60), (-0.56, 0.0, 0.64), (-0.63, 0.0, 0.72), (-0.66, 0.0, 0.81)), r=(0.105, 0.060), pal=GA_GINGER,
+def acc_lamb_tail(ctx, keys=((-0.46, 0.0, 0.60), (-0.56, 0.0, 0.64), (-0.63, 0.0, 0.72), (-0.66, 0.0, 0.81)), r=(0.105, 0.060), pal=GA_RUSSET,
                   tip=('#E2A868', '#EAB87C'), seed=79, name='Tail'):
     """Saffron: a lamb's tail: a tuft of ringlets that turns up at the end, paler at its tip. It
     stays below where a jetpack sits."""
@@ -2568,7 +2574,10 @@ def acc_butterfly(ctx, at=(0.30, 0.86, 1.86), size=0.105, face=(0.90, -0.25, 0.3
     S = size
     for sg in (1, -1):
         Ax = (Sd*sg*math.cos(open_a) + Wn*math.sin(open_a)).normalized()       # the wing's own "out", lifted toward the viewer
-        for (cu, cv, ru, rv, rot) in ((0.56, 0.30, 0.56, 0.42, 0.45), (0.44, -0.34, 0.42, 0.36, -0.50)):
+        Nw = (Wn*math.cos(open_a) - Sd*sg*math.sin(open_a)).normalized()       # the way the wing's top looks
+        # The hind wing lies a little under the fore wing: in one plane, where the two overlap,
+        # a renderer may draw either one, and the orange edge of one broke up over the other.
+        for (cu, cv, ru, rv, rot, under) in ((0.56, 0.30, 0.56, 0.42, 0.45, 0.0), (0.44, -0.34, 0.42, 0.36, -0.50, 0.005)):
             n = 18; rings = []
             for f in (1.0, 0.72, 0.38):
                 ring = []
@@ -2576,9 +2585,9 @@ def acc_butterfly(ctx, at=(0.30, 0.86, 1.86), size=0.105, face=(0.90, -0.25, 0.3
                     a = TAU*k/n
                     u = ru*f*math.cos(a); v = rv*f*math.sin(a)
                     uu = cu + u*math.cos(rot) - v*math.sin(rot); vv = cv + u*math.sin(rot) + v*math.cos(rot)
-                    ring.append(wb.verts.new(C + Ax*(uu*S) + Up*(vv*S)))
+                    ring.append(wb.verts.new(C + Ax*(uu*S) + Up*(vv*S) - Nw*under))
                 rings.append(ring)
-            cen = wb.verts.new(C + Ax*(cu*S) + Up*(cv*S))
+            cen = wb.verts.new(C + Ax*(cu*S) + Up*(cv*S) - Nw*under)
             for q in range(2):
                 for k in range(n):
                     wb.faces.new((rings[q][k], rings[q][(k + 1) % n], rings[q + 1][(k + 1) % n], rings[q + 1][k])).material_index = 1 if q == 0 else 0
@@ -2596,7 +2605,7 @@ def acc_butterfly(ctx, at=(0.30, 0.86, 1.86), size=0.105, face=(0.90, -0.25, 0.3
     f2_obj(pfx + ' ' + name + ' body', bb, [f2_mat(pfx + ' ' + name + ' body', body, rough=0.6)], root, coll)
 
 
-CAST['Saffron'] = ga_cast('Saffron', 278, iris='#7A4A1E', arm_l=ARM_HAIL_L, arm_r=ARM_LEAP_R, crown_pal=list(GA_GINGER),
+CAST['Saffron'] = ga_cast('Saffron', 278, iris='#7A4A1E', arm_l=ARM_HAIL_L, arm_r=ARM_LEAP_R, crown_pal=list(GA_RUSSET),
                           body=dict(lift=SAFFRON_LIFT, tail=(-0.44, 0.0, 0.66), curl_n=300, curl_r=(0.045, 0.072), puff_r=(0.11, 0.15), lump=0.20, freq=2.6),
                           head=dict(k=1.10, crown_n=300, crown_r=(0.065, 0.095),
                                     forelock=[((0.55, 0.0, 0.83), 0.100), ((0.48, 0.14, 0.86), 0.085), ((0.48, -0.13, 0.87), 0.090)]),
@@ -2637,7 +2646,7 @@ def ga_silk(name, color, rough=0.42, metal=0.85, sheen=0.08, spec=0.5):
     return m
 
 
-def ga_tassel(bm, cb, E, A, k=1.0, flutes=12):
+def ga_fluted_tassel(bm, cb, E, A, k=1.0, flutes=12):
     """A tassel hanging from E along A: a round head, a bound neck (cb) and a fluted skirt of
     threads that opens a little toward its cut end."""
     A = Vector(A).normalized()
@@ -2685,7 +2694,7 @@ def acc_silk_scarf(ctx, color='#B0700C', dark='#6E4606', z=1.37, R=0.455, r=0.06
             E.x = max(E.x, loc.x + 0.040)
         path = catmull_open([K + Vector((0.02, dy*0.3, -0.02)), K.lerp(E, 0.5) + Vector((0.035, 0.0, 0.0)), E], 6)
         ga_band(bm, path, [0.085 - 0.050*i/(len(path) - 1.0) for i in range(len(path))], 0.014, Vector((0.25, 1.0, 0.0)))
-        ga_tassel(tb, cb, E, (dx*0.25, dy*0.25, -1.0))
+        ga_fluted_tassel(tb, cb, E, (dx*0.25, dy*0.25, -1.0))
     # the long end, flying
     keys, w0, w1 = cape
     path = catmull_open([K] + [K + Vector(o) for o in keys], 3 if lite else 6)

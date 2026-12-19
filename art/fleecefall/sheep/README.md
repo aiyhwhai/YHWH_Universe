@@ -26,7 +26,8 @@ builder.
 | `lowfold.py` | Lowfold's pilot, number 101 (part 32), loaded after `gallery_b6.py`: Sheep Devil, the wool baron of Brimstone Mill, in the look the three art universes share (`art/fleecefall/universes/sheep.py`), built in the gallery's own style: crimson curls, a dark face with a smirk, yellow eyes with slit pupils under heavy lids and mean brows, tall glossy black horns hooked in at a round tip, a black goatee, a black cape with gold piping and a high collar, a gold chain with a bobbin of his own red wool for a medallion, a rolled contract with a wax seal in one hoof, and a whip tail that ends in an arrowhead. Also what came with him: slit eyes (`lf_slit_eyes`), a pilot's own copy of the wool for a deep fleece (`lf_rich_wool`) and game models with more moving parts than a head (`GLB_NODES`), all below |
 | `gallery_b7.py` | Gallery batch 7 (81 to 90), the sweet shop and the band (part 33), loaded after `lowfold.py`, whose own-wool helper its deep fleeces use: Taffy's candy-floss curls, candy-cane ram horns, lashes, eye sparkles and freckles, two swirl lollipops and two wrapped sweets in her curls, mint overalls with rolled legs and peppermint buttons, and a ribbon of pulled taffy between her hooves; Sorbet's fleece in three scoops, waffle-cone hat on a cap of dripping icing with sprinkles, closed eyes, cherry earring, striped bow tie, puff tail, and a sundae in a footed glass with a wafer and two wafer rolls; Mac's ginger curls and long forelock, cap worn backwards with a tuft through its gap, bold brows, open bomber jacket with ribbing, wind scarf with two tails, the giant macaron he rides and two small ones with crumbs; Truffle's cocoa curls, striped ram horns, handlebar moustache, pleated toque, double-breasted chef's coat with chocolate buttons, neckerchief, balloon whisk, copper bowl of molten chocolate and a flung ribbon of chocolate; Boba's cream curls studded with tapioca pearls, tea leaf on a stem, lashes and eye sparkles, brown ears, a bubble-tea cup worn round the middle with cream swirls, pearls and a rolled rim, a fat straw and leaping tea; Pogo's red mop with tufts, ears standing up, cream muzzle patch on a brown face, closed eyes and two front teeth, striped sweatband, tracksuit jacket with a chest panel, a bolt and striped sleeves, striped trousers, and the pogo stick; Tempo's side-swept curls with a pink streak, eyes squeezed shut, tongue out, headphones, bomber jacket, DJ deck on a strap with a record, pads and knobs, and music notes; Riff's mohawk, ridged silver ram horns, closed eyes, ear rings, studded leather waistcoat, woolly legs and flying-V guitar; Aria's blonde curls and side lock, orchid, closed lilac lids with lashes, pearl drops and two strands of pearls, sequined gown with a belled hem, sash with a bow, wool cuffs, broadcast microphone on its stand and golden notes; Tambor's cream curls, gold star freckles, shako with a peak, a cord, a rosette and a rainbow plume, bandsman's tunic with buttons, cords, epaulettes and drum straps, marching snare drum with rope swags, two sticks and confetti. Also the helpers they share (a brown skin for the stage's bright light, a muzzle patch, music notes, striped bands and bows, a bomber jacket with a panel and striped sleeves, wool parts in colours of their own), the game-only settings and the per-pilot triangle count (both below) |
 | `gallery_b8.py` | Gallery batch 8 (91 to 100), the islanders and the cosmic legends (part 34), loaded after `gallery_b7.py`: Postie's cream curls, wink and freckles, postal cap with a leather band, gold wings and a short peak, jacket with gold buttons and yellow piping, fringed scarf with two flying ends, mailbag of stamped letters, love letter with a heart and the paper plane he rides; Captain Brine's ridged horns, tricorn bound in gold with a plume of five feathers, eye patch, gold tooth, braided mint beard with beads, striped shirt, coat with gold edges and buttons, spyglass and treasure chest of coins and gems; Azulejo's golden face, curls painted with tile flowers, carnation, belled dress with tile flowers, sprigs and a wave at the hem, sash with a bow, lace shawl with gold flowers, a brooch and a long fringe, Portuguese guitar and falling petals; Kepler's round gold glasses, brown ear tips, capelet with gold constellations (Aries, the Northern Crown and the Little Dipper), scarf, bow tie with a star, brass telescope on a wooden tripod with a planet in its lens, and surprise marks; Orbit's screen face with pixel eyes and a smile, curls round the screen, riveted metal ears, spring antenna, egg-shaped shell, tool belt with a pouch, a spanner and a gear badge, bellows arms and legs, gripper hand, horseshoe-magnet hand with the nut it pulls, thruster hooves and their flames; Urze's swept horns, lashes, long fleece in hanging locks, locks behind the ears, woven collar with diamonds, brass bell, sprig of heather and heather tufts; Bram's patched Jacob fleece, white blaze and muzzle on a black face, two curled and two tall ridged horns, leather collar with a buckle and compass medallion; Saffron's ginger ringlets with white socks, blaze and muzzle, pricked ears, bandana with a patchwork bib (gingham, two flower prints, denim and a star) and two flying ends, lamb's tail, crocuses and butterfly; Onyx's black fleece and mane, great ridged horns, grey muzzle, and silk scarf with a knot, two tasselled ends and a long flying end; Astral Crown's galaxy hair (locks of curls, and curls webbed between them, running through seven colours and strewn with stars), indigo face with star freckles and a brow star, pearl horns with gold rings, a gold spine and tip beads, star crown with a halo, mantle with a colour ramp, a lining, gold trim and stars, heart breastplate with a gem, clasps and cords, gold bands, and three planets on two orbit rings. Also the helpers they share (a silk and a pearl material, a keyhole blaze, a wool palette by position for socks and patches, and for the stills a dark skin and a smooth edge to an ear's pink), their game-only settings, the game-only wool (`GA_GAME_SHAPE`) and two pilots' triangle counts (all below) |
-| `headless.py` | The same scripts without Blender's window, on a machine with no graphics card and without the artist's Blender file: one command builds, shoots, renders or exports the pilots of a batch (see below). Batches 7 and 8 were made this way |
+| `headless.py` | The same scripts without Blender's window, on a machine with no graphics card and without the artist's Blender file: one command builds, shoots, renders or exports the pilots of a batch, or builds every pilot to show that the scripts still build together (see below). The game models of batches 7 and 8 were made this way |
+| `coplanar.py` | Finds faces that share a plane, in built pilots and in game models (see "Faces in one plane" below) |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -40,8 +41,9 @@ SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
 for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py", "gallery_b7.py", "gallery_b8.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
+c_test_stage()                         # the world's soft lilac light, and the first test rig
 c_lineup_build()                       # all pilots, on the cast scene
-c_stage_lineup()                       # the stage, lights and lineup camera
+c_stage_lineup()                       # the stage, lights and lineup camera (hides the rig, keeps the light)
 c_portraits(["God", "Party", "Crazy", "Cool", "Astro", "Engineer", "Sunny", "Candy"])
 c_solo_shot("Beetjicee", "fleecefall-portrait-beetjicee-v1.png", zc=1.75, pct=100, samples=128)
 for n in ("God", "Party", "Crazy", "Cool", "Astro", "Engineer", "Sunny", "Beetjicee"):
@@ -134,20 +136,78 @@ GodSheep`, whose colour settings the cast scene copies; the compositor group
 `FFH Comp G`, its bloom; and the four mouth materials every pilot shares.
 `headless.py` makes stand-ins for them before it loads the scripts. The mouth
 materials are made with the GodSheep build's own calls. The colour settings
-and the bloom were fitted, not read from the artist's file: four pilots' test
-shots rendered this way were compared with the same shots from the artist's
-Blender until they agreed, to a mean difference of about 1.5 levels in 255
-(AgX with the Punchy look; a bloom at threshold 0.8, strength 0.65 and size
-0.5). If you have the artist's file, read the true values from it and put them
-in `LOOK` and `BLOOM`.
+and the bloom (`LOOK` and `BLOOM`) were read from the artist's file on 19
+December 2026: AgX with the Punchy look at an exposure of -0.15, and a bloom
+at threshold 0.9, strength 0.8 and size 0.7.
+
+One step the artist's file once ran had been left out of the steps above and
+of `headless.py`: `c_test_stage`, the first test rig. The stage build hides
+its lamps and floor, but its world stays, a soft lilac light from all round,
+and every picture from the artist's file has it. Without it a pilot comes out
+darker, by about two levels in 255 in red and green and three to four in
+blue, while the sky behind hardly changes. With it and the values above, the
+scene these scripts build from nothing is the artist's scene: on the artist's
+machine, in a new Blender session with only these scripts, full-size
+portraits of Kiri, Sumi and Morel came out as the artist's own of them, 96
+pixels in 100 equal and none more than two levels away. Rendered this way, on
+a processor at half size and 32 samples, the same three agree with the
+artist's, halved, to about one level (1.1 to 1.3 on average), with no offset
+either way. Until then `headless.py` had neither the light nor the true
+values: its look was fitted against test shots (exposure 0; bloom 0.8, 0.65
+and 0.5), which made up for the missing light with a brighter picture.
 
 Cycles and the compositor run on the processor there. On four cores a test
 shot takes 20 to 30 seconds, a portrait 6 to 11 minutes and an export about
-half a minute. A game model exported this way matched the artist's triangle
-for triangle, and a model exported twice holds the same triangles (only their
-order in the file may differ). The models and portraits of batches 7 and 8
-were made this way. Astral Crown's portrait, with the most parts and the most
-lights of its own, took 11 minutes.
+half a minute. A model exported twice on one machine holds the same triangles
+(only their order in the file may differ). Against the artist's own exports,
+six pilots of batch 6 exported this way have the same triangle counts and
+99.2 to 100% of the same triangles: Sumi's are all the same, and the others
+differ in about a hundred of sixteen thousand, where the slimming of a head
+or a body chose differently. Part of that is the machine (Kiri's 106 differ
+when only the scripts up to `gallery_b6.py` are loaded, too), and part is
+the later scripts, whose export steps reach earlier pilots (Lotus is the
+artist's triangle for triangle with the scripts up to `gallery_b6.py`, and
+75 triangles away with all of them). So a pilot that has shipped keeps his
+model: export him again only to change him, and compare the result with what
+shipped.
+
+The models of batches 7 and 8 were made this way, and at first their
+portraits too, with the fitted values (Astral Crown's, with the most parts
+and the most lights of its own, took 11 minutes). The portraits were then
+rendered again on the artist's machine, in the scene described above (built
+from nothing by these scripts, with the true values and the world's light),
+about 8 seconds each on its graphics card, and the wardrobe portraits and the
+batch pictures are cut from those.
+
+A fourth thing has no stand-in: GodSheep's finished head, which he and
+BeetjiceeSheep wear. Those two are built in the artist's file only.
+
+A processor and a graphics card do not draw every picture alike: see "Faces
+in one plane" below. `--coplanar` lists such faces for the pilots it builds.
+
+### One namespace
+
+The scripts run one after another in one namespace, so a name a later script
+defines replaces an earlier script's. A later script extends an export step
+that way on purpose (`ga_export`, `g_dup_game`, `GLB_KEEP`). By accident it
+takes an earlier pilot's builder away, and that pilot no longer builds once
+every script is loaded: batch 6's belt took the Engineer's `acc_belt`, batch
+7's chest bolt GodSheep's `acc_bolt`, and batch 8's tassel and petals batch
+6's `ga_tassel` and `acc_petals`, which stopped Kiri, Tsubaki, Sumi, Ryoku,
+Lotus and Morel. What shipped was built before the later script existed and
+is as it should be; the later builders have names of their own now
+(`acc_buckle_belt`, `acc_chest_bolt`, `ga_fluted_tassel`,
+`acc_carnation_petals`). Give a new builder, and a new palette or pose, a
+name no earlier script has. Two checks keep it so:
+
+```sh
+node --test tests/fleecefall-art.test.mjs        # no name is shared by accident; needs no Blender
+python3 art/fleecefall/sheep/headless.py --out /tmp/ff-out --batch all
+```
+
+The second builds every pilot but the two above, one at a time (about seven
+minutes on four cores), and fails if one does not build. Run it after adding
+a script.
 
 ## Conventions the game relies on
 
@@ -431,19 +491,23 @@ lights of its own, took 11 minutes.
   her brow star and her gem): at strengths of 2 to 3 they laid a haze over
   her whole portrait, and at 1.4 to 1.7 they still read as lit and the
   picture keeps its depth.
-- The bloom reaches further in a full-size portrait than in most test
-  renders, so a dark part in front of the bright stage ends up lighter than
-  a test shows. Blender builds the bloom from a whole number of halvings of
-  the picture, and that number steps down where the picture's short side,
-  times the glare's size (0.5 here), passes a power of two: a portrait 518
-  px across (48%) has the full-size picture's bloom, and one 507 px across
-  (47%) a bloom that reaches half as far. Onyx's chest read 29, 18, 27 at
-  45% and 28, 17, 25 at 47%, but 55, 41, 55 at 48% and 51, 37, 51 in his
-  full-size portrait, all from one file. Judge how dark a dark part is, and
-  check a finished portrait against a fresh render, at half size
+- How far the bloom reaches depends on the size of the render, so a dark
+  part in front of the bright stage reads lighter or darker in a test than
+  in the portrait. Blender builds the bloom from a whole number of halvings
+  of the picture, and that number goes up by one where the picture's short
+  side, times the glare's size (0.7 in the artist's scene), passes a power
+  of two: at 366 px (34% of a portrait) and at 732 px (68%). Each step
+  doubles the reach, and between two steps the reach is a fixed count of
+  pixels, so the smaller picture shows more of it. Onyx's chest read 61, 42,
+  54 at 33% and 82, 63, 80 at 35%; 78, 59, 74 at 40%, 70, 51, 65 at 50% and
+  58, 40, 51 at 67%; 79, 60, 76 at 69%; and 67, 49, 62 in his full-size
+  portrait (the sizes rendered on a processor at 32 samples, the portrait on
+  a graphics card at 128). Judge how dark a dark part is, and check a
+  finished portrait against a fresh render, at half size
   (`ga_portraits(names, ver='chk', samples=32, pct=50)`), where the reach is
-  the same share of the picture as at full size. The test shots (`ga_shots`,
-  40%) show shape and colour, not that.
+  the same share of the picture as at full size: his chest is three levels
+  from the portrait there, and up to eighteen at the other sizes. The test
+  shots (`ga_shots`, 40%) show shape and colour, not that.
 - Eyes with a shape of their own keep it in the game. `ga_game_eyes` builds
   a round pupil; Sheep Devil's slit is named `Slit`, not `Pupil`, and
   `lowfold.py` moves it out to the game pupil's gap and keeps it whole. His
@@ -478,6 +542,86 @@ lights of its own, took 11 minutes.
 - The gallery pilots are built away from the lineups (`GAL_SPOT`) and hidden
   there, so the starters' and the flock's renders stay as they were; for their
   own pictures they step to the middle of the stage, where the lights aim.
+
+## Faces in one plane
+
+Two faces that lie in one plane, face the same way and overlap are drawn as
+either one, and nothing settles which. In a still, Cycles on a processor and
+on a graphics card choose differently, and one face may shade the other; in
+the game the two flicker as the camera moves (z-fighting). It is easily
+built: two boxes of one thickness that cross, two prints at one height over
+a sheet, two wings in one plane.
+
+Batches 7 and 8 had such props. They came to light when their portraits were
+rendered a second time, on the artist's graphics card, and compared with the
+processor's:
+
+| Prop | What shared a plane | What it looked like | Now |
+| --- | --- | --- | --- |
+| Tempo's and Aria's notes | the faces of a beam or a flag and of the stems, all of one thickness | dark patches at the crossings on a processor, none on the card | a beam is thicker than its stems and reaches past them, and their tops end inside it; a flag is thinner and starts inside its stem |
+| Captain Brine's chest | the gold straps and the gold bands they cross | a wedge of shade on the card, none on a processor | the straps stand proud of the bands |
+| Postie's paper plane | the stripes, the dashes and the fold lines, printed at one height | the two machines drew the stripes differently | three layers: fold lines, dashes, stripes |
+| Saffron's butterfly | the fore wing and the hind wing | the orange edge of one broke up over the other, on both machines | the hind wing lies a little under the fore wing |
+| Sorbet's wafer | the lines one way and the lines the other way, where they cross | nothing a portrait showed | the lines one way stand over the others |
+| Orbit's flames and ear screws | the flat tops of the three flames; the two slots of a cross | nothing a portrait showed | each inner flame starts lower; one slot is deeper |
+
+The cure is a real step, a millimetre or more, or one part that ends inside
+the other. A step of a few hundredths of a millimetre serves a render and
+not the game, whose depth buffer tells faces apart less finely the further
+away they are (with 24 bits and the game's near plane of 0.1, about 0.06 mm
+at 10 metres and 0.24 mm at 20).
+
+`coplanar.py` finds such faces:
+
+```sh
+python3 art/fleecefall/sheep/headless.py --out /tmp/ff-out --batch 8 --names Saffron,Postie --coplanar
+python3 art/fleecefall/sheep/coplanar.py assets/fleecefall/sheep/*.glb
+```
+
+The first builds pilots and lists the overlaps between their parts as they
+are rendered, by part and material, with the place of the largest in the
+pilot's own space. In Blender's own console, with this folder on `sys.path`,
+it is `import coplanar; coplanar.pilot_report(globals(), ["Saffron"])`. Two
+triangles count when their normals agree to 0.002, every corner of each lies
+within 0.02 mm of the other's plane, and they reach more than 0.1 mm into
+each other. Faces that meet back to back (a box standing on a box) are not
+listed: they face opposite ways, and neither can be seen.
+
+The second reads game models and needs numpy and nothing else. It allows 0.1
+mm between the planes (`--gap-mm=`), and tells one colour over itself, which
+costs triangles and shows nothing, from two colours (more than 0.06 apart,
+`--colour-step=`), which a player can see.
+
+Read a list with the picture beside it: an overlap no camera can reach (the
+back of a star against its plate) does no harm. What the two find in all 101
+pilots today (19 December 2026):
+
+- Game models: Morel's open book. Its brass corners lie in the plane of the
+  cover (208.5 cm²) and flicker between brass and brown up close. It is so
+  in his builder (`acc_spellbook`), so the stills list it too; his portrait
+  shows the cover there. It is to be fixed in the builder and exported
+  again. Pepper's check squares share their ledges (27.25 cm² in black and
+  white, strips 8 mm deep, too small to see). Nothing else over 0.05 cm².
+- Stills, two materials: besides those two, Rally's three headband stripes
+  overlap their neighbours by a strip under 3 mm (304 cm² round the whole
+  band), and the bright cores of the lightning bolts of Jolt (41 cm²) and
+  GodSheep (14 cm²) lie in the faces of the bolts. Their portraits, from the
+  artist's card, are clean.
+- Stills, one material over itself: Weaver's star chains (75 cm²) and cape
+  trim (26), Morel's moth (42), Solstice's skate laces (29) and snowflake
+  pin (14), Bram's medallion star (20, its back, against the disc), Aureus's
+  cape trim (17), Goldgod's pixel shades (16), Riff's guitar (14, its back,
+  against his body), Flicker's wing veins (13), Mochi's flower (4), and
+  about thirty more under 3 cm² (the seam of a sash or a belt, tools in a
+  pocket). The card draws these clean; a processor may shade one face by the
+  other, as it did with the notes. Give such a prop a real step when its
+  builder is next changed, and render its portrait again.
+
+The older game models' eyes are a different fault, which this check does not
+look for: there the iris and the pupil are curved caps that slimming pressed
+through each other (see `ga_game_eyes` above). Batches 6 to 8 have the eyes
+built again for the game; the starters, the flock and batches 1 to 5 are to
+be exported again with them.
 
 ## Still to come
 

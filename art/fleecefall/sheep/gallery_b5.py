@@ -1664,7 +1664,7 @@ CAST['Bramble'] = ga_cast('Bramble', 243, iris='#2A1810', arm_l=ARM_FIST, arm_r=
 
 ARM_CUP_L = [(0.02, 0.40, 1.22), (0.30, 0.52, 1.02), (0.50, 0.15, 1.06)]
 ARM_HUG_L = [(0.02, 0.40, 1.22), (0.30, 0.54, 1.02), (0.50, 0.24, 1.02)]
-GA_CREAM = ['#F7EEDD', '#FFF8EC', '#EFE2CC']
+GA_GLOAM_CREAM = ['#F7EEDD', '#FFF8EC', '#EFE2CC']
 
 CAST['Gloam'] = ga_cast('Gloam', 244, iris='#FFD21E', arm_l=ARM_CUP_L, arm_r=w_mirror(ARM_CUP_L), dark_wool=True,
                         skin=dict(limb='#F4E6D2', hoof='#5A3A2E', blush='#F2707E', blush_k=0.8),
@@ -1672,7 +1672,7 @@ CAST['Gloam'] = ga_cast('Gloam', 244, iris='#FFD21E', arm_l=ARM_CUP_L, arm_r=w_m
                         face=dict(m_dir=(1.0, 0.0, -0.66), m_w=0.13, m_h=0.085, m_tc=0.05, m_dip=-0.02, m_depth=0.10, teeth_n=0, tongue=None),
                         eyes=dict(rim='#1A1630', glow=1.4, R=0.148, gx=0.19),
                         acc=[('ga_ear_skin', dict(color='#5A5E9E')), ('acc_feather_antennae', dict()), ('acc_ruff', dict()),
-                             ('ga_leg_wool', dict(name='Leg tufts', z0=0.42, z1=0.60, pal=GA_CREAM, seed=17)),
+                             ('ga_leg_wool', dict(name='Leg tufts', z0=0.42, z1=0.60, pal=GA_GLOAM_CREAM, seed=17)),
                              ('acc_luna_wings', dict()), ('acc_moon_spots', dict()), ('acc_held_star', dict())])
 
 GA_SAND = ['#E8B860', '#F2CC80', '#DCA850', '#EEC470']
