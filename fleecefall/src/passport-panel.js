@@ -1,11 +1,11 @@
 // The passport panel (D7): places, arcade stamps, missions, finds and pilot
 // levels, and Lowfold's Golden Bells. Loaded on first use; the rules are in
 // passport.js and the bells' stamps in lowfold-bells.js.
-import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=d0ef7ad09166";
-import { districts, destinations } from "./data.js?v=4c56041ea397";
+import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=c42bff08888d";
+import { districts, destinations } from "./data.js?v=25e6fcd8e395";
 import { sheep } from "../../src/save/catalog.js?v=e8ffea0d21b5";
-import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15a7b1ca1005";
-import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=6037c5cc49da";
+import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15c906054d35";
+import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=ab4b11996b45";
 
 // ---- The passport panel -------------------------------------------------------
 export function passportPanel(save, { names = {} } = {}) {

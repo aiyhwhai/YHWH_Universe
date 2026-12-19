@@ -6,6 +6,7 @@
 #   portraits <style> <id,...|all>            wardrobe portraits
 #   card <style>                              the universe's switcher card
 import os, sys, json, time, traceback
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
@@ -26,18 +27,52 @@ def preview_stage(style, target=(0, -0.2, 1.0), dist=4.6, lens=50, w=900, h=900,
         light("Rim", "SUN", (-3, 5, 3), (0, 0, 1), 2.0, "#ffd0f0", angle=4)
         render_setup(w, h, samples, view="Standard")
     elif style == "hand":
-        world_color("#f2e8d2", None, 1.2)
-        light("Key", "SUN", (2, -3, 6), (0, 0, 0), 2.2, "#fff6e6", angle=8)
-        render_setup(w, h, samples, view="Standard")
+        # Drawn, not rendered (shoot() and cel.py): a camera and a size are all it needs.
+        render_setup(w, h, 1, view="Standard")
+        t = Vector(target)
+        return camera(t + Vector((dist * 0.62, -dist * 0.78, dist * 0.32)), t, lens)
     else:
         sky_world(0.16, 18, 35)
         light("Key", "SUN", (4, -3, 3), (0, 0, 0), 3.2, "#fff1dc", angle=1.5)
         light("Fill", "AREA", (-3, -4, 2.5), (0, 0, 1), 140, "#cfe0ff", size=4)
         render_setup(w, h, samples, view="AgX", look="AgX - Punchy")
-    g = ground_plane(mat("FF ground " + style, {"cartoon": "#bfe8a8", "hand": "#efe4cc", "real": "#6f7d52"}[style], rough=0.9), 30)
+    g = ground_plane(mat("FF ground " + style, {"cartoon": "#bfe8a8", "real": "#6f7d52"}[style], rough=0.9), 30)
     t = Vector(target)
     cam = camera(t + Vector((dist * 0.62, -dist * 0.78, dist * 0.32)), t, lens)
     return cam
+
+
+def shoot(style, path, cam=None, back=None, thick=None, seed=1):
+    """Take the still the stage was set for. Hand of YHWH's is drawn in ink
+    and cel from four measurements of the scene (cel.py), over `back` (an
+    image, or the page's own white); the others are rendered."""
+    if style != "hand":
+        return render(path)
+    import cel
+    import numpy as np
+    sc = bpy.context.scene
+    w, h = sc.render.resolution_x, sc.render.resolution_y
+    cam = cam or sc.camera
+    # Shade from the form alone: in a drawing, the shadows small things cast
+    # on each other are noise.
+    m = cel.measure(w, h, cel.sun_for(cam), shadows=[])
+    img = cel.shrink(cel.draw(m, thick=thick or max(1.0, h / 330), dot=max(3.5, h / 85), seed=seed), 3)
+    under = np.ones((h, w, 3)) * np.array(srgb(cel.PAPER)) if back is None else back
+    return cel.save_png(path, cel.over(img, under))
+
+
+def panel_colour(C):
+    """The colour of the panel behind a pilot's portrait in Hand of YHWH: the
+    pilot's own bright colour (its eyes'), or a sky blue when that is grey;
+    turned to the far side of the colour wheel when the fleece is that colour
+    too, so the pilot never sinks into its own backdrop."""
+    h, s, v = hsv(C.get("iris") or "#2f8bff")
+    if s < 0.22:
+        h, s = 0.6, 0.8
+    wh, ws, wv = hsv(C["wool"])
+    if ws > 0.28 and min(abs(h - wh), 1 - abs(h - wh)) < 0.11:
+        h += 0.5
+    return from_hsv(h, max(0.62, min(0.82, s)), 0.97)
 
 
 def pick(ids):
@@ -95,8 +130,14 @@ def job_sheep(style, ids, preview=False):
                 n0 = tris(body) + tris(head) + more
                 if n0 > want:
                     r = (want - more) / (n0 - more)
-                    decimate(body, int(tris(body) * r))
-                    decimate(head, int(tris(head) * r))
+                    if style == "hand" and want - more - tris(head) >= 0.55 * tris(body):
+                        # Hand of YHWH's eyes are flat layers a hair apart, and
+                        # thinning shuffles them: while the body can give what
+                        # is over, the head is left as it was built.
+                        decimate(body, want - more - tris(head))
+                    else:
+                        decimate(body, int(tris(body) * r))
+                        decimate(head, int(tris(head) * r))
                 if style == "real":
                     bake_ao([body, head] + extra, samples=32, strength=0.8, floor=0.42)
                 # sheep- keeps pilots apart from the props (the roster has a "rocket").
@@ -126,35 +167,14 @@ def job_sheep(style, ids, preview=False):
                 # and quicker (they are for looking over a build, never installed).
                 px, smp = (int(v) for v in os.environ.get("FF_PREVIEW", "900,48").split(","))
                 preview_stage(style, w=px, h=px, samples=smp, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
-                render(os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
+                shoot(style, os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
         except Exception:
             traceback.print_exc()
             meta[sid] = dict(error=traceback.format_exc()[-800:])
         save_json(mp, meta)
 
 
-def freestyle(thick=1.6, color="#2a2546"):
-    """Ink outlines for Hand of YHWH stills, like the game's ink pass."""
-    sc = bpy.context.scene
-    sc.render.use_freestyle = True
-    sc.render.line_thickness_mode = "ABSOLUTE"
-    sc.render.line_thickness = thick
-    vl = sc.view_layers[0]
-    vl.use_freestyle = True
-    ls = vl.freestyle_settings.linesets[0] if vl.freestyle_settings.linesets else vl.freestyle_settings.linesets.new("Ink")
-    ls.select_by_visibility = True
-    ls.select_silhouette = ls.select_border = ls.select_crease = True
-    ls.linestyle.color = srgb(color)
-    ls.linestyle.thickness = thick
-    try:
-        m = ls.linestyle.geometry_modifiers.new("wobble", "PERLIN_NOISE_1D")
-        m.amplitude = 1.2
-        m.frequency = 12
-    except Exception:
-        pass
-
-
-BACKDROP = {"cartoon": ("#8fc2ff", "#ffd6f0"), "hand": ("#f3ead6", "#f3ead6"), "real": (None, None)}
+BACKDROP = {"cartoon": ("#8fc2ff", "#ffd6f0"), "real": (None, None)}
 
 
 def portrait_stage(style, head_objs):
@@ -164,6 +184,12 @@ def portrait_stage(style, head_objs):
     for o in head_objs:
         o.data.update()
     pts = [world_matrix(o) @ v.co for o in head_objs for v in o.data.vertices]
+    if style == "hand":
+        # A long beard runs out of the foot of the picture and does not pull
+        # the camera back to fit. (Nothing else a head wears hangs more than
+        # 0.23 under the neck; a beard hangs 0.37 or 0.63.)
+        floor = world_matrix(head_objs[0]).translation.z - 0.25
+        pts = [p for p in pts if p.z >= floor]
     lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     c = (lo + hi) / 2
@@ -179,15 +205,15 @@ def portrait_stage(style, head_objs):
         # denoiser has cleaned what is left long before that.
         render_setup(480, 480, 48, view="AgX", look="AgX - Punchy")
         ground_plane(mat("FF portrait ground", "#6f7d52", rough=0.9), 40)
+    elif style == "hand":
+        # Drawn (shoot()): a camera and a size.
+        render_setup(480, 480, 1, view="Standard")
     else:
         top, bottom = BACKDROP[style]
-        world_color(top, bottom, 1.0 if style == "cartoon" else 1.25)
-        light("Key", "SUN", (3, -4, 6), (0, 0, 0), 3.2 if style == "cartoon" else 2.2, "#fff4e0", angle=2 if style == "cartoon" else 8)
-        if style == "cartoon":
-            light("Rim", "SUN", (-3, 5, 3), (0, 0, 1), 2.2, "#ffd0f0", angle=4)
+        world_color(top, bottom, 1.0)
+        light("Key", "SUN", (3, -4, 6), (0, 0, 0), 3.2, "#fff4e0", angle=2)
+        light("Rim", "SUN", (-3, 5, 3), (0, 0, 1), 2.2, "#ffd0f0", angle=4)
         render_setup(480, 480, 48, view="Standard")
-        if style == "hand":
-            freestyle(2.2)
     cam = camera(c + Vector((d * 0.42, -d * 0.9, d * 0.12)), c + Vector((0, 0, -size * 0.06)), 85)
     if style == "real":
         cam.data.dof.use_dof = True
@@ -204,8 +230,14 @@ def job_portraits(style, ids):
         reset()
         try:
             root, body, head, seat = SH.build(style, sid)
-            portrait_stage(style, [head])
-            render(os.path.join(out_dir(style, "portraits"), ART[sid] + ".png"))
+            cam = portrait_stage(style, [head])
+            back = None
+            if style == "hand":
+                # A comic panel behind each pilot, in the pilot's own colour.
+                import cel
+                from cast import BY_ID
+                back = cel.burst(480, 480, panel_colour(BY_ID[sid]), seed=SH.seed_of(sid, 3))
+            shoot(style, os.path.join(out_dir(style, "portraits"), ART[sid] + ".png"), cam, back, thick=2.3)
             log("portrait", sid)
         except Exception:
             traceback.print_exc()
@@ -223,11 +255,25 @@ def job_card(style):
         root.location = (x * 0.78 + fwd * 0.62, x * 0.62 - fwd * 0.78, 0)
         root.rotation_euler = (0, 0, face + fan)
         objs += [body, head]
-    # The Real Sheep stand upright, so their row is framed a little higher.
-    preview_stage(style, target=(0, 0, 1.15 if style == "real" else 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
     if style == "hand":
-        freestyle(2.4)
-    render(os.path.join(out_dir(style, "cards"), "card.png"))
+        # A comic's cover: seen from knee height, so the three stand tall
+        # against a burst of rays in the sky; flat grass under them, each on
+        # the oval of its own shadow.
+        import cel
+        grass = "#6fdd62"
+        ground_plane(mat("HY card ground", grass, kind="base"), 60)
+        dark = to_hex(cel.encode(cel._shade(np.array(srgb(grass))[None, None, :], cel.SHADE))[0, 0])
+        for o in objs[::2]:
+            at = o.parent.location
+            cyl("shadow", mat("HY card shadow", dark, kind="eye"), (at.x, at.y, 0.004), 0.56, 0.004, seg=40, rot=(0, 0, o.parent.rotation_euler.z), scale=(1, 1.45, 1))
+        render_setup(1280, 720, 1, view="Standard")
+        t = Vector((0, 0, 1.12))
+        cam = camera(t + Vector((8.7 * 0.62, -8.7 * 0.78, -0.5)), t, 50)
+        shoot(style, os.path.join(out_dir(style, "cards"), "card.png"), cam, cel.burst(720, 1280, "#2f8bff", centre=(0.5, 0.42), seed=11, rays=64), thick=2.3)
+    else:
+        # The Real Sheep stand upright, so their row is framed a little higher.
+        preview_stage(style, target=(0, 0, 1.15 if style == "real" else 0.95), dist=8.2, lens=50, w=1280, h=720, samples=96)
+        render(os.path.join(out_dir(style, "cards"), "card.png"))
     log("card", style)
 
 

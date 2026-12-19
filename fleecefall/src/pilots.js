@@ -8,8 +8,8 @@
 // checks it in Node.
 import { sheep as sheepIds, starters, wildFlock } from "../../src/save/catalog.js?v=e8ffea0d21b5";
 import { earnRules } from "../../src/save/pilots.js?v=874890512660";
-import { games, districts, ranks, tierNames } from "./data.js?v=4c56041ea397";
-import { t, N_ } from "./strings.js?v=e1ea479dd7dc";
+import { games, districts, ranks, tierNames } from "./data.js?v=25e6fcd8e395";
+import { t, N_ } from "./strings.js?v=410b006c0d88";
 
 // Wardrobe groups, in gallery order. Starters and the Wild Flock come first.
 export const pilotGroups = Object.freeze(
