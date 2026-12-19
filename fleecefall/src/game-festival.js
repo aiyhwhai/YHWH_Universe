@@ -11,14 +11,29 @@ import { sheep, group } from "./classic-sheep.js?v=38dc8a9fefa5";
 import { skyDome, starField } from "./engine.js?v=85c94c8fea74";
 import { t } from "./strings.js?v=e1ea479dd7dc";
 
-const sheets = [new URL("../../src/experience.css?v=4420b8d998f8", import.meta.url).href];
+const sheets = [new URL("../../src/experience.css?v=6304b7b6b53f", import.meta.url).href];
 const sheet = new URL("../../src/festival.css?v=b09efd90b71c", import.meta.url).href;
 const css = `
 #play .festivalUi{position:absolute;inset:0;pointer-events:none}
 #play .festivalUi #eventHUD{position:absolute;inset:0}
 #play .festivalUi #eventHUD,#play .festivalUi #eventHUD *{font-family:"Lilita One",Nunito,system-ui,sans-serif}
-#play .festivalUi .rideScore{top:calc(72px + env(safe-area-inset-top))!important}
 #play .festivalUi #eventHUD .petals button{pointer-events:auto}
+/* Fleecefall's frame owns the top left (title) and top right (pause), so the
+   riding HUD lines up under it. --ffTop is the bottom of the frame's top bar,
+   kept current by the game, and --pad matches the frame's 12px margin. */
+#play .festivalUi{--ffTop:61px;--pad:max(12px,env(safe-area-inset-left))}
+#play .festivalUi .rideScore{left:var(--pad)!important;top:calc(var(--ffTop) + 10px)!important}
+#play .festivalUi .rideCoach{left:var(--pad)!important;top:calc(var(--ffTop) + 112px)!important;width:180px}
+@media (max-width:710px){
+  #play .festivalUi .raceBar{top:calc(var(--ffTop) + 6px)!important;left:var(--pad)!important;right:max(12px,env(safe-area-inset-right))!important;min-width:0;transform:none}
+  #play .festivalUi .racePrompt:not(:empty){top:calc(var(--ffTop) + 64px)!important}
+  #play .festivalUi .rideScore{top:calc(var(--ffTop) + 64px)!important}
+  #play .festivalUi #eventHUD:has(.rideScore) .racePrompt:not(:empty){left:auto!important;right:max(12px,env(safe-area-inset-right))!important;transform:none!important}
+  #play .festivalUi .rideCoach{top:calc(var(--ffTop) + 146px)!important;width:150px}
+}
+@media (max-height:500px) and (min-width:711px){
+  #play .festivalUi .rideCoach{top:calc(var(--ffTop) + 76px)!important;width:150px}
+}
 `;
 
 export async function create(api, start) {
@@ -36,6 +51,14 @@ export async function create(api, start) {
   host.append(hud);
   document.head.append(...links);
   document.getElementById("play").append(style, host);
+  // Keep the riding HUD under the frame's top bar, which grows when a long
+  // title wraps on a narrow screen.
+  const top = document.querySelector("#play .pTop");
+  const place = () => top && host.style.setProperty("--ffTop", Math.round(top.getBoundingClientRect().bottom) + "px");
+  const watchTop = typeof ResizeObserver === "function" ? new ResizeObserver(place) : null;
+  if (top) watchTop?.observe(top);
+  addEventListener("resize", place);
+  place();
   await Promise.race([Promise.all(links.map((l) => new Promise((done) => (l.onload = l.onerror = done)))), new Promise((done) => setTimeout(done, 2000))]);
 
   const scene = new T.Scene();
@@ -84,13 +107,10 @@ export async function create(api, start) {
             [t("Space"), t("Jump the pink rings")],
             [t("Shift"), t("Sprint")],
           ],
+    // Echo Bloom is played on its own petal buttons, so on a touch screen
+    // it shows neither the frame's round buttons nor the move stick.
     pad: bloom
-      ? [
-          { id: "n0", label: "1" },
-          { id: "n1", label: "2" },
-          { id: "n2", label: "3" },
-          { id: "n3", label: "4" },
-        ]
+      ? []
       : ride
         ? [
             { id: "spin", label: t("Spin") },
@@ -102,6 +122,7 @@ export async function create(api, start) {
             { id: "boost", label: t("Sprint") },
             { id: "jump", label: t("Jump") },
           ],
+    stick: !bloom,
     // How far along the run is, 0 to 1, for live heats (the activity feed).
     course: () => Math.min(1, Math.max(0, ride ? s.d / (s.end || 1) : s.score / (s.goal || 1))),
     info: () => ({ mode: s.mode, d: s.d, end: s.end, score: s.score, goal: s.goal, life: s.life, time: s.time, style: s.style, done }),
@@ -127,6 +148,8 @@ export async function create(api, start) {
       api.bar(null);
     },
     dispose() {
+      watchTop?.disconnect();
+      removeEventListener("resize", place);
       view.toggle(null);
       host.remove();
       style.remove();

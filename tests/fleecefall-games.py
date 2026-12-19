@@ -110,6 +110,10 @@ with sync_playwright() as pw:
             assert not st['ended'], (game, event, st)
             assert page.is_visible('#play .pTitle'), (game, event)
             snap(page, 'play-' + game + '-' + event)
+            if page.locator('#eventHUD .rideScore').count():
+                # The riding HUD keeps the frame's margin and its coach styles.
+                pos = page.evaluate('[".rideScore", ".rideCoach"].map((s) => { const r = document.querySelector("#eventHUD " + s).getBoundingClientRect(); return [r.x, r.width, getComputedStyle(document.querySelector("#eventHUD " + s)).position] })')
+                assert pos[0][0] >= 12 and pos[1][0] >= 12 and pos[1][1] <= 200 and pos[1][2] == 'absolute', (game, event, pos)
             page.evaluate('fleecefall.play.leave()')
             page.wait_for_function('!fleecefall.play.state || !fleecefall.play.state.game', polling=300)
             assert not errors, (game, event, errors)
@@ -234,6 +238,25 @@ with sync_playwright() as pw:
     phone.wait_for_timeout(1500)
     assert phone.locator('#play .pPad button').count() >= 2, 'touch buttons show on a phone'
     snap(phone, 'phone-snow')
+    # The Star Festival HUD sits under the frame's top bar with the frame's
+    # margin, and the surf and snow coach is styled (not a bare full-width row).
+    def box(sel):
+        return phone.evaluate(f'(() => {{ const r = document.querySelector("{sel}")?.getBoundingClientRect(); return r && {{x: r.x, y: r.y, w: r.width, h: r.height}} }})()')
+    def clear(a, b):
+        return a['x'] + a['w'] <= b['x'] or b['x'] + b['w'] <= a['x'] or a['y'] + a['h'] <= b['y'] or b['y'] + b['h'] <= a['y']
+    title, bar, score, coach = box('#play .pTitle'), box('#eventHUD .raceBar'), box('#eventHUD .rideScore'), box('#eventHUD .rideCoach')
+    assert clear(title, bar), ('the race bar covers the game title', title, bar)
+    assert score['x'] >= 12 and clear(score, bar), ('the ride score keeps a margin', score, bar)
+    assert coach['w'] <= 200 and coach['y'] >= score['y'] + score['h'], ('the coach is styled and under the score', coach, score)
+    phone.evaluate('fleecefall.play.leave()')
+    # Echo Bloom is played on its petals: no round buttons or stick under them.
+    start(phone, 'sunbreak-surf', 'bloom-0')
+    phone.wait_for_timeout(1200)
+    title, bar, petals = box('#play .pTitle'), box('#eventHUD .raceBar'), box('#eventHUD .petals')
+    assert clear(title, bar), ('the race bar covers the game title', title, bar)
+    assert phone.locator('#play .pPad').is_hidden() and phone.locator('#stick').is_hidden(), 'Echo Bloom hides the stick and round buttons'
+    assert petals['y'] + petals['h'] <= 844 and petals['x'] >= 0, petals
+    snap(phone, 'phone-bloom')
     phone.evaluate('fleecefall.play.leave()')
     start(phone, 'wild-flock', 'flock-duel')
     phone.wait_for_timeout(1200)
