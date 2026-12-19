@@ -92,6 +92,13 @@ in `art/fleecefall/sheep/cast.py` sorts each look-dev material into its class.
   firefly yellow glows at 0.28 in his portrait, where the stage's pink and
   lilac light would turn it tan. From 0.3 up a material is a glow in the
   game too, and a glow is never dyed or thinned.
+- **A pattern is made of faces.** Colour is baked to the corners of a model's
+  triangles, so a stripe, a patch or any hard edge between two colours has to
+  run along edges of the mesh: rows of faces in two materials (Taffy's
+  candy-cane horns, Pogo's headband and tracksuit stripes), or a thin part of
+  its own laid over the surface (Pogo's cream muzzle on a brown face,
+  `acc_muzzle_patch` in `art/fleecefall/sheep/gallery_b7.py`). A stripe or a
+  ramp drawn by a shader bakes to a jagged blur once the model is slimmed.
 - **Emit** materials are the only ones that glow, one per glow colour, each
   named after its part. Every pilot's eyes carry a small emit catch-light so
   they read in shadow and at phone size.

@@ -5,7 +5,7 @@
 import { $, esc, fmt, toast, openPanel, closePanel, panelOpen, woolIcon, t } from "./ui.js?v=d0ef7ad09166";
 import { N_, language } from "./strings.js?v=e1ea479dd7dc";
 import { games, tierNames } from "./data.js?v=4c56041ea397";
-import { sheepLooks } from "./models.js?v=f12e974fdd9d";
+import { sheepLooks } from "./models.js?v=1eea3ae24252";
 // Numbers from the server are shown as whole numbers only (L2: defence in
 // depth, since t() fills slots without escaping).
 const num = (n) => (Number.isFinite(+n) ? Math.max(0, Math.trunc(+n)) : 0);
