@@ -45,7 +45,13 @@ export const callLimits = Object.freeze({
   // Offer again to a member who has not answered, just before the server drops
   // the signal (it keeps one 30 s). Not sooner: a fresh offer makes any answer
   // already on its way stale.
+  // Counted from when the offer went out, not from when its connection was
+  // made: gathering and the account call can take several seconds on a slow
+  // device, and every one of them was coming off the answer's time.
   reoffer: 25000,
+  // An answer to the offer before the newest one still connects, for this long
+  // (the server keeps a signal 30 s).
+  stale: 30000,
   // The longest we wait for ICE gathering before sending what we have.
   gather: 3500,
   // Room heartbeats while a call or a shared screen is live, and while one is being set up.
@@ -134,10 +140,21 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   // Every attempt gets a connection of its own: offers are sent whole (no
   // trickled candidates), so there is nothing to renegotiate, and a stale
   // offer or answer can never leave a connection half changed.
-  async function voicePeer(pilot) {
+  // An offer that is replaced stays open as `prev` for a while: the answerer
+  // may be half way through answering it (on a slow device that takes
+  // seconds), and it then answers the newer one too. Whichever answer comes
+  // in, its own connection takes it; it never meets the other's.
+  async function voicePeer(pilot, keep = false) {
+    const old = voice.peers.get(pilot);
+    const prev = keep && old?.pc.signalingState === "have-local-offer" ? old : null;
+    if (prev) {
+      closePeer(old.prev);
+      old.prev = null;
+      voice.peers.delete(pilot);
+    }
     dropVoicePeer(pilot);
     const pc = new RTC({ iceServers: await iceServers() });
-    const p = { pc, audio: null, offered: now() };
+    const p = { pc, audio: null, offered: now(), prev };
     voice.peers.set(pilot, p);
     pc.ontrack = (e) => {
       if (!p.audio) {
@@ -154,19 +171,24 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
     pc.onconnectionstatechange = () => changed();
     return p;
   }
-  function dropVoicePeer(pilot) {
-    const p = voice.peers.get(pilot);
+  function closePeer(p) {
     if (!p) return;
     p.pc.close();
     p.audio?.remove();
+  }
+  function dropVoicePeer(pilot) {
+    const p = voice.peers.get(pilot);
+    if (!p) return;
+    closePeer(p.prev);
+    closePeer(p);
     voice.peers.delete(pilot);
   }
   async function offerVoice(pilot) {
-    const p = await voicePeer(pilot);
+    const p = await voicePeer(pilot, true);
     // One audio section, sending our microphone and receiving theirs.
     p.pc.addTransceiver(voice.stream.getAudioTracks()[0], { direction: "sendrecv" });
     await p.pc.setLocalDescription(await p.pc.createOffer());
-    await signal(pilot, "voice", p.pc);
+    if (await signal(pilot, "voice", p.pc)) p.offered = now();
   }
   async function voiceSignal(from, sdp) {
     if (!voice.on) {
@@ -188,9 +210,20 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
       await p.pc.setLocalDescription(await p.pc.createAnswer());
       p.offered = now();
       await signal(from, "voice", p.pc, sdp);
-    } else if (old?.pc.signalingState === "have-local-offer" && answers(sdp, old.pc.localDescription?.sdp)) {
+    } else if (old) {
+      // The answer to our newest offer, or to the one it replaced.
+      const mine = (p) => p?.pc.signalingState === "have-local-offer" && answers(sdp, p.pc.localDescription?.sdp);
+      let p = mine(old) ? old : mine(old.prev) ? old.prev : null;
+      if (!p) return;
+      if (p === old.prev) {
+        // The older offer was answered: it becomes the call, and the newer
+        // one waits in its place in case its own answer follows.
+        old.prev = null;
+        p.prev = old;
+        voice.peers.set(from, p);
+      }
       try {
-        await old.pc.setRemoteDescription({ type: "answer", sdp });
+        await p.pc.setRemoteDescription({ type: "answer", sdp });
       } catch {
         dropVoicePeer(from); // not an answer to this offer: call again
       }
@@ -218,11 +251,7 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   }
   function leaveVoice() {
     voice.on = false;
-    for (const [, p] of voice.peers) {
-      p.pc.close();
-      p.audio?.remove();
-    }
-    voice.peers.clear();
+    for (const [pilot] of voice.peers) dropVoicePeer(pilot);
     voice.stream?.getTracks().forEach((t) => t.stop());
     voice.stream = null;
     changed();
@@ -288,7 +317,7 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
       changed();
     };
     await pc.setLocalDescription(await pc.createOffer());
-    await signal(pilot, "screen", pc);
+    if (await signal(pilot, "screen", pc)) v.offered = now();
   }
   async function screenSignal(from, sdp) {
     if (isOffer(sdp)) {
@@ -324,14 +353,14 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
   async function upkeep() {
     const here = members.filter((m) => m.here && m.pilot !== me && !muted.has(m.pilot)).map((m) => m.pilot);
     if (voice.on) {
-      for (const [pilot, p] of voice.peers)
-        if (!here.includes(pilot)) {
-          p.pc.close();
-          p.audio?.remove();
-          voice.peers.delete(pilot);
-        }
+      for (const [pilot] of voice.peers) if (!here.includes(pilot)) dropVoicePeer(pilot);
       for (const pilot of here) {
         const p = voice.peers.get(pilot);
+        // Once connected, or once its answer can no longer come, the other offer goes.
+        if (p?.prev && (p.pc.connectionState === "connected" || now() - p.prev.offered > callLimits.stale)) {
+          closePeer(p.prev);
+          p.prev = null;
+        }
         const live = p && ["connected", "connecting"].includes(p.pc.connectionState);
         if (!live && (!p || now() - p.offered > callLimits.reoffer)) await offerVoice(pilot);
       }
@@ -405,7 +434,7 @@ export function createCalls({ room, me, call, onChange = () => {}, media = globa
         mic: voice.mic,
         error: voice.error,
         calling: [...voice.calling.keys()],
-        peers: [...voice.peers].map(([pilot, p]) => ({ pilot, state: p.pc.connectionState, })),
+        peers: [...voice.peers].map(([pilot, p]) => ({ pilot, state: p.pc.connectionState, signaling: p.pc.signalingState, offered: p.offered, waiting: !!p.prev })),
       };
     },
     get screen() {

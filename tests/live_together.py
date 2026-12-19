@@ -242,8 +242,18 @@ def loomworks(browser):
         pa.wait_for_selector('[data-act=loom-voice-leave]')
         pb.wait_for_function('document.querySelector("#loomCall").innerText.includes("is in voice")', timeout=40000)
         pb.click('[data-act=loom-voice]')
+        try:
+            for p in (pa, pb):
+                p.wait_for_function('document.querySelector("#loomCall").innerText.includes("1 connected")', timeout=60000)
+        except Exception:
+            # Say where each side's call stands, so a slow runner's failure can be read.
+            for name, p in (('A', pa), ('B', pb)):
+                try:
+                    print('Voice', name, p.evaluate('JSON.stringify({ now: Date.now(), voice: fleecefall.calls && fleecefall.calls.voice, call: document.querySelector("#loomCall").innerText })'))
+                except Exception as e:
+                    print('Voice', name, 'unreadable:', e)
+            raise
         for p in (pa, pb):
-            p.wait_for_function('document.querySelector("#loomCall").innerText.includes("1 connected")', timeout=60000)
             # The other member's audio plays from a live stream.
             p.wait_for_function('[...document.querySelectorAll("audio[data-pilot]")].some(a => a.srcObject && a.srcObject.getAudioTracks().some(t => t.readyState === "live"))', timeout=20000)
         pa.wait_for_function('document.querySelector("#loomMembers").innerText.includes("in voice")', timeout=15000)

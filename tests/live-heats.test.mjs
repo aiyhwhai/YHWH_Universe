@@ -245,3 +245,82 @@ test("Loomworks answers name the offer they answer, and stale ones are dropped",
   assert.equal(politeTo("b", "a"), true);
   assert.equal(politeTo("a", "b"), false);
 });
+
+// A slow answerer: the caller offers again before the first answer arrives,
+// then both answers come in. Driven with a fake WebRTC on a virtual clock.
+test("Loomworks voice: an answer to the replaced offer still connects, and re-offers count from the send", async () => {
+  const { createCalls, callLimits } = await import("../fleecefall/src/loom-calls.js");
+  let clock = 1000, ids = 100;
+  const sent = [];
+  class FakePC {
+    constructor() {
+      this.signalingState = "stable";
+      this.connectionState = "new";
+      this.iceGatheringState = "complete";
+      this.localDescription = null;
+      this.remote = null;
+      this.closed = false;
+      this.ts = [];
+    }
+    addTransceiver() {
+      this.ts.push({ direction: "sendrecv", sender: { replaceTrack: async () => {} } });
+    }
+    getTransceivers() {
+      return this.ts;
+    }
+    async createOffer() {
+      return { type: "offer", sdp: `v=0\r\no=- ${++ids} 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=setup:actpass\r\n` };
+    }
+    async setLocalDescription(d) {
+      this.localDescription = d;
+      if (d.type === "offer") this.signalingState = "have-local-offer";
+    }
+    async setRemoteDescription(d) {
+      this.remote = d;
+      if (d.type === "answer") {
+        this.signalingState = "stable";
+        this.connectionState = "connecting";
+      }
+    }
+    addEventListener() {}
+    removeEventListener() {}
+    close() {
+      this.closed = true;
+      this.connectionState = "closed";
+    }
+  }
+  const track = { enabled: true, stop() {} };
+  const media = { getUserMedia: async () => ({ getAudioTracks: () => [track], getTracks: () => [track] }) };
+  const call = async (op, extra) => {
+    if (op === "loom-ice") return { status: 200, body: { iceServers: [], ttl: 300 } };
+    if (op === "loom-signal") {
+      clock += 5000; // a slow account call
+      sent.push({ ...extra, at: clock });
+    }
+    return { status: 200, body: {} };
+  };
+  const calls = createCalls({ room: "r", me: "a", call, media, RTC: FakePC, now: () => clock });
+  const members = [{ pilot: "a", here: true }, { pilot: "b", here: true }];
+  await calls.joinVoice();
+  await calls.update({ members, signals: [] });
+  assert.equal(sent.length, 1, "one offer to b");
+  const first = sent[0].sdp;
+  // 24 s after it went out (29 s after the connection was made): not yet.
+  clock = sent[0].at + callLimits.reoffer - 1000;
+  await calls.update({ members, signals: [] });
+  assert.equal(sent.length, 1, "the wait counts from the send");
+  clock = sent[0].at + callLimits.reoffer + 1000;
+  await calls.update({ members, signals: [] });
+  assert.equal(sent.length, 2, "offered again");
+  const second = sent[1].sdp;
+  const answerTo = (offer) => `v=0\r\no=- 9 2 IN IP4 127.0.0.1\r\ns=${/^o=- (\d+)/m.exec(offer)[1]}\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=setup:active\r\n`;
+  // b was half way through answering the first offer: that answer connects.
+  await calls.update({ members, signals: [{ sender: "b", kind: "voice", at: clock, sdp: answerTo(first) }] });
+  assert.deepEqual(calls.voice.peers.map((p) => [p.state, p.waiting]), [["connecting", true]]);
+  // Then its answer to the second offer: that connection takes it instead,
+  // and the first, its offer now past the server's 30 s keep, is closed.
+  await calls.update({ members, signals: [{ sender: "b", kind: "voice", at: clock + 1, sdp: answerTo(second) }] });
+  assert.deepEqual(calls.voice.peers.map((p) => [p.state, p.waiting, p.signaling]), [["connecting", false, "stable"]]);
+  assert.equal(sent.length, 2, "no third offer while one is connecting");
+  calls.close();
+});

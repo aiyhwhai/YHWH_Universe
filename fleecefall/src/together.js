@@ -11,7 +11,7 @@ import { $, esc, fmt, toast, openPanel, closePanel, woolIcon, medalDots, t } fro
 import { N_, language } from "./strings.js?v=e1ea479dd7dc";
 import { games, districts } from "./data.js?v=4c56041ea397";
 import { goalBoard, cupGames, seasonOf, seasonStart, SEASON_DAYS } from "../../src/save/goals.js?v=d105bce123a1";
-import { createCalls } from "./loom-calls.js?v=7ff485ced471";
+import { createCalls } from "./loom-calls.js?v=ac996fb6a65f";
 import { DAY, payouts } from "../../src/save/economy.js?v=2ab125c164ef";
 
 // ---- Words --------------------------------------------------------------------
