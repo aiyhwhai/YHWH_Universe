@@ -24,6 +24,8 @@ builder.
 | `gallery_b5.py` | Gallery batch 5 (61 to 70), the ten new Wild Flock sheep of Fernlight Hollow and Tidewind Cove, loaded after `gallery_b4.py`. Each wears a star somewhere, the flock's mark: Sporeling's moss curls, big red toadstool cap with white spots, freckles, little mushrooms in the fleece and fern; Puddle's lilac and blue rain curls, lily-pad hat, mint muzzle, worried brows and tears, yellow umbrella, striped raindrop tail and falling drops; Bramble's cream fleece, brown face with a cream patch by one eye and fierce brows, twig antlers with two autumn leaves, pinecone back of brown scales, star pendant and acorns; Gloam's midnight curls with gold moons and stars, feathered antennae, cream ruff and leg tufts, luna-moth wings with eye spots and long tails, and a glowing star held in both hooves; Dune's sand curls in four swirls, striped spiral horns like shells, turquoise star gem, sand spray and pebbles; Nori's cloud-white fleece, navy mask round a white muzzle with a white blaze and gold star freckles, kelp sprouts on the head, kelp belt, smiling starfish and bubbles; Opaline's pearl fleece in six pastel tints, striped pearl spiral horns, swirl of curls, lashes and eye sparkles, ruffled collar, two strings of pearls with a pink star brooch, and the ribbed opal shell open behind her; Cumulus's fog-grey fleece and dark storm face, thundercloud overhead, white tuft on the brow, one eye shut and red cheeks blowing a gust of wind, a whirlwind in place of his legs with his hooves riding round in it, and blown leaves; Crackle's hatchling-green curls, leaf crest, mint nub horns, piece of eggshell for a hat, two little fangs, orange dragon wings, long curled tail with a gold tip, and the speckled egg he hatches from; Flicker's glowing yellow curls, dark face and limbs, star antennae, firefly wings in three tints, lantern tail, a spark on one hoof and a trail of lights. Also the helpers they share: surfaces of revolution with ripples, lobed and oak leaves, fronds, kelp ribbons, flat wind streams, curls under a hat's brim, and `acc_glow_wool`, a fleece with a faint glow of its own (see below) |
 | `gallery_b6.py` | Gallery batch 6 (71 to 80), the heroes and adventurers, loaded after `gallery_b5.py`; the most dressed batch of the gallery: Kiri's swept white mane with a standing flick, dark ridged ram horns, stern brows, teal mask and long wind scarf, navy baggy trousers, knotted rope belt, mist and blown leaves; Tsubaki's two cloud buns with camellia bows, lashes, brown ear tips, wine dress with gold peonies, pink sash, two red folding fans and petals; Sumi's ink-patched fleece, striped ram horns, one ink-black ear, ink mark under one eye, navy kimono with white waves, gold obi, giant calligraphy brush and stroke of ink; Ryoku's mane of green curls, woolly brows, nub horns, cheek fluff, kung-fu jacket with knotted buttons and swirls, baggy white trousers, red knotted rope, wrapped forearms and ankles, and jade swirl; Lotus's topknot bound with a red cord, brow pearl, closed eyes, orange wrap robe with a red drape, jade prayer beads, palm orbs, lotus and petals; Orion's star mane, black bull horns, navy gi edged in silver with a plum panel, purple sash, silver bracers with four-pointed stars, puff tail and galaxy; Fernwick's bent ranger hat with a buckle, a feather and two leafy twigs, freckles, wind cape with gold sprigs and a leaf clasp, satchel of scrolls, brass compass and treasure map; Iona's pink ridged ram horns and curls, lashes, knight's plate in silver and blue with fleurs-de-lis, vambraces, greaves, red wind cape, winged sapphire brooch and round lily shield; Morel's bent wizard hat with moons, a gem and tassels, bushy brows, round gold spectacles (rims only, so his eyes stay clear), long beard and curled moustache, robe with a hem of moons, belt, open spellbook, moth of light and flying page; Zephyr's patched fleece and face, mane, leaf behind one ear, vest, wind scarf and leaf glider with dewdrops. Also the helpers they share (bands of cloth, tassels, gowns with a shaped hem, hanging sleeves, sashes, belts, wind capes, bent hats, motifs laid on a garment), the export's tidy step and the game colours (both below) |
 | `lowfold.py` | Lowfold's pilot, number 101 (part 32), loaded after `gallery_b6.py`: Sheep Devil, the wool baron of Brimstone Mill, in the look the three art universes share (`art/fleecefall/universes/sheep.py`), built in the gallery's own style: crimson curls, a dark face with a smirk, yellow eyes with slit pupils under heavy lids and mean brows, tall glossy black horns hooked in at a round tip, a black goatee, a black cape with gold piping and a high collar, a gold chain with a bobbin of his own red wool for a medallion, a rolled contract with a wax seal in one hoof, and a whip tail that ends in an arrowhead. Also what came with him: slit eyes (`lf_slit_eyes`), a pilot's own copy of the wool for a deep fleece (`lf_rich_wool`) and game models with more moving parts than a head (`GLB_NODES`), all below |
+| `gallery_b7.py` | Gallery batch 7 (81 to 90), the sweet shop and the band (part 33), loaded after `lowfold.py`, whose own-wool helper its deep fleeces use: Taffy's candy-floss curls, candy-cane ram horns, lashes, eye sparkles and freckles, two swirl lollipops and two wrapped sweets in her curls, mint overalls with rolled legs and peppermint buttons, and a ribbon of pulled taffy between her hooves; Sorbet's fleece in three scoops, waffle-cone hat on a cap of dripping icing with sprinkles, closed eyes, cherry earring, striped bow tie, puff tail, and a sundae in a footed glass with a wafer and two wafer rolls; Mac's ginger curls and long forelock, cap worn backwards with a tuft through its gap, bold brows, open bomber jacket with ribbing, wind scarf with two tails, the giant macaron he rides and two small ones with crumbs; Truffle's cocoa curls, striped ram horns, handlebar moustache, pleated toque, double-breasted chef's coat with chocolate buttons, neckerchief, balloon whisk, copper bowl of molten chocolate and a flung ribbon of chocolate; Boba's cream curls studded with tapioca pearls, tea leaf on a stem, lashes and eye sparkles, brown ears, a bubble-tea cup worn round the middle with cream swirls, pearls and a rolled rim, a fat straw and leaping tea; Pogo's red mop with tufts, ears standing up, cream muzzle patch on a brown face, closed eyes and two front teeth, striped sweatband, tracksuit jacket with a chest panel, a bolt and striped sleeves, striped trousers, and the pogo stick; Tempo's side-swept curls with a pink streak, eyes squeezed shut, tongue out, headphones, bomber jacket, DJ deck on a strap with a record, pads and knobs, and music notes; Riff's mohawk, ridged silver ram horns, closed eyes, ear rings, studded leather waistcoat, woolly legs and flying-V guitar; Aria's blonde curls and side lock, orchid, closed lilac lids with lashes, pearl drops and two strands of pearls, sequined gown with a belled hem, sash with a bow, wool cuffs, broadcast microphone on its stand and golden notes; Tambor's cream curls, gold star freckles, shako with a peak, a cord, a rosette and a rainbow plume, bandsman's tunic with buttons, cords, epaulettes and drum straps, marching snare drum with rope swags, two sticks and confetti. Also the helpers they share (a brown skin for the stage's bright light, a muzzle patch, music notes, striped bands and bows, a bomber jacket with a panel and striped sleeves, wool parts in colours of their own), the game-only settings and the per-pilot triangle count (both below) |
+| `headless.py` | The same scripts without Blender's window, on a machine with no graphics card and without the artist's Blender file: one command builds, shoots, renders or exports the pilots of a batch (see below). Batch 7 was made this way |
 | `quantize.mjs` | The last step for the web: 10-bit normals and 8-bit colours, positions untouched |
 
 ## Rebuilding
@@ -34,7 +36,7 @@ In Blender's Python console, with an output folder of your choice:
 import os
 OUT = r"C:\path\to\output"            # renders go here, GLBs to OUT\glb
 SRC = r"C:\path\to\YHWH_Universe\art\fleecefall\sheep"
-for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py"):
+for f in ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py", "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py", "gallery_b7.py"):
     exec(open(os.path.join(SRC, f), encoding="utf-8").read())
 
 c_lineup_build()                       # all pilots, on the cast scene
@@ -82,6 +84,10 @@ ga_build(batch="lowfold")              # Sheep Devil, pilot 101 (lowfold.py)
 ga_shots(GAL_BATCH["lowfold"], tag="t101", sides=(0.0, 0.62, 3.14159, -1.5708))
 ga_portraits(GAL_BATCH["lowfold"])     # lowfold.py raises his camera for the horns
 ga_export(GAL_BATCH["lowfold"])        # his tail is a node of its own, Devil_Tail
+ga_build(batch=7)                      # batch 7, the sweet shop and the band;
+ga_shots(GAL_BATCH[7], tag="t7")       # gallery_b7.py aims five pilots' cameras
+ga_portraits(GAL_BATCH[7])             # (GA_PZ) for a hat, a mohawk or a long gown
+ga_export(GAL_BATCH[7])                # builds each with its game-only settings too
 g_cleanup()
 ```
 
@@ -105,6 +111,37 @@ instead. It keeps the nodes, materials and vertex colours, keeps faces, shades,
 teeth, glows and thin pieces exact, and thins wool curls and big surfaces
 (Tachyon's glossy fleece too: wool is any material named `... fleece`). Its
 header says what to install and why each rule is there.
+
+### Without Blender's window
+
+`headless.py` runs the same scripts with Blender as a Python module, on a
+machine with no graphics card:
+
+```sh
+python3 -m venv venv && . venv/bin/activate && pip install bpy==5.3.1
+python3 art/fleecefall/sheep/headless.py --out /tmp/ff-out --batch 7 --names Aria,Tambor --shots
+python3 art/fleecefall/sheep/headless.py --out /tmp/ff-out --batch 7 --portraits --export
+```
+
+The scripts were written against the artist's own Blender file, and three
+things in that file are made by no script here: the scene `Fleecefall •
+GodSheep`, whose colour settings the cast scene copies; the compositor group
+`FFH Comp G`, its bloom; and the four mouth materials every pilot shares.
+`headless.py` makes stand-ins for them before it loads the scripts. The mouth
+materials are made with the GodSheep build's own calls. The colour settings
+and the bloom were fitted, not read from the artist's file: four pilots' test
+shots rendered this way were compared with the same shots from the artist's
+Blender until they agreed, to a mean difference of about 1.5 levels in 255
+(AgX with the Punchy look; a bloom at threshold 0.8, strength 0.65 and size
+0.5). If you have the artist's file, read the true values from it and put them
+in `LOOK` and `BLOOM`.
+
+Cycles and the compositor run on the processor there. On four cores a test
+shot takes 20 to 30 seconds, a portrait 6 to 10 minutes and an export about
+half a minute. A game model exported this way matched the artist's triangle
+for triangle, and a model exported twice holds the same triangles (only their
+order in the file may differ). Batch 7's models and portraits were made this
+way.
 
 ## Conventions the game relies on
 
@@ -152,7 +189,15 @@ header says what to install and why each rule is there.
   her bows, Sumi's stroke of ink, Ryoku's jade swirl, Lotus's orbs, lotus and
   petals, Orion's galaxy and puff tail (the tail sits where the pack goes),
   Fernwick's and Zephyr's blown leaves, the veins under Zephyr's glider, and
-  Morel's moth and flying page. The renders keep them. A
+  Morel's moth and flying page; and from the sweet shop and the band, Sorbet's
+  puff tail (it sits where the pack goes), the macaron Mac rides, the two
+  small ones and their crumbs, Truffle's flung chocolate, Boba's leaping tea,
+  Pogo's pogo stick, Tempo's and Aria's notes, the lower pole and the foot of
+  Aria's microphone stand, and Tambor's confetti. The renders keep them. A
+  set piece made for the stills must sit inside the portrait's frame, which
+  reaches about 1.1 m either side of the pilot, and never in front of the
+  face: Mac's two flying macarons were first cut by the frame's
+  edge. A
   pilot built standing on a board is lifted in Blender (`body.lift`); the
   export puts its hooves back on y = 0.
 - The export also raises a model whose lowest point is under the ground, so
@@ -170,8 +215,9 @@ header says what to install and why each rule is there.
   Vinyl's chequered tee, Drift's and Vesper's race suits, Manta's wing
   membranes, Dune's and Opaline's striped shell horns, Gloam's and Flicker's
   wings, Puddle's raindrop tail, the bands of Cumulus's whirlwind, Sumi's and
-  Iona's ridged horns, Iona's vambraces and greaves, and Kiri's and Zephyr's
-  scarves. The
+  Iona's ridged horns, Iona's vambraces and greaves, Kiri's and Zephyr's
+  scarves, the striped horns of Taffy, Truffle and Riff, Sorbet's bow tie and
+  sundae, Mac's scarf, and Pogo's tracksuit jacket and trousers. The
   decimator keeps an open border's line, so the
   stripes stay straight, and still thins the border, so the triangle count is
   the same. Use it for garments over the body, ridged horns, wings and tails,
@@ -209,7 +255,13 @@ header says what to install and why each rule is there.
   both hooves up and nothing over them looked as if he were holding his ears.
   `GLB_LIFT` pushes a print a little off the skin (Zephyr's face patches, 9
   mm), because the slimmed face under it is no longer the surface it was
-  laid on.
+  laid on. Batch 7 keeps whole the small sweets and trims that slimming
+  would melt: Taffy's swirl lollipops, wrapped sweets, peppermint buttons and
+  ribbon of taffy, the lattice of Sorbet's cone, her sprinkles and cherries,
+  Truffle's whisk wires and coat buttons, the cream swirls and the straw of
+  Boba's cup, Pogo's sweatband and muzzle patch, Aria's orchid, microphone
+  head, eyelids, lashes and pearls, and Tambor's plume, snare drum and jacket
+  fringe.
 - The tidy step also builds each eye again for the game (`ga_game_eyes`).
   In the stills the iris, pupil and limbal ring are caps a fraction of a
   millimetre apart; slimming pressed them into each other and the eyes came
@@ -227,7 +279,40 @@ header says what to install and why each rule is there.
   copy of the recipe, in its palettes and in what its palette functions hand
   back, and the export reports any game colour the recipe never used. A
   garment's default colour has to be written in the recipe to have a game
-  colour (Tsubaki's dress).
+  colour (Tsubaki's dress). Batch 7's are in `gallery_b7.py`: the four brown
+  faces (Pogo, Riff, Aria, Tambor), Truffle's cocoa fleece and the chocolate
+  in his bowl, Boba's tea and ears, Tempo's jacket, Riff's vest, Aria's gown
+  and orchid, and Tambor's tunic, shako and drum.
+- A brown face needs its own skin in the stills (`BROWN_SKIN` in
+  `gallery_b7.py`): deeper and warmer than its colour row, which the stage's
+  bright light washes out to grey, and with little of the skin's white sheen
+  (0.10), which lays a grey veil over a dark colour. Closed eyes on it take a
+  near-black line (`rim='#1E100C'`), so they still read.
+- A pilot can be built differently for the game than for its portrait
+  (`GA_GAME_ACC` in `gallery_b7.py`: pilot, accessory, and the arguments to
+  add to that accessory's in the recipe). `ga_game_build` builds the pilot
+  with them for the export and the portrait's build comes back after it, as
+  for game colours. Four pilots use it. Aria's pearls are balls of few faces
+  in the game (icospheres of one subdivision) and Truffle's coat buttons are 8
+  by 4 segments, both kept whole: slimmed with the rest they came out as
+  pebbles and rough diamonds. Taffy's swirl lollipops and wrapped sweets are
+  built with fewer segments. Pogo's cream muzzle is a part of its own (next).
+- A hard edge between two colours on a face needs a part of its own in the
+  game. The skin's colours are a ramp in its shader; the export bakes them to
+  the corners of the face's triangles, and a face slimmed to its share of
+  16,000 has triangles too large to hold a line. Pogo's cream muzzle on a
+  brown face came out as a jagged blotch, and a softer ramp only washed the
+  brown out. So `acc_muzzle_patch(shell=True)` gives the game model a face in
+  one colour and lays the muzzle over it as a thin skin: the face's own
+  surface, cut cleanly along the middle of the ramp, lifted 8 mm, slimmed to
+  0.3 of its faces and kept whole (`GLB_KEEP_PART`). The portrait keeps the
+  shader's ramp, which is smoother up close.
+- A pilot can have a triangle count of its own (`GA_EXPORT_TRIS` in
+  `gallery_b7.py`). `phone.mjs` keeps every glossy part whole, and Taffy
+  wears a good many glossy sweets: at 16,000 triangles and with her sweets
+  at their full detail her phone copy came to 14,336 triangles, over its
+  14,000. Her game model is exported at 15,300 with the lighter sweets, and
+  her phone copy is 13,410.
 - A garment worn under another stops behind the outer one's belt or hem and
   sits 2 cm inside it (Vinyl's tee under her dungarees). Slimming moves both
   surfaces, and a layer only 1 cm inside shows through in white slivers.
@@ -276,7 +361,7 @@ header says what to install and why each rule is there.
 
 ## Still to come
 
-Gallery batches 7 and 8 (pilots 81 to 100); until each lands, those pilots fly
+Gallery batch 8 (pilots 91 to 100); until it lands, those pilots fly
 as placeholders in their own colours. The first cast's album-art Candy Sheep,
 whose game export never shipped, gave way to the gallery's Candy Sheep (pilot
 23): `gallery.py` redefines `CAST["Candy"]`, so once it is loaded the starters'
