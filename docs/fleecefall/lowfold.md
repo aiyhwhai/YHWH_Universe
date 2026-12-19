@@ -156,8 +156,8 @@ and runs on bare hooves, as before.
   `lowfold-data.js`). Each universe's kit says how its own pilot models are
   built (`kit.pilot`): round sheep on four legs, or upright, which only The
   Real Sheep's half-human pilots are. The box of a model cannot tell: Hand
-  of YHWH's Party is a round sheep twice as tall as wide, and The Real
-  Sheep's Puddle a half-human pilot less than 1.8 times as tall as wide. The
+  of YHWH's tallest round sheep are over twice as tall as wide, and The Real
+  Sheep's stoutest half-human pilots only 1.6 times. The
   city measures the model it is given, once for the stand-in (a round sheep
   in every universe) and again when the universe's own model has loaded.
   - A round sheep rides at 0.62 of its size, or 0.58 beside a fare, with its
@@ -165,13 +165,14 @@ and runs on bare hooves, as before.
     hat, a crown) keeps its size and sits lower, its head just under the
     ceiling. The bench of the glide car suits the stand-in sheep, and the
     house's own models are taller: nearly all of them sit lower in it, by up
-    to 30 cm, the first pilot among them. A few of Hand of YHWH's sit a
-    little lower under the wagon's canopy.
+    to a third of a metre, the first pilot among them. Hand of YHWH's anime
+    pilots stand about 1.1 to 1.6 m tall, and nearly all of them sit lower
+    under the wagon's canopy too, by up to about 20 cm.
   - An upright pilot would be a doll at that size. It rides at full size
-    (The Real Sheep's are 0.44 to 0.67 m wide and 1.10 to 1.27 m tall), sunk
-    0.4 of its height into the seat so the car's side hides its legs. It is
-    scaled down only if it is wider than half a metre, so two still fit side
-    by side: a few are, Puddle the most, to three quarters.
+    (The Real Sheep's are about 0.4 to 0.7 m wide and 1.1 to 1.3 m tall),
+    sunk 0.4 of its height into the seat so the car's side hides its legs.
+    It is scaled down only if it is wider than half a metre, so two still fit
+    side by side: about a quarter of them are, the widest to seven tenths.
   - No head meets the roof. Each kit's cabin (`cabs`: bench, the car's
     side, the ceiling, the roof's top) is data, and a Node test seats every
     pilot model of every universe in its universe's car, at the wheel and as
@@ -604,14 +605,14 @@ out of reach until the clock runs out.
 |---|---|
 | The RocketSheep | Candy-neon evening, rocket gantry over the Launch Yard |
 | CartoonSheep | Bright noon, a smiling water tower, chunky pastel blocks |
-| Hand of YHWH | Warm paper daylight, an ink-drawn bell tower in Old Fold |
+| Hand of YHWH | A summer noon in ink and cel: bright walls under orange tile roofs on a green plain, a white bell tower with a red spire in Old Fold |
 | The Real Sheep | Overcast morning, brick and stone, a wool-mill chimney and clock |
 
 | Universe | Roofs | Trees | Street lamps | Cars |
 |---|---|---|---|---|
 | The RocketSheep | Flat, with roof boxes and beacon aerials on the towers | Round crowns | Masts with a light box | Glide cars with an under-glow |
 | CartoonSheep | Rounded loaves (vaults) in candy colours | Three-puff clouds | Pink posts with a globe | Bubble cars with a glass dome |
-| Hand of YHWH | Hipped terracotta tiles | Tall cypresses | Wooden posts with a paper lantern | Open wagons under a wooden canopy |
+| Hand of YHWH | Hipped tiles in orange and red | Tall cypresses | Wooden posts with a paper lantern | Open wagons under a wooden canopy |
 | The Real Sheep | Slate gables with brick chimneys | Broad oaks | Iron posts with a lantern | Pickups carrying a bale of wool |
 
 ![The same street in Old Fold in the four universes: flat roofs and round trees, candy vaults and puff trees, hipped tiles and cypresses, slate gables with chimneys and oaks](style/lowfold-kits-streets.jpg)
