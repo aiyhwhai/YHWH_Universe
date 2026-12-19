@@ -98,7 +98,7 @@
   "ff.sheep.aria": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-aria.glb?v=6b8bb97beeac","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Aria_Head","pack":[0,1.36,-0.115]}},
   "ff.sheep.tambor": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-tambor.glb?v=0d95d0a15c21","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Tambor_Head","pack":[0,1.36,-0.115]}},
   "ff.sheep.postie": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-postie.glb?v=660f88038c29","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Postie_Head","pack":[0,1.36,-0.117]}},
-  "ff.sheep.brine": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-brine.glb?v=d9f4d9104cb9","scale":0.5,"y":0,"lazy":true,"rig":{"head":"CaptainBrine_Head","pack":[0,1.36,-0.117]}},
+  "ff.sheep.brine": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-brine.glb?v=71329ad5a167","scale":0.5,"y":0,"lazy":true,"rig":{"head":"CaptainBrine_Head","pack":[0,1.36,-0.117]}},
   "ff.sheep.azulejo": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-azulejo.glb?v=82fd53f25a8b","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Azulejo_Head","pack":[0,1.36,-0.204]}},
   "ff.sheep.kepler": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-kepler.glb?v=f9f264da3e1e","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Kepler_Head","pack":[0,1.36,-0.204]}},
   "ff.sheep.orbit": {"url":"../../../assets/fleecefall/universes/real-sheep/models/sheep-orbit.glb?v=e2bdddc5a825","scale":0.5,"y":0,"lazy":true,"rig":{"head":"Orbit_Head","pack":[0,1.36,-0.173]}},

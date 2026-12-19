@@ -98,7 +98,7 @@
   "ff.sheep.aria": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-aria.glb?v=30606507d95f","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Aria_Head","pack":[0,1.17,-0.542]}},
   "ff.sheep.tambor": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-tambor.glb?v=ec75717d2e39","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Tambor_Head","pack":[0,1.17,-0.542]}},
   "ff.sheep.postie": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-postie.glb?v=49d1732ee80d","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Postie_Head","pack":[0,1.17,-0.542]}},
-  "ff.sheep.brine": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-brine.glb?v=61d5ea2de667","scale":0.58,"y":0,"lazy":true,"rig":{"head":"CaptainBrine_Head","pack":[0,1.17,-0.542]}},
+  "ff.sheep.brine": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-brine.glb?v=9f51be5102bd","scale":0.58,"y":0,"lazy":true,"rig":{"head":"CaptainBrine_Head","pack":[0,1.17,-0.542]}},
   "ff.sheep.azulejo": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-azulejo.glb?v=c1dcb5f7490b","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Azulejo_Head","pack":[0,1.17,-0.542]}},
   "ff.sheep.kepler": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-kepler.glb?v=ce437cfabc9d","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Kepler_Head","pack":[0,1.17,-0.542]}},
   "ff.sheep.orbit": {"url":"../../../assets/fleecefall/universes/hand-of-yhwh/models/sheep-orbit.glb?v=c7066f504cad","scale":0.58,"y":0,"lazy":true,"rig":{"head":"Orbit_Head","pack":[0,1.17,-0.571]}},

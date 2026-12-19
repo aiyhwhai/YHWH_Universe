@@ -1529,8 +1529,9 @@ def _beard(d, q):
     long_ = "long" in q["ctx"] or "braided" in q["ctx"]
     braid = "braid" in q["mods"]
     # A beard in a plait is combed down: under an open mouth it hangs lower,
-    # and the laugh shows over it.
-    low = 0.075 if braid and d.mouth_open and d.style != "real" else 0.0
+    # and the laugh shows over it. (The Real Sheep's jaw drops into where the
+    # beard would start: there it hangs from under the jaw.)
+    low = (0.2 if d.style == "real" else 0.075) if braid and d.mouth_open else 0.0
     # A full beard: under the chin and up along the jaw.
     for x, y, z, r in ((0, 0.0, -0.1, 0.2), (-0.2, 0.06, 0.0, 0.16), (0.2, 0.06, 0.0, 0.16), (-0.33, 0.14, 0.14, 0.13), (0.33, 0.14, 0.14, 0.13), (0, -0.02, -0.3, 0.15)):
         d.head.append(d.fleece("beard", c, chin + V(x, y - 0.06, z - (low if x == 0 else low * 0.5)) * u, r * u))
@@ -4383,6 +4384,16 @@ def _laugh(d, q):
     if not d.has("teeth"):
         gold = "tooth" in q["clause"].split() and "gold" in q["clause"].split()
         d.head.extend(cloth(d.S, "teeth", lambda a, b: on(0.74 * (2 * a - 1), 0.03 + 0.25 * b, 1.9)[0], 6, 1, lambda i, j: "#ffc83a" if gold and i == 3 else "#fffdf2", 0.005 * u, "paint"))
+        if gold:
+            # The gold tooth is what the look names: one upper tooth, broader
+            # and longer than the row it stands in, so it shows in a portrait.
+            s0 = 0.2
+            pt, nt = on(s0, 0.03, 2.6)
+            if pt is not None:
+                h = max((top(s0) - low(s0)) * 0.56, 0.04 * u)
+                down = V(0, 0, -1) + nt * nt.z
+                down = down.normalized() if down.length > 1e-4 else V(0, 0, -1)
+                d.head.append(d.S.box("goldtooth", "#ffc83a", pt + down * h * 0.42, (0.052 * u, 0.02 * u, h), d.lie(nt), cls="gold", bevel=0.009 * u))
     p, n = on(0.0, 0.7, 1.7)
     if p is not None:
         d.head.append(d.bit("tongue", "#ff8fa8", p, 1, (w * 0.5, 0.012 * u + 0.002, (top(0) - low(0)) * 0.3), d.lie(n), cls="skin"))
