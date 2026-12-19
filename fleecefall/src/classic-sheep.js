@@ -5,7 +5,7 @@
 // Fleecefall's own scenes use its Blender pilots (models.js, make).
 import { sheep, group, extraLooks } from "../../src/models.js?v=0f7d92e42103";
 import { sheep as sheepIds } from "../../src/save/catalog.js?v=e8ffea0d21b5";
-import { sheepLooks } from "./models.js?v=1eea3ae24252";
+import { sheepLooks } from "./models.js?v=97fbca2bf0bf";
 
 // The first twenty are the classic cast: the starters by style, the Wild Flock
 // by creature.

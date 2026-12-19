@@ -19,11 +19,11 @@ stand-ins before it loads the scripts:
 
 Cycles renders on the processor here, and so does the compositor (its default device needs a
 graphics card). The export's bake asks for OptiX and falls back to the processor by itself. On
-four cores a test shot takes 20 to 30 seconds, a portrait 6 to 10 minutes and an export about
+four cores a test shot takes 20 to 30 seconds, a portrait 6 to 11 minutes and an export about
 half a minute. A game model exported here matched the artist's triangle for triangle, and a
 model exported twice holds the same triangles (only their order in the file may differ).
 
-Batch 7 (gallery_b7.py) was built, rendered and exported this way.
+Batches 7 and 8 (gallery_b7.py, gallery_b8.py) were built, rendered and exported this way.
 """
 import argparse
 import os
@@ -33,7 +33,7 @@ import time
 import bpy
 
 FILES = ("base.py", "godsheep_face.py", "cast.py", "cast_pilots.py", "wild_flock.py", "gallery.py", "gallery_b2.py",
-         "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py", "gallery_b7.py")
+         "gallery_b3.py", "gallery_b4.py", "gallery_b5.py", "gallery_b6.py", "lowfold.py", "gallery_b7.py", "gallery_b8.py")
 LOOK = dict(view_transform='AgX', look='AgX - Punchy', exposure=0.0, gamma=1.0)
 BLOOM = {'Type': 'Bloom', 'Quality': 'High', 'Threshold': 0.8, 'Strength': 0.65, 'Size': 0.5, 'Smoothness': 0.1, 'Saturation': 1.0}
 
@@ -88,7 +88,7 @@ def ff_load(out, src=None, files=FILES):
 def main(argv):
     ap = argparse.ArgumentParser(description="Build, shoot and export gallery pilots without Blender's window.")
     ap.add_argument('--out', required=True, help='folder for renders; game models go to its glb folder')
-    ap.add_argument('--batch', default='7', help='gallery batch: 1 to 7, or lowfold')
+    ap.add_argument('--batch', default='8', help='gallery batch: 1 to 8, or lowfold')
     ap.add_argument('--names', default='', help='pilots of that batch, comma separated (default: the whole batch)')
     ap.add_argument('--shots', action='store_true', help='a front and a three-quarter test shot each')
     ap.add_argument('--portraits', action='store_true', help='the full portraits (slow on a processor)')
