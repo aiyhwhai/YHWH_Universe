@@ -94,6 +94,8 @@ class Dresser:
         d.nf = 0                     # rows in the chest dome of the last four-legged garment cut
         d.wob = None                 # how the last cloth sewn wobbles (Hand of YHWH)
         d.tip = None                 # the wet end of a giant brush, for the stroke it has just made
+        d.mouth_open = False         # whether a piece has opened the mouth (a laugh, a tongue out)
+        d.ruff = []                  # the balls of a ruff the look names (not the upright body's own woolly collar)
 
     # ---- colours ------------------------------------------------------------
     def col(d, c, default=None, i=0):
@@ -200,6 +202,22 @@ class Dresser:
             outer.append((rr * math.cos(t), rr * math.sin(t)))
         inner = [(0.0, 0.0)] * (n + 1)
         return d._flat(name, colour, cls, (outer, inner), c, axis, 0.0, r * 0.14)
+
+    def bolt(d, name, colour, c, h, axis, cls="paint"):
+        """A bolt of lightning h tall, cut flat and lying on a surface whose
+        way out is axis: down to the left, a step back, down to its point."""
+        a = axis.normalized()
+        z = V(0, 0, 1) - a * a.z
+        z = z.normalized() if z.length > 1e-4 else V(0, 1, 0)
+        x = a.cross(z) * -1
+        bm = bmesh.new()
+        c = Vector(c)
+        bm.faces.new([bm.verts.new(c + x * (px * h) + z * (pz * h)) for px, pz in ((0.16, 0.5), (-0.24, -0.06), (-0.03, -0.06), (-0.17, -0.5), (0.25, 0.08), (0.04, 0.08), (0.3, 0.5))])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        o = mesh_obj(d.S._name(name), bm, d.S.material(colour, cls), smooth=False)
+        mod(o, "SOLIDIFY", thickness=h * 0.07, offset=0.0)
+        apply(o)
+        return d.S.finish(o, cls, 0.5)
 
     def blade(d, name, colour, base, tip, width, cls="plastic", flat=None, thick=0.18):
         """A leaf cut from eight flat faces (a scale, a feather's barb): for
@@ -420,11 +438,26 @@ class Dresser:
         d.over.append(o)
         return o
 
-    def limbs(d, colour, arms="long", legs=None, cuff=None, cls="fabric"):
+    def limbs(d, colour, arms="long", legs=None, cuff=None, cls="fabric", bands=None):
         """Sleeves and trouser legs for a garment. Upright: arms 'long',
         'short' or None, legs 'long', 'short' or None. On four legs the front
-        pair wear the sleeves and the back pair the trousers."""
+        pair wear the sleeves and the back pair the trousers. `bands`: colours
+        of the stripes round each sleeve, above its cuff."""
         cuff = cuff or shade(colour, 1, 0.82)
+
+        def stripe(path, r, w):
+            # A band of each colour round a sleeve, from the cuff up.
+            run = [0.0]
+            for a, b in zip(path, path[1:]):
+                run.append(run[-1] + (b - a).length)
+            for k, col in enumerate(bands or ()):
+                x = run[-1] - w * (2.4 + 2.6 * k)
+                for i in range(len(path) - 1):
+                    if run[i + 1] >= x >= run[i]:
+                        dv = (path[i + 1] - path[i]).normalized()
+                        at = path[i] + dv * (x - run[i])
+                        d.body.append(d.S.tube("sleeveband", col, [at - dv * w, at + dv * w], r, cls=cls, sides=10, res=1))
+                        break
         if d.up:
             for (sho, elb, wri), (c0, _) in zip(d.A["arms"], d.A["torso"][4:6]):
                 s = 1 if sho.x > 0 else -1
@@ -436,6 +469,7 @@ class Dresser:
                 if arms:
                     d.sleeve("sleeve", colour, pts, lambda t, rad=rad: rad[min(len(rad) - 1, int(t * (len(rad) - 1) + 0.5))], cls=cls)
                     d.body.append(d.S.torus("cuff", cuff, pts[-1], rad[-1] * 0.98, 0.014, rot=(pts[-1] - pts[-2]).to_track_quat("Z", "Y").to_euler(), cls=cls, seg=14, ring=5))
+                    stripe(pts[-2:], rad[-2] + 0.004, 0.016)
             for (kn, an), (c0, r0) in zip(d.A["shins"], d.A["thighs"]):
                 if not legs:
                     break
@@ -464,6 +498,8 @@ class Dresser:
             rr = r * 1.22 + 0.012
             d.sleeve("legsleeve", colour, path, rr, cls=cls, sides=10)
             d.body.append(d.S.torus("cuff", cuff, path[-1], rr * 1.0, 0.016 * d.f, rot=(path[-1] - path[-2]).to_track_quat("Z", "Y").to_euler(), cls=cls, seg=14, ring=5))
+            if front:
+                stripe(path, rr + 0.006, 0.022 * d.f)
 
     def sew(d, name, fn, nu, nv, colour_at, cls="fabric", to=None):
         objs = cloth(d.S, name, fn, nu, nv, colour_at, d.thick, cls)
@@ -671,15 +707,41 @@ def _tall_hat(d, q):
             d.head.append(d.S.cyl("hatband", band, at(0.12, 0, 0.62), rx * 0.515, 0.16 * rx, rot=rot, cls="fabric", seg=26))
     elif kind == "chef":
         c = d.col(q["colour"], "#f6f4f0")
-        d.head.append(d.S.cyl("chefband", c, at(0, 0, 0.3), rx * 0.66, 0.6 * rx, rot=rot, cls="fabric", seg=26))
-        d.head.append(d.ball("chefpuff", c, at(0, 0, 0.85), 1, (rx * 0.9, rx * 0.9, rx * 0.5), rot, cls="fabric", fine=True))
+        tall = "tall" in ctx.split()
+        hb = 1.0 if tall else 0.6
+        d.head.append(d.S.cyl("chefband", c, at(0, 0, hb / 2), rx * 0.66, hb * rx, rot=rot, cls="fabric", seg=26))
+        d.head.append(d.ball("chefpuff", c, at(0, 0, hb + 0.25), 1, (rx * 0.9, rx * 0.9, rx * 0.5), rot, cls="fabric", fine=True))
+        if tall:
+            # A tall toque: its crown billows out in pleats over the band.
+            for i in range(6):
+                a = i / 6 * math.tau + 0.3
+                d.head.append(d.bit("chefpleat", c, at(math.cos(a) * 0.62, math.sin(a) * 0.62, hb + 0.2), 1, (rx * 0.42, rx * 0.42, rx * 0.4), rot, cls="fabric"))
     elif kind == "cone" and "bent" in ctx and "waffle" not in ctx:
         _wizard_hat(d, q, at, rot, oval)
     elif kind == "cone":
         waffle = "waffle" in ctx
+        icing = waffle and "icing" in ctx
         c = d.col(q["colour"], "#d9a05a" if waffle else None)
         hh, br = (1.7, 0.72) if waffle else (2.5, 1.12)
-        d.head.append(d.S.cyl("cone", c, at(0, 0, hh / 2), rx * br, hh * rx, 0.02 * rx, rot=rot, scale=(1, 1, 1) if waffle else oval, cls="fabric", seg=26))
+        cat, crot = at, rot
+        if icing:
+            # Dropped on a scoop of icing, and tipped a little to one side. Where
+            # the curls are wider than the scoop and would swallow it (The Real
+            # Sheep's cap of wool), it is set down on the middle of them instead.
+            curls = [o for o in d.faces if o.name.split(".")[0] in ("tuft", "hair", "forelock")]
+            turn8 = [i / 8 * math.tau for i in range(8)]
+            ring = lambda r: [(pt - base).dot(up) / rx for pt in (hit_any(curls, at(math.cos(a) * r, math.sin(a) * r, 3.0), -up, 6 * rx)[0] for a in turn8) if pt is not None]
+            rim = ring(0.8) if curls else []
+            sunk = len(rim) >= 6 and min(rim) > -0.1
+            if sunk:
+                lo, hi = bounds(curls)
+                off = (lo + hi) / 2 - base
+                base = base + off - up * off.dot(up)
+                rim = ring(0.8) or rim
+                base = base + up * rx * max(0.0, sum(rim) / len(rim) + 0.1)
+            T = d.R @ Matrix.Rotation(0.24, 3, "Y")
+            cat, crot = (lambda a, b, t: base + T @ V(a * rx, b * rx, (t + 0.1) * rx)), T.to_euler()
+        d.head.append(d.S.cyl("cone", c, cat(0, 0, hh / 2), rx * br, hh * rx, 0.02 * rx, rot=crot, scale=(1, 1, 1) if waffle else oval, cls="fabric", seg=26))
         if not waffle:
             d.head.append(d.S.cyl("conebrim", shade(c, 1, 0.85), at(0, 0, 0.04), rx * 1.8, 0.07 * rx, rot=rot, scale=oval, cls="fabric", seg=28))
             for i in range(5):
@@ -690,6 +752,35 @@ def _tall_hat(d, q):
             if "gem" in ctx:
                 d.head.append(d.bit("gem", "#30d0c8", at(0, -br * 0.93 * oval[1], 0.2), 0.12 * rx, cls="crystal"))
             d.fringe()
+        elif icing:
+            # The waffle's grid: two lines winding up the cone, one each way.
+            for turn in (1, -1):
+                pts = [cat(math.cos(turn * t * 5.2) * br * (1 - t / hh), math.sin(turn * t * 5.2) * br * (1 - t / hh), t) for t in (0.08 + 1.5 * i / 17 for i in range(18))]
+                d.head.append(d.S.band("waffle", shade(c, 1, 0.74), pts, 0.03 * rx, cls="fabric", sides=4))
+            # The icing: a dollop on the curls that runs down them in drips.
+            ic = "#fff8f0"
+            dome = d.S.sphere("icing", ic, at(0, 0, 0.02), 1, (rx * 0.86, rx * 0.86, rx * 0.42), rot, cls="paint", seg=20, ring=10)
+            d.head.append(cut(dome, at(0, 0, -0.1), up))
+            def laid(pt, a):
+                # Over curls that are wider than the scoop a drip runs down the
+                # outside of them, not through them.
+                out = d.R @ V(math.cos(a), math.sin(a), 0)
+                hit = hit_any(curls, pt + out * 0.6 * rx, -out, 0.6 * rx)[0]
+                return pt if hit is None else hit + out * 0.03 * rx
+            for a, L in ((0.3, 0.42), (1.25, 0.2), (2.1, 0.5), (3.0, 0.26), (3.9, 0.44), (4.75, 0.22), (5.6, 0.36)):
+                top, end = at(math.cos(a) * 0.7, math.sin(a) * 0.7, 0.0), at(math.cos(a) * 0.9, math.sin(a) * 0.9, -0.12 - L)
+                path = [top] + [laid(top.lerp(end, t), a) for t in (0.3, 0.55, 0.8, 1.0)] if sunk else [top, (top + end) / 2 + up * 0.04 * rx, end]
+                d.head.append(d.S.tube("drip", ic, path, lambda t: (0.1 + 0.04 * t) * rx, cls="paint", sides=6, res=3))
+                # Each ends in a bead, as icing does.
+                d.head.append(d.S.sphere("drip", ic, path[-1], 0.155 * rx, cls="paint", seg=8, ring=5))
+            if "sprinkles" in q["mods"]:
+                for k in range(9):
+                    a, el = k * 2.4 + 0.4, 0.3 + 0.28 * (k % 3)
+                    dv = V(math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
+                    p = at(dv.x * 0.86, dv.y * 0.86, 0.02 + dv.z * 0.42)
+                    n = (d.R @ V(dv.x / 0.86, dv.y / 0.86, dv.z / 0.42)).normalized()
+                    lie = n.cross(V(math.sin(k * 1.9), math.cos(k * 1.9), 0.3))
+                    d.head.append(d.S.cyl("sprinkle", RAINBOW[k % 6], p + n * 0.012 * rx, 0.028 * rx, 0.13 * rx, rot=lie.to_track_quat("Z", "Y").to_euler(), cls="plastic", seg=6))
         else:
             for t in (0.3, 0.6, 0.9, 1.2):
                 d.head.append(d.S.torus("waffle", shade(c, 1, 0.78), at(0, 0, t), rx * 0.72 * (1 - t / hh) * 1.01, 0.025 * rx, rot=rot, cls="fabric", seg=20, ring=5))
@@ -723,7 +814,23 @@ def _tall_hat(d, q):
         d.head.append(d.S.cyl("shako", c, at(0, 0, 0.55), rx * 0.6, 1.1 * rx, rx * 0.66, rot=rot, cls="fabric", seg=26))
         d.head.append(d.S.cyl("shakoband", "#ffc83a", at(0, 0, 0.14), rx * 0.62, 0.14 * rx, rot=rot, cls="gold", seg=26))
         d.head.append(d.S.cyl("peak", "#25222b", at(0, -0.62, 0.06), rx * 0.48, 0.05 * rx, rot=d.hrot(-0.2), scale=(1, 0.7, 1), cls="plastic", seg=18))
-        d.head.append(d.fleece("plume", "#f6f4f0", at(0, -0.3, 1.4), 0.28 * rx, (1, 1, 1.5)))
+        m = re.search(r"([a-z]+) plume", d.look)
+        pc = COLOURS.get(m.group(1)) if m else None
+        if pc == "rainbow":
+            # A fan of feathers, one of each colour, leaning back from the crown.
+            root = at(0, -0.25, 1.0)
+            for i in range(6):
+                a = math.radians(-56 + 112 * i / 5)
+                tip = at(math.sin(a) * 1.05, 0.2 + 0.12 * abs(i - 2.5), 1.1 + 1.1 * math.cos(a * 0.85))
+                d.head.append(d.leaf("plume", RAINBOW[i], root, tip, 0.36 * rx, cls="fabric", flat=d.R @ V(0, -1, 0.3), seg=8, ring=6))
+            d.head.append(d.bit("plumeroot", "#ffc83a", root + up * 0.05 * rx, 0.14 * rx, cls="gold"))
+        else:
+            d.head.append(d.fleece("plume", d.col(pc, "#f6f4f0"), at(0, -0.3, 1.4), 0.28 * rx, (1, 1, 1.5)))
+        if "gold cord" in d.look:
+            # A cord looped across the front, and a badge over the peak.
+            pts = [at(math.sin(a) * 0.67, -math.cos(a) * 0.67, 0.98 - 0.5 * math.cos(a) ** 2) for a in (-1.3, -0.85, -0.42, 0.0, 0.42, 0.85, 1.3)]
+            d.head.append(d.S.tube("shakocord", "#ffc83a", pts, 0.032 * rx, cls="gold", sides=5, res=2))
+            d.head += d.star("shakobadge", "#ffd23f", at(0, -0.68, 0.72), 0.17 * rx, cls="gold", axis=d.R @ V(0, -1, 0))
     d.hat, d.hat_top = kind, 0.4
 
 
@@ -916,6 +1023,10 @@ def _headphones(d, q):
     d.head.append(d.S.tube("phoneband", c, [pl, mid(pl), top, mid(pr), pr], 0.035 * d.u + 0.008, cls="plastic", sides=8, res=5))
     for p, s in ((pl, -1), (pr, 1)):
         d.head.append(d.S.cyl("cup", shade(c, 1, 0.8), p, 0.15 * d.u + 0.02, 0.11 * d.u + 0.02, rot=(0, math.pi / 2, 0), cls="plastic", seg=20))
+        m = re.search(r"([a-z]+) rings", q["ctx"])
+        if m and m.group(1) in COLOURS:
+            # A ring of another colour on each cup's face.
+            d.head.append(d.S.torus("phonering", COLOURS[m.group(1)], p + V(s * (0.055 * d.u + 0.012), 0, 0), 0.095 * d.u + 0.012, 0.024 * d.u + 0.003, rot=(0, math.pi / 2, 0), cls="plastic", seg=16, ring=5))
         if "fins" in q["mods"]:
             fc = d.col(q["mods"]["fins"] if isinstance(q["mods"]["fins"], str) else None)
             d.head.append(d.leaf("phonefin", fc, p + V(s * 0.03, 0.02, 0.05) * d.u, p + V(s * 0.1, 0.22, 0.34) * d.u, 0.16 * d.u, flat=V(s, 0, 0)))
@@ -986,6 +1097,16 @@ def _crest(d, q):
 def _sprouts(d, q):
     c = d.col(q["colour"], "#5fae3a")
     u = d.u
+    if "leaf sprout" in q["clause"]:
+        # One seedling on the crown: a short stem and its first two leaves.
+        c = d.col(q["colour"], "#7ac943")
+        g = u * (1.5 if d.up else 1.0)
+        b = d.cr + V(0, 0, -0.08) * u
+        top = b + V(0.02, 0, 0.3) * g
+        d.head.append(d.S.tube("sprout", shade(c, 1, 0.78), [b, (b + top) / 2 + V(0.025, 0, 0) * g, top], 0.03 * g, cls="plastic", sides=6, res=3))
+        for sx, L, rise in ((-1, 0.26, 0.13), (1, 0.36, 0.26)):
+            d.head.append(d.leaf("sproutleaf", c if sx > 0 else shade(c, 1, 1.1), top - V(0, 0, 0.02) * g, top + V(sx * L * 0.75, -0.02, rise) * g, 0.2 * g, flat=V(0, -1, 0.25), seg=10, ring=6))
+        return
     for dx, dy, L, lean in ((-0.07, 0.0, 0.42, -0.5), (0.02, 0.02, 0.56, 0.1), (0.09, -0.01, 0.4, 0.6)):
         b = d.cr + V(dx, dy, -0.08) * u
         pts = [b, b + V(lean * 0.08, 0, L * 0.5) * u, b + V(lean * 0.26, -0.02, L) * u]
@@ -1245,7 +1366,9 @@ def _brows(d, q):
     """Woolly brows: a bushy bar of fleece over each eye, heavier at the
     outer end. The beard's colour when the look gives them none."""
     beard = d.part("beard")
-    c = d.col(q["colour"] or (beard and beard["colour"]), "#f6f4f0")
+    # Bold brows are dark: the fleece's own colour, deepened.
+    bold = "bold" in q["clause"].split()
+    c = d.col(q["colour"] or (beard and beard["colour"]), shade(d.C.get("tuft") or d.wool, 1, 0.5) if bold else "#f6f4f0")
     er = d.er
     lift = 1.36
     if d.hat in ("cone", "widehat", "cap", "beanie", "bucket", "tricorn"):
@@ -1262,7 +1385,7 @@ def _brows(d, q):
             y = d.front(x, z) if d.style != "cartoon" else min(d.front(x, z), e.y + er * 0.5)
             if specs:
                 y, z = min(y, gy - er * 0.05), max(z, e.z + er * 1.02)
-            o = d.bit("brow", c, V(x, y - er * 0.1, z), er * r, sc, (0, -s * 0.3, s * 0.2), cls="wool")
+            o = d.bit("brow", c, V(x, y - er * 0.1, z), er * r * (1.12 if bold else 1.0), sc, (0, -s * 0.3, s * 0.2), cls="wool")
             d.head.append(o)
 
 
@@ -1343,12 +1466,18 @@ def _moustache(d, q):
 @piece("freckles")
 def _freckles(d, q):
     gold = q["colour"] in ("#ffc83a", "#ffd23f")
+    stars = "star" in q["clause"].split()
     c = d.col(q["colour"], shade(d.face, 1.1, 0.72))
     for e in d.A["eyes"]:
         s = 1 if e.x > 0 else -1
         for j in range(3):
             x = e.x + s * d.er * (0.25 + 0.45 * j)
             z = e.z - d.er * (1.25 + 0.2 * (j % 2))
+            if stars:
+                # Freckles that are little stars, lying on the cheek.
+                p, n = d.face_at(x, z - d.er * 0.08)
+                d.head += d.star("freckle", c, p + n * d.er * 0.045, d.er * (0.24 if j != 1 else 0.19), cls="glow" if gold else "skin", axis=n)
+                continue
             y = d.front(x, z)
             d.head.append(d.bit("freckle", c, V(x, y, z), d.er * (0.14 if gold else 0.1), cls="glow" if gold else "skin"))
 
@@ -1358,6 +1487,23 @@ def _earrings(d, q):
     e = d.A["ears"][1]
     u = d.u
     c = d.col(q["colour"], "#ffc83a")
+    words = q["clause"].split()
+    g = u * (1.35 if d.up else 1.0)
+    if "cherry" in words:
+        # A cherry hung from one ear by its stalk.
+        top = e + V(-0.03, -0.03, -0.05) * u
+        low = top + V(0.015, -0.01, -0.17) * g
+        d.head.append(d.S.tube("cherrystalk", "#5a7a2a", [top, (top + low) / 2 + V(0.02, 0, 0) * g, low], 0.011 * g, cls="plastic", sides=5, res=2))
+        d.head.append(d.ball("cherry", c, low + V(0, 0, -0.045) * g, 0.062 * g, cls="paint"))
+        return
+    if "pearl" in words:
+        # A pearl drop under each ear.
+        for ear in d.A["ears"]:
+            sx = 1 if ear.x > 0 else -1
+            top = ear + V(-sx * 0.04, -0.03, -0.05) * u
+            d.head.append(d.S.tube("earwire", "#ffc83a", [top, top + V(0, 0, -0.07) * g], 0.008 * g, cls="gold", sides=4, res=1))
+            d.head.append(d.bit("pearldrop", c, top + V(0, 0, -0.115) * g, 0.052 * g, cls="paint"))
+        return
     for i in range(3):
         p = e + V(0.02 - 0.07 * i, -0.02, -0.07 - 0.015 * i) * u
         d.head.append(d.S.torus("hoop", c, p, 0.045 * u, 0.012 * u, rot=(0, math.pi / 2, 0.3), cls="gold", seg=12, ring=5))
@@ -1385,15 +1531,28 @@ def _neck_ring(d):
 def _scarf(d, q):
     c = d.col(q["colour"])
     R, cen = _neck_ring(d)
-    long_ = "long" in re.findall(r"[a-z]+", q["clause"])
+    long_ = bool({"long", "streaming"} & set(re.findall(r"[a-z]+", q["clause"])))
+    # Over a chef's whites a neckerchief is tied the chef's way: knotted at the
+    # throat, its two short ends apart, clear of the buttons.
+    top = d.part("top")
+    knotted = "neckerchief" in q["clause"] and bool(top) and "whites" in top["clause"]
     if d.up:
         d.body.append(d.S.torus("scarf", c, cen, R, 0.045, rot=(0.12, 0, 0), cls="fabric", seg=24, ring=8))
-        if not long_:
+        if not long_ and not knotted:
             d.body.append(d.S.box("scarftail", c, cen + V(0.07, -0.13, -0.17), (0.075, 0.03, 0.3), rot=(0.12, 0, 0.1), cls="fabric"))
     else:
         d.body.append(d.S.torus("scarf", c, cen, R, 0.07 * d.k + 0.02, rot=(0.25, 0, 0), cls="fabric", seg=26, ring=8))
-        if not long_:
+        if not long_ and not knotted:
             d.body.append(d.S.box("scarftail", c, d.nk + V(0.14, -0.3 * d.k - 0.1, -0.3), (0.14 * d.k + 0.03, 0.04, 0.42 * d.k), rot=(0.15, 0, 0.12), cls="fabric"))
+    if knotted:
+        g = d.f / 1.3 if not d.up else 0.42
+        tilt = Matrix.Rotation(0.12 if d.up else 0.25, 3, "X")
+        fat = 0.045 if d.up else 0.07 * d.k + 0.02
+        knot = cen + tilt @ V(0.0, -(R + fat * 0.6), 0.0)
+        d.body.append(d.bit("scarfknot", shade(c, 1, 0.86), knot, fat * 1.05, (1.15, 0.9, 0.9), cls="fabric"))
+        for sx in (-1, 1):
+            tip = knot + V(sx * 0.17, -0.03, -0.2) * g
+            d.body.append(d.leaf("scarfend", c, knot, tip, 0.15 * g, cls="fabric", flat=V(0, -1, 0.25), seg=8, ring=6))
     if long_:
         # A long scarf: its end streams out behind one shoulder, clear of the pack.
         if d.up:
@@ -1430,8 +1589,25 @@ def _bowtie(d, q):
     p, n = d.chest_point(-0.1 if not d.up else -0.12)
     at = p + n * 0.03 * d.f
     sz = 0.1 * d.f if not d.up else 0.05
+    ruff = d.ruff
+    if ruff:
+        # A ruff would cover a tie at the throat: it is worn on the ruff's front,
+        # at the height where the ruff comes furthest forward.
+        lo, hi = bounds(ruff)
+        front = [hit_any(ruff, V(x, lo.y - 1, lo.z + (hi.z - lo.z) * t), (0, 1, 0), 3)[0] for t in (0.15, 0.25, 0.35, 0.45, 0.55) for x in (-sz * 0.85, sz * 0.85)]
+        front = [pt for pt in front if pt is not None]
+        if front:
+            f = min(front, key=lambda pt: pt.y)
+            at = V(0, f.y - sz * 0.25, f.z)
+    striped = "striped" in q["ctx"].split()
     for s in (-1, 1):
         d.body.append(d.ball("bowtie", c, at + V(s * sz * 0.85, 0, 0), 1, (sz, sz * 0.4, sz * 0.62), (0, s * 0.3, 0), cls="fabric"))
+        if striped:
+            # Stripes: slices of a paler cloth through each loop.
+            Ry = Matrix.Rotation(s * 0.3, 3, "Y")
+            for dd in (-0.38, 0.3):
+                k = math.sqrt(1 - dd * dd) * 1.05
+                d.body.append(d.bit("bowstripe", q["second"] or mix(c, "#ffffff", 0.8), at + V(s * sz * 0.85, 0, 0) + Ry @ V(dd * sz, 0, 0), 1, (sz * 0.12, sz * 0.4 * k, sz * 0.62 * k), (0, s * 0.3, 0), cls="fabric"))
     d.body.append(d.bit("bowknot", shade(c, 1, 0.8), at + V(0, -sz * 0.15, 0), sz * 0.36, cls="fabric"))
 
 
@@ -1474,12 +1650,47 @@ def _chain(d, q):
                 p = hit + dv * r * 0.55
             d.body.append(d.bit("pearl", gold, p, r, cls="paint"))
         return
+    if "strands" in q["clause"].split():
+        return _strands(d, gold)
     R *= 1.15
     n = 12
     for i in range(n):
         a = i / n * math.tau
         p = cen + V(math.cos(a) * R, math.sin(a) * R * 0.9 - 0.04 * d.f, -0.06 * d.f - 0.16 * d.f * max(0, -math.sin(a)))
         d.body.append(d.bit("pearl", gold, p, 0.035 * d.f + 0.004, cls="paint"))
+
+
+def _strands(d, colour):
+    """Two strands of pearls, one inside the other, lying on what is worn."""
+    worn = [d.A["body"]] + d.over
+    R, cen = _neck_ring(d)
+    if not d.up:
+        # On four legs the loops hang down the chest, as they are seen from
+        # the front: from under the chin to the middle of the chest.
+        zt = d.nk.z - 0.04
+        for zb, W, r in ((d.B.z + 0.12 * d.bs.z, 0.42 * d.bs.x, 0.036 * d.f + 0.004), (d.B.z - 0.24 * d.bs.z, 0.6 * d.bs.x, 0.04 * d.f + 0.004)):
+            zc, b = (zt + zb) / 2, (zt - zb) / 2
+            n = max(10, round(math.tau * math.sqrt((W * W + b * b) / 2) / (r * 2.1)))
+            for i in range(n):
+                a = (i + 0.5) / n * math.tau
+                X, Z = W * math.sin(a), zc - b * math.cos(a)
+                if Z > zt - 0.3 * b and abs(X) < 0.75 * W:
+                    continue                    # behind the chin
+                for p, nr in d.stamp(worn, [("f", X, Z)]):
+                    d.body.append(d.bit("pearl", colour, p + nr * r * 0.6, r, cls="paint"))
+        return
+    for k, (grow, drop, r) in enumerate(((1.12, 0.17, 0.024), (1.42, 0.3, 0.027))):
+        Rk = R * grow
+        n = max(12, round(math.tau * Rk / (r * 2.05)))
+        for i in range(n):
+            a = (i + 0.25) / n * math.tau
+            p = cen + V(math.cos(a) * Rk, math.sin(a) * Rk * 0.9 - 0.03, -0.045 - drop * max(0, -math.sin(a)) ** 1.5)
+            ax = V(0, cen.y + 0.03, p.z)
+            dv = (p - ax).normalized()
+            hit, _ = hit_any(worn, ax + dv * 3, -dv, 6)
+            if hit is not None and (hit - ax).length + r * 0.6 > (p - ax).length:
+                p = hit + dv * r * 0.6
+            d.body.append(d.bit("pearl", colour, p, r, cls="paint"))
 
 
 @piece("collar")
@@ -1500,10 +1711,16 @@ def _ruff(d, q):
     R *= 1.12
     n = 10
     tilt = 0.25 if not d.up else 0.12
+    fat = 0.39
+    if "shoulders" in q["ctx"]:
+        # A scoop of wool over the shoulders: wider, and lower on them.
+        R, fat = R * (1.34 if d.up else 1.14), 0.46
+        cen = cen + (V(0, 0.01, -0.075) if d.up else V(0, 0.03 * d.f, -0.03 * d.f))
     T = Matrix.Rotation(tilt, 3, "X")
     for i in range(n):
         a = i / n * math.tau
-        d.body.append(d.fleece("ruff", c, cen + T @ V(math.cos(a) * R, math.sin(a) * R, -0.02 * d.f), R * 0.39, (1, 1, 0.8), lean=True))
+        d.ruff.append(d.fleece("ruff", c, cen + T @ V(math.cos(a) * R, math.sin(a) * R, -0.02 * d.f), R * fat, (1, 1, 0.8), lean=True))
+    d.body += d.ruff
 
 
 @piece("bell")
@@ -1555,6 +1772,10 @@ def _top(d, q):
     # "Edged in silver": piping, cuffs and collar in that colour.
     edged = re.search(r"edged in ([a-z]+)", ctx)
     edge = COLOURS.get(edged.group(1)) if edged else None
+    # Ribbing (a bomber jacket's): collar, cuffs and waistband in that colour.
+    ribbed = re.search(r"([a-z]+) ribbing", ctx)
+    rib = COLOURS.get(ribbed.group(1)) if ribbed else None
+    band = "marching" in words        # a marching band's jacket: gold buttons in two rows, no zip
     tmax = 2.3 if not short else 2.05
     if d.up:
         fn, nu, nv = d.garment(hem=0.5 if skirt else (0.9 if legs else (1.02 if short else 0.97)), grow=0.06 if skirt else 0.0, skirt=skirt)
@@ -1582,6 +1803,27 @@ def _top(d, q):
             at = lambda i, j: second if (i < nu * 0.2 or i >= nu * 0.8) else c
     else:
         at = lambda i, j: c
+    # A chest panel of another colour, cut into the cloth: round on the front
+    # of the chest on four legs, a square on it upright.
+    panel = re.search(r"([a-z]+) chest panel", ctx)
+    pc = COLOURS.get(panel.group(1)) if panel else None
+    if pc:
+        plain = at
+        if d.up:
+            zrow = [fn(0.5, (j + 0.5) / nv).z for j in range(nv)]
+            at = lambda i, j: pc if (abs(i + 0.5 - nu / 2) < 2.2 and 1.2 < zrow[j] < 1.5) else plain(i, j)
+        else:
+            at = lambda i, j: pc if j < 3 else plain(i, j)
+    # Overalls that button to their straps: a bib on the chest and the seat of
+    # the trousers, and between them the fleece shows over the shoulders.
+    bib = "overalls" in words and "buttons" in ctx
+    if bib:
+        whole = at
+        if d.up:
+            zbib = [fn(0.5, (j + 0.5) / nv).z for j in range(nv)]
+            at = lambda i, j: whole(i, j) if (zbib[j] < 1.2 or (zbib[j] < 1.47 and abs(i + 0.5 - nu / 2) < 3.2)) else None
+        else:
+            at = lambda i, j: None if (3 <= j < d.nf + 4 and abs(i + 0.5 - nu / 2) < 4.5) else whole(i, j)
     sewn = d.sew("garment", fn, nu, nv, at, cls)
     wob = d.wob
     if checks and not d.up:
@@ -1600,13 +1842,15 @@ def _top(d, q):
         d.limbs("#f6f4f0", arms="short", legs=None)
         d.limbs(limb_c, arms=None, legs="long")
     else:
-        d.limbs(limb_c, arms=None if has(BARE) else ("short" if has(HALF) else "long"), legs=("long" if legs else None), cuff=edge, cls=cls)
+        # "Striped sleeves": a band of white and one of the panel's colour above each cuff.
+        bands = ("#f6f4f0", pc or sc) if "striped sleeves" in d.look else None
+        d.limbs(limb_c, arms=None if has(BARE) else ("short" if has(HALF) else "long"), legs=("long" if legs else None), cuff=edge or rib, cls=cls, bands=bands)
     # A collar where the cloth meets the neck.
     R, cen = _neck_ring(d)
-    gold = "gold" in ctx and any(w in ctx for w in ("laurel", "trim", "buttons"))
-    trim = "#ffc83a" if gold else (edge or shade(c, 1, 0.82))
-    if not d.has("cape"):
-        # (Under a cape the cape's own band is the neckline.)
+    gold = "gold" in ctx and any(w in ctx for w in ("laurel", "trim", "buttons", "epaulettes"))
+    trim = "#ffc83a" if gold else (edge or rib or shade(c, 1, 0.82))
+    if not d.has("cape") and not bib:
+        # (Under a cape the cape's own band is the neckline; a bib has none.)
         d.body.append(d.S.torus("garmentcollar", trim, cen + V(0, 0.01, -0.03 * d.f), R * 1.04, 0.045 * d.f if not d.up else 0.022, rot=(0.25 if not d.up else 0.12, 0, 0), cls=cls, seg=24, ring=6))
     out = lambda p: (p - (V(0, p.y, d.B.z) if not d.up else V(0, 0.02, p.z))).normalized()
     front = (lambda v: fn(0.5, 0.1 + 0.5 * v)) if d.up else (lambda v: fn(0.5, 0.02 + 0.2 * v))
@@ -1635,12 +1879,22 @@ def _top(d, q):
             x = x.normalized() if x.length > 1e-4 else V(1, 0, 0)
             d.body.append(d.S.band("frogloop", "#ffc83a", [p - x * 0.075 * g + n * 0.004, p + n * 0.012 * g, p + x * 0.075 * g + n * 0.004], 0.011 * g, cls="gold", sides=5))
             d.body.append(d.bit("frogknot", "#ffc83a", p + n * 0.016 * g, 0.027 * g, cls="gold"))
-    elif has(BUTTONS):
-        bc = "#ffc83a" if gold else shade(c, 1, 0.6)
-        for v in (0.15, 0.5, 0.85):
-            p = front(v)
-            n = out(p) if d.up else V(0, -1, 0)
-            d.body.append(d.bit("button", bc, p + n * d.thick * 0.7, 0.03 * d.f if not d.up else 0.016, cls="gold" if gold else "plastic"))
+    elif has(BUTTONS) or band:
+        # Buttons: gold, or the colour the look gives them, or the cloth's own, darker.
+        named = re.search(r"([a-z]+) buttons", ctx)
+        named = COLOURS.get(named.group(1)) if named and named.group(1) != "gold" else None
+        bc = "#ffc83a" if gold else (named or shade(c, 1, 0.6))
+        if "double-breasted" in clause or band:
+            # Two rows of them down the chest.
+            rows = (1.45, 1.33, 1.21) if d.up else (B.z + 0.3 * bz, B.z + 0.04 * bz, B.z - 0.22 * bz)
+            dx = 0.052 if d.up else 0.14 * bx
+            for p, n in d.stamp(sewn, [("f", sx * dx, z) for z in rows for sx in (-1, 1)]):
+                d.body.append(d.bit("button", bc, p + n * d.thick * 0.7, 0.036 * d.f if not d.up else 0.017, cls="gold" if gold else "plastic"))
+        else:
+            for v in (0.15, 0.5, 0.85):
+                p = front(v)
+                n = out(p) if d.up else V(0, -1, 0)
+                d.body.append(d.bit("button", bc, p + n * d.thick * 0.7, 0.03 * d.f if not d.up else 0.016, cls="gold" if gold else "plastic"))
     elif has(("jumpsuit", "tracksuit", "wingsuit", "jacket", "hoodie")):
         # A zip down the front.
         pts = [front(v) for v in (0.0, 0.33, 0.66, 1.0)]
@@ -1652,6 +1906,12 @@ def _top(d, q):
         gc = "#ffe8ff" if "glowing" in ctx else (second or "#fff1a8")
         for u0 in (0.3, 0.7):
             d.body.append(d.S.tube("seam", gc, [fn(u0, v) + out(fn(u0, v)) * (d.thick * 0.7) for v in (0.15, 0.4, 0.65, 0.92)], 0.012 * d.f if not d.up else 0.007, cls="glow", sides=5, res=3))
+    bolt = re.search(r"([a-z]+) bolt\b", d.look)
+    if bolt and bolt.group(1) in COLOURS and "bolt" not in ctx:
+        # A bolt of lightning on the chest.
+        p, n = d.chest_point(0.1 if not d.up else 0.08)
+        sz = 0.34 * d.f if not d.up else 0.16
+        d.body.append(d.bolt("bolt", COLOURS[bolt.group(1)], p + n * (0.035 * sz + d.thick * 0.6), sz, n))
     if "paint" in ctx:
         for i in range(6):
             p = fn(d.rnd.uniform(0.15, 0.85), d.rnd.uniform(0.2, 0.9))
@@ -1660,14 +1920,41 @@ def _top(d, q):
             d.body.append(d.ball("splash", RAINBOW[i % 6], p + n * d.thick * 0.5, 1, (r, r, 0.012), n.to_track_quat("Z", "Y").to_euler(), cls="paint"))
     if "overalls" in words:
         # Straps over the shoulders.
+        sr = 0.028 * d.f if not d.up else 0.016
+
+        def laid(p):
+            """A point of the cloth's cut, brought down onto the fleece: where
+            a bib leaves the shoulders bare its straps lie on the wool."""
+            o = out(p)
+            ok, at_, _ = surface_point(d.A["body"], p + o * 0.3, -o, 0.9)
+            return (at_ if ok else p) + o * sr * 0.55
         for s in (-1, 1):
-            if d.up:
+            if d.up and bib:
+                # From the bib's corner, over the shoulder, down to the waist behind.
+                top_ = hit_any([d.A["body"]], (s * 0.2, 0.03, 3), (0, 0, -1), 6)[0]
+                pts = [fn(0.5 + s * 0.115, v_at(1.44)) + out(fn(0.5 + s * 0.115, v_at(1.44))) * 0.012]
+                pts += [laid(fn(0.5 + s * 0.1, v_at(1.54)))] + ([top_ + V(0, 0, sr * 0.55)] if top_ is not None else [])
+                pts += [laid(fn(0.5 + s * 0.42, v_at(1.45))), laid(fn(0.5 + s * 0.45, v_at(1.3))), fn(0.5 + s * 0.46, v_at(1.19)) + out(fn(0.5 + s * 0.46, v_at(1.19))) * 0.012]
+            elif d.up:
                 pts = [fn(0.5 + s * 0.07, 0.3), fn(0.5 + s * 0.09, 0.0) + V(0, 0, 0.02), fn(1.0 if s > 0 else 0.0, 0.25)]
                 pts = [p + out(p) * 0.012 for p in pts]
+            elif bib:
+                pts = [fn(0.5 + s * 0.12, 2.5 / nv) + out(fn(0.5 + s * 0.12, 2.5 / nv)) * d.thick]
+                pts += [laid(fn(0.5 + s * 0.11, v)) for v in ((d.nf - 1) / nv, (d.nf + 1) / nv, (d.nf + 3) / nv)]
+                pts += [fn(0.5 + s * 0.1, (d.nf + 4.6) / nv) + out(fn(0.5 + s * 0.1, (d.nf + 4.6) / nv)) * d.thick]
             else:
                 pts = [fn(0.5 + s * 0.12, 0.2), fn(0.5 + s * 0.1, 0.45), fn(0.5 + s * 0.1, 0.7)]
                 pts = [p + out(p) * d.thick for p in pts]
-            d.body.append(d.S.tube("strap", shade(c, 1, 0.75), pts, 0.028 * d.f if not d.up else 0.016, cls="fabric", sides=6, res=3))
+            d.body.append(d.S.tube("strap", shade(c, 1, 0.75), pts, sr, cls="fabric", sides=6, res=3))
+            if "peppermint" in ctx:
+                # A peppermint for a button, where each strap meets the bib.
+                r = 0.055 * d.f if not d.up else 0.026
+                n = off(pts[0])
+                rot = n.to_track_quat("Z", "Y").to_euler()
+                at_ = pts[0] + n * (d.thick + r * 0.2)
+                d.body.append(d.bit("peppermint", "#fffdf2", at_, 1, (r, r, r * 0.42), rot, cls="paint"))
+                d.body.append(d.S.torus("peppermintring", "#e5302a", at_ + n * r * 0.16, r * 0.6, r * 0.17, rot=rot, cls="paint", seg=10, ring=4))
+                d.body.append(d.bit("peppermintheart", "#e5302a", at_ + n * r * 0.36, r * 0.2, cls="paint"))
     if "laurel" in ctx:
         p, n = d.chest_point(0.05)
         g = d.f if not d.up else 0.5
@@ -1675,7 +1962,71 @@ def _top(d, q):
             for i in range(3):
                 b = p + n * 0.02 + V(s * (0.05 + 0.05 * i), 0, -0.02 + 0.05 * i) * g
                 d.body.append(d.leaf("laurel", "#ffc83a", b, b + V(s * 0.07, 0, 0.07) * g, 0.05 * g, cls="gold", flat=n))
+    if "studded" in words:
+        # Studs: small chrome points round the collar, down the front and along the back.
+        g = d.f if not d.up else 0.5
+        if d.up:
+            spots = [("f", sx * x, z) for x, z in ((0.075, 1.53), (0.115, 1.44), (0.13, 1.32), (0.125, 1.2), (0.11, 1.08)) for sx in (-1, 1)]
+            spots += [("b", sx * x, z) for x, z in ((0.1, 1.46), (0.12, 1.12)) for sx in (-1, 1)]
+        else:
+            spots = [("f", sx * x * bx, B.z + z * bz) for x, z in ((0.26, 0.62), (0.46, 0.3), (0.56, -0.05), (0.5, -0.4)) for sx in (-1, 1)]
+            spots += [("t", sx * 0.3 * bx, B.y + y * by) for y in (-0.3, 0.0) for sx in (-1, 1)] + [(sd, B.y - 0.1 * by, B.z + 0.2 * bz) for sd in ("r", "l")]
+        for p, n in d.stamp(sewn, spots):
+            d.body.append(d.S.cyl("stud", "#c9ced8", p + n * 0.02 * g, 0.03 * g, 0.045 * g, 0.004 * g, rot=n.to_track_quat("Z", "Y").to_euler(), cls="chrome", seg=6))
+    if "sequinned" in words or "sequined" in words:
+        # Sequins: small pale glints all over the cloth, each a four-pointed twinkle.
+        sq = mix(c, "#ffffff", 0.62)
+        g = d.f if not d.up else 0.5
+        ru = d.rnd.uniform
+        if d.up:
+            spots = [("f", ru(-0.2, 0.2), ru(0.6, 1.5)) for _ in range(12)] + [("b", ru(-0.2, 0.2), ru(0.6, 1.4)) for _ in range(6)] + [(sd, ru(-0.1, 0.12), ru(0.6, 1.1)) for sd in ("r", "l") for _ in range(3)]
+        else:
+            spots = [("f", ru(-0.75, 0.75) * bx, B.z + ru(-0.7, 0.6) * bz) for _ in range(9)] + [(sd, B.y + ru(-0.4, 0.7) * by, B.z + ru(-0.5, 0.6) * bz) for sd in ("r", "l") for _ in range(5)]
+            spots += [("t", ru(-0.5, 0.5) * bx, B.y + ru(-0.2, 0.7) * by) for _ in range(6)]
+        for i, (p, n) in enumerate(d.stamp(sewn, spots)):
+            t1 = n.cross(V(0.3, 0.2, 1))
+            t1 = t1.normalized() if t1.length > 1e-4 else V(1, 0, 0)
+            t2 = n.cross(t1)
+            sz = (0.04 if i % 3 else 0.055) * g
+            o = p + n * (0.004 + d.thick * 0.5)
+            d.body.append(d.blade("sequin", sq, o - t1 * sz, o + t1 * sz, sz * 0.62, cls="shine", flat=n, thick=0.12))
+            d.body.append(d.blade("sequin", sq, o - t2 * sz * 0.7, o + t2 * sz * 0.7, sz * 0.5, cls="shine", flat=n, thick=0.12))
+    if band:
+        if "epaulettes" in ctx:
+            # Epaulettes: a fringed gold pad on each shoulder.
+            g = d.f / 1.3 if not d.up else 0.5
+            for sx in (-1, 1):
+                hit = d.stamp(d.over, [("t", sx * 0.265, 0.02)] if d.up else [("t", sx * 0.52 * bx, B.y - 0.18 * by)])
+                if not hit:
+                    continue
+                p, n = hit[0]
+                d.body.append(d.ball("epaulette", "#ffc83a", p + n * 0.012 * g, 1, (0.17 * g, 0.14 * g, 0.04 * g), n.to_track_quat("Z", "Y").to_euler(), cls="gold"))
+                d.body.append(d.bit("epaulettebutton", "#fff1a8", p + n * 0.05 * g - V(sx * 0.07, 0, 0) * g, 0.028 * g, cls="gold"))
+                # The fringe: a close row of short cords hanging from its outer edge.
+                for k in range(9):
+                    a = math.radians(-76 + 19 * k)
+                    q_ = p + V(sx * 0.165 * math.cos(a), 0.135 * math.sin(a), -0.012) * g
+                    d.body.append(d.S.cyl("epaulettefringe", "#f2b21f", q_ + V(sx * 0.012 * math.cos(a), 0.01 * math.sin(a), -0.05) * g, 0.017 * g, 0.1 * g, 0.012 * g, cls="gold", seg=5))
+        if "straps" in ctx:
+            # Straps crossed on the chest, a badge where they meet.
+            m2 = re.search(r"([a-z]+) straps", ctx)
+            wc = COLOURS.get(m2.group(1), "#f6f4f0") if m2 else "#f6f4f0"
+            if d.up:
+                a0, a1, w = (0.17, 1.57), (-0.17, 1.04), 0.038
+            else:
+                a0, a1, w = (0.46 * bx, B.z + 0.64 * bz), (-0.44 * bx, B.z - 0.58 * bz), 0.085 * d.f
+            for sx in (-1, 1):
+                hits = d.stamp(sewn, [("f", sx * (a0[0] + (a1[0] - a0[0]) * i / 10), a0[1] + (a1[1] - a0[1]) * i / 10) for i in range(11)])
+                if len(hits) >= 4:
+                    d.trim("crossstrap", wc, [p + n * 0.006 for p, n in hits], w, flat=[n for p, n in hits])
+            mid = d.stamp(sewn, [("f", 0.0, (a0[1] + a1[1]) / 2)])
+            if mid:
+                d.body += d.star("strapbadge", "#ffd23f", mid[0][0] + mid[0][1] * (0.012 + w * 0.2), w * 0.85, cls="gold", axis=mid[0][1])
     lift = d.thick * 0.5 + 0.004
+    if rib:
+        # The waistband: ribbing round the hem.
+        r = 0.036 * d.f if not d.up else 0.017
+        d.trim("ribbing", rib, [p + off(p) * (d.thick * 0.5 + r * 0.3) for p in (fn(i / 24, 0.985) for i in range(25))], r, wob=wob)
     if edge:
         # Piping along the crossed front of a gi and round its hem.
         if d.up:
@@ -2349,6 +2700,8 @@ def _on_fleece(d, q):
         c = a if not b else (a if far(a) >= far(b) else b)
         c = d.col(c, "#3a2a22" if "tapioca" in ctx else shade(d.wool, 1, 0.72))
         small = "tapioca" in ctx
+        if small and "pearls" in ctx:
+            return _pearls(d, c)
         # The real fleece is lumpy: a patch lies thicker on it, or the locks
         # would cover it.
         lift, deep = (0.004, 0.02 * f) if d.style != "real" else (0.008, 0.022)
@@ -2415,6 +2768,39 @@ def _on_fleece(d, q):
             path = [pt + n * 0.012, pt + n * 0.012 + t1 * 0.12 * f, pt + n * 0.012 + t1 * 0.12 * f + t2 * 0.1 * f]
             d.body.append(d.S.tube("trace", c, path, 0.012 * f, cls="glow", sides=4, res=1))
             d.body.append(d.bit("node", c, path[-1], 0.028 * f, cls="glow"))
+
+
+def _pearls(d, c):
+    """Tapioca pearls dotted through the curls: round ones, on top of the head
+    and on what of the fleece shows (above the cup, for a pilot standing in one)."""
+    g = d.u * (1.5 if d.up else 1.0)
+    r = 0.05 * g
+    pearl = lambda to, at: to.append(d.S.sphere("pearl", c, at, r, cls="plastic", seg=8, ring=5))
+    curls = [o for o in d.faces if o.name.split(".")[0] in ("tuft", "hair", "forelock")]
+    if curls:
+        # All over the curls on top, from every side: never two together.
+        lo, hi = bounds(curls)
+        mid, seen = (lo + hi) / 2, []
+        for k in range(40):
+            a, el = 0.4 + k * 2.39996, -0.2 + 1.3 * ((k * 0.618034) % 1.0)
+            dv = V(math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
+            hit, n = hit_any(curls, mid + dv * 3, -dv, 6)
+            if hit is None or any((hit - q_).length < r * 2.7 for q_ in seen):
+                continue
+            seen.append(hit)
+            pearl(d.head, hit + n * r * 0.3)
+            if len(seen) >= 11:
+                break
+    rim = _cup_shape(d)[2] if d.has("cup") else -1.0
+    cover = [o for o in d.over if o is not None and o.type == "MESH" and tris(o) >= 60]
+    n = 0
+    for pt, nr in d.on_wool(40, 0.25 if rim > 0 and not d.up else -0.2):
+        if pt.z < rim + 0.05 or (cover and hit_any(cover, pt + nr * 0.003, nr, 0.25)[0] is not None):
+            continue
+        pearl(d.body, pt + nr * r * 0.3)
+        n += 1
+        if n >= 9:
+            break
 
 
 def _curl_spots(d, c):
@@ -2506,16 +2892,53 @@ def _shell(d, q):
 # ---------------------------------------------------------------------------
 # Ridden and held
 # ---------------------------------------------------------------------------
+def _lathe(d, name, colour, cen, profile, cls="paint", sides=24, to=None):
+    """A turned shape standing on cen: a ring of radius r at each height z of
+    profile, flat across its first ring and its last."""
+    n = len(profile)
+    o = d.S.band(name, colour, [cen + V(0, 0, z) for z, r in profile], lambda t: profile[min(n - 1, int(t * (n - 1) + 0.5))][1], cls=cls, sides=sides)
+    (d.body if to is None else to).append(o)
+    return o
+
+
 @piece("board")
 def _board(d, q):
     c = d.col(q["colour"])
     stripe = d.col(q["second"], "#ffffff")
     L = 1.7 * (d.k + 0.4)
     if "macaron" in q["ctx"]:
-        # Two shells and the cream between them, ridden like a board.
-        r = 0.5 if d.up else L * 0.4
-        for z, rr, col in ((0.05, r, c), (0.12, r * 0.92, "#fff1dd"), (0.19, r, c)):
-            d.body.append(d.S.cyl("macaron", col, V(0, 0.02, z - 0.03), rr, 0.075, cls="paint", seg=26))
+        # A giant macaron, ridden like a board: two shells and the cream
+        # between them. Each shell is turned: upright at its side, flat on the
+        # ground or rounded over the top, ruffled at its foot, next to the cream.
+        cream = "#fff1dd"
+        if d.up:
+            cen, r, H = V(0, 0.02, 0), 0.36, 0.2
+        else:
+            # As wide as the four hooves need, as thick as the legs allow.
+            feet = [leg["pts"][-1] for leg in d.A.get("legs4", [])]
+            cen = V(0, sum(p.y for p in feet) / len(feet) if feet else d.B.y, 0)
+            r = max([math.hypot(p.x, p.y - cen.y) for p in feet] + [0.3, d.bs.x * 0.92]) + 0.14 * d.f
+            H = min(0.3, d.B.z - d.bs.z)
+        low = ((0.0, 0.8), (0.03, 0.91), (0.08, 0.975), (0.18, 1.0), (0.33, 0.99))
+        top = ((0.67, 0.99), (0.8, 1.0), (0.89, 0.965), (0.95, 0.88), (0.985, 0.7), (1.0, 0.42))
+        for prof in (low, top):
+            _lathe(d, "macaron", c, cen, [(z * H, k * r) for z, k in prof], sides=26)
+        _lathe(d, "macaroncream", cream, cen, [(0.31 * H, 0.93 * r), (0.4 * H, 0.975 * r), (0.6 * H, 0.975 * r), (0.69 * H, 0.93 * r)], sides=24)
+        for z in (0.345, 0.655):
+            # The foot: the frill round each shell's edge.
+            pts = [cen + V(math.cos(i / 36 * math.tau), math.sin(i / 36 * math.tau), 0) * (r * (0.992 + 0.012 * math.sin(i * math.tau / 3))) + V(0, 0, z * H) for i in range(37)]
+            d.body.append(d.S.band("macaronfoot", mix(c, "#ffffff", 0.25), pts, 0.036 * H, cls="paint", sides=4))
+        if "small ones flying" in q["ctx"]:
+            # Two small ones in the air beside the head.
+            g = d.u * (1.7 if d.up else 1.0)
+            for i, (a, b, t, col) in enumerate(((1.95, 0.5, 0.95, c), (-1.8, 0.9, 0.3, "#ffb0d0"))):
+                p = d.hp(a, b, t)
+                ax = V(0.3 * (1 if i else -1), -0.4, 0.87).normalized()
+                rot = ax.to_track_quat("Z", "Y").to_euler()
+                rr = 0.135 * g
+                for k in (-1, 1):
+                    d.head.append(d.bit("minimacaron", col, p + ax * (k * rr * 0.27), 1, (rr, rr, rr * 0.36), rot, cls="paint"))
+                d.head.append(d.S.cyl("minicream", cream, p, rr * 0.9, rr * 0.24, rot=rot, cls="paint", seg=12))
         return
     if d.up:
         d.body.append(d.S.box("board", c, V(0, 0, 0.035), (0.34, 1.15, 0.045), cls="paint", bevel=0.02))
@@ -2585,6 +3008,8 @@ def _inkstroke(d, q):
 def _stick(d, q):
     if "brush" in q["ctx"] and "giant" in q["ctx"]:
         return _giant_brush(d, q)
+    if "whisk" in q["ctx"] and "ribbon" in q["ctx"]:
+        return _whisk(d, q)
     c = d.col(q["colour"], "#8a5a34")
     L = 0.95 if not d.up else 1.05
     d.body.append(d.S.cyl("stick", c, d.side + V(0, 0, L * 0.32), 0.022, L, rot=(0.2 if not d.up else 0.1, 0, 0), cls="wood", seg=10))
@@ -2596,10 +3021,76 @@ def _stick(d, q):
         d.body.append(d.bit("wandtip", "#ffe07a", d.side + V(0, -0.1, L * 0.84), 0.05, cls="glow"))
 
 
+def _whisk(d, q):
+    """A balloon whisk held up, and what it has been beating: a ribbon of it
+    trailing from the wires."""
+    g = d.f / 1.3 if not d.up else 0.55
+    c = d.col(q["colour"], "#5a3420")
+    base = d.side + (V(0.04, -0.02, 0.05) if not d.up else V(0.035, -0.03, 0.02))
+    ax = V(0.14, -0.2, 0.97).normalized()
+    top = base + ax * 0.42 * g
+    rot = ax.to_track_quat("Z", "Y").to_euler()
+    d.body.append(d.S.cyl("whiskhandle", "#8a5a34", (base + top) / 2, 0.027 * g, 0.42 * g, 0.021 * g, rot=rot, cls="wood", seg=8))
+    d.body.append(d.S.cyl("whiskcollar", "#c9ced8", top, 0.027 * g, 0.05 * g, rot=rot, cls="chrome", seg=8))
+    e1 = ax.cross(V(0, 1, 0)).normalized()
+    e2 = ax.cross(e1)
+    cen = top + ax * 0.175 * g
+    for k in range(4):
+        pk = e1 * math.cos(k * math.pi / 4) + e2 * math.sin(k * math.pi / 4)
+        M = Matrix((ax, pk, ax.cross(pk))).transposed()
+        d.body.append(d.S.torus("whiskwire", "#c9ced8", cen, 0.1 * g, 0.0075 * g, rot=M.to_euler(), scale=(1.75, 1, 1), cls="chrome", seg=14, ring=4))
+    # What the wires hold, and the ribbon that trails from it: up, round and back.
+    d.body.append(d.bit("chocblob", c, cen + ax * 0.03 * g, 1, (0.062 * g, 0.062 * g, 0.1 * g), rot, cls="paint"))
+    tip = cen + ax * 0.16 * g
+    path = [cen + ax * 0.06 * g, tip, tip + V(0.07, 0.02, 0.1) * g, tip + V(-0.05, 0.1, 0.2) * g, tip + V(0.08, 0.2, 0.3) * g, tip + V(-0.02, 0.33, 0.27) * g, tip + V(0.08, 0.46, 0.36) * g]
+    d.body.append(d.S.tube("chocribbon", c, path, lambda t: (0.036 * (1 - t) ** 0.6 + 0.009) * g, cls="paint", sides=7, res=4))
+    for dx, dy, dz, r in ((0.16, 0.1, 0.18, 0.026), (-0.1, 0.3, 0.42, 0.02), (0.17, 0.4, 0.2, 0.016)):
+        d.body.append(d.bit("chocdrop", c, tip + V(dx, dy, dz) * g, r * g, (1, 1, 1.25), cls="paint"))
+
+
+def _flying_v(d, c):
+    """A flying V: two wings swept back from where the neck joins, a dark
+    neck, the head in the body's colour. Stood at the side on four legs, its
+    face to the front; slung across the front upright."""
+    if d.up:
+        g = 0.62
+        J = V(-0.03, -0.262, 1.06)
+        a, n = V(0.74, -0.04, 0.67).normalized(), V(0.0, -1.0, 0.12)
+    else:
+        g = d.f / 1.3
+        J = d.side + V(0.32, 0.0, 0.2) * g
+        a, n = V(0.26, 0.0, 0.966).normalized(), V(0.12, -1.0, 0.0)
+    n = (n - a * n.dot(a)).normalized()
+    b = n.cross(a)                    # across the guitar's face
+    F = Matrix((b, n, a)).transposed()
+    turn = lambda ang: (F @ Matrix.Rotation(ang, 3, "Y")).to_euler()
+    way = lambda ang: F @ Matrix.Rotation(ang, 3, "Y") @ V(0, 0, 1)
+    dark, steel = "#2a2420", "#c9ced8"
+    for sg in (-1, 1):
+        ang = math.pi + sg * 0.5
+        d.body.append(d.S.box("guitar", c, J + way(ang) * 0.21 * g, (0.13 * g, 0.046 * g, 0.5 * g), turn(ang), cls="paint", bevel=0.018 * g))
+    d.body.append(d.S.box("guitar", c, J - a * 0.02 * g, (0.2 * g, 0.05 * g, 0.2 * g), turn(0.0), cls="paint", bevel=0.02 * g))
+    d.body.append(d.S.box("guitarneck", dark, J + a * 0.33 * g, (0.05 * g, 0.03 * g, 0.56 * g), turn(0.0), cls="wood", bevel=0.006 * g))
+    d.body.append(d.S.box("guitarhead", c, J + a * 0.66 * g + b * 0.012 * g, (0.085 * g, 0.03 * g, 0.15 * g), turn(0.22), cls="paint", bevel=0.01 * g))
+    for k in (0.0, 0.085):
+        d.body.append(d.S.box("pickup", dark, J - a * (0.005 + k) * g + n * 0.028 * g, (0.11 * g, 0.014 * g, 0.036 * g), turn(0.0), cls="plastic", bevel=0.004 * g))
+    d.body.append(d.S.box("bridge", steel, J - a * 0.13 * g + n * 0.028 * g, (0.1 * g, 0.014 * g, 0.022 * g), turn(0.0), cls="chrome", bevel=0.003 * g))
+    d.body.append(d.S.tube("strings", "#f6f4f0", [J - a * 0.13 * g + n * 0.034 * g, J + a * 0.62 * g + n * 0.022 * g], 0.0075 * g, cls="metal", sides=4, res=1))
+    for k in range(3):
+        d.body.append(d.bit("tuner", steel, J + a * (0.62 + 0.04 * k) * g - b * 0.05 * g, 0.014 * g, cls="chrome"))
+    if d.up:
+        # Its strap: from the neck's joint over the far shoulder, round the back to the lower wing.
+        end = J + way(math.pi - 0.5) * 0.4 * g
+        path = [J + a * 0.04 * g, V(0.17, -0.2, 1.36), V(0.2, -0.03, 1.565), V(0.1, 0.19, 1.42), V(-0.16, 0.2, 1.12), V(-0.27, 0.02, 0.98), end]
+        d.body.append(d.S.tube("guitarstrap", "#25222b", path, 0.011, cls="leather", sides=5, res=4))
+
+
 @piece("guitar", "lyre")
 def _strings(d, q):
     kind = q["piece"]
     c = d.col(q["colour"], "#c98a4a")
+    if kind == "guitar" and "flying" in q["ctx"]:
+        return _flying_v(d, c)
     s = d.side + V(0.03, -0.05, 0.1)
     if kind == "lyre":
         d.body.append(d.S.torus("lyre", c, s + V(0, 0, 0.3), 0.13, 0.022, rot=(0, math.pi / 2, 0), arc=math.pi, scale=(1, 1, 1.3), cls="gold", seg=18, ring=6))
@@ -2613,6 +3104,22 @@ def _strings(d, q):
 
 @piece("mic")
 def _mic(d, q):
+    if "stand" in q["ctx"].split():
+        # On its stand: the foot on the ground before the mouth and a step to
+        # one side, the capsule at the lips, tipped toward them.
+        m = d.A["mouth"]
+        g = d.f / 1.3 if not d.up else 0.44
+        top = V((0.3 if not d.up else 0.37) * g, m.y - 0.2 * g, m.z - 0.07 * g)
+        foot = V(top.x + 0.05 * g, top.y - 0.03 * g, 0.0)
+        ax = V(0.0, 0.3, 0.954)
+        rot = ax.to_track_quat("Z", "Y").to_euler()
+        d.body.append(d.S.cyl("micbase", "#25222b", foot + V(0, 0, 0.022 * g), 0.17 * g, 0.044 * g, 0.12 * g, cls="metal", seg=16))
+        d.body.append(d.S.tube("micpole", "#c9ced8", [foot + V(0, 0, 0.04 * g), top - ax * 0.17 * g], 0.018 * g, cls="chrome", sides=6, res=1))
+        d.body.append(d.S.cyl("micjoint", "#25222b", top - ax * 0.15 * g, 0.03 * g, 0.07 * g, rot=rot, cls="metal", seg=8))
+        d.body.append(d.ball("michead", "#c9ced8", top, 1, (0.085 * g, 0.085 * g, 0.115 * g), rot, cls="chrome"))
+        for dz in (-0.036, 0.0, 0.036):
+            d.body.append(d.S.torus("micband", "#25222b", top + ax * dz * g, 0.086 * g * math.sqrt(1 - (dz / 0.115) ** 2), 0.009 * g, rot=rot, cls="metal", seg=14, ring=4))
+        return
     # A vintage microphone: a chrome capsule banded in black, on its stand.
     g = d.f if not d.up else 0.7
     s = d.side + (V(0.05, -0.08, 0.0) if not d.up else V(0, 0, 0))
@@ -2688,6 +3195,16 @@ def _drum(d, q):
     for dz in (-0.1, 0.1):
         d.body.append(d.S.torus("drumrim", "#ffc83a", s + V(0, 0, dz * g), 0.17 * g, 0.018 * g, cls="gold", seg=20, ring=5))
     d.body.append(d.S.cyl("drumskin", "#f6f4f0", s + V(0, 0, 0.102 * g), 0.16 * g, 0.006, cls="fabric", seg=20))
+    if "ropes" in q["ctx"].split():
+        # Rope laced up and down the shell, from rim to rim.
+        pts = [s + V(math.cos(i * math.pi / 8) * 0.176 * g, math.sin(i * math.pi / 8) * 0.176 * g, (0.082 if i % 2 else -0.082) * g) for i in range(17)]
+        d.body.append(d.S.band("drumrope", "#ffc83a", pts, 0.009 * g, cls="gold", sides=4))
+    if "drumstick" in d.look:
+        # Two sticks crossed over the skin, their beads on it.
+        for sx in (-1, 1):
+            a, b = s + V(-sx * 0.06, -0.03 * sx, 0.13) * g, s + V(sx * 0.2, -0.03 * sx, 0.47) * g
+            d.body.append(d.S.tube("drumstick", "#e8c9a0", [a, b], lambda t: (0.012 + 0.008 * t) * g, cls="wood", sides=6, res=1))
+            d.body.append(d.bit("drumbead", "#e8c9a0", a, 0.026 * g, cls="wood"))
 
 
 @piece("spyglass")
@@ -2876,15 +3393,68 @@ def _scroll(d, q):
         d.body.append(d.S.cyl("scroll", "#f2e6c8", s + V(0, -0.05, 0.2), 0.04, 0.24, rot=(0, math.pi / 2, 0), cls="fabric", seg=12))
 
 
-@piece("cup")
-def _cup(d, q):
+def _cup_shape(d):
+    """The cup a pilot stands in: its middle on the ground, where its wall
+    begins and ends (z0, z1), its radius there (r0, r1), how much narrower it
+    is from front to back (ky), and the size of its trimmings (g)."""
     B, bs = d.B, d.bs
     if d.up:
-        d.body.append(d.S.cyl("cup", "#c8a8f0", V(0, 0.02, 0.62), 0.5, 1.2, 0.42, cls="glass", seg=28))
-        d.body.append(d.S.cyl("straw", "#ff6fae", V(0.3, 0.1, 1.2), 0.03, 1.5, rot=(0.12, 0.1, 0), cls="plastic", seg=8))
+        return V(0, 0.02, 0), 0.5, 0.99, 0.25, 0.325, 0.9, 0.46
+    # On four legs the cup stands on the ground and the pilot in it, legs and all.
+    return V(B.x, B.y + 0.02 * bs.y, 0), 0.02, B.z + 0.1 * bs.z, bs.x * 0.98, bs.x * 1.26, bs.y * 1.3 / (bs.x * 1.26), d.f / 1.3
+
+
+@piece("cup")
+def _cup(d, q):
+    """Standing in a cup of bubble tea: the cup round the lower body, wider at
+    its rim, cream swirled on its wall, pearls afloat in the tea, a fat straw
+    standing in it."""
+    B, bs = d.B, d.bs
+    c = d.col(q["colour"], "#c8a8f0")
+    m = re.search(r"([a-z]+) straw", d.look)
+    straw = COLOURS.get(m.group(1), "#ff6fae") if m else "#ff6fae"
+    cen, z0, z1, r0, r1, ky, g = _cup_shape(d)
+    if d.up:
+        sb, sa, sl = V(0.2, 0.17, 0.93), V(0.3, 0.16, 0.94), 0.82
     else:
-        d.body.append(d.S.cyl("cup", "#c8a8f0", B + V(0, 0, -bs.z * 0.35), bs.x * 1.12, bs.z * 1.3, bs.x * 1.0, cls="glass", seg=28))
-        d.body.append(d.S.cyl("straw", "#ff6fae", B + V(bs.x * 0.5, 0.1, bs.z * 0.9), 0.04, bs.z * 1.6, rot=(0.25, 0.2, 0), cls="plastic", seg=8))
+        sb, sa, sl = V(bs.x * 0.62, B.y + bs.y * 0.78, z1 - 0.12 * bs.z), V(0.24, 0.22, 0.95), bs.z * 2.2
+    rad = lambda z: r0 + (r1 - r0) * (z - z0) / (z1 - z0)
+    d.body.append(d.S.cyl("cup", c, V(cen.x, cen.y, (z0 + z1) / 2), r0, z1 - z0, r1, cls="paint", seg=28, scale=(1, ky, 1)))
+    d.body.append(d.S.cyl("tea", mix(c, "#ffffff", 0.32), V(cen.x, cen.y, z1 + 0.004 * g), r1 * 0.97, 0.012 * g, cls="paint", seg=28, scale=(1, ky, 1)))
+    d.body.append(d.S.torus("cuprim", mix(c, "#ffffff", 0.7), V(cen.x, cen.y, z1), r1, 0.034 * g, scale=(1, ky, 1), cls="paint", seg=28, ring=6))
+    pearls = d.part("spots")
+    if pearls and "tapioca" in pearls["ctx"]:
+        # Tapioca pearls afloat, where the tea shows between the fleece and the rim.
+        pc = d.col(pearls["colour"], "#3a2a22")
+        worn = [d.A["body"]] + d.over
+        pr = 0.034 * g * (1.4 if d.up else 1.0)
+        for i in range(11):
+            th = 0.35 + i * math.tau / 11
+            un = V(math.cos(th), math.sin(th) * ky, 0)       # the rim's oval, for a radius of 1
+            ray = un.normalized()
+            edge = hit_any(worn, V(cen.x, cen.y, z1 + 0.02 * g) + ray * 3, -ray, 6)[0]
+            inner = math.hypot(edge.x - cen.x, (edge.y - cen.y) / ky) if edge is not None else 0.0
+            room = r1 * 0.93 - inner
+            if room > pr * 2.2:
+                at = V(cen.x, cen.y, z1 + 0.012 * g) + un * (inner + room * (0.45 + 0.25 * (i % 2)))
+                d.body.append(d.bit("teapearl", pc, at, pr, (1, 1, 0.8), cls="plastic"))
+    if "cream" in q["ctx"]:
+        # Cream swirled down the inside of the cup: two waves round its wall.
+        tr = 0.036 * g
+        for k in range(2):
+            zm, amp = z0 + (z1 - z0) * (0.34 + 0.34 * k), (z1 - z0) * (0.1 if d.up else 0.075)
+            pts = []
+            for i in range(37):
+                th = i / 36 * math.tau
+                z = zm + amp * math.sin(4 * th + k * 1.3)
+                pts.append(V(cen.x + math.cos(th) * (rad(z) + tr * 0.35), cen.y + math.sin(th) * (rad(z) + tr * 0.35) * ky, z))
+            d.body.append(d.S.band("cupswirl", "#fff6ea", pts, tr, cls="paint", sides=5))
+    # The straw: fat, standing in the tea behind one shoulder, a pearl on its way up it.
+    sa = sa.normalized()
+    rot = sa.to_track_quat("Z", "Y").to_euler()
+    d.body.append(d.S.cyl("straw", straw, sb + sa * sl / 2, 0.058 * g, sl, rot=rot, cls="plastic", seg=10))
+    for t in (0.55, 0.78):
+        d.body.append(d.S.torus("strawstripe", mix(straw, "#ffffff", 0.6), sb + sa * sl * t, 0.06 * g, 0.012 * g, rot=rot, cls="plastic", seg=10, ring=4))
 
 
 @piece("trophy")
@@ -3042,6 +3612,11 @@ def _hair(d, q):
         for i in range(5):
             p = d.hp(0, -0.55 + 0.4 * i, 0.72 - 0.06 * abs(i - 1.5)) + d.up_axis() * (0.06 * u)
             d.head.append(d.fleece("mane", c, p, (0.17 if kind == "mohawk" else 0.15) * u, (0.7, 1, 1.25) if kind == "mohawk" else (1, 1, 1)))
+        if kind == "mohawk" and "tall" in q["clause"].split():
+            # A tall one: more curls stacked on that row, narrowing to the top.
+            for row, t, r in (((-0.42, -0.06, 0.3, 0.66), 1.28, 0.165), ((-0.3, 0.1, 0.5), 1.84, 0.15), ((-0.12, 0.3), 2.34, 0.125)):
+                for b in row:
+                    d.head.append(d.fleece("mane", c, d.hp(0, b, t) + d.up_axis() * (0.06 * u), r * u, (0.72, 1, 1.2), lean=True))
     elif "quiff" in q["clause"]:
         # A quiff: one curl swept up and forward over the brow.
         for b, t, r in ((-0.72, 0.86, 0.16), (-0.9, 1.02, 0.13), (-1.02, 1.2, 0.1)):
@@ -3117,6 +3692,405 @@ def _ear_piece(d, q):
 
 
 # ---------------------------------------------------------------------------
+# The mouth, open
+# ---------------------------------------------------------------------------
+# An open mouth on each body: its half-width, how far its corners rise, how
+# far it drops and where its lip runs against the mouth anchor, in head sizes.
+MOUTH = {"cartoon": (0.118, 0.032, 0.085, -0.004), "hand": (0.125, 0.048, 0.083, -0.014), "real": (0.132, 0.029, 0.045, 0.0)}
+
+
+def _open_mouth(d, deep=1.0):
+    """Open the mouth: the closed smile the head was built with goes, and in
+    its place a lip with the dark of the mouth under it. Gives the mouth's
+    half-width, the heights of its lip and of its lower edge at s (-1 to 1
+    across), and on(s, t, lift): the point of the face at s, t of the way down
+    from the lip, with the way out of the face there."""
+    if d.style == "real":
+        return _open_jaw(d, deep)
+    u = d.u
+    w, rise, drop, zoff = (v * u for v in MOUTH[d.style])
+    drop *= d.mouth_open or deep
+    m = d.A["mouth"]
+    top = lambda s: m.z + zoff + rise * s * s
+    low = lambda s: top(s) - drop * (0.06 + 0.94 * max(0.0, 1 - s * s) ** 0.6)
+
+    def on(s, t, lift=1.0):
+        p, n = hit_any(d.faces, (s * w, d.H.y - 3, top(s) + (low(s) - top(s)) * t), (0, 1, 0), 6)
+        return (None, None) if p is None else (p + n * (lift * (0.006 * u + 0.001)), n)
+    if d.mouth_open:
+        return w, top, low, on
+    d.mouth_open = deep
+    for o in [o for o in d.head if o is not None and o.name.split(".")[0] == "mouth"]:
+        d.head.remove(o)
+        if o in d.faces:
+            d.faces.remove(o)
+        bpy.data.objects.remove(o, do_unlink=True)
+    d.head.extend(cloth(d.S, "mouthcave", lambda a, b: on(2 * a - 1, b)[0], 10, 4, lambda i, j: "#5a1228", 0.006 * u, "skin"))
+    pts = [p for p in (on(sx, 0.0, 1.5)[0] for sx in (-1.05, -0.62, -0.2, 0.2, 0.62, 1.05)) if p is not None]
+    if len(pts) >= 3:
+        if d.style == "hand":
+            d.head.append(d.S.tube("mouth", d.S.INK, pts, lambda t: (0.006 + 0.012 * math.sin(math.pi * t) ** 0.7) * u, cls="ink", sides=5, res=3))
+        else:
+            d.head.append(d.S.tube("mouth", "#1a1020", pts, 0.014 * u, cls="ink", sides=8))
+    return w, top, low, on
+
+
+def _open_jaw(d, deep):
+    """The Real Sheep's mouth is under its muzzle, where a mouth drawn open on
+    the face would not show. Its jaw drops instead: the lip stays where the
+    smile was, the lower jaw swings down from under the muzzle, and the dark
+    of the mouth shows between them. Gives what _open_mouth gives; on() lands
+    on the dark of the mouth, and d.jaw is the middle of the lower lip."""
+    u = d.u
+    m = d.A["mouth"]
+    w = 0.125 * u
+    first = not d.mouth_open
+    if first:
+        d.mouth_open = deep
+    drop = 0.15 * u * d.mouth_open
+    top = lambda s: m.z - 0.02 * u + 0.02 * u * s * s
+    low = lambda s: top(s) - (drop - 0.02 * u) * (0.25 + 0.75 * max(0.0, 1 - s * s) ** 0.5)
+    F, back = V(0, m.y + 0.012 * u, m.z - drop - 0.012 * u), V(0, m.y + 0.2 * u, m.z - 0.05 * u)
+    if first:
+        skin = d.C.get("muzzle") or d.face
+        d.cave = d.S.sphere("mouthcave", "#5a1228", V(0, m.y + 0.105 * u, m.z - drop * 0.5), 1, (w, 0.1 * u, drop * 0.62), cls="skin", seg=16, ring=10)
+        e = (F - back).normalized()
+        X = V(1, 0, 0)
+        rot = Matrix((X, e, X.cross(e))).transposed().to_euler()
+        d.head.append(d.cave)
+        d.head.append(d.S.sphere("jaw", skin, (F + back) / 2, 1, (w * 1.1, (F - back).length / 2 + 0.01 * u, 0.052 * u), rot, cls="skin", seg=18, ring=10))
+        d.head.append(d.S.tube("lip", shade(skin, 1.1, 0.62), [F + V(sx * w * 0.9, 0.06 * u * sx * sx, 0.034 * u + 0.014 * u * sx * sx) for sx in (-1, -0.5, 0, 0.5, 1)], 0.011 * u, cls="skin", sides=6, res=3))
+        d.jaw = F + V(0, 0, 0.034 * u)
+
+    def on(s, t, lift=1.0):
+        p, n = hit_any([d.cave], (s * w, d.H.y - 3, top(s) + (low(s) - top(s)) * t), (0, 1, 0), 6)
+        return (None, None) if p is None else (p + n * (lift * (0.006 * u + 0.001)), n)
+    return w, top, low, on
+
+
+@piece("laugh")
+def _laugh(d, q):
+    """A laughing mouth: wide open, the tongue in it, the upper teeth showing."""
+    u = d.u
+    w, top, low, on = _open_mouth(d)
+    if not d.has("teeth"):
+        d.head.extend(cloth(d.S, "teeth", lambda a, b: on(0.74 * (2 * a - 1), 0.03 + 0.25 * b, 1.9)[0], 6, 1, lambda i, j: "#fffdf2", 0.005 * u, "paint"))
+    p, n = on(0.0, 0.7, 1.7)
+    if p is not None:
+        d.head.append(d.bit("tongue", "#ff8fa8", p, 1, (w * 0.5, 0.012 * u + 0.002, (top(0) - low(0)) * 0.3), d.lie(n), cls="skin"))
+
+
+@piece("teeth")
+def _teeth(d, q):
+    """Two front teeth, showing under the lip."""
+    u = d.u
+    if d.style == "real":
+        # Under the muzzle they would not show: the jaw opens a little for them.
+        w, top, low, on = _open_mouth(d, 0.6)
+        for sx in (-1, 1):
+            p, n = on(sx * 0.2, 0.0, 1.0)
+            if p is not None:
+                d.head.append(d.S.box("tooth", "#fffdf2", p + V(0, -0.004 * u, -0.022 * u), (0.04 * u, 0.016 * u, 0.05 * u), cls="paint", bevel=0.006 * u))
+        return
+    z = d.A["mouth"].z + MOUTH[d.style][3] * u - 0.028 * u
+    for sx in (-1, 1):
+        p, n = hit_any(d.faces, (sx * 0.024 * u, d.H.y - 3, z), (0, 1, 0), 6)
+        if p is not None:
+            d.head.append(d.S.box("tooth", "#fffdf2", p + n * (0.014 * u + 0.002), (0.043 * u, 0.018 * u, 0.052 * u), d.lie(n), cls="paint", bevel=0.007 * u))
+
+
+@piece("tongue")
+def _tongue(d, q):
+    """The tongue out: the mouth a little open, the tongue over its lower lip."""
+    u = d.u
+    w, top, low, on = _open_mouth(d, 0.5)
+    p, n = on(0.0, 1.0, 2.2)
+    if d.style == "real":
+        # Over the lower lip, in front of the jaw.
+        p = d.jaw + V(0, 0.004 * u, 0.012 * u)
+    if p is None:
+        return
+    L = (0.062 if d.style != "real" else 0.045) * u
+    d.head.append(d.bit("tongue", "#ff7f9f", p + V(0, -0.012 * u, -L * 0.3), 1, (0.05 * u, 0.017 * u, L), (-0.3, 0, 0), cls="skin"))
+
+
+# ---------------------------------------------------------------------------
+# Curls worn a particular way
+# ---------------------------------------------------------------------------
+@piece("forelock")
+def _forelock(d, q):
+    """A long forelock: out from under the hat's front (or off the brow), up
+    and over to one side."""
+    u = d.u
+    c = d.col(q["colour"], d.C.get("tuft") or d.wool)
+    if d.style == "hand":
+        # Drawn: three locks, the middle one longest.
+        for i, (a0, a1, b1, t1, r) in enumerate(((0.0, 0.6, -1.7, 1.4, 0.125), (-0.24, 0.0, -1.95, 0.9, 0.1), (0.26, 1.0, -1.4, 0.85, 0.09))):
+            d.head.append(d.S.lock("forelock", c if i != 1 else d.S.second(c), d.hp(a0, -0.9, 0.1), d.hp(a1, b1, t1), r, bend=d.up_axis() * 0.06))
+        return
+    # (Low enough, and far enough to one side, for the hat behind it to show.)
+    for a, b, t, r in ((0.0, -0.98, 0.12, 0.135), (0.1, -1.17, 0.52, 0.135), (0.3, -1.22, 0.9, 0.118), (0.56, -1.14, 1.16, 0.1), (0.82, -0.98, 1.27, 0.082), (1.0, -0.82, 1.2, 0.064)):
+        d.head.append(d.fleece("forelock", c, d.hp(a, b, t), r * u, lean=True))
+
+
+@piece("sidelock")
+def _sidelock(d, q):
+    """A lock of curls falling down one side of the face."""
+    u = d.u
+    H, hs = d.H, d.hs
+    c = d.col(q["colour"], d.C.get("tuft") or d.wool)
+    at = lambda x, y, z: H + V(x * hs.x, y * hs.y, z * hs.z)
+    if d.style == "hand":
+        for i, (r0, t0, rr) in enumerate((((-0.9, -0.35, 0.62), (-1.22, -0.72, -1.05), 0.1), ((-0.78, -0.62, 0.7), (-1.0, -1.0, -0.42), 0.08))):
+            d.head.append(d.S.lock("sidelock", c if i == 0 else d.S.second(c), at(*r0), at(*t0), rr, bend=V(-0.07, -0.02, 0.0)))
+        return
+    for x, y, z, r in ((-1.0, -0.5, 0.6, 0.15), (-1.1, -0.56, 0.18, 0.135), (-1.13, -0.6, -0.22, 0.12), (-1.09, -0.63, -0.58, 0.105), (-1.0, -0.63, -0.9, 0.09), (-0.9, -0.62, -1.16, 0.07)):
+        d.head.append(d.fleece("sidelock", c, at(x, y, z), r * u, lean=True))
+
+
+@piece("mop")
+def _mop(d, q):
+    """A curly mop: a heap of curls over the top of the head and down past
+    the ears. (Hand of YHWH's own hair is the top of it; it gets the sides.)"""
+    u = d.u
+    c = d.col(q["colour"], d.C.get("tuft") or d.wool)
+    out = 1.18 if d.style == "hand" else 1.0
+    spots = [(sx * a * out, b, t, r) for a, b, t, r in ((1.08, -0.1, -0.5, 0.18), (1.1, -0.12, -1.05, 0.16), (1.0, -0.15, -1.55, 0.13)) for sx in (-1, 1)]
+    if d.style != "hand":
+        spots += [(0.0, -0.4, 1.2, 0.2), (0.52, -0.15, 1.05, 0.19), (-0.52, -0.15, 1.05, 0.19), (0.0, 0.4, 1.1, 0.2), (0.0, 0.92, 0.55, 0.19)]
+        if "tuft on top" in q["ctx"]:
+            spots += [(0.0, -0.1, 1.72, 0.14), (0.05, -0.12, 2.1, 0.09)]
+    for a, b, t, r in spots:
+        d.head.append(d.fleece("mop", c, d.hp(a, b, t), r * u, lean=True))
+
+
+@piece("sweep")
+def _sweep(d, q):
+    """Curls swept over to one side: a heap of them leaning that way, one curl
+    in the streak's colour. (Hand of YHWH leans its own hair: sheep.hand_sheep.)"""
+    if d.style == "hand":
+        return
+    u = d.u
+    c = d.col(q["colour"], d.C.get("tuft") or d.wool)
+    streak = d.C.get("tuft2") or shade(c, 1, 0.85)
+    for i, (a, b, t, r) in enumerate(((0.1, 0.3, 1.12, 0.2), (0.5, 0.22, 1.42, 0.19), (0.92, 0.15, 1.58, 0.17), (1.28, 0.1, 1.54, 0.14), (1.54, 0.05, 1.36, 0.11), (0.34, -0.6, 1.18, 0.15), (0.74, -0.5, 1.42, 0.13), (-0.3, -0.5, 1.0, 0.13))):
+        d.head.append(d.fleece("sweep", streak if i == 6 else c, d.hp(a, b, t), r * u, lean=True))
+
+
+# ---------------------------------------------------------------------------
+# Sweets
+# ---------------------------------------------------------------------------
+@piece("lollies")
+def _lollies(d, q):
+    """Two swirl lollipops stuck in the curls on top, one each side: a disc on
+    its stick, the swirl proud of both its faces, so that it shows from behind
+    too."""
+    g = d.u * (1.25 if d.up else 1.0)
+    for sx, col, swirl, r, rise in ((-1, "#ff7fb6", "#fff6f0", 0.2, 0.07), (1, "#ffd23f", "#ff8a1f", 0.23, 0.1)):
+        base = d.hp(sx * 0.42, -0.2, 0.78)
+        cen = base + d.R @ V(sx * 0.17, -0.04, rise + r) * g
+        n = (d.R @ V(sx * 0.3, -1.0, 0.16)).normalized()
+        e1 = n.cross(V(0, 0, 1)).normalized()
+        e2 = e1.cross(n)
+        d.head.append(d.S.tube("lollystick", "#fff6f0", [base - (cen - base).normalized() * 0.1 * g, cen], 0.022 * g, cls="plastic", sides=5, res=1))
+        d.head.append(d.S.cyl("lolly", col, cen, r * g, 0.044 * g, rot=n.to_track_quat("Z", "Y").to_euler(), cls="paint", seg=20))
+        pts = [cen + (e1 * math.cos(a) + e2 * math.sin(a)) * (r * g * (0.06 + 0.8 * i / 19)) for i, a in ((i, sx * i / 19 * 2.3 * math.tau) for i in range(20))]
+        d.head.append(d.S.band("lollyswirl", swirl, pts, 0.032 * g, cls="paint", sides=6))
+
+
+@piece("sweets")
+def _sweets(d, q):
+    """Wrapped sweets tucked in the curls: two over the brow, two behind."""
+    g = d.u * (1.4 if d.up else 1.0)
+    for i, (a, b, t, col) in enumerate(((-0.58, -0.82, 0.58, "#ff6fae"), (0.58, -0.82, 0.58, "#8fe0c0"), (-0.5, 0.85, 0.5, "#ffd23f"), (0.5, 0.85, 0.5, "#ff6fae"))):
+        p = d.on_head(d.hp(a, b, t), 0.045 * g)
+        out = (p - d.H).normalized()
+        ax = out.cross(V(0, 0, 1))
+        ax = ax.normalized() if ax.length > 1e-4 else V(1, 0, 0)
+        ax = Matrix.Rotation(0.5 if i % 2 else -0.5, 3, out) @ ax
+        d.head.append(d.bit("sweet", col, p, 1, (0.05 * g, 0.05 * g, 0.075 * g), ax.to_track_quat("Z", "Y").to_euler(), cls="paint"))
+        for sg in (-1, 1):
+            e = ax * sg
+            d.head.append(d.S.cyl("sweetend", "#fff6f0", p + e * 0.105 * g, 0.012 * g, 0.07 * g, 0.045 * g, rot=e.to_track_quat("Z", "Y").to_euler(), cls="paint", seg=8))
+
+
+def _striped_ribbon(d, name, pts, w, cols, thick, across, twist=0.0, cls="paint", res=5):
+    """A ribbon through pts, striped along its length in cols, standing on
+    `across` and turned over by up to `twist` toward each end."""
+    path = catmull([Vector(p) for p in pts], res)
+    m = len(path) - 1
+
+    def fn(u, v):
+        x = min(m - 1e-6, max(0.0, v * m))
+        i = int(x)
+        p = path[i] + (path[i + 1] - path[i]) * (x - i)
+        tg = (path[min(m, i + 1)] - path[max(0, i - 1)]).normalized()
+        ac = across - tg * across.dot(tg)
+        ac = ac.normalized() if ac.length > 1e-4 else tg.cross(V(1, 0, 0)).normalized()
+        if twist:
+            ac = Matrix.Rotation(twist * math.cos(math.pi * v) ** 3, 3, tg) @ ac
+        return p + ac * ((u - 0.5) * w)
+    # Its stripes are narrow: thinning the pilot would run them together, so
+    # the ribbon is kept whole and the rest of the body gives the triangles.
+    return [keep_whole(o) for o in cloth(d.S, name, fn, len(cols), m, lambda i, j: cols[i], thick, cls)]
+
+
+@piece("taffy")
+def _taffy(d, q):
+    """A ribbon of striped taffy, pulled out long: sagging between the hands
+    (upright), or round the front of the chest with its ends streaming back."""
+    cols = ["#ff8fc0", "#fff6f0", "#ffe07a", "#9fe8c8", "#ff8fc0"]
+    if d.up:
+        l, r = d.A["hands"]
+        a, b = l + V(0.0, -0.045, -0.05), r + V(0.0, -0.045, -0.05)
+        pts = [a + V(-0.12, 0.05, -0.2), a + V(-0.07, 0.0, -0.08), a, a + V(0.12, -0.1, -0.09), V(0, a.y - 0.19, a.z - 0.16), b + V(-0.12, -0.1, -0.09), b, b + V(0.07, 0.0, -0.08), b + V(0.12, 0.05, -0.2)]
+        d.body.extend(_striped_ribbon(d, "taffy", pts, 0.09, cols, 0.012, V(0, 0, 1), twist=1.1))
+        return
+    worn = [d.A["body"]] + d.over
+    B, bs, g = d.B, d.bs, d.f / 1.3
+    pts = []
+    for i in range(9):
+        ph = math.radians(-104 + 208 * i / 8)
+        dv = V(math.sin(ph), -math.cos(ph), 0)
+        o = V(0, B.y - 0.12 * bs.y, B.z + bs.z * (-0.3 + 0.34 * (ph / 1.8) ** 2))
+        hit, _ = hit_any(worn, o + dv * 3, -dv, 6)
+        pts.append((hit if hit is not None else o + dv * bs.x) + dv * (0.035 * g + 0.012))
+    left = [pts[0] + V(-0.24, 0.7, 0.1) * g, pts[0] + V(-0.2, 0.46, -0.02) * g, pts[0] + V(-0.1, 0.22, 0.07) * g]
+    right = [pts[-1] + V(0.1, 0.22, 0.07) * g, pts[-1] + V(0.2, 0.46, -0.02) * g, pts[-1] + V(0.24, 0.7, 0.1) * g]
+    d.body.extend(_striped_ribbon(d, "taffy", left + pts + right, 0.2 * g, cols, 0.02 * g, V(0, 0, 1), twist=0.9))
+
+
+@piece("sundae")
+def _sundae(d, q):
+    """A sundae in a tall glass: three scoops, cream, a cherry on top, wafers."""
+    g = d.f / 1.3 if not d.up else 0.5
+    s = d.side + (V(0.1, -0.02, -0.12) * g if not d.up else V(0.012, -0.07, 0.04))
+    at = lambda x, y, z: s + V(x, y, z) * g
+    glass = "#ff9fc0"
+    d.body.append(d.S.cyl("sundaefoot", glass, at(0, 0, 0.012), 0.085 * g, 0.024 * g, 0.07 * g, cls="paint", seg=14))
+    d.body.append(d.S.cyl("sundaestem", glass, at(0, 0, 0.08), 0.022 * g, 0.12 * g, cls="paint", seg=8))
+    d.body.append(d.S.cyl("sundaeglass", glass, at(0, 0, 0.25), 0.05 * g, 0.22 * g, 0.135 * g, cls="paint", seg=16))
+    for z in (0.21, 0.3):
+        d.body.append(d.S.torus("sundaering", "#fff6f0", at(0, 0, z), (0.05 + 0.085 * (z - 0.14) / 0.22) * g, 0.012 * g, cls="paint", seg=16, ring=4))
+    for i, col in enumerate(("#ffe680", "#ff8fb0", "#b9dd9c")):
+        a = 0.5 + i * math.tau / 3
+        d.body.append(d.bit("scoop", col, at(math.cos(a) * 0.062, math.sin(a) * 0.062, 0.4), 0.082 * g, cls="paint"))
+    d.body.append(d.bit("sundaecream", "#fffaf0", at(0, 0, 0.485), 0.062 * g, (1, 1, 0.85), cls="paint"))
+    d.body.append(d.bit("cherry", d.col(q["colour"], "#d8203a"), at(0.005, -0.005, 0.565), 0.04 * g, cls="paint"))
+    d.body.append(d.S.tube("cherrystalk", "#5a7a2a", [at(0.005, -0.005, 0.6), at(0.03, 0, 0.66), at(0.07, 0, 0.69)], 0.007 * g, cls="plastic", sides=4, res=2))
+    if "wafer" in q["ctx"]:
+        for sx in (-1, 1):
+            ax = V(sx * 0.5, 0.25, 0.83).normalized()
+            d.body.append(d.S.cyl("wafer", "#e8b46a", at(sx * 0.1, 0.05, 0.5), 0.02 * g, 0.26 * g, rot=ax.to_track_quat("Z", "Y").to_euler(), cls="paint", seg=8))
+
+
+@piece("bowl")
+def _bowl(d, q):
+    """A bowl of something molten, carried at the other side from the hand
+    that holds the whisk."""
+    c = d.col(q["colour"], "#c8763a")
+    m = re.search(r"molten ([a-z]+)", q["ctx"])
+    fill = COLOURS.get(m.group(1), "#5a3420") if m else "#5a3420"
+    if d.up:
+        cen, r = d.A["hands"][0] + V(-0.03, -0.115, 0.0), 0.088
+    else:
+        g = d.f / 1.3
+        # Clear of the body and of what it wears: the bowl is 0.2 across.
+        out = hit_any([d.A["body"]] + d.over, V(-6, d.side.y - 0.02 * g, d.side.z + 0.02 * g), (1, 0, 0), 12)[0]
+        x = min(-d.side.x - 0.12 * g, (out.x if out is not None else -d.side.x) - 0.24 * g)
+        cen, r = V(x, d.side.y - 0.02 * g, d.side.z + 0.02 * g), 0.19 * g
+    d.body.append(cut(d.S.sphere("bowl", c, cen, 1, (r, r, r * 0.84), cls="metal", seg=20, ring=12), cen, (0, 0, -1)))
+    d.body.append(d.S.torus("bowlrim", shade(c, 0.9, 1.12), cen, r, r * 0.07, cls="metal", seg=20, ring=5))
+    # What is in it stands a little proud of the rim, as something thick does.
+    d.body.append(cut(d.S.sphere("molten", fill, cen + V(0, 0, -r * 0.02), 1, (r * 0.95, r * 0.95, r * 0.14), cls="paint", seg=18, ring=8), cen + V(0, 0, -r * 0.02), (0, 0, 1)))
+    d.body.append(d.bit("moltenpeak", mix(fill, "#ffffff", 0.16), cen + V(r * 0.12, 0, r * 0.1), 1, (r * 0.36, r * 0.36, r * 0.13), cls="paint"))
+    # A drip of it over the rim.
+    d.body.append(d.S.tube("moltendrip", fill, [cen + V(r * 0.5, -r * 0.75, 0.01), cen + V(r * 0.57, -r * 0.86, 0.012), cen + V(r * 0.55, -r * 0.84, -r * 0.3)], lambda t: r * (0.085 + 0.03 * t), cls="paint", sides=6, res=3))
+
+
+@piece("pogo")
+def _pogo(d, q):
+    """A pogo stick: a pole on a sprung foot, pegs to stand on, a handlebar.
+    Stood at the side on four legs; held before the pilot upright."""
+    pole = d.col(q["colour"], d.acc)
+    if d.up:
+        g, x, y, bar = 0.5, 0.0, -0.132, 0.76
+        halfbar = 0.4
+    else:
+        g = d.f / 1.3
+        x, y, bar = d.side.x + 0.2 * g, d.side.y, 1.28 * g
+        halfbar = 0.21 * g
+    at = lambda z: V(x, y, z)
+    zs = 0.44 * g                       # where the pole ends and the spring begins
+    d.body.append(d.bit("pogotip", "#25222b", at(0.045 * g), 0.052 * g, (1, 1, 0.85), cls="rubber"))
+    d.body.append(d.S.cyl("pogorod", "#c9ced8", at(0.25 * g), 0.018 * g, 0.42 * g, cls="chrome", seg=8))
+    n = 40
+    pts = [at(0.09 * g + (zs - 0.11 * g) * i / (n - 1)) + V(math.cos(i / (n - 1) * 5 * math.tau), math.sin(i / (n - 1) * 5 * math.tau), 0) * (0.05 * g) for i in range(n)]
+    d.body.append(d.S.band("pogospring", "#ffd23f", pts, 0.014 * g, cls="paint", sides=5))
+    d.body.append(d.S.cyl("pogopole", pole, at((zs + bar) / 2 + 0.02 * g), 0.034 * g, bar - zs + 0.08 * g, cls="paint", seg=10))
+    d.body.append(d.S.cyl("pogopeg", "#25222b", at(zs + 0.03 * g), 0.027 * g, 0.36 * g, rot=(0, math.pi / 2, 0), cls="rubber", seg=8))
+    d.body.append(d.S.cyl("pogobar", "#c9ced8", at(bar), 0.02 * g, halfbar * 2, rot=(0, math.pi / 2, 0), cls="chrome", seg=8))
+    for sx in (-1, 1):
+        d.body.append(d.S.cyl("pogogrip", "#e5302a", at(bar) + V(sx * (halfbar - 0.05 * g), 0, 0), 0.032 * g, 0.13 * g, rot=(0, math.pi / 2, 0), cls="rubber", seg=8))
+    d.body.append(d.bit("pogocap", pole, at(bar + 0.06 * g), 0.04 * g, cls="paint"))
+
+
+@piece("deck")
+def _deck(d, q):
+    """A DJ deck: a slab with a record on its platter, four lit pads, knobs.
+    At the side on four legs, tipped up to show its face; upright it hangs
+    before the hips on a strap round the neck."""
+    c = d.col(q["colour"], "#1fb0a0")
+    if d.up:
+        g = 0.72
+        cen, n, a = V(0, -0.315, 1.0), V(0, -0.55, 0.84).normalized(), V(1, 0, 0)
+    else:
+        g = d.f / 1.3
+        cen, n = d.side + V(0.26, -0.05, 0.16) * g, V(0.45, -0.35, 0.82).normalized()
+        a = V(0, 1, 0)
+        a = (a - n * a.dot(n)).normalized()
+    b = n.cross(a)
+    rot = Matrix((a, b, n)).transposed().to_euler()
+    W, D, T = 0.58 * g, 0.36 * g, 0.07 * g
+    at = lambda x, y, z=0.0: cen + a * (x * g) + b * (y * g) + n * (T / 2 + z * g)
+    d.body.append(d.S.box("deck", c, cen, (W, D, T), rot, cls="paint", bevel=0.012 * g))
+    d.body.append(d.S.box("deckface", shade(c, 1, 0.55), at(0, 0, 0.002), (W * 0.94, D * 0.9, 0.006 * g), rot, cls="paint", bevel=0))
+    d.body.append(d.S.cyl("platter", "#1d1a22", at(-0.13, 0.0, 0.016), 0.135 * g, 0.022 * g, rot=rot, cls="paint", seg=20))
+    d.body.append(d.S.torus("groove", "#4a4658", at(-0.13, 0.0, 0.028), 0.095 * g, 0.005 * g, rot=rot, cls="paint", seg=16, ring=4))
+    d.body.append(d.S.cyl("recordlabel", "#ff3fa0", at(-0.13, 0.0, 0.03), 0.052 * g, 0.008 * g, rot=rot, cls="paint", seg=12))
+    d.body.append(d.bit("spindle", "#c9ced8", at(-0.13, 0.0, 0.036), 0.012 * g, cls="chrome"))
+    for i, col in enumerate(("#ff3fa0", "#ffe04d", "#3fd7ff", "#7dff6a")):
+        d.body.append(d.S.box("pad", col, at(0.125 + 0.095 * (i % 2), 0.03 - 0.095 * (i // 2), 0.012), (0.075 * g, 0.075 * g, 0.02 * g), rot, cls="glow", bevel=0.006 * g))
+    for i in range(3):
+        d.body.append(d.S.cyl("knob", "#f6f4f0", at(0.09 + 0.075 * i, 0.13, 0.016), 0.02 * g, 0.03 * g, rot=rot, cls="plastic", seg=8))
+    if d.up:
+        for sx in (-1, 1):
+            p0 = cen + a * (sx * W * 0.42) + b * (D * 0.45)
+            d.body.append(d.S.tube("deckstrap", "#25222b", [p0, V(sx * 0.17, -0.215, 1.3), V(sx * 0.12, -0.165, 1.5), V(sx * 0.085, -0.03, 1.63)], 0.009, cls="fabric", sides=5, res=3))
+
+
+def _notes(d, q):
+    """Music in the air: quavers and beamed pairs, drifting up beside the head.
+    (Adrift: a portrait is framed on the face, not on them.)"""
+    u = d.u * (1.45 if d.up else 1.0)
+    wide = 1.45 if d.up else 1.0
+    cols = [q["colour"]] if q["colour"] else ["#ff3fa0", "#3fd7ff", "#ffe04d", "#7dff6a"]
+    put = lambda o: d.head.append(afloat(o))
+    for i, (a, b, t, pair) in enumerate(((1.95, -0.2, 0.9, False), (-1.9, 0.1, 0.2, True), (2.3, 0.5, -0.4, True), (-2.15, -0.3, 1.5, False))):
+        p = d.hp(a * wide, b, t)
+        col = d.col(cols[i % len(cols)])
+        lean = 0.25 if i % 2 else -0.2
+        T = Matrix.Rotation(lean, 3, "Y")
+        for h in ([V(0, 0, 0), V(0.2, 0, 0.05)] if pair else [V(0, 0, 0)]):
+            put(d.bit("note", col, p + T @ (h * u), 1, (0.075 * u, 0.03 * u, 0.055 * u), (0, lean - 0.45, 0), cls="glow"))
+            put(d.S.tube("notestem", col, [p + T @ ((h + V(0.06, 0, 0.02)) * u), p + T @ ((h + V(0.06, 0, 0.3)) * u)], 0.012 * u, cls="glow", sides=4, res=1))
+        if pair:
+            put(d.S.tube("notebeam", col, [p + T @ (V(0.06, 0, 0.3) * u), p + T @ (V(0.26, 0, 0.35) * u)], 0.02 * u, cls="glow", sides=4, res=1))
+        else:
+            put(d.blade("noteflag", col, p + T @ (V(0.06, 0, 0.3) * u), p + T @ (V(0.17, 0, 0.14) * u), 0.07 * u, cls="glow", flat=V(0, -1, 0), thick=0.15))
+
+
+# ---------------------------------------------------------------------------
 # In the air around
 # ---------------------------------------------------------------------------
 @piece("sparks", "bubbles", "confetti", "pixels", "drops", "lights", "planets")
@@ -3156,10 +4130,23 @@ def _air(d, q):
             p = b + V(rnd.uniform(-0.25, 0.25), 0.16 * i + 0.1, rnd.uniform(-0.05, 0.3)) * (d.f if not d.up else 0.6)
             d.body.append(d.S.box("pixel", "#9fe8ff" if i % 2 else "#3fa8ff", p, (sz, sz, sz), cls="glow", bevel=0))
     elif kind == "drops":
-        c = d.col(q["colour"], "#5aa8f0")
+        # Water, or what the look says is splashing ("splashes of tea").
+        tea = "tea" in ctx.split()
+        cup = d.part("cup")
+        c = d.col(q["colour"], (cup and cup["colour"] or "#c8a8f0") if tea else "#5aa8f0")
+        cls_ = "paint" if tea else "glass"
+        g = u * (1.5 if d.up and tea else 1.0)
+        to = d.head
+        if tea and cup:
+            # Tea splashing out of the cup the pilot stands in: thrown up from
+            # its rim, on the side the straw is not.
+            cen, z0, z1, r0, r1, ky, cg = _cup_shape(d)
+            to, spots, g = d.body, [], cg * 1.15
+            for th, out, up in ((-2.45, 1.12, 0.55), (-1.1, 1.14, 0.5), (-0.7, 1.22, 0.95), (-0.2, 1.16, 0.62), (3.45, 1.16, 0.85)):
+                spots.append(V(cen.x + math.cos(th) * r1 * out, cen.y + math.sin(th) * r1 * ky * out, z1 + up * 0.36 * cg))
         for p in spots[:5]:
-            d.head.append(d.bit("drop", c, p, 0.05 * u, (1, 1, 1.25), cls="glass"))
-            d.head.append(d.S.cyl("droptip", c, p + V(0, 0, 0.075 * u), 0.036 * u, 0.07 * u, 0.003, cls="glass", seg=8))
+            to.append(d.bit("drop", c, p, 0.05 * g, (1, 1, 1.25), cls=cls_))
+            to.append(d.S.cyl("droptip", c, p + V(0, 0, 0.075 * g), 0.036 * g, 0.07 * g, 0.003, cls=cls_, seg=8))
     elif kind == "planets":
         # Three small worlds in orbit round the head, one of them ringed.
         for i, (col, r) in enumerate((("#ff9a4a", 0.085), ("#6ab8ff", 0.065), ("#e88ad8", 0.05))):
@@ -3174,6 +4161,8 @@ def _air(d, q):
             p = b + V(rnd.uniform(-0.3, 0.3), 0.14 * i + 0.15, rnd.uniform(-0.1, 0.35)) * (d.f if not d.up else 0.6)
             d.body.append(d.bit("light", "#fff2a0", p, (0.045 - 0.005 * i) * (d.f if not d.up else 0.7), cls="glow"))
     else:
+        if "notes" in q["clause"].split():
+            return _notes(d, q)
         fire = "fiery" in ctx or "fire" in ctx
         sand = "sand" in ctx
         c = d.col(q["colour"], "#ff8a2a" if fire else "#fff1a8")
@@ -3251,6 +4240,12 @@ def _strip_hidden(d):
     hid = []
     for v in bm.verts:
         hit, _ = hit_any(cover, v.co + v.normal * 0.003, v.normal, 0.12)
+        if hit is None and d.up:
+            # The real fleece is lumpier than the cloth cut over it (over the
+            # shoulders most of all): a lock that comes through the cloth by
+            # less than a finger's width goes with the fleece under it, or it
+            # would show as a fleck of wool on the jacket.
+            hit, _ = hit_any(cover, v.co + v.normal * 0.004, -v.normal, 0.05)
         hid.append(hit is not None)
     for _ in range(2):
         nxt = list(hid)
