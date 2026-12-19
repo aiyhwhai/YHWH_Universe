@@ -7,8 +7,8 @@
 import { stepCounter, milestones, bonuses } from "../../src/activity.js?v=bba53591caa6";
 import { readSteps, stepsKey as keyFor } from "./steps.js?v=360c6fc33264";
 import { sheepLooks } from "./models.js?v=f12e974fdd9d";
-import { openPanel, esc } from "./ui.js?v=5acc0152d476";
-import { t, N_ } from "./strings.js?v=4163687e5bdf";
+import { openPanel, esc } from "./ui.js?v=d0ef7ad09166";
+import { t, N_ } from "./strings.js?v=e1ea479dd7dc";
 
 const skillNames = { Speed: N_("Speed"), Tennis: N_("Tennis"), Life: N_("Life"), Boost: N_("Boost"), Accuracy: N_("Accuracy") };
 

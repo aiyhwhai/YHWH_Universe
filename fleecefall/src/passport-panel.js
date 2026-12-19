@@ -1,9 +1,11 @@
 // The passport panel (D7): places, arcade stamps, missions, finds and pilot
-// levels. Loaded on first use; the rules are in passport.js.
-import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=5acc0152d476";
-import { districts, destinations } from "./data.js?v=db8095002ab8";
+// levels, and Lowfold's Golden Bells. Loaded on first use; the rules are in
+// passport.js and the bells' stamps in lowfold-bells.js.
+import { esc, fmt, openPanel, woolIcon, t } from "./ui.js?v=d0ef7ad09166";
+import { districts, destinations } from "./data.js?v=4c56041ea397";
 import { sheep } from "../../src/save/catalog.js?v=e8ffea0d21b5";
-import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=cb99a41a4775";
+import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15a7b1ca1005";
+import { passport, stampNames, missionNames, rates, xpOf, levelOf, mapStops, MAX_LEVEL, XP_PER_LEVEL, EGGS, CRYSTALS } from "./passport.js?v=6037c5cc49da";
 
 // ---- The passport panel -------------------------------------------------------
 export function passportPanel(save, { names = {} } = {}) {
@@ -28,6 +30,10 @@ export function passportPanel(save, { names = {} } = {}) {
     })
     .join("");
   const visited = mapStops().filter((k) => save.flags.includes("visited-" + k)).length;
+  // Lowfold's Golden Bells: a stamp each, with the hint that says where it hangs.
+  const rung = bellsFound(save);
+  const bells = bellStamps.map((b, k) => stamp(rung.includes(k), t(b.name), esc(t(b.where)))).join("");
+  const ringer = rung.length === bellStamps.length;
   return openPanel(
     t("Passport"),
     `<p>${t("Your travels, missions and finds. Missions, stamps, eggs and crystals from the classic game come home here, and every pilot keeps their level.")}</p>
@@ -37,8 +43,12 @@ export function passportPanel(save, { names = {} } = {}) {
        <div><b>${p.missions.length}/${Object.keys(missionNames).length}</b><small>${t("Missions")}</small></div>
        <div><b>${p.eggs.length}/${EGGS}</b><small>${t("Secret eggs")}</small></div>
        <div><b>${p.crystals.length}/${CRYSTALS}</b><small>${t("Sun crystals")}</small></div>
+       <div><b>${rung.length}/${bellStamps.length}</b><small>${t("Golden Bells")}</small></div>
      </div>
      <h3>${t("Places")}</h3><div class="stamps" role="list">${stops}</div>
+     <h3>${t("Golden Bells of Lowfold")}</h3>
+     <p class="note">${ringer ? t("All ten found. You are Lowfold's bell-ringer, and your horn rings like a bell.") : t("Ten bells hang in the city at ground level, for a sheep on foot or a car to touch. They pay no Wool. Find all ten and you are Lowfold's bell-ringer.")}</p>
+     <div class="stamps wide" role="list">${bells}</div>
      <h3>${t("Arcade stamps")}</h3><div class="stamps" role="list">${arcade}</div>
      <h3>${t("Missions")}</h3><div class="stamps" role="list">${missions}</div>
      <h3>${t("Pilot levels")}</h3><div class="events" style="grid-template-columns:1fr auto auto">${pilots}</div>

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as L from "../fleecefall/src/lowfold-data.js";
 import * as W from "../fleecefall/src/lowfold-story.js";
+import { bellStamps, bellsFound, bellRinger } from "../fleecefall/src/lowfold-bells.js";
 import { catalogue, eventOf, locked } from "../fleecefall/src/play-events.js";
 import { games, rebuiltGames, destinations } from "../fleecefall/src/data.js";
 import { finishRun } from "../fleecefall/src/rules.js";
@@ -289,6 +290,128 @@ test("the same ten bells in every universe; a roof bell hangs a metre over that 
       assert.ok(y - 1 <= 24, "the jetpack reaches it");
     });
   }
+});
+
+// ---- The Golden Bells' passport stamps (lowfold-bells.js) ------------------------
+test("every Golden Bell has a passport stamp, and each stamp's hint is true of where its bell hangs", () => {
+  const spots = L.bells(lots);
+  assert.equal(bellStamps.length, spots.length);
+  assert.equal(new Set(bellStamps.map((b) => b.id)).size, 10, "ids are unique");
+  assert.equal(new Set(bellStamps.map((b) => b.name)).size, 10, "so are names");
+  const block = (v) => Math.floor((v + L.HALF) / L.CELL);
+  const at = spots.map(([x, y, z]) => ({ x, y, z, bx: block(x), bz: block(z), lot: L.lotAt(lots, x, z) }));
+  bellStamps.forEach((b, k) => {
+    assert.match(b.id, /^[a-z-]+$/);
+    assert.ok(b.name.endsWith(" Bell") && b.where.endsWith("."), b.id);
+    // The quarter and "on a roof" the stamp claims are the city's own.
+    assert.equal(L.quarterAt(at[k].x, at[k].z), b.quarter, b.id);
+    assert.equal(!!at[k].lot && at[k].y > at[k].lot.h, b.roof, b.id);
+    assert.equal(/\b(roof|tower)\b/.test(b.where), b.roof, b.id + " says so");
+    // No compass in a hint: the game never shows one.
+    assert.doesNotMatch(b.where, /\b(north|south|east|west)/i, b.id);
+  });
+  // Each stamp by its id, with the words of its hint that the facts below are about.
+  const says = {
+    "low-roof": /low roof where Old Fold meets Ridge Park.*left edge of the map/,
+    "long-roof": /long roof in Old Fold, two blocks from the lamb pen towards the sea/,
+    "top-row": /long roof beside Ridge Park.*top edge of the map/,
+    crossing: /house roof across the crossing from the market square, towards the Launch Yard/,
+    "corner-tower": /tower in the corner of Neon Row, between the Launch Yard and Old Fold/,
+    loft: /tower behind the loft, in the middle of Neon Row/,
+    "far-corner": /road turns round Ridge Park.*top left corner of the map/,
+    ramp: /In the air over the ramp beside the lamb pen/,
+    quay: /end of the quay behind Brimstone Mill.*bottom right corner of the map/,
+    market: /In the market square, a few steps from the middle, towards the sea/,
+  };
+  assert.deepEqual(bellStamps.map((b) => b.id), Object.keys(says));
+  for (const b of bellStamps) assert.match(b.where, says[b.id], b.id);
+  const by = Object.fromEntries(bellStamps.map((b, k) => [b.id, at[k]]));
+  const { "low-roof": low, "long-roof": long, "top-row": top, crossing, "corner-tower": corner, loft, "far-corner": far, ramp, quay, market } = by;
+  const park = (bx, bz) => L.quarterOf(bx, bz) === "park";
+  // "Where Old Fold meets Ridge Park, at the left edge of the map", on a low roof.
+  assert.ok(low.bx === 0 && park(0, low.bz - 1) && low.lot.h <= 8, "low roof");
+  // "Two blocks from the lamb pen towards the sea", on a long roof.
+  assert.ok(long.bx === block(L.places.park[0]) && long.bz === block(L.places.park[1]) + 2 && long.lot.w > 2 * long.lot.d, "long roof");
+  // "Beside Ridge Park, at the top edge of the map", on a long roof.
+  assert.ok(top.bz === 0 && park(top.bx - 1, 0) && top.lot.w > 2 * top.lot.d, "top row");
+  // "Across the crossing from the market square, towards the Launch Yard": the
+  // block that touches the square's corner, and the house at that corner.
+  assert.ok(crossing.bx === L.PLAZA[0] + 1 && crossing.bz === L.PLAZA[1] - 1, "crossing");
+  assert.ok(crossing.x < L.blockCentre(crossing.bx) && crossing.z > L.blockCentre(crossing.bz), "the corner house");
+  assert.equal(L.quarterOf(crossing.bx + 1, crossing.bz), "launch", "the Launch Yard is next door");
+  // "In the corner of Neon Row, between the Launch Yard and Old Fold".
+  assert.ok(L.quarterOf(corner.bx, corner.bz - 1) === "launch" && L.quarterOf(corner.bx - 1, corner.bz) === "old", "corner tower");
+  // "On the tower behind the loft": the loft's block, the next tower along from its street door.
+  const places = L.storyPlaces(lots);
+  assert.ok(loft.bx === L.LOFT[0] && loft.bz === L.LOFT[1] && loft.lot !== places.loft, "loft");
+  assert.ok(loft.lot.z === places.loft.z && loft.lot.x > places.loft.x, "behind it, seen from its door");
+  assert.equal(L.quarterOf(loft.bx, loft.bz - 1), "neon", "the middle of Neon Row");
+  assert.equal(L.quarterOf(loft.bx, loft.bz + 1), "neon");
+  // "Where the road turns round Ridge Park, in the top left corner of the map".
+  assert.ok(L.onRoad(far.x, far.z) && Math.hypot(far.x - L.line(0), far.z - L.line(0)) < 4, "far corner");
+  // "In the air over the ramp beside the lamb pen": out of reach from the
+  // grass, within reach of a jump from the ramp and of a car that drives up it.
+  const on = L.rampAt(ramp.x, ramp.z);
+  assert.ok(on && Math.hypot(ramp.x - L.places.park[0], ramp.z - L.places.park[1]) < 15, "ramp");
+  const jump = L.foot.jump ** 2 / (2 * L.GRAVITY);
+  assert.deepEqual(L.bellsNear(spots, ramp.x, jump, ramp.z), [], "a jump from the grass falls short");
+  assert.deepEqual(L.bellsNear(spots, ramp.x, on.y, ramp.z), [], "and so does a sheep that only stands on the ramp");
+  const rampBell = bellStamps.findIndex((b) => b.id === "ramp");
+  assert.deepEqual(L.bellsNear(spots, ramp.x, on.y + jump, ramp.z), [rampBell], "a jump from the ramp takes it");
+  assert.deepEqual(L.bellsNear(spots, ramp.x, on.y, ramp.z, L.bellReach.car), [rampBell], "and so does a car that drives up the ramp");
+  // "At the end of the quay behind Brimstone Mill, in the bottom right corner of the map".
+  assert.ok(quay.z > L.HALF + L.ROAD / 2 && quay.z < L.SHORE && quay.bx === L.MILL[0] && quay.x > L.blockCentre(L.MILL[0]), "quay");
+  // "In the market square, a few steps from the middle, towards the sea".
+  assert.ok(market.bx === L.PLAZA[0] && market.bz === L.PLAZA[1] && market.x === L.blockCentre(L.PLAZA[0]), "market");
+  assert.equal(market.z - L.blockCentre(L.PLAZA[1]), L.PLAZA_BELL);
+});
+
+test("the market square's bell hangs clear of every universe's landmark, on open ground", () => {
+  const [x, y, z] = L.bells(lots)[9];
+  // The widest landmark, The RocketSheep's fountain, reaches 5.5 m from the
+  // square's middle: the bell hangs out of it, further than a sheep's reach.
+  assert.ok(L.PLAZA_BELL >= 5.5 + L.bellReach.foot, "outside the fountain");
+  assert.ok(L.PLAZA_BELL < L.BLOCK / 2 - 4, "inside the square");
+  assert.equal(y, 1);
+  assert.ok(clearOf(x, z, 2), "between the shops, with room to walk round it");
+  for (const id of universes) assert.deepEqual(L.bells(lots, L.flavours[id].kit.roof)[9], [x, y, z], id);
+});
+
+test("a bell is taken by touching it: a sheep that stands under it, or a car that drives up to it", () => {
+  for (const id of universes) {
+    const kind = L.flavours[id].kit.roof;
+    const spots = L.bells(lots, kind);
+    spots.forEach(([x, y, z], k) => {
+      if (bellStamps[k].id === "ramp") return; // that one takes a jump (the test above)
+      // Where a sheep stands under the bell: its roof in this universe, or the ground.
+      const floor = L.floorAt(lots, x, z, y, kind);
+      assert.deepEqual(L.bellsNear(spots, x, floor, z), [k], `${id} bell ${k}`);
+      assert.deepEqual(L.bellsNear(spots, x + 2.2, floor, z), [], "but not from two steps away");
+      // A car comes by on the ground: it takes a bell that hangs there, and none from a roof.
+      assert.deepEqual(L.bellsNear(spots, x + 2.2, 0, z, L.bellReach.car), bellStamps[k].roof ? [] : [k], `${id} bell ${k} by car`);
+    });
+  }
+  assert.ok(L.bellReach.car > L.bellReach.foot);
+});
+
+test("the bells found are read from the save defensively, and all ten make a bell-ringer", () => {
+  assert.deepEqual(bellsFound(null), []);
+  assert.deepEqual(bellsFound({}), []);
+  assert.deepEqual(bellsFound({ progress: { lowfold: { bells: "all" } } }), []);
+  assert.deepEqual(bellsFound({ progress: { lowfold: { bells: [3, 1, 1, 12, -1, "x", 9, 2.5] } } }), [1, 3, 9]);
+  const save = freshSave({ now: 1765843200000, random: () => 0.5 });
+  assert.deepEqual(bellsFound(save), []);
+  assert.equal(bellRinger(save), false);
+  save.progress.lowfold = { bells: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
+  assert.equal(bellRinger(save), false, "nine is not ten");
+  save.progress.lowfold.bells.push(9);
+  // Through the save's own normalisation, as it comes back from a backup.
+  const back = normalise(JSON.parse(JSON.stringify(save)));
+  assert.deepEqual(bellsFound(back), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(bellRinger(back), true);
+  // Finding bells pays nothing and writes nothing but their numbers.
+  assert.equal(woolBalance(back), woolBalance(freshSave({ now: 1765843200000, random: () => 0.5 })));
+  assert.deepEqual(Object.keys(back.progress.lowfold), ["bells"]);
 });
 
 // ---- The player's own things: the garage build and the gear worn ---------------

@@ -11,7 +11,7 @@
 // medals, so it needs no save field, follows a save to another device and is
 // the same story in every universe. Pure data, so
 // tests/fleecefall-lowfold.test.mjs can read it in Node.
-import { N_ } from "./strings.js?v=4163687e5bdf";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
 
 export const title = N_("The Wool Run");
 /** What the card says once every chapter is open. */

@@ -9,7 +9,7 @@
 // of 6 × 6 blocks; road centre lines run along x = line(k) and z = line(k)
 // for k = 0..6, with the outer ones forming a ring road. The harbour water
 // lies south of the ring road.
-import { N_ } from "./strings.js?v=4163687e5bdf";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
 import { fleet, handling, buildSpec } from "../../src/paddock.js?v=5be989b87c42";
 
 export const BLOCKS = 6;
@@ -419,7 +419,13 @@ export function crowdStart(n, seed = 5) {
 /**
  * Ten bells: some on roofs (the jetpack reaches them), some in corners. The
  * same ten in every universe; a roof bell hangs a metre over that universe's roof.
+ * The last hangs in the market square, PLAZA_BELL metres towards the sea from
+ * its middle: every universe's landmark stands in the middle (the widest, The
+ * RocketSheep's fountain, reaches 5.5 m from it), and a bell inside a landmark
+ * could not be seen. The bells' names and hints for the passport are in
+ * lowfold-bells.js, in the same order.
  */
+export const PLAZA_BELL = 8.5;
 export function bells(lots = cityLots(), roof = "flat") {
   const roofs = lots.filter((l) => l.quarter === "old" && l.h <= 12).sort((a, b) => a.x - b.x || a.z - b.z);
   const tall = lots.filter((l) => l.quarter === "neon" && l.h < 24).sort((a, b) => a.z - b.z || a.x - b.x);
@@ -431,8 +437,18 @@ export function bells(lots = cityLots(), roof = "flat") {
     [line(0) + 2, 1, line(0) + 2],
     [blockCentre(1) + 10, 4.2, blockCentre(1) + 10],
     [line(6) - 2, 1, line(6) + 9],
-    [blockCentre(PLAZA[0]), 1, blockCentre(PLAZA[1])],
+    [blockCentre(PLAZA[0]), 1, blockCentre(PLAZA[1]) + PLAZA_BELL],
   ];
+}
+// A bell is taken by touching it: within reach of the middle of a sheep on
+// foot, or of a car (0.8 m over where either stands). A car reaches further,
+// being longer than a sheep.
+export const bellReach = Object.freeze({ foot: 1.8, car: 2.6 });
+/** The bells (their indexes) that a body standing or flying at (x, y, z) touches. */
+export function bellsNear(list, x, y, z, reach = bellReach.foot) {
+  const near = [];
+  list.forEach((b, k) => Math.hypot(x - b[0], y + 0.8 - b[1], z - b[2]) <= reach && near.push(k));
+  return near;
 }
 
 // ---- Events ---------------------------------------------------------------------

@@ -7,8 +7,8 @@
 // record their own progress in the game and pay no Wool: they are short and
 // would otherwise pay a flagship's finish payout. `group` heads the list.
 // Event names are product names and stay in English, like the game names.
-import { N_ } from "./strings.js?v=4163687e5bdf";
-import { jobWhy } from "./lowfold-story.js?v=651ba93f36e9";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
+import { jobWhy } from "./lowfold-story.js?v=f6b5d3490f11";
 import { speedEvents, circuitTracks, wingStages, capersChapters, lyraChapters, sportStages } from "../../src/save/migrate.js?v=bf0120c01658";
 
 const list = (rows) => {

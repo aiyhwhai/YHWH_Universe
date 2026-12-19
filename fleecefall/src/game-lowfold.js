@@ -18,18 +18,19 @@
 import {
   BLOCKS, CELL, ROAD, BLOCK, HALF, LIMIT, SHORE, line, blockCentre, quarterOf, quarterAt, quarters, onRoad,
   cityLots, pushOut, floorAt, clampCity, ramps, rampAt, places, markers, hopRanks, PLAZA, GANTRY,
-  trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, doors, express, expressTier,
+  trafficStart, laneStep, lanePos, heading, crowdStart, pedAt, bells as bellSpots, bellReach, bellsNear, doors, express, expressTier,
   lambs, lambStep, lambTier, sprintPath, sprint, pathLength, pathAt, sprintTier, stunts, stuntPoints, stuntTier,
   fuss as fussRules, addFuss, flavourOf, seeded, eventText, roofRise, roofAt, ridgeAlongX,
   carSpec, ownBuild, driveStep, perks, foot, footStep, GRAVITY, storyPlaces, stands, redVans, piers,
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
   taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
   carWays, chaseStep, hunt, carGap, pullUp, drill, drillStart, drillStep, drillPoints, drillTier,
-} from "./lowfold-data.js?v=a7ddf76b8949";
-import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=651ba93f36e9";
+} from "./lowfold-data.js?v=8fab0b8c736d";
+import { bellStamps } from "./lowfold-bells.js?v=15a7b1ca1005";
+import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=f6b5d3490f11";
 import { label, dispose as release, swishTail } from "./models.js?v=f12e974fdd9d";
 import { wearOutfit, partColors } from "./looks.js?v=149267ba9cce";
-import { t } from "./strings.js?v=4163687e5bdf";
+import { t } from "./strings.js?v=e1ea479dd7dc";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
 const BRIMSTONE = "#b3261e";
@@ -219,6 +220,7 @@ export async function create(api, start) {
   const lifeMarks = roam ? markers.filter((m) => jobOpen(api.save, m.event)).map((m) => ({ ...m, node: marker(m.at[0], m.at[1], "#ffd23f", m.icon + " " + t(m.name)) })) : [];
   const bellList = bellSpots(lots, roof);
   const found = new Set(api.progress().bells || []);
+  const ringer = () => found.size === bellList.length;
   const bellNodes = roam
     ? bellList.map((b, i) => {
         if (found.has(i)) return null;
@@ -651,19 +653,32 @@ export async function create(api, start) {
 
   // ---- Update ------------------------------------------------------------------
   let mapT = 0, place = "", chimed = -1;
+  const helpRows = [
+    [t("W A S D or stick"), t("Walk; in a car W gas, S brake, A D steer")],
+    [t("Shift"), t("Run; in a car boost")],
+    [t("Space"), t("Jump, hold in the air for the jetpack; in a car drift")],
+    [t("E"), t("Use: get in or out of a car, start a job, ride the Groundlift")],
+    [t("V"), t("Call your own car")],
+    [t("H"), t("Horn")],
+    [t("C"), t("Camera near or far")],
+    [t("Gamepad"), t("Stick moves, RT gas, LT brake, A jump or drift, B boost, X use, Y horn")],
+    [own.name, t("Your garage car, with the paint, look, parts and tuning you gave it")],
+    ...perk.worn.map((w) => [t(w.name) + (w.rank > 1 ? " · " + t("rank {n}", { n: w.rank }) : ""), t(w.text)]),
+  ];
+  // The pause card's line on the Golden Bells in free roam: how many are
+  // found, and the passport's hint for the nearest one still out there.
+  function bellRow() {
+    const head = t("Golden Bells") + " " + found.size + "/" + bellList.length;
+    if (ringer()) return [head, t("All ten found. You are Lowfold's bell-ringer, and your horn rings like a bell.")];
+    const far = (k) => Math.hypot(P.x - bellList[k][0], P.z - bellList[k][2]);
+    const k = bellList.map((b, n) => n).filter((n) => !found.has(n)).reduce((a, n) => (far(n) < far(a) ? n : a));
+    return [head, t("Nearest to find: {name}. {where}", { name: t(bellStamps[k].name), where: t(bellStamps[k].where) })];
+  }
   const self = {
-    help: [
-      [t("W A S D or stick"), t("Walk; in a car W gas, S brake, A D steer")],
-      [t("Shift"), t("Run; in a car boost")],
-      [t("Space"), t("Jump, hold in the air for the jetpack; in a car drift")],
-      [t("E"), t("Use: get in or out of a car, start a job, ride the Groundlift")],
-      [t("V"), t("Call your own car")],
-      [t("H"), t("Horn")],
-      [t("C"), t("Camera near or far")],
-      [t("Gamepad"), t("Stick moves, RT gas, LT brake, A jump or drift, B boost, X use, Y horn")],
-      [own.name, t("Your garage car, with the paint, look, parts and tuning you gave it")],
-      ...perk.worn.map((w) => [t(w.name) + (w.rank > 1 ? " · " + t("rank {n}", { n: w.rank }) : ""), t(w.text)]),
-    ],
+    // Read by the frame each time the game is paused.
+    get help() {
+      return roam ? [...helpRows, bellRow()] : helpRows;
+    },
     pad: [
       { id: "jump", label: t("Jump") },
       { id: "use", label: t("Use") },
@@ -673,7 +688,7 @@ export async function create(api, start) {
     info: () => ({
       x: P.x, y: P.y, z: P.z, yaw: P.yaw, car: P.car ? P.car.kind : null, speed: P.car ? P.car.speed : 0, fuss: fussLevel,
       patrol: !!patrol, event, time: job.time, score: job.score, n: job.n, over: job.over, quarter: quarterAt(P.x, P.z),
-      bells: found.size, lap: job.lap ?? null, gate: job.gate ?? null, universe, calls: api.renderer.info.render.calls,
+      bells: found.size, ringer: ringer(), lap: job.lap ?? null, gate: job.gate ?? null, universe, calls: api.renderer.info.render.calls,
       grounded: P.grounded, kit: F.kit, moving: P.moving, fuel: P.fuel, meter: P.car ? P.car.meter : null,
       boosting: !!P.car?.boosting, chime: chimed, flames: (mine.node.userData.flames || []).filter((fl) => fl.visible).length,
       own: { key: own.key, paint: own.paint, top: own.top, accel: own.accel, grip: own.grip, brake: own.brake, tank: own.tank, charge: own.charge, look: own.look },
@@ -757,9 +772,28 @@ export async function create(api, start) {
     if (c) return enterCar(c);
   }
   function honk() {
-    api.sfx("boing");
+    // Whoever has found all ten Golden Bells is the city's bell-ringer: the horn rings.
+    api.sfx(ringer() ? "bell" : "boing");
     // Pedestrians nearby wave; traffic in front gives way.
     for (const p of crowd) if (Math.hypot(p.node.position.x - P.x, p.node.position.z - P.z) < 12) p.dodge = Math.max(p.dodge, 0.6);
+  }
+
+  // Golden Bells: a sheep on foot or a car takes one by touching it. Each is a
+  // stamp in the passport (lowfold-bells.js names it); the tenth makes the
+  // player the city's bell-ringer. Free roam only, and it pays no Wool.
+  function takeBells(reach) {
+    if (!roam || ringer()) return;
+    for (const k of bellsNear(bellList, P.x, P.y, P.z, reach)) {
+      if (found.has(k)) continue;
+      found.add(k);
+      bellNodes[k]?.removeFromParent();
+      api.progress((pr) => ({ ...pr, bells: [...found].sort((a, b) => a - b) }));
+      api.sfx(ringer() ? "win" : "bell");
+      // One message, in the toasts: a call over the road as well would sit on top of it on a small screen.
+      const count = t("Golden Bell {n} of {m}", { n: found.size, m: bellList.length });
+      api.toast(`<b>${api.esc(t(bellStamps[k].name))}</b><small>${api.esc(count)} · ${api.esc(t("A new stamp in your passport"))}</small>`, { ms: 4200 });
+      if (ringer()) api.toast(`<b>${api.esc(t("Bell-ringer of Lowfold"))}</b><small>${api.esc(t("All ten Golden Bells are yours. From now on your horn rings like a bell."))}</small>`, { big: true, ms: 7000 });
+    }
   }
 
   function walk(dt, i) {
@@ -769,17 +803,7 @@ export async function create(api, start) {
     if (P.y < 3) bump(P, 0.4), bump(P, 0.4, folk);
     else if (stacks.length) bump(P, 0.4, stacks, P.y);
     clampCity(P);
-    // Golden Bells.
-    if (roam)
-      bellList.forEach((b, k) => {
-        if (found.has(k) || Math.hypot(P.x - b[0], P.y + 0.8 - b[1], P.z - b[2]) > 1.8) return;
-        found.add(k);
-        bellNodes[k]?.removeFromParent();
-        api.progress((pr) => ({ ...pr, bells: [...found].sort((a, b) => a - b) }));
-        api.sfx("tuft");
-        api.call(t("Golden Bell {n} of {m}", { n: found.size, m: bellList.length }));
-        setTimeout(() => api.call(""), 1600);
-      });
+    takeBells(bellReach.foot);
     // Lambs: a hug catches one.
     if (job.lambs)
       for (const l of job.lambs)
@@ -870,6 +894,7 @@ export async function create(api, start) {
     P.y = c.y;
     P.yaw = c.yaw;
     P.moving = Math.abs(c.speed);
+    takeBells(bellReach.car);
     void before;
   }
 

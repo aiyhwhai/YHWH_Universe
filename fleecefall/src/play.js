@@ -17,33 +17,34 @@
 // start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=f12e974fdd9d";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=5acc0152d476";
-import { N_ } from "./strings.js?v=4163687e5bdf";
-import { sfx } from "./audio.js?v=948fefcb51db";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=db8095002ab8";
-import { finishRun, ff } from "./rules.js?v=5acae3008cf5";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=d0ef7ad09166";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
+import { sfx } from "./audio.js?v=5a6e4ccd004c";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=4c56041ea397";
+import { finishRun, ff } from "./rules.js?v=e11751440f80";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
 import { reportStart, reportProgress, reportFinish, reportLeave } from "../../src/activity-feed.js?v=0f44afd7fdc8";
 import { heatEventsOf } from "../../src/live-heats.js?v=96c8b64d096f";
-import { storyState, newChapters } from "./story.js?v=7b540f890595";
-import * as woolRun from "./lowfold-story.js?v=651ba93f36e9";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=af5a8cc9d11b";
+import { storyState, newChapters } from "./story.js?v=9f331430b557";
+import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15a7b1ca1005";
+import * as woolRun from "./lowfold-story.js?v=f6b5d3490f11";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=07c587f404ad";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=d1a569ce06ae"),
-  "cloud-court": () => import("./game-court.js?v=231b0578e376"),
-  "comet-wing": () => import("./game-wing.js?v=26b7c3b0fbb4"),
-  "lyras-lantern": () => import("./game-lyra.js?v=716b24a016b0"),
-  "sunbreak-surf": () => import("./game-festival.js?v=20968194a47d"),
-  "snowboard-downhill": () => import("./game-festival.js?v=20968194a47d"),
-  "wild-flock": () => import("./game-wild.js?v=cdc2f38637ca"),
-  "comet-capers": () => import("./game-capers.js?v=fe5b6cb22214"),
-  "rocket-circuit": () => import("./game-circuit.js?v=efff7afec4e9"),
-  "ring-rally": () => import("./game-sky.js?v=c56948e56ebb"),
-  "sky-mail": () => import("./game-sky.js?v=c56948e56ebb"),
-  "comet-chase": () => import("./game-sky.js?v=c56948e56ebb"),
-  lowfold: () => import("./game-lowfold.js?v=3e64d05df52c"),
+  "fleece-speed": () => import("./game-speed.js?v=1069edea8d7c"),
+  "cloud-court": () => import("./game-court.js?v=cbc93c25f8a8"),
+  "comet-wing": () => import("./game-wing.js?v=e771217a275f"),
+  "lyras-lantern": () => import("./game-lyra.js?v=6faf7390e46f"),
+  "sunbreak-surf": () => import("./game-festival.js?v=600691fe9caf"),
+  "snowboard-downhill": () => import("./game-festival.js?v=600691fe9caf"),
+  "wild-flock": () => import("./game-wild.js?v=cf1ba0bcffd9"),
+  "comet-capers": () => import("./game-capers.js?v=892220358625"),
+  "rocket-circuit": () => import("./game-circuit.js?v=f59fe50d23ed"),
+  "ring-rally": () => import("./game-sky.js?v=07677d102770"),
+  "sky-mail": () => import("./game-sky.js?v=07677d102770"),
+  "comet-chase": () => import("./game-sky.js?v=07677d102770"),
+  lowfold: () => import("./game-lowfold.js?v=567f3b2bbd63"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
@@ -586,7 +587,10 @@ export function createPlay(ctx) {
       return c ? `<small>${t("{n}/3 seals", { n: (c.keys || []).length })}${c.won ? " · " + t("Cleared") : ""}</small> ${medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0)}` : medalDots(ctx.save.medals[game + "/" + ev.id]?.tier || 0);
     }
     if (ev.festival) return medalDots(progress.festival?.[ev.festival] | 0);
-    if (game === "lowfold" && ev.id === "roam") return `<small>${t("{n}/10 Golden Bells", { n: (progress.bells || []).length })}</small>`;
+    if (game === "lowfold" && ev.id === "roam") {
+      const n = bellsFound(ctx.save).length;
+      return `<small>${t("{n}/10 Golden Bells", { n })}${n === bellStamps.length ? " · " + t("Bell-ringer") : ""}</small>`;
+    }
     if (ev.mode === "free") return progress.freeLap ? `<small>${t("Best lap {s} s", { s: (progress.freeLap / 1000).toFixed(1) })}</small>` : "";
     if (game === "cloud-court" && ev.drill !== undefined) {
       const k = ev.drill === true ? "target" : ev.drill;

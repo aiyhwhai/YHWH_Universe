@@ -63,7 +63,8 @@ What lives there: traffic on two lanes of every road that turns at
 crossings and queues behind slower cars; sheep pedestrians on the pavements
 (the starter pilots) who hop aside when a car comes close; the Sheepdog
 Patrol; ten Golden Bells hidden on roofs and in corners (kept in the save's
-progress, shown in the city card).
+progress, counted on the city card, and each a stamp in the Passport: see
+*Golden Bells* below).
 
 ## Controls
 
@@ -207,7 +208,67 @@ are under *The later jobs* below.
 the first day, and no chapter hangs on them. Their rules are under *Flock
 Taxi* and *The Runaround* below.
 
-Later slices: passport stamps for the Golden Bells.
+## Golden Bells
+
+Ten Golden Bells hang in the city in free roam: six on roofs, which take
+the jetpack, and four near the ground. A bell is taken by touching it:
+within 1.8 m of the middle of a sheep on foot, or within 2.6 m of the middle
+of a car, which is longer (`bellReach`, `bellsNear` in `lowfold-data.js`).
+So the bell over the ramp by the lamb pen is out of reach from the grass,
+and is taken by a jump from the ramp or by a car that drives up it. Bells
+pay no Wool.
+
+Each bell is a **stamp in the Passport**, with a name and a hint that says
+where it hangs (`bellStamps` in `lowfold-bells.js`, in the order of
+`bells()`). The game shows no compass, so the hints use none: they go by
+the quarters (the city's title names the one the player is in), the places
+that have a marker, the sea, and the edges of the map, which is drawn with
+the sea at the bottom.
+
+| Stamp | Hint |
+|---|---|
+| Low Roof Bell | On a low roof where Old Fold meets Ridge Park, at the left edge of the map. |
+| Long Roof Bell | On a long roof in Old Fold, two blocks from the lamb pen towards the sea. |
+| Top Row Bell | On a long roof beside Ridge Park, at the top edge of the map. |
+| Crossing Bell | On a house roof across the crossing from the market square, towards the Launch Yard. |
+| Corner Tower Bell | On a tower in the corner of Neon Row, between the Launch Yard and Old Fold. |
+| Loft Bell | On the tower behind the loft, in the middle of Neon Row. |
+| Far Corner Bell | Where the road turns round Ridge Park, in the top left corner of the map. |
+| Ramp Bell | In the air over the ramp beside the lamb pen. Take a run at it. |
+| Quay Bell | At the end of the quay behind Brimstone Mill, in the bottom right corner of the map. |
+| Market Bell | In the market square, a few steps from the middle, towards the sea. |
+
+- **Finding one** rings a bell and shows one message: the bell's name, the
+  count and "A new stamp in your passport". The HUD and the city's card
+  count them (`n/10 Golden Bells`).
+- **The pause card** in free roam has a line for the bells: the count, and
+  the hint for the nearest bell still to find.
+- **The Passport** (pause menu, or `?passport`) has a tile with the count
+  and a section, *Golden Bells of Lowfold*, with the ten stamps and their
+  hints, found or not.
+- **All ten** make the player the *Bell-ringer of Lowfold*: a fanfare and a
+  big message, the title on the city's card and in the Passport, and from
+  then on the horn rings like a bell in the city, in free roam and in jobs.
+  The bell is a sound of its own with its own caption (*A bell rings*), so
+  a find is no longer captioned as a Wool tuft.
+
+![A Golden Bell found in the market square, the pause card's line for the nearest bell to find, the tenth bell taken from a car at the end of the quay, and the city's card with the bell-ringer's title](style/lowfold-bells.jpg)
+
+![The Passport's section for the Golden Bells of Lowfold: ten stamps, three of them found, each with its hint](style/lowfold-bells-passport.jpg)
+
+The Market Bell used to hang at the very middle of the square, inside the
+universe's landmark, where it could be seen only between the legs of
+CartoonSheep's water tower. It now hangs 8.5 m from the middle, towards the
+sea, in front of the landmark in every universe (`PLAZA_BELL`). A save that
+already has it keeps it: a bell is saved as its number, not its place.
+
+![The Market Bell seen from the sea side of the square in the four universes, in front of the fountain, the water tower, the bell tower and the mill's clock tower](style/lowfold-bells-market.jpg)
+
+Nothing new is saved and nothing is paid. The stamps are read from the
+bells' numbers in `save.progress.lowfold.bells`, which older builds and the
+cloud backup already keep, and the bell-ringer is whoever has all ten. The
+finds are reported by the device, so by the trust rules they could not pay
+a signed-in player anyway.
 
 ## The Wool Run (the city's story)
 
@@ -530,7 +591,9 @@ out of reach until the clock runs out.
   usual `game/event` key, so the server ledger pays them with the short-game
   payouts and ceilings it already has.
 - Free-roam progress (bells found) lives in `save.progress.lowfold`, which
-  syncs with the cloud backup like other games' progress.
+  syncs with the cloud backup like other games' progress. The bells'
+  passport stamps and the bell-ringer's title are read from it: no new
+  save field.
 - The same city, ids and save in all four universes. A universe changes the
   art (every material goes through the universe's restyler, like the rest of
   the game) and its own flavour: palette, sky at ground level, a signature
@@ -575,6 +638,10 @@ hangars and the depot are flat everywhere.
   car (`carWays`, `chaseAim`, `chaseStep`, `carGap`, `pullUp`) and The
   Runaround's (`drillStep`, `drillEnter`, `drillTier`), all of it tested in
   Node.
+- `fleecefall/src/lowfold-bells.js`: the Golden Bells' passport stamps:
+  a name and a hint for each bell, and which bells a save has (pure data,
+  tested in Node against the city itself; small, so the Passport panel
+  shows the stamps without loading the city).
 - `fleecefall/src/lowfold-story.js`: The Wool Run: the cast, each job's
   radio lines and what must be won before it is offered, the chapters and
   the state worked out from medals, and the people and lines of Flock Taxi
