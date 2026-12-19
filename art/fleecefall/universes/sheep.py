@@ -37,11 +37,33 @@ def lie_along(a, n=(0, -1, 0)):
     return Matrix((a, n, a.cross(n))).transposed().to_euler()
 
 
-def horn_tube(S, name, colour, pts, radius, cls="horn", sides=12, res=8, stripe=None, bands=8):
+def ear_tip(S, colour, centre, size, rot, out, part=0.36):
+    """The outer end of an ear in another colour ("brown-tipped ears"): the
+    ear's own shape a hair larger, cut across. `out` is the way the ear
+    points; `part` how much of its length is tip."""
+    a = Euler(rot).to_matrix() @ Vector((1, 0, 0))
+    a = a if a.dot(Vector(out)) > 0 else -a
+    o = S.sphere("eartip", colour, centre, 1, tuple(v * 1.07 for v in size), rot, cls="skin", **S.lean(18, 10))
+    return cut(o, Vector(centre) + a * size[0] * (1 - 2 * part), a)
+
+
+def horn_tube(S, name, colour, pts, radius, cls="horn", sides=12, res=8, stripe=None, bands=8, rings=None):
     """A horn along pts. With a stripe colour it is built in bands of the two
-    colours (a shell's rings, cooling lava), each band a short tube."""
+    colours (a shell's rings, cooling lava), each band a short tube. With
+    `rings`, thin rings of that colour go round it (gold on pearl)."""
     if not stripe:
-        return [S.tube(name, colour, pts, radius, cls=cls, sides=sides, res=res)]
+        out = [S.tube(name, colour, pts, radius, cls=cls, sides=sides, res=res)]
+        if rings:
+            path = catmull([Vector(p) for p in pts], 6)
+            n = len(path) - 1
+            rad = radius if callable(radius) else (lambda t: radius)
+
+            def at(t):
+                x = min(n - 1e-6, max(0.0, t * n))
+                return path[int(x)] + (path[int(x) + 1] - path[int(x)]) * (x - int(x))
+            for t0 in (0.12, 0.3, 0.47, 0.63, 0.78):
+                out.append(S.band(name, rings, [at(t0 - 0.016), at(t0 + 0.016)], rad(t0) * 1.14 + 0.0015, cls="gold", sides=sides))
+        return out
     lean = S.detail < 1
     path = catmull([Vector(p) for p in pts], 2 if lean else 5)
     n = len(path) - 1
@@ -90,11 +112,14 @@ def grow_horns(S, C, A, P, ram, u, cls="horn", sides=12, res=8):
             # Out to the side, then up to a point.
             jobs.append(([q(0, 0, -0.03), q(0.15, 0.0, 0.03), q(0.29, -0.01, 0.13), q(0.36, -0.03, 0.31), q(0.32, -0.05, 0.47)], lambda t: (0.075 * (1 - t) ** 0.85 + 0.012) * u))
         elif kind == "four":
-            jobs.append(([q(0, 0, -0.03), q(0.05, 0.0, 0.2), q(0.13, 0.03, 0.37)], lambda t: (0.06 * (1 - t) + 0.012) * u))
+            # (The standing pair rises past whatever the universe grows on the head: A["horn4"].)
+            tall = A.get("horn4", 1.0)
+            jobs.append(([q(0, 0, -0.03), q(0.05 * tall, 0.0, 0.2 * tall), q(0.13 * tall, 0.03, 0.37 * tall)], lambda t: (0.06 * (1 - t) + 0.012) * u * (1 + 0.3 * (tall - 1))))
             jobs.append(([q(0.12, 0.03, -0.08), q(0.28, 0.04, -0.03), q(0.36, 0.05, -0.17), q(0.3, 0.0, -0.3)], lambda t: (0.055 * (1 - t) + 0.012) * u))
         for pts, rad in jobs:
             # A spiral is drawn through many points already: fewer rings between them.
-            objs = horn_tube(S, "horn", horn, pts, rad, cls=cls, sides=sides, res=min(res, 4) if kind == "spiral" and S.detail < 1 else res, stripe=stripe, bands=C.get("hornbands", 8))
+            objs = horn_tube(S, "horn", horn, pts, rad, cls=cls, sides=sides, res=min(res, 4) if kind == "spiral" and S.detail < 1 else res, stripe=stripe, bands=C.get("hornbands", 8),
+                             rings=C.get("hornrings"))
             P["head"] += objs
             A.setdefault("horns", []).extend(objs)
             if tip:
@@ -217,9 +242,13 @@ def cartoon_sheep(C, S):
             rot = lie_along(a, (s * 0.25, -1, 0))
             P["head"].append(S.sphere("ear", earc, base + a * 0.2, 1, (0.25, 0.07, 0.13), rot, cls="skin", **S.lean(22, 12)))
             P["head"].append(S.sphere("earin", "#ff9fc0", base + a * 0.21 + V(s * 0.012, -0.05, 0), 1, (0.17, 0.025, 0.075), rot, cls="skin", **S.lean(16, 10)))
+            if C.get("eartips"):
+                P["head"].append(ear_tip(S, C["eartips"], base + a * 0.2, (0.25, 0.07, 0.13), rot, a))
             ears_at[0 if s < 0 else 1] = base + a * 0.2
             continue
         P["head"].append(S.sphere("ear", earc, (s * 0.45, -0.55, 1.5), 1, (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(22, 12)))
+        if C.get("eartips"):
+            P["head"].append(ear_tip(S, C["eartips"], (s * 0.45, -0.55, 1.5), (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), (s, 0, 0)))
         P["head"].append(S.sphere("earin", "#ff9fc0", (s * 0.46, -0.6, 1.495), 1, (0.13, 0.025, 0.055), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(16, 10)))
     A = dict(H=H, hs=V(0.41, 0.37, 0.38), eyes=eyes, er=0.15, fy=-0.97, nose=V(0, -1.0, 1.395), mouth=V(0, -1.01, 1.26), crown=V(0, -0.6, 1.98), brow=V(0, -0.92, 1.7),
              ears=ears_at, hornb=[V(-0.26, -0.5, 1.72), V(0.26, -0.5, 1.72)], neck=V(0, -0.42, 1.22), B=B, bs=V(0.7, 0.8, 0.55),
@@ -480,6 +509,9 @@ def hand_sheep(C, S):
         tip = base + V(s * 0.29, 0.11, 0.075)
         ears.append(H + V(s * (hs.x + 0.03), 0.04, 0.05))
         P["head"].append(squash(S.lock("ear", earc, base - V(s * 0.05, 0, 0), tip, 0.1, bend=V(0, 0, 0.045), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.42))
+        if C.get("eartips"):
+            # Tipped in another colour: a second point over the ear's outer half.
+            P["head"].append(squash(S.lock("eartip", C["eartips"], base + (tip - base) * 0.42 + V(0, 0, 0.03), tip + (tip - base) * 0.05, 0.082, bend=V(0, 0, 0.012), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.46))
         P["head"].append(squash(S.lock("earin", "#ff9fb5", base + V(s * 0.02, -0.03, -0.004), tip - (tip - base) * 0.24 + V(0, -0.03, -0.006), 0.058, bend=V(0, 0, 0.03), cls="skin", sides=6), base, (-s * 0.25, 1, 0), 0.3))
 
     # Hair: the pilot's own wool (or the colour its look names for the top),
@@ -578,7 +610,9 @@ def hand_sheep(C, S):
              ears=ears, hornb=[H + V(-0.216, 0.083, 0.208), H + V(0.216, 0.083, 0.208)], neck=V(0, -0.44, 1.27), B=B, bs=bs,
              back=V(0, 0.48, 1.16), top=V(0, 0.06, 1.44), tail=V(0, 0.74, 0.94), body=core, headobj=head, scale=0.84, face=(H, hs, (0, 0, 0)),
              # Where a hat sits: the rim's centre and half-widths, the dome's height, the rim's tilt (wear.py).
-             hat=dict(c=H + V(0, 0.01, 0.208), rx=0.288, ry=0.28, h=0.195, tilt=0.0), legs4=legs4, seatz=1.17)
+             hat=dict(c=H + V(0, 0.01, 0.208), rx=0.288, ry=0.28, h=0.195, tilt=0.0), legs4=legs4, seatz=1.17,
+             # A Jacob sheep's standing horns clear the spikes of hair.
+             horn4=1.7)
     u = hs.x / 0.41
 
     def ram(s, k):
@@ -755,6 +789,8 @@ def real_sheep(C, S):
             ears_at[0 if s < 0 else 1] = base + a * 0.095
             continue
         P["head"].append(S.sphere("ear", earc, (s * 0.19, -0.0, 1.93), 1, (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), cls="skin", seg=18, ring=10))
+        if C.get("eartips"):
+            P["head"].append(ear_tip(S, C["eartips"], (s * 0.19, -0.0, 1.93), (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), (s, 0, 0)))
         P["head"].append(S.sphere("earin", "#c98a86", (s * 0.2, -0.012, 1.932), 1, (0.075, 0.015, 0.016), (0.15, 0, s * -0.3), cls="skin", seg=14, ring=8))
     A = dict(H=H, hs=V(0.15, 0.2, 0.17), eyes=eyes, er=0.036, fy=-0.205, nose=nose, mouth=mouth, crown=V(0, -0.03, 2.08), brow=V(0, -0.16, 1.99),
              ears=ears_at, hornb=[V(-0.1, 0.0, 2.03), V(0.1, 0.0, 2.03)], neck=V(0, -0.01, 1.62), B=V(0, 0.01, 1.2), bs=V(0.27, 0.19, 0.38),
