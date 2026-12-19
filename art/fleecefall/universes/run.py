@@ -166,8 +166,14 @@ def job_sheep(style, ids, preview=False):
                 # FF_PREVIEW=<pixels>,<samples> makes the check renders smaller
                 # and quicker (they are for looking over a build, never installed).
                 px, smp = (int(v) for v in os.environ.get("FF_PREVIEW", "900,48").split(","))
-                preview_stage(style, w=px, h=px, samples=smp, **({"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}))
+                frame = {"target": (0, -0.1, 1.1), "dist": 4.4} if style == "real" else {}
+                preview_stage(style, w=px, h=px, samples=smp, **frame)
                 shoot(style, os.path.join(out_dir(style, "preview"), "sheep-" + sid + ".png"))
+                if os.environ.get("FF_PREVIEW_BACK"):
+                    # And from behind, for what a cape or a jacket's back hides.
+                    t, dist = Vector(frame.get("target", (0, -0.2, 1.0))), frame.get("dist", 4.6)
+                    bpy.context.scene.render.resolution_x = bpy.context.scene.render.resolution_y = px   # (a drawn still leaves it enlarged)
+                    shoot(style, os.path.join(out_dir(style, "preview"), "sheep-" + sid + "-back.png"), camera(t + Vector((-dist * 0.62, dist * 0.78, dist * 0.32)), t, 50))
         except Exception:
             traceback.print_exc()
             meta[sid] = dict(error=traceback.format_exc()[-800:])
@@ -183,7 +189,10 @@ def portrait_stage(style, head_objs):
     bpy.context.view_layer.update()
     for o in head_objs:
         o.data.update()
-    pts = [world_matrix(o) @ v.co for o in head_objs for v in o.data.vertices]
+    every = [(world_matrix(o) @ v.co, air) for o in head_objs for v, air in zip(o.data.vertices, marked(o, AFLOAT))]
+    # What is adrift beside the head (notes of music) is not what the picture
+    # is of: it is framed on the face, and steps back a fifth at most for them.
+    pts = [p for p, air in every if not air] or [p for p, air in every]
     if style == "hand":
         # A long beard runs out of the foot of the picture and does not pull
         # the camera back to fit. (Nothing else a head wears hangs more than
@@ -194,6 +203,10 @@ def portrait_stage(style, head_objs):
     hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     c = (lo + hi) / 2
     size = max(hi.x - lo.x, hi.z - lo.z, 0.5)
+    adrift = [p for p, air in every if air]
+    if adrift:
+        far = pts + adrift
+        size = min(max(max(p.x for p in far) - min(p.x for p in far), max(p.z for p in far) - min(p.z for p in far)), size * 1.2)
     d = size * 3.1
     if style == "real":
         # A low sky and a clear sun: with more sky the fill flattens every

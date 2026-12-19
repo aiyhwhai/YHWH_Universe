@@ -30,6 +30,7 @@ COLOURS = {
     "chrome": "#d8dde6", "grey": "#9a98a0", "gray": "#9a98a0", "black": "#25222b", "dark": "#2e2730", "ice": "#cfefff",
     "rainbow": "rainbow", "sand": "#e6cf9a", "cherry": "#d8203a", "starry": "#2a2a6a", "galaxy": "#2a1f5a",
     "leather": "#8a5a34", "jade": "#3fd77a", "brass": "#c8963a", "opal": "#efe2f6", "holographic": "#cfe8ff", "kelp": "#3f8a4a",
+    "lemon": "#ffe680", "strawberry": "#ff8fb0", "pistachio": "#b9dd9c", "copper": "#c8763a", "taro": "#c8a8f0",
     # Two-word colours, read as one (see COMPOUND).
     "mintgreen": "#9ee6c0", "mossgreen": "#86a83e", "midnightblue": "#232a6e", "sandgold": "#e8c07a", "foggrey": "#a8a0b8",
     "seablue": "#2f8fd0", "cloudwhite": "#f4f8ff", "hotpink": "#ff3fa0", "flamered": "#e8352a", "rustorange": "#d8642a",
@@ -48,7 +49,9 @@ WHOLE = {"moons and stars": "moonsandstars", "beard and fringe": "beardandfringe
 # nothing to wear (and stop a later keyword from matching inside them).
 PIECES = [
     ("board shorts", "pants"), ("leg warmers", "legwarmers"), ("knee pads", "kneepads"), ("knee guards", "kneepads"), ("rocket pack", None),
-    ("bubble tea", "cup"), ("tapioca pearls", "spots"), ("swirl candies", "sprinkles"), ("ribbon of striped taffy", None),
+    ("bubble tea", "cup"), ("tapioca pearls", "spots"), ("swirl candies", "sprinkles"), ("ribbon of striped taffy", "taffy"),
+    ("swirl lollipops", "lollies"), ("wrapped sweets", "sweets"), ("leaf sprout", "sprouts"), ("front teeth", "teeth"), ("tongue out", "tongue"),
+    ("dj deck", "deck"), ("pogo stick", "pogo"), ("side lock", "sidelock"), ("swept to one side", "sweep"), ("laughing", "laugh"),
     ("bubblegum bubble", "gum"), ("wrapped hooves", "wraps"), ("snowflake pin", "pin"), ("glowing orbs", "sparks"),
     ("swirling galaxy", "sparks"), ("big leaf", "leafglider"), ("round shield", "shield"), ("folding fans", "fan"),
     ("wrapped forearms", "wraps"), ("cheek marks", "cheekmarks"), ("ink mark", "cheekmarks"), ("stroke of ink", "inkstroke"),
@@ -67,7 +70,8 @@ PIECES = [
     ("goggles", "goggles"), ("sunglasses", "shades"), ("shades", "shades"), ("spectacles", "shades"), ("glasses", "shades"),
     ("monocle", "monocle"), ("eye patch", "eyepatch"), ("patch", "facepatch"), ("blaze", "blaze"), ("mask", "mask"), ("fangs", "fangs"),
     ("beard", "beard"), ("beardandfringe", "beard"), ("moustache", "moustache"), ("freckles", "freckles"), ("hoops", "earrings"),
-    ("ear rings", "earrings"), ("brows", "brows"), ("lashes", "lashes"), ("pearl", "pearl"),
+    ("ear rings", "earrings"), ("earrings", "earrings"), ("earring", "earrings"), ("brows", "brows"), ("lashes", "lashes"), ("eyelids", "eyelids"),
+    ("pearl", "pearl"),
     # round the neck
     ("bow tie", "bowtie"), ("scarf", "scarf"), ("neckerchief", "scarf"), ("bandana", "scarf"), ("cravat", "bowtie"), ("tie", "bowtie"),
     ("necklace", "chain"), ("chain", "chain"), ("pearls", "chain"), ("beads", "chain"), ("ruff", "ruff"), ("ruffled collar", "ruff"),
@@ -85,21 +89,22 @@ PIECES = [
     ("surfboard", "board"), ("snowboard", "board"), ("skateboard", "board"), ("board", "board"), ("hull", "board"),
     ("racket", "racket"), ("cue", "stick"), ("baton", "stick"), ("staff", "stick"), ("wand", "stick"), ("sword", "stick"),
     ("whisk", "stick"), ("spyglass", "spyglass"), ("telescope", "spyglass"), ("drum", "drum"), ("shield", "shield"), ("macaron", "board"),
-    ("pogo stick", "stick"), ("brush", "stick"), ("guitar", "guitar"), ("lyre", "lyre"), ("microphone", "mic"), ("flag", "flag"),
+    ("brush", "stick"), ("guitar", "guitar"), ("lyre", "lyre"), ("microphone", "mic"), ("flag", "flag"),
     ("lantern tail", "tail"), ("raindrop tail", "tail"), ("orb", "orb"), ("fireball", "orb"), ("lantern", "orb"), ("coin", "coin"),
-    ("lollipop", "lolly"), ("lolly", "lolly"), ("spellbook", "scroll"), ("scroll", "scroll"), ("tablet", "scroll"), ("book", "scroll"),
+    ("sundae", "sundae"), ("bowl", "bowl"), ("lollipop", "lolly"), ("lolly", "lolly"), ("spellbook", "scroll"), ("scroll", "scroll"), ("tablet", "scroll"), ("book", "scroll"),
     ("trophy", "trophy"), ("umbrella", "umbrella"), ("starfish", "starfish"), ("wheel", "wheel"), ("spanner", "spanner"),
     ("toolbox", "toolbox"), ("wrap", "wrap"), ("shell", "shell"), ("lotus", "lotusseat"), ("feather", "feather"),
     ("butterfly", "butterfly"), ("moth", "butterfly"), ("map", "map"),
     # hair and flowers
     ("topknot", "tuft"), ("quiff", "tuft"), ("bun", "tuft"), ("buns", "buns"), ("mohawk", "mohawk"), ("mane", "mane"), ("braid", "braid"),
+    ("forelock", "forelock"), ("mop", "mop"),
     ("plait", "braid"), ("hibiscus", "flower"), ("blossom", "flower"), ("flower", "flower"), ("flowers", "flower"), ("rose", "flower"),
     ("lily", "flower"), ("orchid", "flower"), ("carnation", "flower"), ("bow", "bow"), ("ribbon", "bow"),
     # on the fleece, and in the air around
     ("moonsandstars", "starspots"), ("mushrooms", "mushrooms"), ("pinecone", "scales"), ("circuit", "circuits"),
     ("peonies", "flowers"), ("waves", "waves"), ("moons", "moons"), ("mist", "mist"), ("dew", "dew"), ("cord", "cord"),
     ("patches", "spots"), ("patched", "spots"), ("spotted", "spots"), ("spots", "spots"), ("sprinkles", "sprinkles"),
-    ("confetti", "confetti"), ("petals", "confetti"), ("pixels", "pixels"), ("drops", "drops"), ("lights", "lights"),
+    ("confetti", "confetti"), ("petals", "confetti"), ("pixels", "pixels"), ("drops", "drops"), ("splashes", "drops"), ("lights", "lights"),
     ("swirl", "sparks"), ("bubbles", "bubbles"), ("aura", "sparks"), ("sparkles", "sparks"), ("stars", "sparks"), ("aurora", "sparks"),
     ("constellation", "sparks"), ("whirlwind", "whirlwind"), ("planets", "planets"), ("notes", "sparks"),
     ("leaves", "leaves"), ("fern", "leaves"), ("seaweed", "leaves"),
@@ -118,7 +123,7 @@ ABSORB = {("helmet", "wings"): "wings", ("cap", "wings"): "wings", ("helmet", "v
           ("cape", "sparks"): "stars", ("eggshell", "tophat"): "hat", ("headphones", "fins"): "fins", ("cape", "bow"): "bow", ("shield", "flower"): "lily",
           ("top", "flowers"): "flowers", ("top", "waves"): "waves", ("top", "moons"): "moons", ("top", "fleurs"): "fleurs", ("top", "drape"): "drape",
           ("cone", "moons"): "moons", ("tophat", "moons"): "moons", ("widehat", "buckle"): "buckle", ("tuft", "cord"): "cord",
-          ("bracers", "sparks"): "stars", ("leafglider", "dew"): "dew"}
+          ("bracers", "sparks"): "stars", ("leafglider", "dew"): "dew", ("cone", "sprinkles"): "sprinkles"}
 # A pattern or a trimming: it exists only on the piece named before it.
 MOTIFS = {"flowers", "waves", "moons", "fleurs", "drape", "buckle", "cord", "dew"}
 # "A teal mask and long scarf" is a teal scarf too: something worn, named
@@ -145,7 +150,11 @@ HINTS = {
     "bramble": dict(traits=dict(wool="#f6ecd8")),   # cream fleece; the brown is the pinecone back
     "astral": dict(traits=dict(tuft2="#ff8ad8", wool2="#b08aff")),
     "bram": dict(traits=dict(muzzle="#f6f4f0"), add=[dict(piece="blaze", colour="#f6f4f0")]),   # a Jacob's black-and-white face   # rainbow-galaxy curls: pink and violet through the blue
-    "sorbet": dict(traits=dict(tuft="#ff8fb0", wool2="#b5dd9a")),   # three scoops: lemon, strawberry on top, pistachio through it
+    # Three scoops: lemon curls on the head, a strawberry scoop round the shoulders, a pistachio body.
+    # The bow tie is cherry red with yellow stripes.
+    "sorbet": dict(traits=dict(tuft="#ffe680", wool="#b9dd9c", browwool="#ffe680"), drop=("bowtie",),
+                   add=[dict(piece="ruff", colour="#ff8fb0", clause="strawberry shoulders", ctx="strawberry shoulders"),
+                        dict(piece="bowtie", colour="#e2283c", second="#ffd23f", clause="a striped bow tie", ctx="a striped bow tie")]),
     "ryoku": dict(traits=dict(horn="#8a5c3a", hornstripe="light")),  # short brown ridged horns (the jade is his swirl's)
     "zephyr": dict(add=[dict(piece="facepatch", colour="#7a4a2a")]),  # one of the brown patches is round an eye
     # A robot's body: white plates with yellow panels, legs and all.
@@ -273,15 +282,24 @@ def read_look(text, extra=None):
     return out
 
 
-def horn_colour(look, accent):
-    """The colour a look gives its horns ("big bronze horns"); the roster's
-    own horn colour when it names none."""
-    m = re.search(r"((?:\w+[ -]){0,3})horns", look)
+def horn_colours(look, accent):
+    """The colour a look gives its horns ("big bronze horns"), the roster's
+    own horn colour when it names none; and the second colour of a pair
+    ("pink-and-white candy-cane ram horns"), which is the stripe's."""
+    m = re.search(r"((?:\w+[ -]){0,6})horns", look)
     if m:
-        for w in reversed(re.findall(r"[a-z]+", m.group(1))):
-            if w in COLOURS and COLOURS[w] != "rainbow":
-                return COLOURS[w]
-    return accent
+        # Only the words that are the horns' own ("a golden ram with curled horns": the gold is the ram's).
+        ws = re.findall(r"[a-z]+", re.split(r" with | and ", " " + m.group(1))[-1])
+        for i in range(len(ws) - 1, -1, -1):
+            if ws[i] in COLOURS and COLOURS[ws[i]] != "rainbow":
+                if i >= 2 and ws[i - 1] == "and" and ws[i - 2] in COLOURS:
+                    return COLOURS[ws[i - 2]], COLOURS[ws[i]]
+                return COLOURS[ws[i]], None
+    return accent, None
+
+
+def horn_colour(look, accent):
+    return horn_colours(look, accent)[0]
 
 
 def traits(p, parts):
@@ -295,10 +313,13 @@ def traits(p, parts):
         t["horns"] = ("four" if re.search(r"\bfour\b", w) else "spiral" if "spiral" in w else "bull" if re.search(r"\bbull\b", w)
                       else "big" if re.search(r"\b(big|huge)\b", w)
                       else "small" if re.search(r"\b(small|short|swept)\b", w) else "nub" if re.search(r"\b(little|tiny)\b", w) else "ram")
-        t["horn"] = horn_colour(look, p["horn"])
-        if re.search(r"striped|ridged|lava|cracked", w):
+        t["horn"], pair = horn_colours(look, p["horn"])
+        if re.search(r"striped|ridged|lava|cracked|candy-cane", w):
             from_lava = "lava" in w
-            t["hornstripe"] = "#ff6a2a" if from_lava else "light"
+            # A pair of colours is the stripes themselves: a candy cane's.
+            t["hornstripe"] = "#ff6a2a" if from_lava else (pair or "light")
+            if "candy-cane" in w:
+                t["hornbands"] = 12
         if re.search(r"(lit|glowing) tips", look):
             t["horntip"] = "#ffe07a"
     elif re.search(r"\bram\b", look):
@@ -331,8 +352,29 @@ def traits(p, parts):
         t["muzzle"] = COLOURS["white"]
     if re.search(r"one eye shut|a wink", look):
         t["shut"] = (1,)
-    elif "eyes closed" in look:
+    elif re.search(r"eyes closed|closed eyes|eyes squeezed shut|eyes shut", look):
         t["shut"] = (-1, 1)
+        if "squeezed" in look:
+            t["squeeze"] = True     # screwed up tight: each eye a ">" pointing at the nose
+        elif re.search(r"(happy|laughing) closed eyes", look):
+            t["happy"] = True       # arched, as a laugh shuts them
+    if re.search(r"sparkling [a-z ]*eyes", look):
+        t["sparkle"] = True
+    # Ears of another colour than the face ("a black face, black ears" names
+    # the face's own: those stay as the body builder paints them), and ears
+    # that stand up.
+    m = re.search(r"([a-z]+) ears", look)
+    if m and m.group(1) in COLOURS and _apart(COLOURS[m.group(1)], t.get("face", p["face"])):
+        t["ears"] = COLOURS[m.group(1)]
+    if "ears standing up" in look:
+        t["earsup"] = True
+    # Eyelids painted a colour: the body builder lowers them over the eyes.
+    lid = next((q for q in parts if q["piece"] == "eyelids"), None)
+    if lid:
+        t["lids"] = lid["colour"] or COLOURS["lilac"]
+    # Curls combed over to one side (Hand of YHWH leans its fan of spikes).
+    if "swept to one side" in look:
+        t["sweep"] = True
     # A hat that covers the top of the head goes on in place of the curls.
     if any(q["piece"] in COVER and not (q["piece"] == "cone" and "waffle" in q["ctx"]) for q in parts):
         t["tuft"] = False
@@ -362,9 +404,12 @@ def cast_entries(existing_nodes):
     for p in pilots():
         look = p["look"].lower()
         iris = None
-        m = re.search(r"(\w+)[ -]eyes", look)
-        if m and m.group(1) in COLOURS and COLOURS[m.group(1)] != "rainbow":
-            iris = COLOURS[m.group(1)]
+        # "Amber eyes", "big sparkling brown eyes": the colour nearest before the word.
+        m = re.search(r"((?:[a-z]+[ -]){1,3})eyes", look)
+        for w in reversed(re.findall(r"[a-z]+", re.split(r" with | and ", " " + m.group(1))[-1])) if m else ():
+            if w in COLOURS and COLOURS[w] != "rainbow":
+                iris = COLOURS[w]
+                break
         parts = read_look(p["look"], p.get("extra"))
         hint = HINTS.get(p["id"], {})
         parts = [q for q in parts if q["piece"] not in hint.get("drop", ())] + [dict(dict(colour=None, second=None, clause="", ctx="", mods={}), **q) for q in hint.get("add", ())]
@@ -377,6 +422,12 @@ def cast_entries(existing_nodes):
             c["hornstripe"] = _lighter(c["horn"])
         out.append(c)
     return out
+
+
+def _apart(a, b, by=48):
+    """Whether two colours are far enough apart that a look would name both."""
+    rgb = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+    return max(abs(x - y) for x, y in zip(rgb(a), rgb(b))) > by
 
 
 def _lighter(h):

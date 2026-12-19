@@ -28,6 +28,15 @@ def mirror_pts(pts):
     return [Vector((-p[0], p[1], p[2])) for p in pts]
 
 
+def lie_along(a, n=(0, -1, 0)):
+    """The turn that lays a shape's long side (its x) along a, its thin side
+    (its y) toward n: an ear held up, a leaf."""
+    a = Vector(a).normalized()
+    n = Vector(n)
+    n = (n - a * n.dot(a)).normalized()
+    return Matrix((a, n, a.cross(n))).transposed().to_euler()
+
+
 def horn_tube(S, name, colour, pts, radius, cls="horn", sides=12, res=8, stripe=None, bands=8):
     """A horn along pts. With a stripe colour it is built in bands of the two
     colours (a shell's rings, cooling lava), each band a short tube."""
@@ -85,7 +94,7 @@ def grow_horns(S, C, A, P, ram, u, cls="horn", sides=12, res=8):
             jobs.append(([q(0.12, 0.03, -0.08), q(0.28, 0.04, -0.03), q(0.36, 0.05, -0.17), q(0.3, 0.0, -0.3)], lambda t: (0.055 * (1 - t) + 0.012) * u))
         for pts, rad in jobs:
             # A spiral is drawn through many points already: fewer rings between them.
-            objs = horn_tube(S, "horn", horn, pts, rad, cls=cls, sides=sides, res=min(res, 4) if kind == "spiral" and S.detail < 1 else res, stripe=stripe)
+            objs = horn_tube(S, "horn", horn, pts, rad, cls=cls, sides=sides, res=min(res, 4) if kind == "spiral" and S.detail < 1 else res, stripe=stripe, bands=C.get("hornbands", 8))
             P["head"] += objs
             A.setdefault("horns", []).extend(objs)
             if tip:
@@ -138,19 +147,42 @@ def cartoon_sheep(C, S):
         ex = s * 0.155
         eyes.append(V(ex, -0.93, 1.55))
         if s in C.get("shut", ()):
-            # A shut eye: a lid the colour of the face and a happy arc of lash.
+            # A shut eye: a lid the colour of the face and an arc of lash: hung
+            # like a sleeper's, arched like a laugh's, or screwed up tight into
+            # a ">" that points at the nose.
             P["head"].append(S.sphere("lid", shade(face, 1, 1.12), (ex, -0.89, 1.555), 1, (0.135, 0.075, 0.165), cls="skin"))
-            arc = [V(ex - 0.115, -0.925, 1.565), V(ex - 0.06, -0.958, 1.515), V(ex, -0.968, 1.5), V(ex + 0.06, -0.958, 1.515), V(ex + 0.115, -0.925, 1.565)]
-            P["head"].append(S.tube("lash", "#1a1020", arc, 0.017, cls="ink", sides=8))
+            on_lid = lambda dx, dz: V(ex + dx, -0.89 - 0.075 * math.sqrt(max(0.05, 1 - (dx / 0.135) ** 2 - (dz / 0.165) ** 2)) - 0.004, 1.555 + dz)
+            if C.get("squeeze"):
+                for dz in (0.075, -0.075):
+                    P["head"].append(S.tube("lash", "#1a1020", [on_lid(s * 0.1, dz), on_lid(s * 0.01, dz * 0.45), on_lid(-s * 0.085, 0.0)], lambda t: 0.019 - 0.006 * t, cls="ink", sides=8, res=3))
+            elif C.get("happy"):
+                P["head"].append(S.tube("lash", "#1a1020", [on_lid(-0.115, -0.04), on_lid(-0.06, 0.02), on_lid(0, 0.04), on_lid(0.06, 0.02), on_lid(0.115, -0.04)], 0.018, cls="ink", sides=8))
+            else:
+                arc = [V(ex - 0.115, -0.925, 1.565), V(ex - 0.06, -0.958, 1.515), V(ex, -0.968, 1.5), V(ex + 0.06, -0.958, 1.515), V(ex + 0.115, -0.925, 1.565)]
+                P["head"].append(S.tube("lash", "#1a1020", arc, 0.017, cls="ink", sides=8))
             continue
         P["head"].append(S.sphere("eyewhite", C.get("sclera", "#ffffff"), (ex, -0.89, 1.555), 1, (0.135, 0.075, 0.165), cls="eye"))
         P["head"].append(S.sphere("iris", C["iris"] if C["look"] != "crazy" else ("#43a8ff" if s < 0 else "#ff63b4"), (ex + s * 0.008, -0.945, 1.535), 1, (0.088, 0.03, 0.108), cls="eye", **S.lean(22, 14)))
         P["head"].append(S.sphere("pupil", "#120a1e", (ex + s * 0.01, -0.968, 1.53), 1, (0.02, 0.02, 0.088) if C.get("slit") else (0.052, 0.02, 0.068), cls="eye", **S.lean(20, 12)))
-        mean = C.get("mean")
-        P["head"].append(S.sphere("shine", "#ffffff", (ex + 0.032, -0.985, 1.585) if not mean else (ex + 0.03, -0.986, 1.548), 0.031 if not mean else 0.026, cls="shine", seg=12, ring=8))
+        mean, lids = C.get("mean"), C.get("lids")
+        low = mean or lids          # a lowered lid: the glint sits lower in the eye
+        P["head"].append(S.sphere("shine", "#ffffff", (ex + 0.032, -0.985, 1.585) if not low else (ex + 0.03, -0.986, 1.548), 0.031 if not low else 0.026, cls="shine", seg=12, ring=8))
         P["head"].append(S.sphere("shine", "#ffffff", (ex - 0.03, -0.982, 1.488), 0.015, cls="shine", seg=10, ring=6))
+        if C.get("sparkle"):
+            # A sparkling eye: a four-pointed glint beside the round one.
+            for sc in ((0.04, 0.008, 0.009), (0.009, 0.008, 0.046)):
+                P["head"].append(S.sphere("shine", "#ffffff", (ex - 0.052, -0.972, 1.59), 1, sc, cls="shine", seg=8, ring=6))
         lash = [V(ex - s * 0.12, -0.92, 1.6), V(ex - s * 0.05, -0.955, 1.705), V(ex + s * 0.06, -0.95, 1.705), V(ex + s * 0.135, -0.915, 1.64), V(ex + s * 0.17, -0.89, 1.665)]
-        if not mean:
+        if lids and not mean:
+            # Painted lids, half lowered: a shell of their colour over the top
+            # of the eye, a line of lash along its edge, flicked up at the
+            # outer corner.
+            lc, lr, z0 = V(ex, -0.89, 1.555), V(0.149, 0.104, 0.18), 1.612
+            P["head"].append(cut(S.sphere("lid", lids, lc, 1, lr, cls="skin"), (ex, 0, z0), (0, 0, 1)))
+            rim = lambda dx, dz=0.0: V(ex + dx, lc.y - lr.y * math.sqrt(max(0.04, 1 - (dx / lr.x) ** 2 - ((z0 + dz - lc.z) / lr.z) ** 2)) - 0.008, z0 + dz)
+            edge = [rim(-s * 0.135), rim(-s * 0.07), rim(0.0), rim(s * 0.07), rim(s * 0.132), rim(s * 0.168, 0.03) + V(0, 0.03, 0)]
+            P["head"].append(S.tube("lash", "#1a1020", edge, lambda t: 0.02 * (1 - 0.45 * t), cls="ink", sides=8))
+        elif not mean:
             P["head"].append(S.tube("lash", "#1a1020", lash, lambda t: 0.02 * (1 - 0.5 * t), cls="ink", sides=8))
         else:
             # A heavy lid: a shell over the eye, cut on a slant so it sits low
@@ -175,11 +207,22 @@ def cartoon_sheep(C, S):
         if C.get("tuft2"):
             for p, r in ((V(0.08, -0.7, 1.86), 0.085), (V(-0.1, -0.56, 1.93), 0.09), (V(0.16, -0.5, 1.86), 0.08), (V(-0.17, -0.68, 1.8), 0.07)):
                 P["head"].append(S.sphere("curl", C["tuft2"], p, r, cls="wool", seg=16, ring=10))
+    # Ears: the face's colour, or the one the look gives them; held out to the
+    # sides, or standing up like a fawn's.
+    earc, ears_at = C.get("ears", face), [V(-0.47, -0.55, 1.5), V(0.47, -0.55, 1.5)]
     for s in (-1, 1):
-        P["head"].append(S.sphere("ear", face, (s * 0.45, -0.55, 1.5), 1, (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(22, 12)))
+        if C.get("earsup"):
+            a = V(s * 0.4, 0.06, 0.9).normalized()
+            base = V(s * 0.27, -0.55, 1.72)
+            rot = lie_along(a, (s * 0.25, -1, 0))
+            P["head"].append(S.sphere("ear", earc, base + a * 0.2, 1, (0.25, 0.07, 0.13), rot, cls="skin", **S.lean(22, 12)))
+            P["head"].append(S.sphere("earin", "#ff9fc0", base + a * 0.21 + V(s * 0.012, -0.05, 0), 1, (0.17, 0.025, 0.075), rot, cls="skin", **S.lean(16, 10)))
+            ears_at[0 if s < 0 else 1] = base + a * 0.2
+            continue
+        P["head"].append(S.sphere("ear", earc, (s * 0.45, -0.55, 1.5), 1, (0.21, 0.07, 0.1), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(22, 12)))
         P["head"].append(S.sphere("earin", "#ff9fc0", (s * 0.46, -0.6, 1.495), 1, (0.13, 0.025, 0.055), (0, s * 0.45, s * 0.25), cls="skin", **S.lean(16, 10)))
     A = dict(H=H, hs=V(0.41, 0.37, 0.38), eyes=eyes, er=0.15, fy=-0.97, nose=V(0, -1.0, 1.395), mouth=V(0, -1.01, 1.26), crown=V(0, -0.6, 1.98), brow=V(0, -0.92, 1.7),
-             ears=[V(-0.47, -0.55, 1.5), V(0.47, -0.55, 1.5)], hornb=[V(-0.26, -0.5, 1.72), V(0.26, -0.5, 1.72)], neck=V(0, -0.42, 1.22), B=B, bs=V(0.7, 0.8, 0.55),
+             ears=ears_at, hornb=[V(-0.26, -0.5, 1.72), V(0.26, -0.5, 1.72)], neck=V(0, -0.42, 1.22), B=B, bs=V(0.7, 0.8, 0.55),
              back=V(0, 0.55, 1.05), top=V(0, 0.05, 1.42), tail=V(0, 0.8, 1.0), body=body, headobj=head, scale=1.0, face=(H, V(0.41, 0.37, 0.38), (0, 0, 0)),
              # Where a hat sits: the rim's centre and half-widths, the dome's height, the rim's tilt (wear.py).
              hat=dict(c=V(0, -0.59, 1.72), rx=0.345, ry=0.315, h=0.235, tilt=0.0),
@@ -352,7 +395,8 @@ def hand_sheep(C, S):
     eyes = []
     ew, eh = 0.1, 0.138
     slope = 0.44 if mean else 0.1
-    lidz = eh * (0.26 if mean else 0.64)
+    lids = C.get("lids")             # eyelids painted a colour: lowered, so the colour shows
+    lidz = eh * (0.26 if mean else (0.4 if lids else 0.64))
     lens = lambda name, colour, cls, c, r, rot, seg=16, ring=8: sphere(S._name(name), S.material(colour, cls), c, 1, r, rot, seg=S._n(seg, 12), ring=S._n(ring, 8))
     wears_brows = any(q["piece"] == "brows" for q in C.get("parts", []))
     for s in (-1, 1):
@@ -373,7 +417,12 @@ def hand_sheep(C, S):
             if hit is not None:
                 f = max(f, (hit - c0).dot(fwd))
             return at(lx, f + lift, lz)
-        if s in C.get("shut", ()):
+        if s in C.get("shut", ()) and C.get("squeeze"):
+            # Screwed up tight: two strokes that meet in a point toward the nose.
+            for lz in (0.085, -0.075):
+                pts = [on_face(s * 1.1 * ew, lz, white=False), on_face(s * 0.1 * ew, lz * 0.45, white=False), on_face(-s * 0.82 * ew, 0.004, white=False)]
+                P["head"].append(S.tube("lash", ink, pts, lambda t: 0.008 + 0.012 * math.sin(math.pi * min(1.0, 0.25 + t)) ** 0.7, cls="ink", sides=6, res=3))
+        elif s in C.get("shut", ()):
             # A shut eye, shut the happy way: one thick arch of ink.
             arch = [on_face(s * o * ew, lz, white=False) for o, lz in ((-1.05, -0.03), (-0.55, 0.028), (0.0, 0.05), (0.6, 0.03), (1.12, -0.028))]
             P["head"].append(S.tube("lash", ink, arch, lambda t: 0.007 + 0.016 * math.sin(math.pi * t) ** 0.7, cls="ink", sides=6, res=3))
@@ -389,27 +438,48 @@ def hand_sheep(C, S):
                       lens("pupil", "#120a1e", "eye", at(ix, 0.049, iz + 0.004), (iw * 0.2, 0.02, ih * 0.74) if slit else (iw * 0.44, 0.02, ih * 0.47), rot, 12, 8)]
             keep = right * (s * slope) - up
             for o in layers:
+                if lids and o is layers[0]:
+                    # A painted lid: the line runs round the whole eye, lid and all.
+                    P["head"].append(o)
+                    continue
                 # The line round the white runs a little higher: under the lid's own ink.
                 P["head"].append(cut(o, at(0, 0, lidz + (0.012 if o is layers[0] else 0.0)), keep))
+            if lids:
+                # The lid itself: the eye's own shape above the cut, in its colour.
+                P["head"].append(cut(lens("eyelid", lids, "skin", at(0, 0.004, 0), (ew, 0.05, eh), rot, 18, 10), at(0, 0, lidz), -keep))
+            low = mean or lids
             glint = lambda name, lx, lz, r, ly: sphere(S._name(name), S.material("#ffffff", "shine"), at(lx, ly, lz), 1, (r, 0.012, r * 1.12), rot, seg=10, ring=6)
-            P["head"] += [glint("shine", ix + 0.034, iz + 0.04 - (0.03 if mean else 0.0), 0.03 if not mean else 0.024, 0.058), glint("shine", ix - 0.03, iz - 0.052, 0.014, 0.054)]
+            P["head"] += [glint("shine", ix + 0.034, iz + 0.04 - (0.03 if low else 0.0), 0.03 if not low else 0.024, 0.058), glint("shine", ix - 0.03, iz - 0.052, 0.014, 0.054)]
+            if C.get("sparkle"):
+                # A sparkling eye: a four-pointed glint as well.
+                for r in ((0.034, 0.012, 0.0075), (0.0075, 0.012, 0.04)):
+                    P["head"].append(sphere(S._name("shine"), S.material("#ffffff", "shine"), at(ix - 0.034, 0.056, iz + 0.012), 1, r, rot, seg=8, ring=6))
             # The lid: from the inner corner along the cut, out past the outer corner and up in a flick.
             lid = [on_face(s * o * ew, lidz + slope * o * ew + up_, 0.008) for o, up_ in ((-1.1, -0.004), (-0.55, 0.004), (0.0, 0.006), (0.55, 0.004), (1.0, 0.0), (1.36, 0.036))]
             wide = 0.03 if mean else 0.022
             P["head"].append(S.tube("lid", ink, lid, lambda t, wide=wide: 0.006 + wide * min(1.0, 0.45 + 1.4 * t) * (1 - max(0.0, t - 0.72) / 0.28) ** 1.1, cls="ink", sides=6, res=3))
         if not mean and not wears_brows:
             # A brow: heavy, set low toward the nose, lighter where it lifts away.
-            bz = lidz + 0.058 if s not in C.get("shut", ()) else 0.118
+            bz = (eh + 0.03 if lids else lidz + 0.058) if s not in C.get("shut", ()) else 0.118
             brow = [on_face(s * o * ew, bz + dz, 0.008, white=False) for o, dz in ((-1.02, 0.0), (-0.3, 0.024), (0.5, 0.034), (1.22, 0.022))]
             P["head"].append(S.tube("brow", ink, brow, lambda t: 0.021 * (1 - t) ** 0.7 + 0.004, cls="ink", sides=6, res=3))
 
     # Ears: pointed, held out and back.
+    # (The face's colour, or the one the look gives them; standing up when it says so.)
     ears = []
+    earc = S.second(face_l, 0.1) if not C.get("ears") else C["ears"]
     for s in (-1, 1):
+        if C.get("earsup"):
+            base = H + V(s * hs.x * 0.7, 0.03, hs.z * 0.6)
+            tip = base + V(s * 0.17, 0.05, 0.36)
+            ears.append(base + (tip - base) * 0.5)
+            P["head"].append(squash(S.lock("ear", earc, base - V(s * 0.03, 0, 0.06), tip, 0.115, bend=V(s * 0.05, 0, 0), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.42))
+            P["head"].append(squash(S.lock("earin", "#ff9fb5", base + V(s * 0.006, -0.032, 0.0), tip - (tip - base) * 0.24 + V(0, -0.032, 0), 0.068, bend=V(s * 0.035, 0, 0), cls="skin", sides=6), base, (-s * 0.25, 1, 0), 0.3))
+            continue
         base = H + V(s * hs.x * 0.84, 0.035, hs.z * 0.06)
         tip = base + V(s * 0.29, 0.11, 0.075)
         ears.append(H + V(s * (hs.x + 0.03), 0.04, 0.05))
-        P["head"].append(squash(S.lock("ear", S.second(face_l, 0.1), base - V(s * 0.05, 0, 0), tip, 0.1, bend=V(0, 0, 0.045), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.42))
+        P["head"].append(squash(S.lock("ear", earc, base - V(s * 0.05, 0, 0), tip, 0.1, bend=V(0, 0, 0.045), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.42))
         P["head"].append(squash(S.lock("earin", "#ff9fb5", base + V(s * 0.02, -0.03, -0.004), tip - (tip - base) * 0.24 + V(0, -0.03, -0.006), 0.058, bend=V(0, 0, 0.03), cls="skin", sides=6), base, (-s * 0.25, 1, 0), 0.3))
 
     # Hair: the pilot's own wool (or the colour its look names for the top),
@@ -422,11 +492,12 @@ def hand_sheep(C, S):
     # and sit on hair left flat for them.)
     hairc = C.get("tuft", wool)
     if hairc:
-        hstyle, acc = "crown", None
+        hstyle, acc, tall = "crown", None, 1.0
         for q in C.get("parts", []):
             words = (q.get("clause") or "").split()
             if q["piece"] == "mohawk":
                 hstyle, acc = "mohawk", q.get("colour")
+                tall = 1.5 if "tall" in words else 1.0
             elif q["piece"] == "mane" and "curls" not in words:
                 hstyle = "swept" if "swept" in words else "mane"
             elif q["piece"] == "tuft":
@@ -459,7 +530,7 @@ def hand_sheep(C, S):
             # A crest of blades from the brow to the nape, the sides cropped to the cap.
             crown, behind, brow = (), (), ()
             for i, (b, L) in enumerate(((-0.62, 0.26), (-0.22, 0.4), (0.2, 0.5), (0.62, 0.46), (1.02, 0.38), (1.4, 0.27))):
-                L = L * jit() * g
+                L = L * jit() * g * tall
                 root = (0, math.sin(b) * hs.y * 0.82, math.cos(b) * hs.z * 0.86)
                 hl(acc2 if i % 2 else acc, root, (0, root[1] + math.sin(b + 0.3) * L, root[2] + math.cos(b + 0.3) * L), 0.135, (0, 0.03, 0.02), flat=((1, 0, 0), 0.5))
         elif hstyle == "quiff":
@@ -478,10 +549,11 @@ def hand_sheep(C, S):
             P["head"].append(S.sphere("hairtie", "#e5302a", H + top + V(0, 0, 0.055), 1, (0.082, 0.082, 0.04), cls="fabric", seg=14, ring=8))
         elif hstyle == "flat":
             crown = ()
-        # The crown: five big spikes swept up and back, the whole fan leaning a little to one side.
-        tilt = 0.16
+        # The crown: five big spikes swept up and back, the whole fan leaning a
+        # little to one side; well over to it when the look combs the curls that way.
+        tilt, far = (0.72, 1.16) if C.get("sweep") else (0.16, 1.0)
         for i, (a, L, r) in enumerate(crown):
-            a2, L = a + tilt, L * jit() * g * (1 + 0.18 * comb)
+            a2, L = a + tilt, L * jit() * g * (1 + 0.18 * comb) * far
             root = (math.sin(a) * hs.x * 0.56, 0.02, hs.z * 0.8 * math.cos(a * 0.62))
             tip = (root[0] + math.sin(a2) * L * 0.86, root[1] + 0.24 * g + L * (0.1 + 0.55 * comb), root[2] + L * math.cos(a2 * 0.55) * (1 - 0.5 * comb))
             hl(hair2 if i % 2 else hairc, root, tip, r, (0, -0.09 * g * (1 - comb), (0.03 + 0.09 * comb) * g), flat=((0, 1, 0.25), 0.72))
@@ -625,10 +697,18 @@ def real_sheep(C, S):
         eyes.append(e)
         look_dir = V(s * 0.25, -1, 0).normalized()
         if s in C.get("shut", ()):
-            # A shut eye: the lid drawn down, a line of lashes along its edge.
+            # A shut eye: the lid drawn down, a line of lashes along its edge;
+            # pushed up into an arch by a laugh; or screwed up tight, two
+            # creases that meet toward the nose.
             P["head"].append(S.sphere("lid", face, e + V(0, 0.002, 0.002), 1, (0.041, 0.04, 0.036), cls="skin", seg=16, ring=10))
-            P["head"].append(S.tube("lash", "#1c1612", [e + V(-s * 0.034, -0.022, -0.004), e + V(0, -0.04, -0.016), e + V(s * 0.036, -0.02, -0.002)], 0.0045, cls="wool", sides=6, res=4))
-            P["head"].append(S.tube("brow", shade(wool, 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.05), e + V(s * 0.04, -0.005, 0.04)], 0.011, cls="wool", sides=8, res=3))
+            if C.get("squeeze"):
+                for dz in (0.02, -0.02):
+                    P["head"].append(S.tube("lash", "#1c1612", [e + V(s * 0.034, -0.024, dz), e + V(s * 0.004, -0.04, dz * 0.45), e + V(-s * 0.03, -0.026, 0.0)], 0.0048, cls="wool", sides=6, res=3))
+            elif C.get("happy"):
+                P["head"].append(S.tube("lash", "#1c1612", [e + V(-s * 0.034, -0.022, -0.012), e + V(0, -0.041, 0.008), e + V(s * 0.036, -0.02, -0.012)], 0.005, cls="wool", sides=6, res=4))
+            else:
+                P["head"].append(S.tube("lash", "#1c1612", [e + V(-s * 0.034, -0.022, -0.004), e + V(0, -0.04, -0.016), e + V(s * 0.036, -0.02, -0.002)], 0.0045, cls="wool", sides=6, res=4))
+            P["head"].append(S.tube("brow", shade(C.get("browwool", wool), 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.05), e + V(s * 0.04, -0.005, 0.04)], 0.011, cls="wool", sides=8, res=3))
             continue
         P["head"].append(S.sphere("eyewhite", C.get("sclera", "#f4f0e8"), e, 0.036, cls="eye", seg=20, ring=12))
         q = look_dir.to_track_quat("Z", "Y").to_euler()
@@ -636,14 +716,19 @@ def real_sheep(C, S):
         # A round pupil, or the upright slit of a villain.
         P["head"].append(S.cyl("pupil", "#0a0806", e + look_dir * 0.0365, 0.009, 0.004, rot=q, cls="eye", seg=14, scale=(0.42, 1.75, 1) if C.get("slit") else (1, 1, 1)))
         P["head"].append(S.sphere("glint", "#ffffff", e + look_dir * 0.035 + V(-0.008, 0, 0.01), 0.0045, cls="shine", seg=8, ring=6))
+        if C.get("sparkle"):
+            P["head"].append(S.sphere("glint", "#ffffff", e + look_dir * 0.035 + V(0.008, 0, -0.008), 0.003, cls="shine", seg=8, ring=6))
         # Upper lid and brow: the lid hides the top of the eye, the brow arches.
         if C.get("mean"):
             # A heavy lid, lower toward the nose.
             P["head"].append(S.sphere("lid", face, e + V(-s * 0.008, 0.004, 0.025), 1, (0.047, 0.041, 0.027), (0.45, -s * 0.55, 0), cls="skin", seg=16, ring=10))
+        elif C.get("lids"):
+            # Painted lids, half lowered: more of the lid shows, in its colour.
+            P["head"].append(S.sphere("lid", C["lids"], e + V(0, 0.003, 0.016), 1, (0.042, 0.041, 0.027), (0.45, 0, 0), cls="skin", seg=16, ring=10))
         else:
             P["head"].append(S.sphere("lid", face, e + V(0, 0.006, 0.02), 1, (0.04, 0.038, 0.022), (0.45, 0, 0), cls="skin", seg=16, ring=10))
         if not C.get("mean"):
-            P["head"].append(S.tube("brow", shade(wool, 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.054), e + V(s * 0.04, -0.005, 0.046)], 0.011, cls="wool", sides=8, res=3))
+            P["head"].append(S.tube("brow", shade(C.get("browwool", wool), 1, 0.8), [e + V(-s * 0.035, -0.012, 0.042), e + V(0, -0.02, 0.054), e + V(s * 0.04, -0.005, 0.046)], 0.011, cls="wool", sides=8, res=3))
     # Forelock: a fringe of fleece over the brow, and the ears.
     # The pilot's own fleece, or the colour its look names for the top; none
     # under a hat that covers it.
@@ -659,11 +744,20 @@ def real_sheep(C, S):
                 lock = S.sphere("curl", C["tuft2"], q, r, cls="wool", seg=14, ring=8)
                 displace_noise(lock, fn=lambda co, n: 0.006 * (0.5 - noise.voronoi(co * 30 + V(off, 0, 0), distance_metric="DISTANCE")[0][0]))
                 P["head"].append(lock)
+    earc, ears_at = C.get("ears", face), [V(-0.21, 0, 1.93), V(0.21, 0, 1.93)]
     for s in (-1, 1):
-        P["head"].append(S.sphere("ear", face, (s * 0.19, -0.0, 1.93), 1, (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), cls="skin", seg=18, ring=10))
+        if C.get("earsup"):
+            a = V(s * 0.5, 0.05, 0.86).normalized()
+            base = V(s * 0.105, 0.0, 1.99)
+            rot = lie_along(a, (s * 0.3, -1, 0))
+            P["head"].append(S.sphere("ear", earc, base + a * 0.095, 1, (0.11, 0.03, 0.04), rot, cls="skin", seg=18, ring=10))
+            P["head"].append(S.sphere("earin", "#c98a86", base + a * 0.1 + V(s * 0.004, -0.014, 0), 1, (0.08, 0.014, 0.022), rot, cls="skin", seg=14, ring=8))
+            ears_at[0 if s < 0 else 1] = base + a * 0.095
+            continue
+        P["head"].append(S.sphere("ear", earc, (s * 0.19, -0.0, 1.93), 1, (0.1, 0.035, 0.03), (0.15, 0, s * -0.3), cls="skin", seg=18, ring=10))
         P["head"].append(S.sphere("earin", "#c98a86", (s * 0.2, -0.012, 1.932), 1, (0.075, 0.015, 0.016), (0.15, 0, s * -0.3), cls="skin", seg=14, ring=8))
     A = dict(H=H, hs=V(0.15, 0.2, 0.17), eyes=eyes, er=0.036, fy=-0.205, nose=nose, mouth=mouth, crown=V(0, -0.03, 2.08), brow=V(0, -0.16, 1.99),
-             ears=[V(-0.21, 0, 1.93), V(0.21, 0, 1.93)], hornb=[V(-0.1, 0.0, 2.03), V(0.1, 0.0, 2.03)], neck=V(0, -0.01, 1.62), B=V(0, 0.01, 1.2), bs=V(0.27, 0.19, 0.38),
+             ears=ears_at, hornb=[V(-0.1, 0.0, 2.03), V(0.1, 0.0, 2.03)], neck=V(0, -0.01, 1.62), B=V(0, 0.01, 1.2), bs=V(0.27, 0.19, 0.38),
              back=V(0, 0.2, 1.38), top=V(0, 0.02, 1.62), tail=V(0, 0.2, 0.92), body=body, headobj=head, scale=0.42,
              glasses=[V(-0.07, -0.215, 1.94), V(0.07, -0.215, 1.94)], gy=-0.22, ger=0.045, hand=hands[1] + V(0, -0.03, -0.12), hands=hands, upright=True, seatz=1.36,
              face=(H, V(0.15, 0.16, 0.17), (0, 0, 0)), torso=torso, thighs=thighs, arms=arms, shins=shins)

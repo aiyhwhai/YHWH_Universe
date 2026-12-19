@@ -512,11 +512,44 @@ def tris(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 
+KEEP = "ff_keep"
+
+
+def _mark(o, group):
+    g = o.vertex_groups.get(group) or o.vertex_groups.new(name=group)
+    g.add(range(len(o.data.vertices)), 1.0, "REPLACE")
+    return o
+
+
+def keep_whole(o):
+    """Mark a mesh as one that thinning must leave as it is: a ribbon cut from
+    stripes, whose colours a collapsed edge would run together. It still counts
+    toward the target; what is joined to it gives the triangles instead."""
+    return _mark(o, KEEP)
+
+
+AFLOAT = "ff_afloat"
+
+
+def afloat(o):
+    """Mark a mesh as something adrift in the air beside the head (a note of
+    music): a portrait is framed on the face, and steps back only a little
+    for what drifts round it (run.portrait_stage)."""
+    return _mark(o, AFLOAT)
+
+
+def marked(o, group):
+    """Which of a mesh's vertices carry a mark, one flag for each."""
+    g = o.vertex_groups.get(group)
+    return [g is not None and any(e.group == g.index for e in v.groups) for v in o.data.vertices]
+
+
 def decimate(o, target):
     t = tris(o)
     if t <= target:
         return o
-    md = mod(o, "DECIMATE", ratio=max(0.02, target / t), use_collapse_triangulate=True)
+    kw = dict(vertex_group=KEEP, invert_vertex_group=True) if KEEP in o.vertex_groups else {}
+    md = mod(o, "DECIMATE", ratio=max(0.02, target / t), use_collapse_triangulate=True, **kw)
     apply(o)
     return o
 
