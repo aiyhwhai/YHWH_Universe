@@ -25,7 +25,7 @@ import {
   drop, dropStart, dropStep, dropTier, vanAt, loft, loftRoute, loftAt, loftTier, duePath, due, dueStep, dueTag, dueBump, dueTier,
   taxi, taxiStart, taxiGoal, taxiStop, taxiWait, taxiStep, taxiJolt, taxiTime, taxiTier, seatFit, cabs,
   carWays, chaseStep, hunt, carGap, pullUp, drill, drillStart, drillStep, drillPoints, drillTier,
-} from "./lowfold-data.js?v=f337a2f46602";
+} from "./lowfold-data.js?v=4bc04a819f41";
 import { bellStamps } from "./lowfold-bells.js?v=15c906054d35";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=7eba679a00ca";
 import { label, dispose as release, swishTail } from "./models.js?v=1eea3ae24252";
@@ -2462,10 +2462,10 @@ function landmark(T, F, x, z, make) {
     for (const s of [-1, 1]) part(new T.SphereGeometry(0.4, 10, 8), m("#1a1a2a"), s * 1.1, 12.8, 3.3);
     part(new T.TorusGeometry(1.2, 0.18, 8, 20, Math.PI), m("#1a1a2a"), 0, 11.8, 3.35).rotation.z = Math.PI;
   } else if (F.landmark === "belltower") {
-    // An ink-drawn bell tower.
-    part(b, m("#d8c8a8"), 0, 0, 0, 5, 16, 5);
-    part(b, m("#3a3028"), 0, 16, 0, 5.6, 0.5, 5.6);
-    part(new T.ConeGeometry(4, 6, 4), m("#8a5a3a"), 0, 19.5, 0).rotation.y = Math.PI / 4;
+    // A bell tower: a white tower under a red spire, the bell in the open.
+    part(b, m("#fff3d6"), 0, 0, 0, 5, 16, 5);
+    part(b, m("#2b2f6b"), 0, 16, 0, 5.6, 0.5, 5.6);
+    part(new T.ConeGeometry(4, 6, 4), m("#e23b2e"), 0, 19.5, 0).rotation.y = Math.PI / 4;
     const bell = bellMesh(T);
     bell.scale.setScalar(2.2);
     bell.position.set(0, 13, 0);

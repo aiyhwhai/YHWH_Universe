@@ -190,6 +190,29 @@ test("every universe has a full flavour and an unknown one falls back to The Roc
   assert.equal(L.flavourOf("nope"), L.flavours.rocketsheep);
 });
 
+// Hand of YHWH is drawn in two flat tones, and its look makes the second by
+// multiplying a colour by a cool blue (SHADE, in linear light). A cream or a
+// sand wall loses its yellow to that and comes out grey, so the city's house
+// and roof colours there are ones that keep a hue in the shade.
+test("Hand of YHWH's houses and roofs keep a colour in the look's shade: none falls to grey", () => {
+  const look = readFileSync(new URL("../fleecefall/universes/hand-of-yhwh/look.js", import.meta.url), "utf8");
+  const found = look.match(/const SHADE = \[([\d.,\s]+)\]/);
+  assert.ok(found, "the look names its shade tone as SHADE = [r, g, b]");
+  const shade = found[1].split(",").map(Number);
+  assert.equal(shade.length, 3);
+  const lin = (c) => (c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92);
+  const enc = (c) => (c > 0.0031308 ? 1.055 * c ** (1 / 2.4) - 0.055 : 12.92 * c);
+  // How far the shaded colour is from grey, as it is shown: 0 is a grey, 1 a pure hue.
+  const hue = (hex) => {
+    const rgb = [1, 3, 5].map((k, i) => enc(lin(parseInt(hex.slice(k, k + 2), 16) / 255) * shade[i]));
+    return (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb);
+  };
+  const F = L.flavours["hand-of-yhwh"];
+  for (const hex of [...F.roofs, ...Object.values(F.quarters).flat()]) assert.ok(hue(hex) > 0.2, `${hex} in shade keeps a colour (${hue(hex).toFixed(2)})`);
+  // The measure tells them apart: sand and cream walls fall to grey.
+  for (const hex of ["#c9b08a", "#e0d8c8", "#f3e0b0"]) assert.ok(hue(hex) < 0.2, `${hex} is a grey in shade`);
+});
+
 // ---- Each universe's kit (roofs, trees, lamps, cars) ---------------------------
 const universes = ["rocketsheep", "cartoonsheep", "hand-of-yhwh", "real-sheep"];
 const shaped = L.roofKinds.filter((k) => k !== "flat");
@@ -1770,14 +1793,15 @@ test("a pilot sits in a car as its universe builds its pilots: a round sheep on 
       if (cab.bench + h * 0.62 > cab.ceiling - S.headroom) assert.ok(near(head, cab.ceiling - S.headroom), `${kit} ${h}: as high as the roof lets it`);
       else assert.equal(f.y, cab.bench);
     }
-  // The box of a model does not say how it is built: Hand of YHWH's Party is a
-  // round sheep twice as tall as wide, The Real Sheep's Puddle a half-human
-  // pilot less than 1.8 times as tall as wide. The universe's kit says.
-  const party = { w: 0.682, h: 1.383 }, puddle = { w: 0.665, h: 1.173 };
-  assert.equal(L.seatFit(party, cabs.wagon, 0.62).upright, false);
-  assert.equal(L.seatFit(party, cabs.wagon, 0.62).scale, 0.62);
-  assert.equal(L.seatFit(puddle, cabs.pickup, 0.62, true).upright, true);
-  assert.ok(L.seatFit(puddle, cabs.pickup, 0.62, true).scale > 0.7, "not a doll");
+  // The box of a model does not say how it is built: one of Hand of YHWH's
+  // round sheep is over twice as tall as wide (0.70 by 1.49 m), one of The
+  // Real Sheep's half-human pilots 1.6 times (0.69 by 1.10 m). The universe's
+  // kit says.
+  const tall = { w: 0.701, h: 1.493 }, stout = { w: 0.691, h: 1.101 };
+  assert.equal(L.seatFit(tall, cabs.wagon, 0.62).upright, false);
+  assert.equal(L.seatFit(tall, cabs.wagon, 0.62).scale, 0.62);
+  assert.equal(L.seatFit(stout, cabs.pickup, 0.62, true).upright, true);
+  assert.ok(L.seatFit(stout, cabs.pickup, 0.62, true).scale > 0.7, "not a doll");
   // The Real Sheep's half-human pilot is 0.43 m wide and 1.11 m tall: full size
   // in that universe's pickup, 0.4 of its height below the bench.
   const half = { w: 0.43, h: 1.11 };
