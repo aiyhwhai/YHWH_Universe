@@ -504,6 +504,82 @@ html[data-universe="hand-of-yhwh"] {
 [data-universe="hand-of-yhwh"] #play .lyraUi .templeControls [data-cmd="tool"] {
   background: #55e6a9;
 }
+/* The Star Festival's games (the surf, the snowboard, Echo Bloom and Nova
+   Bounce) bring the riding HUD of the classic game with them, and its sheet
+   loads after this one: the same boxes, met under the HUD's own name. */
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD :is(.raceBar, .rideScore, .phrasePips) {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .raceBar :is(.charm, i) {
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD :is(.raceBar, .rideScore) small {
+  color: #45425c;
+  font-family: var(--body);
+  font-weight: 700;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .raceBar strong {
+  color: #c4152f;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .raceBar > div {
+  height: 6px;
+  background: #0f0d1826;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .raceBar em {
+  background: #1b50d8;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .racePrompt:not(:empty) {
+  background: #ffd91a;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #0f0d18;
+  text-shadow: none;
+}
+/* (In Fleecefall the score box has no margin of its own: it stands in line with the caption.) */
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .rideScore {
+  left: max(12px, env(safe-area-inset-left));
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .rideScore span {
+  color: #0f0d18;
+  background: linear-gradient(to top, #ffd91a var(--link), #fff3a6 var(--link));
+  border: 2px solid #0f0d18;
+  border-radius: 2px;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .rideScore div {
+  height: 8px;
+  border-radius: 2px;
+  background: #2b2842;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .rideScore em {
+  background: #e8203a;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .moveCall:not(:empty) {
+  color: #ffd91a;
+  letter-spacing: 0.03em;
+  -webkit-text-stroke: 0.14em #0f0d18;
+  text-shadow: 0.06em 0.06em 0 #0f0d18, 0.1em 0.1em 0 #e8203a;
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .moveCall.lost {
+  color: #ff9db0;
+  text-shadow: 0.06em 0.06em 0 #0f0d18;
+}
+/* Echo Bloom's four petals keep their own colours, as a band along the foot of a box. */
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .petals button {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 4px solid #0f0d18;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #0f0d18, inset 0 -0.42em 0 var(--note);
+}
+[data-universe="hand-of-yhwh"] #play .festivalUi #eventHUD .petals button.lit {
+  background: var(--note);
+  box-shadow: 4px 4px 0 #0f0d18;
+}
 /* Touch: the stick and the two buttons, inked. */
 [data-universe="hand-of-yhwh"] #stick {
   background: #fffdf64d;

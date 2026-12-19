@@ -34,7 +34,7 @@ vec3 ffShadeOf(vec3 c, vec3 k){ vec3 s = c * k; float l = dot(s, vec3(0.299, 0.5
 `;
 
 export function createLook({ phone, reducedMotion, universe }) {
-  useStyleSheet(new URL("./look.css?v=122f776d9507", import.meta.url).href, universe.id);
+  useStyleSheet(new URL("./look.css?v=fa2ab4818c60", import.meta.url).href, universe.id);
   const shared = {
     uDeferred: { value: 0 },
     uShade: { value: new T.Vector3(...SHADE) },

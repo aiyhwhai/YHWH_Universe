@@ -36,7 +36,7 @@ export const universes = Object.freeze([
     style: N_("Hand-drawn anime"),
     blurb: N_("Bold ink lines, flat cel colour and halftone dots, with speed lines when you fly. An anime drawn by hand on a comic page."),
     card: "../assets/fleecefall/universes/cards/hand-of-yhwh.webp",
-    load: () => import("../universes/hand-of-yhwh/look.js?v=06453408bbd2"),
+    load: () => import("../universes/hand-of-yhwh/look.js?v=ca5f107d5e8b"),
   }),
   Object.freeze({
     id: "real-sheep",
