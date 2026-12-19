@@ -596,26 +596,33 @@ Read a list with the picture beside it: an overlap no camera can reach (the
 back of a star against its plate) does no harm. What the two find in all 101
 pilots today (19 December 2026):
 
-- Game models: Morel's open book. Its brass corners lie in the plane of the
-  cover (208.5 cm²) and flicker between brass and brown up close. It is so
-  in his builder (`acc_spellbook`), so the stills list it too; his portrait
-  shows the cover there. It is to be fixed in the builder and exported
-  again. Pepper's check squares share their ledges (27.25 cm² in black and
-  white, strips 8 mm deep, too small to see). Nothing else over 0.05 cm².
-- Stills, two materials: besides those two, Rally's three headband stripes
+- Game models: Pepper's check squares share their ledges (27.25 cm² in
+  black and white, strips 8 mm deep, too small to see). Nothing else over
+  0.05 cm². The check's first find was Morel's open book: its brass corners
+  lay in the plane of the cover (208.5 cm², and 38 in the phone copy) and
+  flickered between brass and brown up close, and his portrait showed no
+  brass there at all. It was so in his builder (`acc_spellbook`). The
+  corners now wrap the board, 3 mm proud of it, and his model was exported
+  again: the picture below shows two of them in the game's renderer, before
+  and after. His moth's hind wings, which lay in the plane of the fore
+  wings (42 cm² of one material over itself, stills only), sit 4 mm under
+  them now.
+- Stills, two materials: besides Pepper's, Rally's three headband stripes
   overlap their neighbours by a strip under 3 mm (304 cm² round the whole
   band), and the bright cores of the lightning bolts of Jolt (41 cm²) and
   GodSheep (14 cm²) lie in the faces of the bolts. Their portraits, from the
   artist's card, are clean.
 - Stills, one material over itself: Weaver's star chains (75 cm²) and cape
-  trim (26), Morel's moth (42), Solstice's skate laces (29) and snowflake
-  pin (14), Bram's medallion star (20, its back, against the disc), Aureus's
-  cape trim (17), Goldgod's pixel shades (16), Riff's guitar (14, its back,
-  against his body), Flicker's wing veins (13), Mochi's flower (4), and
-  about thirty more under 3 cm² (the seam of a sash or a belt, tools in a
-  pocket). The card draws these clean; a processor may shade one face by the
-  other, as it did with the notes. Give such a prop a real step when its
-  builder is next changed, and render its portrait again.
+  trim (26), Solstice's skate laces (29) and snowflake pin (14), Bram's
+  medallion star (20, its back, against the disc), Aureus's cape trim (17),
+  Goldgod's pixel shades (16), Riff's guitar (14, its back, against his
+  body), Flicker's wing veins (13), Mochi's flower (4), and about thirty
+  more under 3 cm² (the seam of a sash or a belt, tools in a pocket). The
+  card draws these clean; a processor may shade one face by the other, as
+  it did with the notes. Give such a prop a real step when its builder is
+  next changed, and render its portrait again.
+
+![The brass corners of Morel's book in the game's renderer: flickering stripes where corner and cover share a plane, and clean brass once the corner stands proud](../../../docs/fleecefall/style/faces-in-one-plane.jpg)
 
 The older game models' eyes are a different fault, which this check does not
 look for: there the iris and the pupil are curved caps that slimming pressed

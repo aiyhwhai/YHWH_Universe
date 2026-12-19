@@ -2122,9 +2122,13 @@ def acc_spellbook(ctx, hand='R', cover='#8A4A22', page='#FFF3D6', gold='#E8A81E'
         # the board under this leaf of pages
         c_prism(cb, [(0.0, -Hh*0.5 - 0.022), (W + 0.022, -Hh*0.5 - 0.022), (W + 0.022, Hh*0.5 + 0.022), (0.0, Hh*0.5 + 0.022)], 0.016,
                 C - Nn*0.040, Wd*q, A, Nn)
+        # A corner wraps the board: it stands 3 mm proud of it on the page side and round the two
+        # outer edges (and 6 mm underneath, as it always did). Flush with the board there, its
+        # faces lay in the board's, 208 cm2 in all, and gold and leather flickered up close in
+        # the game.
         for (cu, cv) in ((W + 0.022, -Hh*0.5 - 0.022), (W + 0.022, Hh*0.5 + 0.022)):
             sv = 1.0 if cv > 0 else -1.0
-            c_prism(gb, [(cu, cv), (cu - 0.075, cv), (cu, cv - sv*0.075)], 0.022, C - Nn*0.043, Wd*q, A, Nn)
+            c_prism(gb, [(cu + 0.003, cv + sv*0.003), (cu - 0.075, cv + sv*0.003), (cu + 0.003, cv - sv*0.075)], 0.025, C - Nn*0.0415, Wd*q, A, Nn)
     f2_sweep(cb, [C - A*(Hh*0.5 + 0.022) - Nn*0.032, C + A*(Hh*0.5 + 0.022) - Nn*0.032], [0.030, 0.030], ring=12, closed=False, caps=True)
     f2_superell(kb, C - A*(Hh*0.5 + 0.030) - Nn*0.030, A, Wd, Nn, (0.020, 0.036, 0.036), e=(1.0, 1.0, 1.0), seg=16, rings=10)
     add_torus(gb, c_frame_m4(C - A*(Hh*0.5 + 0.026) - Nn*0.030, A, Wd), 0.040, 0.012, 20, 6)
@@ -2164,10 +2168,14 @@ def acc_glow_moth(ctx, hand='L', color='#3FF2C8', body='#F4FFFB', size=0.19, at=
     Zv = Vector((0, 0, 1)); Vv = (Zv - Nn*Zv.dot(Nn)).normalized(); Uu = Vv.cross(Nn).normalized()
     wb = bmesh.new(); bb = bmesh.new(); sb = bmesh.new()
     for q in (1, -1):
-        for (ang, L, Wd) in ((0.55, 1.00, 0.62), (-0.55, 0.70, 0.64)):
+        # A side's two wings lie in one plane (each is spanned by its own D and by Vv, and the
+        # two D differ only along Vv), so the hind wing sits 4 mm under the fore wing: at one
+        # height their faces shared a plane where the wings overlap.
+        for (ang, L, Wd, under) in ((0.55, 1.00, 0.62, 0.0), (-0.55, 0.70, 0.64, 0.004)):
             D = (Uu*(q*math.cos(ang)) + Vv*math.sin(ang) + Nn*0.22).normalized()
             S = (Vv - D*Vv.dot(D)).normalized()
-            ga_prism_m(wb, ga_leaf_poly(L=L*size, W=Wd*L*size, n=18), 0.006, C + D*(size*0.05), D, S, D.cross(S).normalized(), mi=0)
+            Nw = D.cross(S).normalized()
+            ga_prism_m(wb, ga_leaf_poly(L=L*size, W=Wd*L*size, n=18), 0.006, C + D*(size*0.05) - Nw*(under if Nw.dot(Nn) > 0 else -under), D, S, Nw, mi=0)
         tip = C + Vv*(size*0.36) + Uu*(q*size*0.30) + Nn*0.02
         f2_sweep(bb, catmull_open([C + Vv*(size*0.20), C + Vv*(size*0.32) + Uu*(q*size*0.12), tip], 5), [0.006]*11, ring=6, closed=False, caps=True)
         bmesh.ops.create_uvsphere(bb, u_segments=8, v_segments=6, radius=0.012, matrix=Matrix.Translation(tip))
