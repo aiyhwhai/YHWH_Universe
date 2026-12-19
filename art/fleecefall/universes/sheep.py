@@ -50,7 +50,7 @@ def horn_tube(S, name, colour, pts, radius, cls="horn", sides=12, res=8, stripe=
 def grow_horns(S, C, A, P, ram, u, cls="horn", sides=12, res=8):
     """The pilot's horns, as its look names them: a ram's curl (ram(side, size)
     gives the universe's own path and radius), big, small and swept, nubs, a
-    flat shell spiral, or a Jacob sheep's four. None when the look names none.
+    flat shell spiral, a bull's sweep, or a Jacob sheep's four. None when the look names none.
     u is the head's size against CartoonSheep's."""
     kind = C.get("horns", True)
     if not kind or C["look"] in ("flare", "storm", "coral", "bat", "astro"):
@@ -77,6 +77,9 @@ def grow_horns(S, C, A, P, ram, u, cls="horn", sides=12, res=8):
                 r = 0.25 * (1 - 0.86 * t) * u
                 pts.append(c + V(s * (0.07 * t - 0.03) * u, -math.cos(ang) * r, math.sin(ang) * r))
             jobs.append((pts, lambda t: (0.088 * (1 - t) ** 0.8 + 0.02) * u))
+        elif kind == "bull":
+            # Out to the side, then up to a point.
+            jobs.append(([q(0, 0, -0.03), q(0.15, 0.0, 0.03), q(0.29, -0.01, 0.13), q(0.36, -0.03, 0.31), q(0.32, -0.05, 0.47)], lambda t: (0.075 * (1 - t) ** 0.85 + 0.012) * u))
         elif kind == "four":
             jobs.append(([q(0, 0, -0.03), q(0.05, 0.0, 0.2), q(0.13, 0.03, 0.37)], lambda t: (0.06 * (1 - t) + 0.012) * u))
             jobs.append(([q(0.12, 0.03, -0.08), q(0.28, 0.04, -0.03), q(0.36, 0.05, -0.17), q(0.3, 0.0, -0.3)], lambda t: (0.055 * (1 - t) + 0.012) * u))

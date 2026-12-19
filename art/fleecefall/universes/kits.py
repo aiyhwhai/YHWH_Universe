@@ -105,6 +105,8 @@ class CartoonKit(Kit):
         h = self.col(h, cls)
         if cls == "glass":
             return mat(f"CS glass {h}", h, rough=0.05, alpha=0.28, kind="glass")
+        if cls == "mist":
+            return mat(f"CS mist {h}", h, rough=0.9, alpha=0.55, kind="glass")
         if cls in ("glow", "shine"):
             return mat(f"CS {cls} {h}", h, rough=0.3, emit=h, emit_s=2.0 if cls == "glow" else 1.0, kind=cls)
         if cls == "metal":
@@ -149,6 +151,8 @@ class HandKit(Kit):
         if cls == "bubble":
             # A bubble round the whole head: a wash thin enough to see the face through.
             return mat(f"HY bubble {h}", h, rough=0.4, alpha=0.16, kind="glass")
+        if cls == "mist":
+            return mat(f"HY mist {h}", h, rough=1.0, alpha=0.5, kind="glass")
         if cls in ("glow",):
             return mat(f"HY glow {h}", h, rough=1.0, emit=h, emit_s=1.2, kind="glow")
         return mat(f"HY {cls} {h}", h, rough=0.95, kind=cls)
@@ -219,6 +223,7 @@ class RealKit(Kit):
             "paint": dict(rough=0.4, coat=0.4),
             "rubber": dict(rough=0.8),
             "ice": dict(rough=0.08, alpha=0.6),
+            "mist": dict(rough=1.0, alpha=0.45),
             "crystal": dict(rough=0.06, alpha=0.75, coat=1.0),
         }
         if cls in ("glow", "shine"):
