@@ -31,7 +31,7 @@ import { sheepLooks, make } from "./models.js?v=1eea3ae24252";
 import { pilotGroups, earnText } from "./pilots.js?v=e9c741fa0326";
 import { games, districts, destinations, economy, ranks, tierNames, vehicleNames, pieces, growth, islandRadius, rebuiltGames } from "./data.js?v=25e6fcd8e395";
 import { syncClassic, has, flag, ff, takeTuft, finishTutorial, districtRank, nextRank, medalsIn, islandValue, nextGrowth, districtPoints, growIsland } from "./rules.js?v=11416bd45a5e";
-import { universes, universeById, chosenUniverse, chooseUniverse, loadLook } from "./universe.js?v=5b548bd25f8f";
+import { universes, universeById, chosenUniverse, chooseUniverse, loadLook } from "./universe.js?v=577acb607798";
 import { ARSEUS, decrees, currentDecree, validDecree, saying } from "./arseus.js?v=a5805259511a";
 
 const params = new URLSearchParams(location.search);

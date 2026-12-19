@@ -34,7 +34,7 @@ vec3 ffShadeOf(vec3 c, vec3 k){ vec3 s = c * k; float l = dot(s, vec3(0.299, 0.5
 `;
 
 export function createLook({ phone, reducedMotion, universe }) {
-  useStyleSheet(new URL("./look.css?v=0daab519945c", import.meta.url).href, universe.id);
+  useStyleSheet(new URL("./look.css?v=122f776d9507", import.meta.url).href, universe.id);
   const shared = {
     uDeferred: { value: 0 },
     uShade: { value: new T.Vector3(...SHADE) },
@@ -365,24 +365,37 @@ export function createLook({ phone, reducedMotion, universe }) {
   });
   keep(skyPaint);
 
-  // How fast the view travels, for the focus lines: the point the camera
-  // looks at, some nine metres ahead of it, so that swinging the camera round
-  // a sheep that stands still draws none.
-  const eye = new T.Vector3(), ahead = new T.Vector3(), was = new T.Vector3();
-  let lastTime = 0, rush = 0, lastCamera = null;
+  // How fast the view travels, for the focus lines. Two points are followed:
+  // the camera, and the point it looks at some nine metres ahead. Travel
+  // moves both. Swinging the camera round a sheep that stands still moves
+  // only the first, and a camera that turns where it stands, or lags and
+  // catches up, moves mostly the second: so the slower of the two is the
+  // speed, taken over a few frames. A leap of the camera (a cut, a respawn)
+  // is no speed at all.
+  const eye = new T.Vector3(), ahead = new T.Vector3(), aim = new T.Vector3(), wasEye = new T.Vector3(), wasAim = new T.Vector3();
+  let lastTime = 0, pace = 0, rush = 0, lastCamera = null;
   function travel(camera, time) {
     camera.getWorldPosition(eye);
     camera.getWorldDirection(ahead);
-    eye.addScaledVector(ahead, 9);
+    aim.copy(eye).addScaledVector(ahead, 9);
     const dt = time - lastTime;
+    const step = Math.min(0.05, Math.max(dt, 0.016));
     let speed = 0;
-    if (camera === lastCamera && dt > 0.001 && dt < 0.2) speed = eye.distanceTo(was) / dt;
-    was.copy(eye);
+    if (camera === lastCamera && dt > 0.001 && dt < 0.2) {
+      const a = eye.distanceTo(wasEye), b = aim.distanceTo(wasAim);
+      if (Math.max(a, b) < 12) speed = Math.min(a, b) / dt;
+      else pace = 0;
+    } else pace = 0;
+    wasEye.copy(eye);
+    wasAim.copy(aim);
     lastTime = time;
     lastCamera = camera;
-    // A walk draws none, a run a few, a dive or a race all of them.
-    const want = reducedMotion ? 0 : Math.max(0, Math.min(1, (speed - 7.6) / 7));
-    rush += (want - rush) * Math.min(1, (want > rush ? 6 : 3) * Math.max(dt, 0.016));
+    pace += (speed - pace) * Math.min(1, 7 * step);
+    // A walk (6.4 m/s) draws none and a sprint (9.2) a few, from the
+    // corners; a car in town or a fall draws those and little more, and only
+    // real speed, a race or a long dive, fills the edge of the frame.
+    const want = reducedMotion ? 0 : pace < 16 ? 0.35 * Math.max(0, (pace - 7.6) / 8.4) : 0.35 + 0.65 * Math.min(1, (pace - 16) / 29);
+    rush += (want - rush) * Math.min(1, (want > rush ? 6 : 3) * step);
     if (!(rush > 0.004)) rush = 0;
     return rush;
   }
