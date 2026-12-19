@@ -1222,7 +1222,7 @@ async function start() {
   Object.assign(actions, social.actions);
   // F5, F6, G2, L4 and Loomworks load on first use (K2 keeps first play small).
   let together = null;
-  const loadTogether = () => (together ??= import("./together.js?v=96381e3c4a99").then((m) => m.createTogether(ctx)));
+  const loadTogether = () => (together ??= import("./together.js?v=1cd566aa08cf").then((m) => m.createTogether(ctx)));
   for (const a of togetherActions)
     actions[a] = (b) => {
       if (map.open) ctx.closeMap();
