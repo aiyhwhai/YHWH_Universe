@@ -5,8 +5,8 @@
 // gamepad controls, the medal ladder and the finish claim.
 import { adventure, capersStep, chapters } from "../../src/capers.js?v=3b8a0a09c258";
 import { capersView } from "../../src/capers-view.js?v=f101e47f2bd9";
-import { sheep, group } from "./classic-sheep.js?v=38dc8a9fefa5";
-import { skyDome, starField } from "./engine.js?v=85c94c8fea74";
+import { sheep, group } from "./classic-sheep.js?v=38c2a787e309";
+import { skyDome, starField } from "./engine.js?v=fbb3de66d39a";
 import { capersTier } from "./play-events.js?v=fe3cecd66e64";
 import { t, N_ } from "./strings.js?v=410b006c0d88";
 
@@ -14,7 +14,7 @@ const cues = { flag: N_("Checkpoint!"), shield: N_("Star shield!"), respawn: N_(
 const sounds = { jump: "tick", pack: "go", spring: "go", flag: "win", spark: "gate", shield: "win", bounce: "hit", respawn: "miss", block: "hit" };
 
 export async function create(api, start) {
-  if (start.hop) return (await import("./game-hop.js?v=955b0d7bd500")).create(api, start);
+  if (start.hop) return (await import("./game-hop.js?v=0fc19b14df76")).create(api, start);
   const { T, control } = api;
   const level = chapters[start.chapter];
   const scene = new T.Scene();

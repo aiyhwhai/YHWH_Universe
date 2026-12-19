@@ -17,7 +17,7 @@
 // frame passes it to the activity feed (src/activity-feed.js) with the run's
 // start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
-import { T, make } from "./models.js?v=1eea3ae24252";
+import { T, make } from "./models.js?v=97fbca2bf0bf";
 import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=c42bff08888d";
 import { N_ } from "./strings.js?v=410b006c0d88";
 import { sfx } from "./audio.js?v=655bde5407ca";
@@ -34,18 +34,18 @@ import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
   "fleece-speed": () => import("./game-speed.js?v=af5c59304dae"),
-  "cloud-court": () => import("./game-court.js?v=6d42bd6def35"),
-  "comet-wing": () => import("./game-wing.js?v=a28a8f847430"),
+  "cloud-court": () => import("./game-court.js?v=2e4445ab6bcd"),
+  "comet-wing": () => import("./game-wing.js?v=4f05cdffa13c"),
   "lyras-lantern": () => import("./game-lyra.js?v=b72755375e65"),
-  "sunbreak-surf": () => import("./game-festival.js?v=7abf66cbf340"),
-  "snowboard-downhill": () => import("./game-festival.js?v=7abf66cbf340"),
-  "wild-flock": () => import("./game-wild.js?v=87544e80493e"),
-  "comet-capers": () => import("./game-capers.js?v=c900c36a70c0"),
-  "rocket-circuit": () => import("./game-circuit.js?v=0284b3398342"),
-  "ring-rally": () => import("./game-sky.js?v=e8614f2ff7d3"),
-  "sky-mail": () => import("./game-sky.js?v=e8614f2ff7d3"),
-  "comet-chase": () => import("./game-sky.js?v=e8614f2ff7d3"),
-  lowfold: () => import("./game-lowfold.js?v=d4c44bbc42aa"),
+  "sunbreak-surf": () => import("./game-festival.js?v=05a77b46a5c9"),
+  "snowboard-downhill": () => import("./game-festival.js?v=05a77b46a5c9"),
+  "wild-flock": () => import("./game-wild.js?v=79405e155ca0"),
+  "comet-capers": () => import("./game-capers.js?v=2131d4efb838"),
+  "rocket-circuit": () => import("./game-circuit.js?v=7bdd53ae84d2"),
+  "ring-rally": () => import("./game-sky.js?v=3f26bed66b0e"),
+  "sky-mail": () => import("./game-sky.js?v=3f26bed66b0e"),
+  "comet-chase": () => import("./game-sky.js?v=3f26bed66b0e"),
+  lowfold: () => import("./game-lowfold.js?v=dd9a2a07b106"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 

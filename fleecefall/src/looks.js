@@ -5,7 +5,7 @@
 // GLB swap (only the placeholder's own children are replaced). The Blender art
 // pack can replace any of them later by model name, `ff.part.<slot>.<id>`.
 import * as T from "../../assets/three.module.min.js?v=f7cee3c75334";
-import { mat } from "./models.js?v=1eea3ae24252";
+import { mat } from "./models.js?v=97fbca2bf0bf";
 
 // Colours of each part, also used for the shop's swatches.
 export const partColors = Object.freeze({

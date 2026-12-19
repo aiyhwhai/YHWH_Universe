@@ -28,8 +28,8 @@ import {
 } from "./lowfold-data.js?v=4bc04a819f41";
 import { bellStamps } from "./lowfold-bells.js?v=15c906054d35";
 import { title as taleTitle, cast, jobs as taleJobs, state as taleState, jobOpen, verdict, hello, taunts, grumble, fares as fareLines, stitches, twin } from "./lowfold-story.js?v=7eba679a00ca";
-import { label, dispose as release, swishTail } from "./models.js?v=1eea3ae24252";
-import { wearOutfit, partColors } from "./looks.js?v=e17ce6bd529e";
+import { label, dispose as release, swishTail } from "./models.js?v=97fbca2bf0bf";
+import { wearOutfit, partColors } from "./looks.js?v=2d534a280065";
 import { t } from "./strings.js?v=410b006c0d88";
 
 // Brimstone Mill's red: its walls, its vans, its dot on the map.
