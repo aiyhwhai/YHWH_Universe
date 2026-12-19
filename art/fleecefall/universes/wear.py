@@ -92,6 +92,8 @@ class Dresser:
         d.over = []                  # cloth the pack must clear
         d.thick = {"cartoon": 0.03, "hand": 0.02, "real": 0.012}[style]
         d.nf = 0                     # rows in the chest dome of the last four-legged garment cut
+        d.wob = None                 # how the last cloth sewn wobbles (Hand of YHWH)
+        d.tip = None                 # the wet end of a giant brush, for the stroke it has just made
 
     # ---- colours ------------------------------------------------------------
     def col(d, c, default=None, i=0):
@@ -144,6 +146,57 @@ class Dresser:
             bm.faces.new((back, rim[(i + 1) % 10], rim[i]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         return [d.S.finish(mesh_obj(d.S._name(name), bm, d.S.material(colour, cls), smooth=False), cls)]
+
+    def _flat(d, name, colour, cls, rings, c, axis, turn, thick):
+        """A flat shape facing along axis, cut from rings of (x, y) points
+        that share their first and last point (a crescent) or close on
+        themselves (a flower's outline round its middle)."""
+        a = axis.normalized()
+        e1 = a.cross(V(0, 0, 1))
+        e1 = e1.normalized() if e1.length > 1e-4 else V(1, 0, 0)
+        e2 = e1.cross(a)
+        if turn:
+            e1, e2 = e1 * math.cos(turn) + e2 * math.sin(turn), e2 * math.cos(turn) - e1 * math.sin(turn)
+        bm = bmesh.new()
+        c = Vector(c)
+        outer, inner = ([bm.verts.new(c + e1 * x + e2 * y) for x, y in ring] for ring in rings)
+        n = len(outer)
+        for i in range(n - 1):
+            vs = [outer[i], outer[i + 1], inner[i + 1], inner[i]]
+            vs = [v for k, v in enumerate(vs) if v not in vs[:k]]
+            if len(vs) >= 3:
+                try:
+                    bm.faces.new(vs)
+                except ValueError:
+                    pass
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        o = mesh_obj(d.S._name(name), bm, d.S.material(colour, cls), smooth=False)
+        mod(o, "SOLIDIFY", thickness=thick, offset=0.0)
+        apply(o)
+        return d.S.finish(o, cls, 0.5)
+
+    def crescent(d, name, colour, c, r, axis, turn=0.0, cls="glow"):
+        """A crescent moon lying flat, facing along axis."""
+        n, th, k = 9, 0.9, 0.4
+        r2 = math.hypot(math.cos(th) - k, math.sin(th))
+        th2 = math.atan2(math.sin(th), math.cos(th) - k)
+        outer = [(r * math.cos(t), r * math.sin(t)) for t in (th + (math.tau - 2 * th) * i / (n - 1) for i in range(n))]
+        inner = [(r * (k + r2 * math.cos(t)), r * r2 * math.sin(t)) for t in (th2 + (math.tau - 2 * th2) * i / (n - 1) for i in range(n))]
+        inner[0], inner[-1] = outer[0], outer[-1]
+        return d._flat(name, colour, cls, (outer, inner), c, axis, turn, r * 0.16)
+
+    def rosette(d, name, colour, c, r, axis, petals=5, cls="paint"):
+        """A flat flower of round petals, facing along axis."""
+        n = petals * 4
+        outer = []
+        for i in range(n + 1):
+            k = i % 4
+            rr = r * (0.52 if k == 0 else (0.93 if k in (1, 3) else 1.0))
+            t = math.pi / 2 + i * math.tau / n
+            outer.append((rr * math.cos(t), rr * math.sin(t)))
+        inner = [(0.0, 0.0)] * (n + 1)
+        return d._flat(name, colour, cls, (outer, inner), c, axis, 0.0, r * 0.14)
 
     def blade(d, name, colour, base, tip, width, cls="plastic", flat=None, thick=0.18):
         """A leaf cut from eight flat faces (a scale, a feather's barb): for
@@ -219,6 +272,22 @@ class Dresser:
         """The face's front surface at (x, z): its y."""
         p, n = hit_any(d.faces, (x, d.H.y - 3, z), (0, 1, 0), 6)
         return p.y if p else d.A["fy"]
+
+    def face_at(d, x, z):
+        """The face's front surface at (x, z), and its normal there."""
+        p, n = hit_any(d.faces, (x, d.H.y - 3, z), (0, 1, 0), 6)
+        if p is None:
+            return V(x, d.A["fy"], z), V(0, -1, 0)
+        return p, n
+
+    def lie(d, n, turn=0.0):
+        """How a flat thing lies on a surface whose normal is n: its thin
+        side (local y) into the surface, its length (local z) up it, turned
+        by `turn` on the surface."""
+        z = V(0, 0, 1) - n * n.z
+        z = z.normalized() if z.length > 1e-4 else V(0, 1, 0)
+        x = n.cross(z) * -1
+        return (Matrix((x, -n, z)).transposed() @ Matrix.Rotation(turn, 3, "Y")).to_euler()
 
     def face_patch(d, name, colour, axis, au, av=None, cls="skin"):
         """A marking on the face: the face's own shape a hair larger, cut to
@@ -348,7 +417,7 @@ class Dresser:
         d.over.append(o)
         return o
 
-    def limbs(d, colour, arms="long", legs=None, cuff=None):
+    def limbs(d, colour, arms="long", legs=None, cuff=None, cls="fabric"):
         """Sleeves and trouser legs for a garment. Upright: arms 'long',
         'short' or None, legs 'long', 'short' or None. On four legs the front
         pair wear the sleeves and the back pair the trousers."""
@@ -362,8 +431,8 @@ class Dresser:
                     pts += [elb, wri + (elb - wri) * 0.2]
                     rad += [0.082, 0.07]
                 if arms:
-                    d.sleeve("sleeve", colour, pts, lambda t, rad=rad: rad[min(len(rad) - 1, int(t * (len(rad) - 1) + 0.5))])
-                    d.body.append(d.S.torus("cuff", cuff, pts[-1], rad[-1] * 0.98, 0.014, rot=(pts[-1] - pts[-2]).to_track_quat("Z", "Y").to_euler(), cls="fabric", seg=14, ring=5))
+                    d.sleeve("sleeve", colour, pts, lambda t, rad=rad: rad[min(len(rad) - 1, int(t * (len(rad) - 1) + 0.5))], cls=cls)
+                    d.body.append(d.S.torus("cuff", cuff, pts[-1], rad[-1] * 0.98, 0.014, rot=(pts[-1] - pts[-2]).to_track_quat("Z", "Y").to_euler(), cls=cls, seg=14, ring=5))
             for (kn, an), (c0, r0) in zip(d.A["shins"], d.A["thighs"]):
                 if not legs:
                     break
@@ -372,8 +441,8 @@ class Dresser:
                 if legs == "long":
                     pts += [kn + (an - kn) * 0.55, an + V(0, 0, 0.06)]
                     rad += [0.082, 0.072]
-                d.sleeve("trouser", colour, pts, lambda t, rad=rad: rad[min(len(rad) - 1, int(t * (len(rad) - 1) + 0.5))], sides=11)
-                d.body.append(d.S.torus("cuff", cuff, pts[-1], rad[-1] * 0.98, 0.014, cls="fabric", seg=14, ring=5))
+                d.sleeve("trouser", colour, pts, lambda t, rad=rad: rad[min(len(rad) - 1, int(t * (len(rad) - 1) + 0.5))], cls=cls, sides=11)
+                d.body.append(d.S.torus("cuff", cuff, pts[-1], rad[-1] * 0.98, 0.014, cls=cls, seg=14, ring=5))
             return
         L = d.A.get("legs4", [])
         for i, leg in enumerate(L):
@@ -390,15 +459,46 @@ class Dresser:
                 # A bent stick leg: follow it.
                 path = [pts[0], pts[0] + (pts[1] - pts[0]) * min(1.0, t1 * 2)] + ([pts[1] + (pts[2] - pts[1]) * (t1 * 2 - 1)] if t1 > 0.5 else [])
             rr = r * 1.22 + 0.012
-            d.sleeve("legsleeve", colour, path, rr, sides=10)
-            d.body.append(d.S.torus("cuff", cuff, path[-1], rr * 1.0, 0.016 * d.f, rot=(path[-1] - path[-2]).to_track_quat("Z", "Y").to_euler(), cls="fabric", seg=14, ring=5))
+            d.sleeve("legsleeve", colour, path, rr, cls=cls, sides=10)
+            d.body.append(d.S.torus("cuff", cuff, path[-1], rr * 1.0, 0.016 * d.f, rot=(path[-1] - path[-2]).to_track_quat("Z", "Y").to_euler(), cls=cls, seg=14, ring=5))
 
     def sew(d, name, fn, nu, nv, colour_at, cls="fabric", to=None):
         wob = (0.006, 2.0, d.rnd.random() * 50) if d.style == "hand" else None
         objs = cloth(d.S, name, fn, nu, nv, colour_at, d.thick, cls, wob)
         (to if to is not None else d.body).extend(objs)
         d.over.extend(objs)
+        d.wob = wob                  # how this cloth wobbles: what is sewn onto it wobbles with it
         return objs
+
+    def stamp(d, objs, spots):
+        """Where a pattern goes on cloth: each spot is (side, a, b), a ray
+        from the front ('f', at x and z), from behind ('b'), from the +x or
+        the -x side ('r', 'l', at y and z) or from above ('t', at x and y).
+        Gives the point and the way out of the cloth for each ray that lands."""
+        rays = {"f": lambda a, b: (V(a, -6, b), V(0, 1, 0)), "b": lambda a, b: (V(a, 6, b), V(0, -1, 0)), "r": lambda a, b: (V(6, a, b), V(-1, 0, 0)),
+                "l": lambda a, b: (V(-6, a, b), V(1, 0, 0)), "t": lambda a, b: (V(a, b, 6), V(0, 0, -1))}
+        out = []
+        for side, a, b in spots:
+            o, dv = rays[side](a, b)
+            p, n = hit_any(objs, o, dv, 12)
+            if p is not None:
+                out.append((p, n if n.dot(dv) < 0 else -n))
+        return out
+
+    def trim(d, name, colour, pts, r, cls="fabric", flat=None, wob=None):
+        """Trimming sewn onto cloth along pts: a cord, or with `flat` (the way
+        out of the cloth at each point) a tape of width r lying on it. It
+        wobbles with the cloth (wob), not on its own."""
+        if flat:
+            ps = [Vector(p) for p in pts]
+            near = lambda p: flat[min(range(len(ps)), key=lambda k: (ps[k] - p).length_squared)]
+            o = ribbon(d.S._name(name), d.S.material(colour, cls), ps, width=r, normal_fn=near, res=1)
+        else:
+            o = tube(d.S._name(name), d.S.material(colour, cls), pts, r, res=1, sides=5)
+        if wob:
+            jitter(o, *wob)
+        d.body.append(o)
+        return o
 
     def on_wool(d, n, zmin=0.0, back=False, front=False):
         """n points on the fleece with their normals."""
@@ -571,6 +671,8 @@ def _tall_hat(d, q):
         c = d.col(q["colour"], "#f6f4f0")
         d.head.append(d.S.cyl("chefband", c, at(0, 0, 0.3), rx * 0.66, 0.6 * rx, rot=rot, cls="fabric", seg=26))
         d.head.append(d.ball("chefpuff", c, at(0, 0, 0.85), 1, (rx * 0.9, rx * 0.9, rx * 0.5), rot, cls="fabric", fine=True))
+    elif kind == "cone" and "bent" in ctx and "waffle" not in ctx:
+        _wizard_hat(d, q, at, rot, oval)
     elif kind == "cone":
         waffle = "waffle" in ctx
         c = d.col(q["colour"], "#d9a05a" if waffle else None)
@@ -595,6 +697,11 @@ def _tall_hat(d, q):
         d.head.append(d.dome("hatcrown", c, 1.0, 1.0, 1.14))
         d.head.append(d.S.cyl("hatbrim", c, d.hp(0, 0, 0.03), rx * 1.62, 0.06 * rx, rot=rot, scale=oval, cls="fabric", seg=30))
         d.head.append(d.S.torus("hatband", shade(c, 1, 0.6), d.hp(0, 0, 0.14), rx * 0.97, 0.075 * rx, rot=rot, scale=(1, oval[1], 0.9), cls="fabric", seg=26, ring=6))
+        if "buckle" in q["mods"]:
+            # A buckle on the band, at the front.
+            bk = d.hp(0, -0.97, 0.14) + d.R @ V(0, -0.085 * rx, 0)
+            d.head.append(d.S.box("buckle", "#ffc83a", bk, (0.3 * rx, 0.05 * rx, 0.24 * rx), rot, cls="gold"))
+            d.head.append(d.S.box("buckleeye", shade(c, 1, 0.45), bk + d.R @ V(0, -0.012 * rx, 0), (0.15 * rx, 0.05 * rx, 0.11 * rx), rot, cls="fabric", bevel=0))
         if "sprig" in ctx or "feather" in ctx:
             d.head.append(d.leaf("sprig", "#5fae3a", d.hp(0.9, 0.1, 0.2), d.hp(1.2, 0.35, 1.5), 0.34 * rx))
         d.fringe()
@@ -616,6 +723,43 @@ def _tall_hat(d, q):
         d.head.append(d.S.cyl("peak", "#25222b", at(0, -0.62, 0.06), rx * 0.48, 0.05 * rx, rot=d.hrot(-0.2), scale=(1, 0.7, 1), cls="plastic", seg=18))
         d.head.append(d.fleece("plume", "#f6f4f0", at(0, -0.3, 1.4), 0.28 * rx, (1, 1, 1.5)))
     d.hat, d.hat_top = kind, 0.4
+
+
+def _wizard_hat(d, q, at, rot, oval):
+    """A wizard's hat gone soft with age: a wide brim, a tall crown that
+    bends over to one side, moons on it, a gem on its band, tassels from
+    its tip."""
+    rx = d.hatf["rx"]
+    c = d.col(q["colour"])
+    d.head.append(d.S.cyl("conebrim", shade(c, 1, 0.85), at(0, 0, 0.04), rx * 1.8, 0.07 * rx, rot=rot, scale=oval, cls="fabric", seg=28))
+    path = [at(0, 0, 0.0), at(0, 0.02, 0.72), at(-0.1, 0.1, 1.42), at(-0.48, 0.2, 1.92), at(-0.98, 0.26, 1.92), at(-1.28, 0.26, 1.62)]
+    cone = d.S.tube("cone", c, path, lambda t: rx * (1.0 * (1 - t) ** 1.15 + 0.04), cls="fabric", sides=12, res=4)
+    d.head.append(cone)
+    band = "#b5651d"
+    d.head.append(d.S.torus("hatband", band, at(0, 0, 0.17), rx * 0.99, 0.075 * rx, rot=rot, scale=(1, 1, 0.9), cls="leather", seg=26, ring=6))
+    if re.search(r"\bgem\b", d.look):
+        gp = at(0, -1.06, 0.17)
+        d.head.append(d.S.cyl("gemset", "#ffc83a", gp, 0.15 * rx, 0.05 * rx, rot=d.hrot(math.pi / 2), cls="gold", seg=10))
+        d.head.append(d.bit("gem", "#30d0c8", gp + d.R @ V(0, -0.025 * rx, 0), 0.105 * rx, (1, 0.6, 1), cls="crystal"))
+    # Moons where the crown shows them (stars, when the look names no moons).
+    moons = "moons" in q["mods"]
+    back, side = d.R @ V(0, 1, 0), d.R @ V(1, 0, 0)
+    for i, (o, dv) in enumerate(((at(0.22, -5, 0.62), back), (at(-0.3, -5, 1.2), back), (at(5, 0.1, 0.95), -side), (at(-5, -0.1, 0.55), side), (at(0.1, 5, 1.0), -back))):
+        hit, n = hit_any([cone], o, dv, 12)
+        if hit is None:
+            continue
+        n = n if n.dot(dv) < 0 else -n
+        if moons and i != 3:
+            d.head.append(d.crescent("hatmoon", "#ffd23f", hit + n * 0.022 * rx, 0.2 * rx, n, turn=0.6 + 0.9 * i, cls="gold"))
+        else:
+            d.head += d.star("hatstar", "#ffe07a", hit + n * 0.04 * rx, 0.13 * rx, cls="gold", axis=n)
+    if "tassel" in d.look:
+        tip = path[-1]
+        for k, (dx, L) in enumerate(((0.0, 0.42), (0.1, 0.27))):
+            end = tip + d.R @ V(dx * rx, 0, -L * rx)
+            d.head.append(d.S.tube("tasselcord", "#ffc83a", [tip, (tip + end) / 2 + d.R @ V(dx * 0.6 * rx, 0, 0), end], 0.016 * rx, cls="gold", sides=5, res=2))
+            d.head.append(d.S.cyl("tassel", "#ffc83a", end + d.R @ V(0, 0, -0.1 * rx), 0.06 * rx, 0.2 * rx, 0.025 * rx, rot=rot, cls="gold", seg=8))
+    d.fringe()
 
 
 @piece("crown")
@@ -1093,6 +1237,123 @@ def _fangs(d, q):
         d.head.append(d.S.cyl("fang", "#fffdf2", V(x, y, m.z - 0.035 * u), 0.03 * u, 0.1 * u, 0.002, rot=(math.pi, 0, 0), cls="plastic", seg=8))
 
 
+@piece("cheekmarks")
+def _cheekmarks(d, q):
+    """Marks painted on the cheeks: two red strokes under the outer corner of
+    each eye (clear of a mask over the muzzle), or one stroke of ink on one
+    cheek."""
+    ink = "ink" in q["clause"]
+    c = d.col(q["colour"], "#1d1a22" if ink else "#e5302a")
+    er = d.er
+    for e in d.A["eyes"]:
+        s = 1 if e.x > 0 else -1
+        if ink and s < 0:
+            continue
+        for k in ((0,) if ink else (0, 1)):
+            x, z = e.x + s * er * (1.22 - 0.1 * k), e.z - er * ((1.05 if ink else 0.72) + 0.42 * k)
+            p, n = d.face_at(x, z)
+            size = (er * 1.15, 0.01 * d.u + 0.004, er * 0.3) if ink else (er * (0.8 - 0.14 * k), 0.01 * d.u + 0.004, er * 0.22)
+            d.head.append(d.S.box("cheekmark", c, p + n * 0.002, size, d.lie(n, s * (0.95 if ink else 0.32)), cls="ink" if ink and d.style == "hand" else "skin", bevel=0))
+
+
+@piece("lashes")
+def _lashes(d, q):
+    """Long lashes: three at the outer corner of each open eye."""
+    er = d.er
+    dark = "#1a1020"
+    for e in d.A["eyes"]:
+        s = 1 if e.x > 0 else -1
+        if s in d.C.get("shut", ()):
+            continue
+        for i, th in enumerate((0.42, 0.82, 1.2)):
+            cs, sn = math.cos(th), math.sin(th)
+            if d.style == "hand":
+                # Drawn on the face in ink, from the rim of the eye.
+                pts = []
+                for k in (1.15, 1.6, 2.05):
+                    x, z = e.x + s * 0.066 * cs * k, e.z + 0.074 * sn * k
+                    p, n = d.face_at(x, z)
+                    pts.append(p + n * 0.012)
+                st = d.S.stroke("lash", pts, 0.016, on=d.A["headobj"])
+                if st:
+                    d.head.append(st)
+            elif d.style == "cartoon":
+                a = V(e.x + s * er * 0.9 * cs, e.y + er * (0.1 + 0.25 * cs), e.z + er * 1.1 * sn)
+                b = a + V(s * cs, 0.12, sn * 0.9) * er * 0.5
+                c = b + V(s * (cs + 0.5), 0.3, sn * 0.5) * er * 0.24
+                d.head.append(d.S.band("lash", dark, [a, b, c], lambda t: er * (0.085 - 0.05 * t), cls="ink", sides=5))
+            else:
+                a = e + V(s * er * 0.82 * cs, -er * 0.5 + er * 0.35 * cs, er * 0.86 * sn)
+                b = a + V(s * cs, -0.5, sn * 0.9).normalized() * er * 0.52
+                d.head.append(d.S.band("lash", "#1c1612", [a, (a + b) / 2 + V(0, 0, er * 0.05), b], lambda t: er * (0.085 - 0.05 * t), cls="wool", sides=5))
+
+
+@piece("brows")
+def _brows(d, q):
+    """Woolly brows: a bushy bar of fleece over each eye, heavier at the
+    outer end. The beard's colour when the look gives them none."""
+    beard = d.part("beard")
+    c = d.col(q["colour"] or (beard and beard["colour"]), "#f6f4f0")
+    er = d.er
+    lift = 1.36
+    if d.hat in ("cone", "widehat", "cap", "beanie", "bucket", "tricorn"):
+        # Under a brim they sit lower, on the eyes' upper rims.
+        rim = d.hp(0, -1.0, 0.0).z
+        lift = min(lift, (rim - 0.3 * er - max(e.z for e in d.A["eyes"])) / er)
+    # Spectacles on: the brows bush out over their upper rims.
+    specs = d.has("shades") and d.style != "hand"
+    gy = d.A.get("gy", d.A["fy"] - 0.03 * d.k)
+    for e in d.A["eyes"]:
+        s = 1 if e.x > 0 else -1
+        for dx, dz, r, sc in ((-0.3, 0.05, 0.34, (1.35, 0.8, 0.8)), (0.42, 0.0, 0.4, (1.5, 0.85, 0.85))):
+            x, z = e.x + s * er * dx, e.z + er * (lift + dz)
+            y = d.front(x, z) if d.style != "cartoon" else min(d.front(x, z), e.y + er * 0.5)
+            if specs:
+                y, z = min(y, gy - er * 0.05), max(z, e.z + er * 1.02)
+            o = d.bit("brow", c, V(x, y - er * 0.1, z), er * r, sc, (0, -s * 0.3, s * 0.2), cls="wool")
+            d.head.append(o)
+
+
+@piece("pearl")
+def _pearl(d, q):
+    """A pearl on the brow, between the eyes and a little above them."""
+    l, r = d.A["eyes"]
+    p, n = d.face_at(0.0, (l.z + r.z) / 2 + d.er * 0.5)
+    d.head.append(d.bit("pearl", d.col(q["colour"], "#f2ece2"), p + n * d.er * 0.08, d.er * 0.24, cls="paint"))
+
+
+@piece("earleaf")
+def _earleaf(d, q):
+    """A leaf tucked behind one ear."""
+    u = d.u
+    c = d.col(q["colour"], "#5fae3a")
+    e = d.A["ears"][1]
+    b = e + V(-0.12, 0.06, 0.06) * u
+    tip = b + V(0.2, 0.1, 0.42) * u
+    d.head.append(d.leaf("earleaf", c, b, tip, 0.24 * u, flat=V(0.2, -1, 0.1), seg=10, ring=6))
+    d.head.append(d.S.tube("earleafrib", shade(c, 1, 0.72), [b - (tip - b) * 0.12 + V(0, -0.02, 0) * u, (b + tip) / 2 + V(0, -0.035, 0) * u, tip + V(0, -0.01, 0) * u], 0.014 * u + 0.002, cls="plastic", sides=5, res=2))
+
+
+@piece("buns")
+def _buns(d, q):
+    """Two big buns of curls, one at each side on top of the head; tied
+    with a camellia each when the look says so."""
+    u = d.u
+    c = d.C.get("tuft") or d.wool
+    flower = "camellia" in d.look
+    for s in (-1, 1):
+        cen = d.hp(s * 0.95, 0.12, 1.12)
+        d.head.append(d.fleece("bun", c, cen, 0.27 * u, (1, 1, 0.92)))
+        if flower:
+            ax = (d.R @ V(s * 0.3, -0.9, -0.15)).normalized()
+            at = cen + ax * 0.25 * u + d.R @ V(-s * 0.06 * u, 0, -0.1 * u)
+            d.head.append(d.rosette("camellia", d.acc, at, 0.15 * u, ax, cls="fabric"))
+            d.head.append(d.S.cyl("camelliaheart", "#ffd23f", at + ax * 0.03 * u, 0.045 * u, 0.03 * u, rot=ax.to_track_quat("Z", "Y").to_euler(), cls="fabric", seg=8))
+            for k in (-1, 1):
+                lf = at + d.R @ V(k * 0.1 * u, 0.01 * u, -0.06 * u)
+                d.head.append(d.blade("camellialeaf", "#3f9a4a", lf, lf + d.R @ V(k * 0.17 * u, 0, -0.1 * u), 0.1 * u, flat=ax, thick=0.12))
+
+
 @piece("beard")
 def _beard(d, q):
     c = d.col(q["colour"], "#f6f4f0")
@@ -1118,7 +1379,7 @@ def _moustache(d, q):
     u = d.u
     n, m = d.A["nose"], d.A["mouth"]
     z = m.z + (n.z - m.z) * 0.45
-    handle = "handlebar" in q["ctx"]
+    handle = "handlebar" in q["ctx"] or "curled" in q["clause"]
     for s in (-1, 1):
         pts = []
         for dx, dz in ((0.01, 0.0), (0.1, -0.035), (0.21, -0.03), (0.3, 0.03), (0.33, 0.11)) if handle else ((0.01, 0.0), (0.1, -0.02), (0.2, -0.05), (0.27, -0.1)):
@@ -1172,12 +1433,37 @@ def _neck_ring(d):
 def _scarf(d, q):
     c = d.col(q["colour"])
     R, cen = _neck_ring(d)
+    long_ = "long" in re.findall(r"[a-z]+", q["clause"])
     if d.up:
         d.body.append(d.S.torus("scarf", c, cen, R, 0.045, rot=(0.12, 0, 0), cls="fabric", seg=24, ring=8))
-        d.body.append(d.S.box("scarftail", c, cen + V(0.07, -0.13, -0.17), (0.075, 0.03, 0.3), rot=(0.12, 0, 0.1), cls="fabric"))
+        if not long_:
+            d.body.append(d.S.box("scarftail", c, cen + V(0.07, -0.13, -0.17), (0.075, 0.03, 0.3), rot=(0.12, 0, 0.1), cls="fabric"))
     else:
         d.body.append(d.S.torus("scarf", c, cen, R, 0.07 * d.k + 0.02, rot=(0.25, 0, 0), cls="fabric", seg=26, ring=8))
-        d.body.append(d.S.box("scarftail", c, d.nk + V(0.14, -0.3 * d.k - 0.1, -0.3), (0.14 * d.k + 0.03, 0.04, 0.42 * d.k), rot=(0.15, 0, 0.12), cls="fabric"))
+        if not long_:
+            d.body.append(d.S.box("scarftail", c, d.nk + V(0.14, -0.3 * d.k - 0.1, -0.3), (0.14 * d.k + 0.03, 0.04, 0.42 * d.k), rot=(0.15, 0, 0.12), cls="fabric"))
+    if long_:
+        # A long scarf: its end streams out behind one shoulder, clear of the pack.
+        if d.up:
+            a0 = cen + V(0.1, 0.09, 0.0)
+            path = [a0, a0 + V(0.13, 0.14, 0.03), a0 + V(0.23, 0.33, -0.03), a0 + V(0.29, 0.55, 0.05), a0 + V(0.31, 0.78, 0.0)]
+            w, th = 0.1, 0.012
+        else:
+            a0 = cen + V(R * 0.78, R * 0.45, 0.0)
+            path = [a0, a0 + V(0.2, 0.2, 0.07) * d.f, a0 + V(0.36, 0.48, 0.0) * d.f, a0 + V(0.45, 0.8, 0.1) * d.f, a0 + V(0.5, 1.1, 0.03) * d.f]
+            w, th = 0.2 * d.k + 0.06, 0.02
+        path = catmull(path, 4)
+        m = len(path) - 1
+
+        def tail(u, v):
+            x = min(m - 1e-6, max(0.0, v * m))
+            i = int(x)
+            p = path[i] + (path[i + 1] - path[i]) * (x - i)
+            # A ribbon standing on its edge, rippling as it goes, cut to a point.
+            return p + V(0.25 * math.sin(v * 7), 0.0, 1.0) * ((u - 0.5) * w * (1 - 0.55 * v ** 3)) + V(1, 0, 0) * (0.03 * math.sin(v * 9 + u * 2) * w / 0.1)
+        d.body.append(d.S.sheet("scarftail", c, tail, 2, 12, th, cls="fabric"))
+        # The knot it streams from.
+        d.body.append(d.bit("scarfknot", shade(c, 1, 0.86), a0, (0.06 if d.up else 0.1 * d.k + 0.03), cls="fabric"))
 
 
 @piece("bowtie")
@@ -1201,11 +1487,41 @@ def _bowtie(d, q):
 def _chain(d, q):
     from sheep import chain
     pearl = "pearl" in q["ctx"] or "bead" in q["ctx"]
-    gold = "#f2ece2" if "pearl" in q["ctx"] else ("#b8763a" if "bead" in q["ctx"] else d.col(q["colour"], "#ffcf3a"))
+    beads = "bead" in q["ctx"]
+    gold = "#f2ece2" if "pearl" in q["ctx"] else (d.col(q["colour"], "#b8763a") if beads else d.col(q["colour"], "#ffcf3a"))
     if not pearl:
         chain(d.S, d.A, d.P, gold=gold, coin=False)
         return
     R, cen = _neck_ring(d)
+    if beads and "big" in q["clause"]:
+        # Prayer beads: big ones, hanging to the chest and lying on what is worn.
+        R *= 1.34
+        n, r = 13, (0.035 * d.f + 0.004) * 1.5
+        worn = [d.A["body"]] + d.over
+        if not d.up:
+            # On four legs the loop hangs down the chest, as it is seen from
+            # the front: from under the chin to the middle of the chest.
+            zt, zb, W = d.nk.z - 0.04, d.B.z - 0.3 * d.bs.z, 0.6 * d.bs.x
+            zc, b = (zt + zb) / 2, (zt - zb) / 2
+            n = max(10, round(math.tau * math.sqrt((W * W + b * b) / 2) / (r * 2.06)))
+            for i in range(n):
+                a = (i + 0.5) / n * math.tau
+                X, Z = W * math.sin(a), zc - b * math.cos(a)
+                if Z > zt - 0.22 * b and abs(X) < 0.6 * W:
+                    continue                    # behind the chin
+                for p, nr in d.stamp(worn, [("f", X, Z)]):
+                    d.body.append(d.bit("pearl", gold, p + nr * r * 0.55, r, cls="paint"))
+            return
+        for i in range(n):
+            a = (i + 0.25) / n * math.tau
+            p = cen + V(math.cos(a) * R, math.sin(a) * R * 0.9 - 0.04 * d.f, -0.06 * d.f - 0.3 * d.f * max(0, -math.sin(a)) ** 1.5)
+            ax = V(0, cen.y + 0.04 * d.f, p.z)
+            dv = (p - ax).normalized()
+            hit, _ = hit_any(worn, ax + dv * 3, -dv, 6)
+            if hit is not None and (hit - ax).length + r * 0.55 > (p - ax).length:
+                p = hit + dv * r * 0.55
+            d.body.append(d.bit("pearl", gold, p, r, cls="paint"))
+        return
     R *= 1.15
     n = 12
     for i in range(n):
@@ -1279,10 +1595,19 @@ def _top(d, q):
     c = d.col(q["colour"], "#f6f4f0" if "whites" in words else (hatq["colour"] if hatq and has(("robes", "robe")) else None))
     second = q["second"] and d.col(q["second"])
     legs, skirt, short = has(LEGS), has(SKIRT), has(SHORT)
+    # Silver armour is plate, not cloth.
+    plate = "armour" in words and _near(c, "#c9ced8", 0.12)
+    cls = "metal" if plate else "fabric"
+    if plate:
+        c = shade(c, 1.2, 0.86)
+    # "Edged in silver": piping, cuffs and collar in that colour.
+    edged = re.search(r"edged in ([a-z]+)", ctx)
+    edge = COLOURS.get(edged.group(1)) if edged else None
+    tmax = 2.3 if not short else 2.05
     if d.up:
         fn, nu, nv = d.garment(hem=0.5 if skirt else (0.9 if legs else (1.02 if short else 0.97)), grow=0.06 if skirt else 0.0, skirt=skirt)
     else:
-        fn, nu, nv = d.garment(y1=0.8 if has(LONG) else (0.2 if short else 0.45), tmax=2.3 if not short else 2.05, grow=0.1 * d.w if skirt else 0.0)
+        fn, nu, nv = d.garment(y1=0.8 if has(LONG) else (0.2 if short else 0.45), tmax=tmax, grow=0.1 * d.w if skirt else 0.0)
     stripes = "striped" in ctx or "pinstripe" in ctx
     checks = "checkered" in clause or "tile" in clause
     sc = second or ("#ffffff" if c.lower() not in ("#f6f4f0", "#fff1dd", "#ffffff") else "#25222b")
@@ -1298,11 +1623,15 @@ def _top(d, q):
         # Two colours with no pattern named: panels down the sides.
         if d.up:
             at = lambda i, j: second if abs(abs(i + 0.5 - nu / 2) - nu / 4) < nu * 0.085 else c
+        elif plate:
+            # Plate armour: the breastplate is all of the first colour.
+            at = lambda i, j: second if (j >= d.nf and (i < nu * 0.2 or i >= nu * 0.8)) else c
         else:
             at = lambda i, j: second if (i < nu * 0.2 or i >= nu * 0.8) else c
     else:
         at = lambda i, j: c
-    d.sew("garment", fn, nu, nv, at)
+    sewn = d.sew("garment", fn, nu, nv, at, cls)
+    wob = d.wob
     if checks and not d.up:
         _chest_globe(d, fn, nu, nv, c, sc)
     if "pinstripe" in ctx:
@@ -1319,15 +1648,42 @@ def _top(d, q):
         d.limbs("#f6f4f0", arms="short", legs=None)
         d.limbs(limb_c, arms=None, legs="long")
     else:
-        d.limbs(limb_c, arms=None if has(BARE) else ("short" if has(HALF) else "long"), legs=("long" if legs else None))
+        d.limbs(limb_c, arms=None if has(BARE) else ("short" if has(HALF) else "long"), legs=("long" if legs else None), cuff=edge, cls=cls)
     # A collar where the cloth meets the neck.
     R, cen = _neck_ring(d)
     gold = "gold" in ctx and any(w in ctx for w in ("laurel", "trim", "buttons"))
-    trim = "#ffc83a" if gold else shade(c, 1, 0.82)
-    d.body.append(d.S.torus("garmentcollar", trim, cen + V(0, 0.01, -0.03 * d.f), R * 1.04, 0.045 * d.f if not d.up else 0.022, rot=(0.25 if not d.up else 0.12, 0, 0), cls="fabric", seg=24, ring=6))
+    trim = "#ffc83a" if gold else (edge or shade(c, 1, 0.82))
+    if not d.has("cape"):
+        # (Under a cape the cape's own band is the neckline.)
+        d.body.append(d.S.torus("garmentcollar", trim, cen + V(0, 0.01, -0.03 * d.f), R * 1.04, 0.045 * d.f if not d.up else 0.022, rot=(0.25 if not d.up else 0.12, 0, 0), cls=cls, seg=24, ring=6))
     out = lambda p: (p - (V(0, p.y, d.B.z) if not d.up else V(0, 0.02, p.z))).normalized()
     front = (lambda v: fn(0.5, 0.1 + 0.5 * v)) if d.up else (lambda v: fn(0.5, 0.02 + 0.2 * v))
-    if has(BUTTONS):
+    # Where the chest's dome meets the barrel on four legs, and the way out of
+    # the cloth at a point on it.
+    Y0 = d.B.y - 0.5 * d.bs.y
+
+    def off(p):
+        n = V(p.x, p.y - 0.02, 0) if d.up else (p - V(0, Y0, d.B.z) if p.y < Y0 else V(p.x, 0, p.z - d.B.z))
+        return n.normalized() if n.length > 1e-6 else V(0, -1, 0)
+
+    def v_at(z):
+        """How far down an upright garment the height z is."""
+        lo, hi = 0.0, 1.0
+        for _ in range(18):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if fn(0.5, mid).z > z else (lo, mid)
+        return (lo + hi) / 2
+    bx, by, bz, B = d.bs.x, d.bs.y, d.bs.z, d.B
+    mods = q["mods"]
+    if "knotted buttons" in ctx:
+        # Frog fastenings down the front: a knot of gold cord on a loop.
+        g = d.f if not d.up else 0.5
+        for p, n in d.stamp(sewn, [("f", 0.0, z) for z in ((1.46, 1.32, 1.18) if d.up else (B.z + 0.36 * bz, B.z + 0.1 * bz, B.z - 0.18 * bz))]):
+            x = n.cross(V(0, 0, 1))
+            x = x.normalized() if x.length > 1e-4 else V(1, 0, 0)
+            d.body.append(d.S.band("frogloop", "#ffc83a", [p - x * 0.075 * g + n * 0.004, p + n * 0.012 * g, p + x * 0.075 * g + n * 0.004], 0.011 * g, cls="gold", sides=5))
+            d.body.append(d.bit("frogknot", "#ffc83a", p + n * 0.016 * g, 0.027 * g, cls="gold"))
+    elif has(BUTTONS):
         bc = "#ffc83a" if gold else shade(c, 1, 0.6)
         for v in (0.15, 0.5, 0.85):
             p = front(v)
@@ -1367,6 +1723,125 @@ def _top(d, q):
             for i in range(3):
                 b = p + n * 0.02 + V(s * (0.05 + 0.05 * i), 0, -0.02 + 0.05 * i) * g
                 d.body.append(d.leaf("laurel", "#ffc83a", b, b + V(s * 0.07, 0, 0.07) * g, 0.05 * g, cls="gold", flat=n))
+    lift = d.thick * 0.5 + 0.004
+    if edge:
+        # Piping along the crossed front of a gi and round its hem.
+        if d.up:
+            lines = [[(0.088, 1.572), (0.05, 1.46), (-0.02, 1.3), (-0.085, 1.16), (-0.13, 1.05)], [(-0.088, 1.572), (-0.046, 1.47), (-0.002, 1.385)]]
+        else:
+            lines = [[(0.3 * bx, B.z + 0.62 * bz), (0.16 * bx, B.z + 0.3 * bz), (-0.04 * bx, B.z - 0.05 * bz), (-0.26 * bx, B.z - 0.4 * bz), (-0.42 * bx, B.z - 0.62 * bz)],
+                     [(-0.3 * bx, B.z + 0.62 * bz), (-0.14 * bx, B.z + 0.34 * bz), (0.03 * bx, B.z + 0.1 * bz)]]
+        r = 0.016 * d.f if not d.up else 0.008
+        for line in lines:
+            pts = [p + n * r * 0.5 for p, n in d.stamp(sewn, [("f", x, z) for x, z in line])]
+            if len(pts) >= 2:
+                d.trim("piping", edge, catmull(pts, 3), r)
+        hem = [fn(i / 24, 0.985) for i in range(25)]
+        d.trim("piping", edge, [p + off(p) * (d.thick * 0.5 + r * 0.4) for p in hem], r, wob=wob)
+    if "flowers" in mods:
+        # Peonies worked into the cloth, where they show.
+        fc = mods["flowers"] if isinstance(mods["flowers"], str) else "#ffc83a"
+        fcls = "gold" if _near(fc, "#ffc83a", 0.1) else "paint"
+        if d.up:
+            spots, r = [("f", -0.1, 1.36), ("f", 0.11, 1.22), ("f", -0.13, 0.84), ("f", 0.1, 0.7), ("f", -0.03, 0.58), ("b", -0.1, 0.72), ("r", 0.02, 0.62), ("l", 0.04, 0.68)], 0.05
+        else:
+            spots, r = [("f", -0.42 * bx, B.z - 0.05 * bz), ("f", 0.4 * bx, B.z - 0.45 * bz), ("r", B.y + 0.45 * by, B.z + 0.25 * bz), ("r", B.y - 0.3 * by, B.z - 0.2 * bz),
+                        ("l", B.y - 0.22 * by, B.z + 0.3 * bz), ("l", B.y + 0.62 * by, B.z - 0.12 * bz), ("t", 0.25 * bx, B.y + 0.36 * by)], 0.1 * d.f
+        for i, (p, n) in enumerate(d.stamp(sewn, spots)):
+            rr = r * (1.0 if i % 2 == 0 else 0.84)
+            d.body.append(d.rosette("peony", fc, p + n * (rr * 0.07 + 0.003), rr, n, cls=fcls))
+            d.body.append(d.S.cyl("peonyheart", mix(fc, "#ffffff", 0.5), p + n * (rr * 0.17 + 0.004), rr * 0.3, rr * 0.1, rot=n.to_track_quat("Z", "Y").to_euler(), cls=fcls, seg=8))
+    if "waves" in mods:
+        # Waves: lines that roll round the cloth, low on it.
+        wc = mods["waves"] if isinstance(mods["waves"], str) else "#f6f4f0"
+        g = d.f if not d.up else 0.5
+        if d.up:
+            spots = [("f", -0.1, 0.86), ("f", 0.12, 0.7), ("f", -0.03, 0.57), ("f", 0.1, 1.3), ("b", 0.08, 0.7), ("r", 0.02, 0.62), ("l", 0.02, 0.68)]
+        else:
+            spots = [("f", -0.36 * bx, B.z - 0.1 * bz), ("f", 0.34 * bx, B.z - 0.5 * bz), ("r", B.y + 0.42 * by, B.z + 0.2 * bz), ("r", B.y - 0.25 * by, B.z - 0.25 * bz),
+                     ("l", B.y - 0.15 * by, B.z + 0.22 * bz), ("l", B.y + 0.56 * by, B.z - 0.2 * bz), ("t", 0.2 * bx, B.y + 0.34 * by)]
+        L, amp = 0.36 * g, 0.042 * g
+        for side, a, b in spots:
+            # Two rolling lines to a mark, the lower one shorter.
+            for k, (drop, part, w, turns, m) in enumerate(((0.0, 1.0, 0.04, 1.5, 12), (0.1, 0.6, 0.03, 1.0, 8))):
+                hits = d.stamp(sewn, [(side, a + (i / m - 0.5) * L * part + k * 0.1 * L, b - drop * g + amp * (1 - 0.25 * k) * math.sin(i / m * turns * math.tau)) for i in range(m + 1)])
+                if len(hits) >= 6:
+                    d.trim("wave", wc, [p + n * 0.004 for p, n in hits], w * g, flat=[n for p, n in hits])
+    if "moons" in mods:
+        # Moons and a star or two, worked in gold.
+        mc = mods["moons"] if isinstance(mods["moons"], str) else "#ffd23f"
+        mc = "#ffd23f" if _near(mc, c, 0.4) else mc
+        if d.up:
+            spots, r = [("f", -0.1, 1.34), ("f", 0.1, 0.86), ("f", 0.1, 1.2), ("f", -0.08, 0.66), ("b", 0.1, 0.72), ("r", 0.03, 0.6)], 0.042
+        else:
+            spots, r = [("f", -0.4 * bx, B.z - 0.08 * bz), ("f", 0.36 * bx, B.z - 0.45 * bz), ("f", 0.42 * bx, B.z + 0.12 * bz), ("r", B.y + 0.42 * by, B.z + 0.22 * bz),
+                        ("l", B.y - 0.12 * by, B.z + 0.3 * bz), ("l", B.y + 0.6 * by, B.z - 0.1 * bz), ("t", -0.22 * bx, B.y + 0.3 * by)], 0.085 * d.f
+        for i, (p, n) in enumerate(d.stamp(sewn, spots)):
+            if i % 3 == 2:
+                d.body += d.star("robestar", mc, p + n * r * 0.16, r * 0.6, cls="gold", axis=n)
+            else:
+                d.body.append(d.crescent("robemoon", mc, p + n * (r * 0.08 + 0.003), r, n, turn=0.5 + 1.1 * i, cls="gold"))
+    if "fleurs" in mods:
+        # Fleurs-de-lis: a large one on the breast, smaller ones at the sides.
+        fc = second if (second and plate) else "#ffc83a"
+        spots = [("f", 0.0, 1.33)] if d.up else [("f", 0.0, B.z - 0.22 * bz), ("f", 0.52 * bx, B.z - 0.02 * bz), ("f", -0.52 * bx, B.z - 0.02 * bz)]
+        for i, (p, n) in enumerate(d.stamp(sewn, spots)):
+            _fleur(d, p, n, (0.085 if d.up else 0.26 * d.f) if i == 0 else 0.15 * d.f, fc, fine=i == 0)
+    if "drape" in mods:
+        _drape(d, fn, nv, tmax, mods["drape"] if isinstance(mods["drape"], str) else shade(c, 1, 0.75), off, v_at, wob)
+
+
+def _fleur(d, p, n, s, colour, fine=True):
+    """A fleur-de-lis s tall, lying on a surface at p (n the way out of it)."""
+    z = V(0, 0, 1) - n * n.z
+    z = z.normalized() if z.length > 1e-4 else V(0, 1, 0)
+    x = n.cross(z) * -1
+    o = p + n * (0.014 * s + 0.002)
+    at = lambda a, b: o + x * (a * s) + z * (b * s)
+    petal = (lambda a, b, w: d.leaf("fleur", colour, a, b, w, cls="paint", flat=n, seg=8, ring=6)) if fine else (lambda a, b, w: d.blade("fleur", colour, a, b, w, cls="paint", flat=n, thick=0.1))
+    d.body.append(petal(at(0, -0.12), at(0, 0.5), 0.26 * s))                      # the middle petal
+    for sd in (-1, 1):
+        d.body.append(petal(at(sd * 0.05, -0.1), at(sd * 0.37, 0.3), 0.2 * s))    # one curling out to each side
+    d.body.append(petal(at(0, -0.5), at(0, -0.08), 0.18 * s))                     # the foot
+    d.body.append(d.S.box("fleurband", "#ffc83a", at(0, -0.1) + n * 0.012 * s, (0.42 * s, 0.04 * s, 0.085 * s), d.lie(n), cls="gold", bevel=0))
+
+
+def _drape(d, fn, nv, tmax, colour, off, v_at, wob):
+    """A length of cloth worn over one shoulder, lying on the robe: down
+    across the chest one way and round the back the other."""
+    lift = d.thick * 1.2
+    put = lambda u, v: (lambda p: p + off(p) * lift)(fn(min(1.0, max(0.0, u)), min(0.995, max(0.004, v))))
+    if d.up:
+        vh = v_at(1.0)
+        strips = [lambda a, b: put((0.69 - 0.41 * b) % 1.0, 0.04 + (vh - 0.04) * b + (a - 0.5) * 0.12 * (0.5 + 0.5 * b)),
+                  lambda a, b: put((0.71 + 0.57 * b) % 1.0, 0.04 + (vh - 0.04) * b + (a - 0.5) * 0.12 * (0.5 + 0.5 * b))]
+        knot, kr = put(0.7, 0.04), 0.045
+    else:
+        nf = d.nf
+        tm = lambda k: math.pi if k <= 1 else math.pi + (tmax - math.pi) * min(1.0, (k - 1) / nf)
+
+        def tm_at(v):
+            jf = min(nv - 1e-6, max(0.0, v * nv))
+            return tm(int(jf)) + (tm(int(jf) + 1) - tm(int(jf))) * (jf - int(jf))
+        # Across the chest the cloth runs straight as it is seen from the
+        # front: there the garment's rows are rings round the chest's middle.
+        v0 = (nf + 0.4) / nv
+        th0 = 0.22 * 2 * tm_at(v0)
+        S_, E_ = V(v0 * math.sin(th0), v0 * math.cos(th0), 0), V(0.3 * math.sin(-2.1), 0.3 * math.cos(-2.1), 0)
+        side = V(-(E_ - S_).y, (E_ - S_).x, 0).normalized()
+
+        def chest(a, b):
+            c = S_ + (E_ - S_) * b + side * ((a - 0.5) * 0.105)
+            v = c.length
+            return put(0.5 + math.atan2(c.x, c.y) / (2 * tm_at(v)), v)
+        strips = [chest, lambda a, b: put(0.72 - 0.6 * b, v0 + 0.6 * b + (a - 0.5) * 0.15)]
+        knot, kr = put(0.72, v0), 0.085 * d.f
+    for strip in strips:
+        objs = cloth(d.S, "drape", strip, 3, 12, lambda i, j: colour, d.thick, "fabric", wob)
+        d.body.extend(objs)
+        d.over.extend(objs)
+    # Where it is gathered on the shoulder.
+    d.body.append(d.ball("drapefold", shade(colour, 1, 0.9), knot, kr, (1, 1, 0.7), cls="fabric"))
 
 
 def _chest_globe(d, fn, nu, nv, c, sc):
@@ -1458,7 +1933,7 @@ def _on_legs(d, q):
             b = top + (bot - top) * (0.98 if d.up else 0.68)
             d.body.append(d.S.tube("wristband", c, [a, b], r * 1.2 + 0.006 * g, cls="fabric", sides=10, res=2))
         return
-    limbs = _lower_limbs(d, "all" if not d.up else "leg")
+    limbs = _lower_limbs(d, "all" if not d.up or (kind == "wraps" and "forearm" in q["ctx"]) else "leg")
     for top, bot, r in limbs:
         if kind == "skates":
             # A white boot over the hoof, on a blade.
@@ -1476,6 +1951,85 @@ def _on_legs(d, q):
             b = top + (bot - top) * (t0 + (0.96 - t0) * (i + 1) / n)
             col = c if (i % 2 == 0 or "striped" not in q["ctx"]) else stripe
             d.body.append(d.S.tube("sock" if kind == "socks" else "legwarmer", col, [a, b], r * 1.16 + fat + 0.004 * g, cls="fabric", sides=10, res=2))
+
+
+@piece("bracers")
+def _bracers(d, q):
+    """A cuff of metal on each forearm (each front leg), over the sleeve: a
+    star on it when the look says so."""
+    c = d.col(q["colour"], "#c9ced8")
+    for top, bot, r in _lower_limbs(d, "arm"):
+        a, b = top + (bot - top) * (0.3 if d.up else 0.12), top + (bot - top) * (0.86 if d.up else 0.72)
+        R = (0.094 if d.up else r * 1.22 + 0.03 * d.f)
+        d.body.append(d.S.tube("bracer", c, [a, (a + b) / 2, b], lambda t, R=R: R * (1.0 + 0.13 * max(0.0, abs(2 * t - 1) * 2 - 1)), cls="metal", sides=10, res=2))
+        if "stars" in q["mods"]:
+            mid = (a + b) / 2
+            d.body += d.star("bracerstar", "#fff1a8", mid + V(0, -R * 1.02, 0), R * 0.62, axis=V(0, -1, 0))
+
+
+@piece("compass")
+def _compass(d, q):
+    """A compass hung at the chest: a gold case, a pale face, a needle."""
+    c = d.col(q["colour"], "#ffc83a")
+    p, n = d.chest_point(0.16 if not d.up else 0.14)
+    g = d.f if not d.up else 0.5
+    R = 0.1 * g
+    rot = n.to_track_quat("Z", "Y").to_euler()
+    at = p + n * 0.03 * g
+    d.body.append(d.S.cyl("compass", c, at, R, 0.045 * g, rot=rot, cls="gold", seg=14))
+    d.body.append(d.S.cyl("compassface", "#fff6dc", at + n * 0.024 * g, R * 0.8, 0.008 * g, rot=rot, cls="paint", seg=14))
+    z = V(0, 0, 1) - n * n.z
+    z = z.normalized() if z.length > 1e-4 else V(0, 1, 0)
+    x = n.cross(z) * -1
+    aim = (z * 0.8 + x * 0.6).normalized()
+    hub = at + n * 0.034 * g
+    d.body.append(d.blade("needle", "#e5302a", hub, hub + aim * R * 0.68, R * 0.3, cls="paint", flat=n, thick=0.2))
+    d.body.append(d.blade("needle", "#3a3340", hub, hub - aim * R * 0.68, R * 0.3, cls="paint", flat=n, thick=0.2))
+    # The ring it hangs by, and its cord up to the neck.
+    top = at + z * R * 1.12
+    d.body.append(d.bit("compassring", c, top, R * 0.2, cls="gold"))
+    Rn, cen = _neck_ring(d)
+    d.body.append(d.S.tube("compasscord", "#8a6a3a", [top, top + (cen + V(0, -Rn, 0) - top) * 0.5 + n * 0.02 * g, cen + V(0, -Rn * 0.95, -0.02 * g)], 0.011 * g, cls="leather", sides=5, res=2))
+
+
+@piece("map")
+def _map(d, q):
+    """A treasure map, held open at the side: a curling sheet of parchment,
+    a dotted trail across it to a red cross."""
+    g = d.f / 1.3 if not d.up else 0.55
+    c = d.col(q["colour"], "#f2e2b8")
+    cen = d.side + (V(0.3, -0.16, 0.34) * g if not d.up else V(0.03, -0.1, 0.13))
+    W, Hh = 0.46 * g, 0.38 * g
+    T = Euler((-0.25, 0, -0.32)).to_matrix()
+
+    def fn(u, v):
+        x, z = (u - 0.5) * W, (0.5 - v) * Hh
+        # Curling forward at both ends, as a rolled sheet does.
+        return cen + T @ V(x, -0.16 * W * (2 * u - 1) ** 2 - 0.05 * Hh * math.sin(v * 3.0), z)
+    d.body.append(d.S.sheet("map", c, fn, 6, 3, 0.008 * g, cls="fabric"))
+    on = lambda u, v: fn(u, v) + T @ V(0, -0.01 * g, 0)
+    ink = "#7a5a3a"
+    for u0, v0 in ((0.2, 0.72), (0.31, 0.6), (0.42, 0.62), (0.52, 0.5), (0.6, 0.38)):
+        d.body.append(d.S.box("maptrail", ink, on(u0, v0), (0.03 * g, 0.006 * g, 0.014 * g), T.to_euler(), cls="paint", bevel=0))
+    for turn in (0.78, -0.78):
+        d.body.append(d.S.box("mapcross", "#e5302a", on(0.74, 0.3), (0.085 * g, 0.007 * g, 0.02 * g), (T @ Matrix.Rotation(turn, 3, "Y")).to_euler(), cls="paint", bevel=0))
+    d.body.append(d.blade("mapmark", "#5fae3a", on(0.24, 0.3), on(0.24, 0.12), 0.07 * g, cls="paint", flat=T @ V(0, -1, 0), thick=0.08))
+
+
+@piece("mist")
+def _mist(d, q):
+    """Mist lying round the feet: low, pale, a few soft banks of it."""
+    c = d.col(q["colour"], "#e4e9f2")
+    if d.up:
+        spots = [(0.3, -0.2, 0.15), (-0.34, -0.12, 0.13), (0.32, 0.22, 0.14), (-0.26, 0.26, 0.15), (0.02, -0.36, 0.12)]
+        g = 1.0
+    else:
+        x, y = d.bs.x, d.bs.y
+        g = d.f / 1.3
+        spots = [(0.95 * x, d.B.y - 0.55 * y, 0.27), (-1.0 * x, d.B.y - 0.3 * y, 0.24), (0.9 * x, d.B.y + 0.5 * y, 0.26), (-0.85 * x, d.B.y + 0.62 * y, 0.28), (0.1 * x, d.B.y - 1.0 * y, 0.22)]
+    for px, py, r in spots:
+        r *= g
+        d.body.append(d.S.sphere("mist", c, V(px, py, r * 0.42), r, (1.25, 1.0, 0.5), cls="mist", seg=12, ring=7))
 
 
 def _hood_down(d, c):
@@ -1563,6 +2117,11 @@ def _cape(d, q):
         tmax = 1.45
         y0, y1 = B.y - bs.y * 0.42, B.y + bs.y * 1.0
         nu, nv = 16, 12
+        off = 0.035 + 0.012 * d.k
+        # A cape goes over the clothes: where a garment lies on the back the
+        # cape is cut to the garment, not to the fleece under it.
+        under = [o for o in d.over if o is not None and o.type == "MESH" and o.name.split(".")[0] in ("garment", "pants", "skirt")]
+        clear = d.thick * 0.5 + (0.016 if d.style == "hand" else 0.006) - off
         R, last = [], None
         for j in range(nv + 1):
             y = y0 + (y1 - y0) * j / nv
@@ -1571,13 +2130,17 @@ def _cape(d, q):
                 th = (i / nu - 0.5) * 2 * tmax
                 dv = V(math.sin(th), 0, math.cos(th))
                 ok, p, _ = surface_point(wool, V(0, y, B.z) + dv * 3, -dv, 6)
-                row.append((p - V(0, y, B.z)).length if ok else 0.0)
+                r = (p - V(0, y, B.z)).length if ok else 0.0
+                if under:
+                    hp, _ = hit_any(under, V(0, y, B.z) + dv * 3, -dv, 6)
+                    if hp is not None:
+                        r = max(r, (hp - V(0, y, B.z)).length + clear)
+                row.append(r)
             if last:
                 row = [max(r, l * 0.93) for r, l in zip(row, last)]
             R.append(row)
             last = row
         R = _spread(R)
-        off = 0.035 + 0.012 * d.k
 
         def fn(u, v):
             e = max(0.0, (v - 0.6) / 0.4)                 # 0..1 along the free hem
@@ -1601,12 +2164,23 @@ def _cape(d, q):
     if clasp and clasp.group(1) in COLOURS:
         p, n = d.chest_point(-0.14)
         d.body.append(d.bit("clasp", COLOURS[clasp.group(1)], p + n * 0.04 * d.f, 0.045 * d.f, cls="crystal"))
+    elif clasp and clasp.group(1) == "leaf":
+        # A leaf of gold where the cape closes.
+        p, n = d.chest_point(-0.14)
+        g = d.f if not d.up else 0.5
+        at = p + n * 0.03 * g
+        d.body.append(d.leaf("clasp", "#ffc83a", at + V(-0.075, 0, -0.01) * g, at + V(0.085, 0, 0.035) * g, 0.085 * g, cls="gold", flat=n, seg=8, ring=6))
+        d.body.append(d.bit("claspstud", "#ffe07a", at + V(-0.08, 0, -0.012) * g + n * 0.004, 0.02 * g, cls="gold"))
 
 
 @piece("sash")
 def _sash(d, q):
-    c = d.col(q["colour"])
+    rope = "rope" in re.findall(r"[a-z]+", q["clause"])
+    c = d.col(q["colour"], "#d9c08a" if rope else None)
     kelp = "kelp" in q["ctx"]
+    if rope:
+        _rope(d, c)
+        return
     if d.up:
         d.body.append(d.S.torus("sash", c, V(0, 0.02, 1.02), 0.27, 0.03, scale=(1, 0.78, 1.5), cls="fabric", seg=30, ring=6))
         pts = [V(math.cos(a) * 0.29, 0.02 + math.sin(a) * 0.225, 1.0) for a in (-1.2, -1.9, 0.6, 2.6)]
@@ -1627,6 +2201,39 @@ def _sash(d, q):
             d.body.append(d.leaf("kelp", shade(c, 1, 1.15), p, p + V(d.rnd.uniform(-0.04, 0.04), d.rnd.uniform(-0.03, 0.03), -0.16) * d.f, 0.06 * d.f))
 
 
+def _rope(d, c):
+    """A rope for a belt: two turns round the middle, knotted at one side,
+    its ends hanging in tassels."""
+    dark = shade(c, 1, 0.84)
+    if d.up:
+        for z, col in ((1.032, c), (1.0, dark)):
+            d.body.append(d.S.torus("rope", col, V(0, 0.02, z), 0.266, 0.018, scale=(1, 0.78, 1), cls="fabric", seg=30, ring=6))
+        knot = V(0.1, 0.02 - 0.266 * 0.78 * 0.93 - 0.012, 1.016)
+        ends = ((V(0.035, -0.012, -0.19), 0.02), (V(0.085, -0.004, -0.15), 0.02))
+        kr, tr = 0.036, 0.012
+    else:
+        wool = [d.A["body"]] + d.over
+        y = d.B.y + d.bs.y * 0.12
+        ring = []
+        for i in range(21):
+            th = (i / 20 - 0.5) * 2 * 2.5
+            dv = V(math.sin(th), 0, math.cos(th))
+            hit, _ = hit_any(wool, V(0, y, d.B.z) + dv * 3, -dv, 6)
+            ring.append(V(0, y, d.B.z) + dv * (((hit - V(0, y, d.B.z)).length if hit else d.bs.x) + 0.015))
+        for dy, col in ((-0.034 * d.f, c), (0.034 * d.f, dark)):
+            d.body.append(d.S.band("rope", col, [p + V(0, dy, 0) for p in ring], 0.034 * d.f, cls="fabric", sides=6))
+        k = ring[15]
+        out = (k - V(0, y, d.B.z)).normalized()
+        knot = k + out * 0.03 * d.f
+        ends = ((V(0.03, -0.05, -0.3) * d.f, 0.036 * d.f), (V(0.045, 0.06, -0.24) * d.f, 0.036 * d.f))
+        kr, tr = 0.07 * d.f, 0.022 * d.f
+    d.body.append(d.ball("ropeknot", c, knot, kr, (1, 0.85, 0.8), cls="fabric"))
+    for dv, r in ends:
+        tip = knot + dv
+        d.body.append(d.S.tube("ropeend", c, [knot, knot + dv * 0.5 + V(0, -kr * 0.4, 0), tip], tr, cls="fabric", sides=5, res=3))
+        d.body.append(d.S.cyl("ropetassel", dark, tip + V(0, 0, -r * 1.1), r * 1.25, r * 2.6, r * 0.6, cls="fabric", seg=8))
+
+
 @piece("satchel")
 def _satchel(d, q):
     c = d.col(q["colour"], "#8a5a34")
@@ -1634,10 +2241,18 @@ def _satchel(d, q):
         sp = V(-0.3, 0.04, 0.98)
         d.body.append(d.S.box("satchel", c, sp, (0.07, 0.2, 0.17), cls="leather"))
         d.body.append(d.S.tube("strap", "#5a3a22", [sp + V(0.02, 0, 0.08), V(-0.2, -0.16, 1.3), V(0.12, -0.14, 1.55), V(0.2, 0.08, 1.56), V(-0.05, 0.2, 1.3), sp + V(0.02, 0.06, 0.08)], 0.014, cls="leather", sides=5, res=3))
+        top, g = sp + V(-0.004, 0, 0.085), 1.0
     else:
         sp = d.B + V(-d.bs.x * 1.0, -d.bs.y * 0.1, -d.bs.z * 0.15)
         d.body.append(d.S.box("satchel", c, sp, (0.1, 0.3 * d.w, 0.24 * d.w), cls="leather"))
         d.body.append(d.S.torus("strap", "#5a3a22", d.B + V(0, -d.bs.y * 0.1, d.bs.z * 0.05), d.bs.x * 1.02, 0.025, rot=(0.0, 0.9, 0), scale=(1, d.bs.y / d.bs.x * 0.5, 1.1), cls="leather", seg=30, ring=5))
+        top, g = sp + V(-0.01, 0, 0.12 * d.w), 1.55 * d.w
+    if "scroll" in q["ctx"]:
+        # Scrolls standing in it, their ends showing over the flap.
+        for dy, lean, h in ((-0.055, -0.25, 0.1), (0.0, 0.08, 0.13), (0.055, 0.3, 0.09)):
+            p = top + V(0, dy * g, h * g * 0.5 - 0.02 * g)
+            d.body.append(d.S.cyl("scrollend", "#f2e6c8", p, 0.022 * g, (h + 0.08) * g, rot=(lean, 0, 0), cls="fabric", seg=10))
+            d.body.append(d.S.torus("scrolltie", "#c4561f", p + V(0, -lean * 0.02 * g, 0.01 * g), 0.023 * g, 0.006 * g, rot=(lean, 0, 0), cls="fabric", seg=10, ring=4))
 
 
 # ---------------------------------------------------------------------------
@@ -1785,7 +2400,16 @@ def _on_fleece(d, q):
         # The real fleece is lumpy: a patch lies thicker on it, or the locks
         # would cover it.
         lift, deep = (0.004, 0.02 * f) if d.style != "real" else (0.008, 0.022)
-        for pt, n in d.on_wool((12 if small else 9) + (4 if d.up else 0), -0.2):
+        want = (12 if small else 9) + (4 if d.up else 0)
+        cover = [o for o in d.over if o is not None and o.type == "MESH" and tris(o) >= 60]
+        pts = d.on_wool(want, -0.2)
+        if cover:
+            # Clothes are on: the patches go where the fleece still shows,
+            # and into the curls on top.
+            pts = [(pt, n) for pt, n in pts + d.on_wool(want * 2, -0.75) if hit_any(cover, pt + n * 0.003, n, 0.25)[0] is None][:want]
+            if not small and not d.has("mane"):
+                _curl_spots(d, c)
+        for pt, n in pts:
             r = (0.045 if small else d.rnd.uniform(0.09, 0.15)) * (f if not d.up else 0.72)
             d.body.append(d.ball("spot", c, pt + n * lift, 1, (r, r * d.rnd.uniform(0.75, 1.0), deep), n.to_track_quat("Z", "Y").to_euler(), cls="wool"))
     elif kind == "starspots":
@@ -1841,6 +2465,18 @@ def _on_fleece(d, q):
             d.body.append(d.bit("node", c, path[-1], 0.028 * f, cls="glow"))
 
 
+def _curl_spots(d, c):
+    """Patches of another colour in the curls on top of the head."""
+    if d.C.get("tuft") is False:
+        return
+    rx = d.hatf["rx"]
+    for a, el, r in ((0.7, 0.55, 0.3), (2.7, 0.4, 0.27), (4.5, 0.62, 0.25)):
+        dv = d.R @ V(math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
+        hit, n = hit_any(d.faces, d.cr - d.up_axis() * 0.3 * rx + dv * 2, -dv, 4)
+        if hit is not None:
+            d.head.append(d.ball("spot", c, hit + n * 0.004, 1, (r * rx, r * rx * 0.85, 0.06 * rx), n.to_track_quat("Z", "Y").to_euler(), cls="wool"))
+
+
 @piece("leaves")
 def _leaves(d, q):
     ctx = q["ctx"]
@@ -1858,6 +2494,15 @@ def _leaves(d, q):
             p = b + (tip - b) * t
             for sd in (-1, 1):
                 d.head.append(d.leaf("frond", cols[0], p, p + V(sd * 0.16 * (1.15 - t), 0.0, 0.07) * d.u, 0.07 * d.u, flat=V(0, -1, 0)))
+        return
+    if autumn and "mist" in ctx:
+        # A few leaves turning in the air round the pilot.
+        g = d.f / 1.3 if not d.up else 0.5
+        z0 = d.B.z if not d.up else 1.1
+        x0 = d.bs.x + 0.18 * g if not d.up else 0.5
+        for i, (sx, y, z, tx, tz) in enumerate(((1, -0.42, 0.52, 0.5, 0.7), (-1, -0.3, 0.3, -0.75, 0.35), (1, 0.3, 0.12, 0.8, -0.3), (-1, 0.42, 0.6, -0.4, 0.8))):
+            b = V(sx * x0, d.B.y + y * d.bs.y * (2.0 if not d.up else 1.4), z0 + z * g)
+            d.body.append(d.leaf("leaf", cols[i % len(cols)], b, b + V(tx, 0.08, tz).normalized() * 0.2 * g, 0.12 * g, flat=V(0.2 * sx, -1, 0.25), seg=8, ring=6))
         return
     for i, (pt, n) in enumerate(d.on_wool(6, 0.2)):
         if autumn:
@@ -1938,8 +2583,56 @@ def _racket(d, q):
     d.body.append(d.S.cyl("strings", "#f6f4f0", s + V(0, 0, 0.47 * g), 0.14 * g, 0.006, rot=(0, math.pi / 2, 0), scale=(1.3, 1, 1), cls="glass", seg=20))
 
 
+def _giant_brush(d, q):
+    """A calligraphy brush taller than its owner, stood at the side: a
+    lacquered handle with gold fittings, a head of pale bristles wet with ink."""
+    g = d.f / 1.3 if not d.up else 0.5
+    c = d.col(q["colour"], "#c4242a")
+    if d.up:
+        foot, top = V(d.side.x + 0.015, d.side.y - 0.01, 0.1), V(d.side.x + 0.03, d.side.y + 0.02, 1.84)
+    else:
+        foot = V(d.side.x + 0.2 * g, d.side.y - 0.05 * g, 0.1 * g)
+        top = foot + V(0.07, 0.03, 1.3) * g
+    ax = (top - foot).normalized()
+    rot = ax.to_track_quat("Z", "Y").to_euler()
+    d.body.append(d.S.cyl("brush", c, (foot + top) / 2, 0.036 * g, (top - foot).length, rot=rot, cls="paint", seg=10))
+    for p, r, h in ((foot, 0.044, 0.07), (top - ax * 0.05 * g, 0.052, 0.12), (foot + (top - foot) * 0.62, 0.042, 0.035)):
+        d.body.append(d.S.cyl("brushring", "#ffc83a", p, r * g, h * g, rot=rot, cls="gold", seg=10))
+    head = top + ax * 0.2 * g
+    d.body.append(d.ball("bristles", "#f2e6c8", head, 1, (0.115 * g, 0.115 * g, 0.24 * g), rot, cls="wool"))
+    ink = "ink" if d.style == "hand" else "paint"
+    d.body.append(d.S.cyl("brushtip", "#1d1a22", top + ax * 0.4 * g, 0.088 * g, 0.26 * g, 0.004, rot=rot, cls=ink, seg=10))
+    d.tip = top + ax * 0.5 * g
+
+
+@piece("inkstroke")
+def _inkstroke(d, q):
+    """One sweep of the brush, left hanging in the air: from the brush's tip
+    (or the shoulder) up over the head and down the other side, thick in the
+    middle and thin where the brush left the paper."""
+    hs = d.hs
+    c = d.col(q["colour"], "#1d1a22")
+    a = d.tip or (d.side + V(0.1, 0, 0.6))
+    top = V(0, d.H.y + 0.3 * hs.y, d.cr.z + 1.25 * hs.z)
+    far = V(-max(abs(a.x), 2.2 * hs.x), d.H.y + 0.45 * hs.y, d.H.z - 0.2 * hs.z)
+    path = catmull([a, a + (top - a) * 0.5 + V(0.35 * hs.x, 0, 0.5 * hs.z), top, top + (far - top) * 0.55 + V(-0.3 * hs.x, 0, 0.45 * hs.z), far, far + V(0.25 * hs.x, 0.02, -0.75 * hs.z)], 3)
+    m = len(path) - 1
+    w = 0.52 * hs.z
+
+    def fn(u, v):
+        x = min(m - 1e-6, max(0.0, v * m))
+        i = int(x)
+        p = path[i] + (path[i + 1] - path[i]) * (x - i)
+        tg = (path[min(m, i + 1)] - path[max(0, i - 1)]).normalized()
+        out = V(tg.z, 0, -tg.x)                  # across the stroke, in the plane it is painted in
+        return p + out * ((u - 0.5) * w * (0.12 + 0.88 * math.sin(math.pi * min(1.0, v * 1.04)) ** 0.7) * (1 - 0.5 * v))
+    d.body.append(d.S.sheet("inkstroke", c, fn, 2, m, 0.03 * hs.z, cls="ink" if d.style == "hand" else "paint"))
+
+
 @piece("stick")
 def _stick(d, q):
+    if "brush" in q["ctx"] and "giant" in q["ctx"]:
+        return _giant_brush(d, q)
     c = d.col(q["colour"], "#8a5a34")
     L = 0.95 if not d.up else 1.05
     d.body.append(d.S.cyl("stick", c, d.side + V(0, 0, L * 0.32), 0.022, L, rot=(0.2 if not d.up else 0.1, 0, 0), cls="wood", seg=10))
@@ -2000,6 +2693,16 @@ def _held(d, q):
     elif kind == "carried":
         # A helmet under one arm.
         d.body.append(d.ball("carried", d.col(q["colour"]), s + V(0.02, 0, -0.02), 0.15 * (d.f if not d.up else 0.75), (1, 1.05, 0.9), cls="paint", fine=True))
+    elif "each hoof" in q["ctx"]:
+        # One floating over each front hoof (each hand, upright).
+        col = d.col(q["colour"], "#ffeaa0")
+        if d.up:
+            spots = [h + V((1 if h.x > 0 else -1) * 0.045, -0.1, 0.21) for h in d.A["hands"]]
+        else:
+            spots = [V(sx * (d.bs.x + 0.25 * d.f), d.B.y - d.bs.y * 0.5, d.B.z - d.bs.z * 0.2) for sx in (-1, 1)]
+        for p in spots:
+            d.body.append(d.ball("orb", col, p, 0.082 * (d.k + 0.3), cls="glow", fine=True))
+            d.body.append(d.S.torus("orbring", "#fff6d8", p, 0.118 * (d.k + 0.3), 0.007 * (d.k + 0.3), rot=(1.2, 0.3, 0), cls="glow", seg=18, ring=4))
     else:
         d.body.append(d.ball("orb", d.col(q["colour"], "#ff8a2a" if "fire" in q["ctx"] else "#ffd23f"), s, 0.1 * (d.k + 0.3), cls="glow", fine=True))
 
@@ -2090,6 +2793,11 @@ def _leafglider(d, q):
     d.body.append(d.S.sheet("bigleaf", c, fn, 8, 12, 0.012 if d.up else 0.02, cls="fabric"))
     d.body.append(d.S.tube("leafrib", shade(c, 1, 0.75), [fn(0.5, 0.02) + up * 0.01, fn(0.5, 0.5) + up * 0.012, fn(0.5, 0.97) + up * 0.008], 0.012 * (d.f if not d.up else 0.7), cls="fabric", sides=5, res=3))
     d.body.append(d.S.tube("leafstem", shade(c, 1, 0.7), [hold, (hold + base) / 2 + V(0, 0.08, 0), base], 0.016 * (d.f if not d.up else 0.7), cls="fabric", sides=6, res=4))
+    if "dew" in q["mods"]:
+        # Beads of dew along the leaf.
+        for u0, v0, r in ((0.3, 0.2, 1.0), (0.68, 0.3, 0.8), (0.42, 0.45, 1.15), (0.72, 0.58, 0.9), (0.28, 0.68, 0.85), (0.55, 0.82, 1.0), (0.5, 0.12, 0.7)):
+            rr = 0.034 * r * (d.f if not d.up else 0.6)
+            d.body.append(d.bit("dew", "#f2fbff", fn(u0, v0) + up * rr * 0.7, rr, cls="paint"))
 
 
 @piece("gum")
@@ -2133,6 +2841,16 @@ def _feather(d, q):
     if _near(c, "#f6f4f0", 0.35):
         c = "#b5651d"                 # in a white mane a white feather is lost
     rx = d.hatf["rx"]
+    if d.hat in ("widehat", "tricorn", "tophat", "bucket", "cap"):
+        # In the hat's band at one side, sweeping out and back over the brim:
+        # a pale feather barred at the tip, unless the look names its colour.
+        pale = not q["colour"]
+        base, tip = d.hp(-0.9, -0.3, 0.2), d.hp(-2.0, 0.62, 1.12)
+        flat = (d.R @ V(-0.25, -0.9, 0.45)).normalized()
+        d.head.append(d.leaf("feather", "#fff1dd" if pale else c, base, tip, 0.52 * rx, cls="fabric", flat=flat, seg=10, ring=6))
+        d.head.append(d.leaf("feathertip", c if pale else shade(c, 1, 0.75), base + (tip - base) * 0.64 + flat * 0.012 * rx, tip + (tip - base) * 0.03 + flat * 0.012 * rx, 0.4 * rx, cls="fabric", flat=flat, seg=8, ring=6))
+        d.head.append(d.S.tube("quill", "#f2e2c0", [base - (tip - base) * 0.12, base + (tip - base) * 0.9 + flat * 0.03 * rx], 0.022 * rx, cls="fabric", sides=4, res=1))
+        return
     # Leaning well back: under a leaf glider there is little room above.
     base = d.hp(0.45, 0.3, 0.65)
     tip = base + d.R @ V(0.5 * rx, 1.15 * rx, 0.42 * rx)
@@ -2140,10 +2858,28 @@ def _feather(d, q):
     d.head.append(d.S.tube("quill", "#fff1dd", [base - (tip - base) * 0.15, tip], 0.018 * rx, cls="fabric", sides=4, res=1))
 
 
+@piece("sprigs")
+def _sprigs(d, q):
+    """Two leafy sprigs standing up from the hat (or the curls), one at each
+    side: a forked twig, a leaf at each tip and one on the stem."""
+    rx = d.hatf["rx"]
+    c = d.col(q["colour"], "#5fae3a")
+    wood = "#8a5a34"
+    for s in (-1, 1):
+        b = d.hp(s * 0.62, 0.42, 0.55)
+        top = b + d.R @ V(s * 0.5 * rx, 0.1 * rx, 1.3 * rx)
+        fork = b + (top - b) * 0.52
+        twig = fork + d.R @ V(-s * 0.2 * rx, 0.0, 0.62 * rx)
+        d.head.append(d.S.tube("sprig", wood, [b, fork + d.R @ V(s * 0.04 * rx, 0, 0), top], lambda t: (0.05 - 0.028 * t) * rx, cls="wood", sides=5, res=2))
+        d.head.append(d.S.tube("sprig", wood, [fork, twig], lambda t: (0.032 - 0.014 * t) * rx, cls="wood", sides=5, res=1))
+        for p, dv, w in ((top, V(s * 0.3, 0, 0.5), 0.3), (twig, V(-s * 0.26, 0, 0.42), 0.26), (b + (top - b) * 0.3, V(s * 0.46, 0, 0.16), 0.24)):
+            d.head.append(d.leaf("sprigleaf", c if w > 0.25 else shade(c, 1, 1.12), p, p + d.R @ (dv * rx), w * rx, cls="plastic", flat=d.R @ V(0, -1, 0.2), seg=8, ring=6))
+
+
 @piece("butterfly")
 def _butterfly(d, q):
     """A glowing butterfly, fluttering by the head."""
-    c = d.col(q["colour"], "#ffe07a")
+    c = d.col(q["colour"], "#9ff5cf" if "moth" in q["ctx"] else "#ffe07a")
     rx = d.hatf["rx"]
     at = d.hp(1.75, -0.7, 0.55)
     s = 0.42 * rx
@@ -2167,6 +2903,19 @@ def _scroll(d, q):
     if "tablet" in q["ctx"]:
         d.body.append(d.S.box("tablet", "#25222b", s + V(0.02, -0.06, 0.26), (0.03, 0.2, 0.28), cls="plastic"))
         d.body.append(d.S.box("screen", "#3fd77a", s + V(0.04, -0.06, 0.26), (0.006, 0.16, 0.22), cls="glow"))
+    elif "book" in q["ctx"] and "open" in q["ctx"]:
+        # Open in the hoof: the covers in a shallow V, a block of pages on each.
+        g = d.f / 1.3 if not d.up else 0.62
+        cen = s + (V(0.1, -0.14, 0.36) if not d.up else V(0.0, -0.13, 0.2))
+        cover = d.col(q["colour"], "#7a3fd0")
+        for sd in (-1, 1):
+            rot = (0.55, 0, -sd * 0.34)
+            Rm = Euler(rot).to_matrix()
+            d.body.append(d.S.box("book", cover, cen + Rm @ V(sd * 0.112 * g, 0, 0), (0.22 * g, 0.03 * g, 0.3 * g), rot, cls="leather"))
+            d.body.append(d.S.box("pages", "#f6ecd0", cen + Rm @ V(sd * 0.108 * g, -0.022 * g, 0), (0.195 * g, 0.024 * g, 0.265 * g), rot, cls="fabric"))
+            for k in range(3):
+                d.body.append(d.S.box("line", "#8a7a9a", cen + Rm @ V(sd * 0.108 * g, -0.036 * g, (0.07 - 0.07 * k) * g), (0.13 * g, 0.004 * g, 0.012 * g), rot, cls="paint", bevel=0))
+        d.body.append(d.S.box("ribbon", "#e5302a", cen + Euler((0.55, 0, 0)).to_matrix() @ V(0, -0.03 * g, -0.17 * g), (0.022 * g, 0.006 * g, 0.1 * g), (0.55, 0, 0), cls="fabric", bevel=0))
     elif "book" in q["ctx"]:
         d.body.append(d.S.box("book", d.col(q["colour"], "#7a3fd0"), s + V(0.02, -0.06, 0.24), (0.07, 0.24, 0.3), cls="leather"))
         d.body.append(d.S.box("pages", "#f2e6c8", s + V(0.02, -0.065, 0.24), (0.05, 0.22, 0.27), cls="fabric"))
@@ -2329,7 +3078,11 @@ def _hair(d, q):
         return
     if d.hat in ("cap", "beanie", "bucket", "flightcap", "helmet", "hood", "widehat", "cone", "tricorn"):
         return
-    if kind in ("mohawk", "mane"):
+    if kind == "mane":
+        _mane(d, q, c)
+    elif kind == "tuft" and "cord" in q["mods"]:
+        _corded_topknot(d, q, c)
+    elif kind in ("mohawk", "mane"):
         for i in range(5):
             p = d.hp(0, -0.55 + 0.4 * i, 0.72 - 0.06 * abs(i - 1.5)) + d.up_axis() * (0.06 * u)
             d.head.append(d.fleece("mane", c, p, (0.17 if kind == "mohawk" else 0.15) * u, (0.7, 1, 1.25) if kind == "mohawk" else (1, 1, 1)))
@@ -2339,6 +3092,47 @@ def _hair(d, q):
             d.head.append(d.fleece("quiff", c, d.hp(0.05, b, t), r * u))
     else:
         d.head.append(d.fleece("topknot", c, d.cr + V(0, 0.02, 0.1) * u, 0.2 * u))
+
+
+def _mane(d, q, c):
+    """A mane: a crest of curls from the brow over the top of the head and
+    down the back of it. "Swept": a lock rising from the brow and curling
+    back. "A mane of curls": a lion's, all round the face."""
+    u = d.u
+    words = re.findall(r"[a-z]+", q["clause"])
+    lion, swept = "curls" in words, "swept" in words
+    for b, t, r in ((-0.5, 0.95, 0.17), (0.0, 1.15, 0.2), (0.5, 0.95, 0.19), (0.95, 0.5, 0.18), (1.15, -0.1, 0.17), (1.1, -0.75, 0.15))[(1 if swept else 0):(0 if lion else 6)]:
+        d.head.append(d.fleece("mane", c, d.hp(0, b, t), r * u, lean=True))
+    if swept:
+        lock = [d.hp(0, -0.66, 0.9), d.hp(0, -0.7, 1.5), d.hp(0, -0.42, 2.1), d.hp(0, 0.2, 2.42), d.hp(0, 0.8, 2.25), d.hp(0, 0.98, 1.82), d.hp(0, 0.62, 1.62)]
+        d.head.append(d.S.tube("manelock", c, lock, lambda t: (0.15 * (1 - t) ** 0.75 + 0.032) * u, cls="wool", sides=9, res=4))
+    if lion:
+        # Round the face, behind the horns and the ears: from one side of
+        # the jaw over the top to the other.
+        H, hs = d.H, d.hs
+        n = 9
+        for i in range(n):
+            a = math.radians(-138 + 276 * i / (n - 1))
+            p = H + V(math.sin(a) * hs.x * 1.0, 0.5 * hs.y, math.cos(a) * hs.z * 1.0)
+            d.head.append(d.fleece("mane", c, p, (0.2 - 0.03 * abs(math.sin(a))) * u, lean=True))
+        d.head.append(d.fleece("mane", c, H + V(0, 0.42 * hs.y, hs.z * 1.42), 0.17 * u, lean=True))
+
+
+def _corded_topknot(d, q, c):
+    """A tall topknot in three tiers, a cord wound round it, the cord's ends
+    hanging in tassels at each side of the head."""
+    u = d.u
+    cord = d.col(q["mods"]["cord"] if isinstance(q["mods"]["cord"], str) else None, "#e5302a")
+    b = d.cr + V(0, 0.02, 0.0) * u
+    for dz, r in ((0.1, 0.2), (0.35, 0.15), (0.55, 0.1)):
+        d.head.append(d.fleece("topknot", c, b + V(0, 0, dz) * u, r * u, lean=True))
+    d.head.append(d.S.torus("cord", cord, b + V(0, 0, 0.24) * u, 0.125 * u, 0.026 * u, cls="fabric", seg=14, ring=5))
+    for s in (-1, 1):
+        lie = 0.016 * u + 0.004
+        path = [b + V(s * 0.12, 0, 0.24) * u, d.on_head(b + V(s * 0.27, -0.04, 0.02) * u, lie), d.on_head(b + V(s * 0.42, -0.1, -0.2) * u, lie), b + V(s * 0.47, -0.14, -0.36) * u, b + V(s * 0.47, -0.14, -0.5) * u]
+        d.head.append(d.S.tube("cordend", cord, path, 0.014 * u + 0.002, cls="fabric", sides=5, res=2))
+        d.head.append(d.bit("cordbead", "#ffc83a", path[-1] + V(0, 0, -0.02) * u, 0.034 * u, cls="gold"))
+        d.head.append(d.S.cyl("cordtassel", cord, path[-1] + V(0, 0, -0.11) * u, 0.045 * u, 0.15 * u, 0.02 * u, cls="fabric", seg=8))
 
 
 @piece("flower", "bow")
@@ -2383,8 +3177,18 @@ def _air(d, q):
             d.head.append(d.ball("bubble", "#cfeaff", p, (0.07 + 0.05 * (i % 3)) * u, cls="glass"))
     elif kind == "confetti" and "petal" in ctx:
         c = d.col(q["colour"], "#ff9fc0")
+        g = u
+        if d.up:
+            # Upright the head is small: the petals are larger against it and
+            # fall wide of it, past the shoulders.
+            g = u * 1.8
+            spots = []
+            for i in range(7):
+                a = i * 0.9 + rnd.uniform(-0.3, 0.3)
+                r = rnd.uniform(1.7, 2.6) * rx
+                spots.append(d.cr + V(math.cos(a) * r, math.sin(a) * r * 0.55 - 0.1 * rx, rnd.uniform(-2.3, 1.1) * rx))
         for i, p in enumerate(spots):
-            d.head.append(d.S.sphere("petal", c if i % 2 else shade(c, 1, 1.12), p, 1, (0.06 * u, 0.012, 0.04 * u), (rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)), cls="fabric", seg=8, ring=6))
+            d.head.append(d.S.sphere("petal", c if i % 2 else shade(c, 1, 1.12), p, 1, (0.06 * g, 0.012, 0.04 * g), (rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)), cls="fabric", seg=8, ring=6))
     elif kind == "confetti":
         for i, p in enumerate(spots):
             d.head.append(d.S.box("confetti", RAINBOW[i % 6], p, (0.07 * u, 0.012, 0.045 * u), rot=(rnd.uniform(0, 3), rnd.uniform(0, 3), rnd.uniform(0, 3)), cls="paint", bevel=0))
@@ -2417,6 +3221,10 @@ def _air(d, q):
         fire = "fiery" in ctx or "fire" in ctx
         sand = "sand" in ctx
         c = d.col(q["colour"], "#ff8a2a" if fire else "#fff1a8")
+        if "swirl" in ctx and "hoof" in ctx:
+            return _hoof_swirl(d, c)
+        if "swirl" in ctx and "galaxy" in ctx:
+            return _galaxy(d, q)
         if "swirl" in ctx:
             # A swirl in the air beside the pilot.
             g = d.f / 1.3 if not d.up else 0.62
@@ -2426,6 +3234,42 @@ def _air(d, q):
             return
         for p in spots[:6]:
             d.head.append(d.bit("spark", c, p, 0.045 * u, cls="glow"))
+
+
+def _hoof_swirl(d, c):
+    """A coil of light winding up round one front hoof (one hand, upright)."""
+    if d.up:
+        h = d.A["hands"][1]
+        base, H_, r0, r1, g = V(h.x, h.y, h.z - 0.14), 0.3, 0.085, 0.14, 0.5
+    else:
+        leg = d.A["legs4"][0]
+        foot = leg["pts"][-1]
+        g = d.f / 1.3
+        base, H_, r0, r1 = V(foot.x, foot.y, 0.04 * g), 0.38 * g, leg["r"] * 1.9 + 0.03 * g, leg["r"] * 2.4 + 0.05 * g
+    n = 26
+    pts = [base + V(math.cos(i / (n - 1) * 2.4 * math.tau + 0.6) * (r0 + (r1 - r0) * i / (n - 1)), math.sin(i / (n - 1) * 2.4 * math.tau + 0.6) * (r0 + (r1 - r0) * i / (n - 1)), H_ * i / (n - 1)) for i in range(n)]
+    d.body.append(d.S.band("swirl", c, pts, lambda t: (0.01 + 0.024 * math.sin(math.pi * min(1.0, t * 1.08))) * g, cls="glow", sides=5))
+    for a, t in ((0.5, 0.35), (2.6, 0.7), (4.4, 1.05)):
+        d.body += d.star("swirlstar", mix(c, "#ffffff", 0.5), base + V(math.cos(a) * r1 * 1.25, math.sin(a) * r1 * 1.25, H_ * t), 0.045 * g)
+
+
+def _galaxy(d, q):
+    """A galaxy turning over the head: two arms of light wound round a
+    bright heart, on a disc tipped toward whoever is looking."""
+    rx = d.hatf["rx"]
+    cen = d.cr + V(0, 0.1 * rx, 1.7 * rx)
+    R = 1.32 * rx
+    tilt = math.radians(55)
+    n = V(0, -math.sin(tilt), math.cos(tilt))
+    e1, e2 = V(1, 0, 0), V(0, math.cos(tilt), math.sin(tilt))
+    on = lambda r, a: cen + (e1 * math.cos(a) + e2 * math.sin(a)) * r
+    for k, col in enumerate((d.col(q["colour"], "#9fc8ff"), "#b79aff")):
+        pts = [on(R * (0.16 + 0.84 * i / 17), k * math.pi + 0.4 + i / 17 * 1.3 * math.tau) for i in range(18)]
+        d.body.append(d.S.band("galaxyarm", col, pts, lambda t: (0.028 + 0.075 * math.sin(math.pi * min(1.0, t * 1.1)) ** 0.8) * rx, cls="glow", sides=5))
+    d.body.append(d.bit("galaxyheart", "#fff6d8", cen, 0.2 * rx, (1, 1, 0.55), (tilt, 0, 0), cls="glow"))
+    d.body += d.star("galaxystar", "#ffffff", cen + n * 0.1 * rx, 0.36 * rx, axis=n)
+    for r, a in ((0.55, 2.3), (0.78, 4.6), (0.92, 0.2), (0.62, 5.6), (0.98, 3.3)):
+        d.body += d.star("galaxystar", "#fff1a8", on(R * r, a) + n * 0.03 * rx, 0.09 * rx, axis=n)
 
 
 def _wool2(d):
@@ -2492,7 +3336,7 @@ def dress(S, A, C, P, style):
     order = {"pants": 1, "top": 1, "skirt": 1, "apron": 2, "cape": 2, "sash": 3, "satchel": 3}
     hats = [q for q in d.parts if q["piece"] in HATS or q["piece"] in ("visor", "headband", "weldmask")]
     rest = [q for q in d.parts if q not in hats]
-    rest.sort(key=lambda q: order.get(q["piece"], 5 if q["piece"] not in ("pendant", "bowtie", "bell", "starfish", "spanner", "chain") else 6))
+    rest.sort(key=lambda q: order.get(q["piece"], 5 if q["piece"] not in ("pendant", "bowtie", "bell", "starfish", "spanner", "chain", "compass") else 6))
     if C.get("wool2"):
         _wool2(d)
     count = lambda: sum(tris(o) for o in P["head"] + P["body"] + [o for part in P.get("parts", {}).values() for o in part["objs"]] if o is not None)

@@ -73,14 +73,19 @@ wardrobe entry's `art` is its id).
 A look is read in two steps. `parts.py` turns the sentence into pieces (a
 racing helmet, striped overalls, a checkered flag, cherry blossom) and into
 traits of the body: horns only where the look names them and of the kind it
-names (a ram's curl, big, small, nubs, a shell spiral, a Jacob sheep's
-four), a dark face or a white muzzle, closed eyes, curls in two colours.
+names (a ram's curl, a bull's upswept pair, big, small, nubs, a shell
+spiral, a Jacob sheep's four), a dark face or a white muzzle, closed eyes,
+curls in two colours.
 `wear.py` then builds each piece on whichever body the universe gives the
 pilot, four-legged in CartoonSheep and Hand of YHWH, upright in The Real
 Sheep: a hat sits on the head's own hat frame and hides the curls it covers,
 a garment is cut to the fleece under it (with sleeves and legs, and with its
 stripes, panels or tiles cut into the cloth), and what the pilot holds goes
-to a hand or, on four legs, to the shoulder. What floats round a pilot
+to a hand or, on four legs, to the shoulder. What a look says is worked on
+the cloth (gold peonies, white waves, moons, fleurs-de-lis, piping along an
+edge, knotted buttons) is laid on the cut garment where rays from the front,
+the sides and above land on it, so it shows on every body, and a cape is cut
+to the garment under it, not to the fleece. What floats round a pilot
 (petals, planets, a galaxy swirl, a leaf to glide under) and what it rides
 (a board, a macaron, a lotus) is built too; a vehicle is not. The fleece
 that the clothes hide is removed, and a pilot over its triangle budget has

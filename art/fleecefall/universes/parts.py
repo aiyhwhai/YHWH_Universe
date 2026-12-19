@@ -35,11 +35,12 @@ COLOURS = {
     "seablue": "#2f8fd0", "cloudwhite": "#f4f8ff", "hotpink": "#ff3fa0", "flamered": "#e8352a", "rustorange": "#d8642a",
     "stormgrey": "#6a6278", "icewhite": "#eaf6ff", "heatherred": "#b8405a", "goldenred": "#e8502a", "blackplum": "#3a1f45",
     "gingerbrown": "#b8703a", "palegreen": "#cff2b0", "brightgreen": "#5ab83a", "paleblue": "#bcd8ff",
+    "winered": "#8e1f3a", "olivegreen": "#6a8a2a",
 }
 RAINBOW = ["#ff4f5e", "#ffb02e", "#ffe04d", "#5fd07a", "#4fa8ff", "#9a6bff"]
 COMPOUND = ["mint-green", "moss-green", "midnight-blue", "sand-gold", "fog-grey", "sea-blue", "cloud-white", "hot-pink", "flame-red",
             "rust-orange", "storm-grey", "ice-white", "heather-red", "golden-red", "black-plum", "ginger-brown", "pale green",
-            "bright green", "pale blue"]
+            "bright green", "pale blue", "wine-red", "olive-green"]
 # Phrases kept whole, so "and" inside them does not start a new clause.
 WHOLE = {"moons and stars": "moonsandstars", "beard and fringe": "beardandfringe"}
 
@@ -50,6 +51,8 @@ PIECES = [
     ("bubble tea", "cup"), ("tapioca pearls", "spots"), ("swirl candies", "sprinkles"), ("ribbon of striped taffy", None),
     ("bubblegum bubble", "gum"), ("wrapped hooves", "wraps"), ("snowflake pin", "pin"), ("glowing orbs", "sparks"),
     ("swirling galaxy", "sparks"), ("big leaf", "leafglider"), ("round shield", "shield"), ("folding fans", "fan"),
+    ("wrapped forearms", "wraps"), ("cheek marks", "cheekmarks"), ("ink mark", "cheekmarks"), ("stroke of ink", "inkstroke"),
+    ("treasure map", "map"), ("leaf tucked", "earleaf"), ("fleurs de lis", "fleurs"),
     # on the head
     ("toadstool", "toadstool"), ("lily pad", "lilypad"), ("eggshell", "eggshell"), ("thundercloud", "thundercloud"),
     ("bubble helmet", "bubble"), ("glass bubble", "bubble"), ("soap bubble", "bubble"), ("welding mask", "weldmask"),
@@ -59,18 +62,20 @@ PIECES = [
     ("visor", "visor"), ("cap", "cap"), ("crown", "crown"), ("tiara", "crown"), ("hood", "hood"), ("headband", "headband"),
     ("headphones", "headphones"), ("headset", "headphones"), ("halo", "halo"), ("hat", "tophat"),
     ("antennae", "antennae"), ("antenna", "antennae"), ("antlers", "antlers"), ("leaf crest", "crest"), ("sprouts", "sprouts"),
+    ("sprigs", "sprigs"), ("buckle", "buckle"),
     # on the face
     ("goggles", "goggles"), ("sunglasses", "shades"), ("shades", "shades"), ("spectacles", "shades"), ("glasses", "shades"),
     ("monocle", "monocle"), ("eye patch", "eyepatch"), ("patch", "facepatch"), ("blaze", "blaze"), ("mask", "mask"), ("fangs", "fangs"),
     ("beard", "beard"), ("beardandfringe", "beard"), ("moustache", "moustache"), ("freckles", "freckles"), ("hoops", "earrings"),
-    ("ear rings", "earrings"),
+    ("ear rings", "earrings"), ("brows", "brows"), ("lashes", "lashes"), ("pearl", "pearl"),
     # round the neck
     ("bow tie", "bowtie"), ("scarf", "scarf"), ("neckerchief", "scarf"), ("bandana", "scarf"), ("cravat", "bowtie"), ("tie", "bowtie"),
     ("necklace", "chain"), ("chain", "chain"), ("pearls", "chain"), ("beads", "chain"), ("ruff", "ruff"), ("ruffled collar", "ruff"),
     ("collar", "collar"), ("bell", "bell"), ("pendant", "pendant"), ("star gem", "pendant"),
     # on the body
     ("cape", "cape"), ("cloak", "cape"), ("shawl", "cape"), ("wings", "wings"), ("satchel", "satchel"), ("backpack", "satchel"),
-    ("mailbag", "satchel"), ("bag", "satchel"), ("sash", "sash"), ("belt", "sash"), ("apron", "apron"),
+    ("mailbag", "satchel"), ("bag", "satchel"), ("sash", "sash"), ("belt", "sash"), ("rope", "sash"), ("apron", "apron"),
+    ("bracers", "bracers"), ("compass", "compass"), ("drape", "drape"),
     ("jumpsuit", "top"), ("overalls", "top"), ("wingsuit", "top"), ("tracksuit", "top"), ("kimono", "top"), ("robes", "top"),
     ("jacket", "top"), ("hoodie", "top"), ("jersey", "top"), ("suit", "top"), ("coat", "top"), ("waistcoat", "top"), ("polo", "top"),
     ("vest", "top"), ("dress", "top"), ("gown", "top"), ("gi", "top"), ("robe", "top"), ("shirt", "top"), ("tailcoat", "top"),
@@ -85,19 +90,22 @@ PIECES = [
     ("lollipop", "lolly"), ("lolly", "lolly"), ("spellbook", "scroll"), ("scroll", "scroll"), ("tablet", "scroll"), ("book", "scroll"),
     ("trophy", "trophy"), ("umbrella", "umbrella"), ("starfish", "starfish"), ("wheel", "wheel"), ("spanner", "spanner"),
     ("toolbox", "toolbox"), ("wrap", "wrap"), ("shell", "shell"), ("lotus", "lotusseat"), ("feather", "feather"),
-    ("butterfly", "butterfly"),
+    ("butterfly", "butterfly"), ("moth", "butterfly"), ("map", "map"),
     # hair and flowers
-    ("topknot", "tuft"), ("quiff", "tuft"), ("bun", "tuft"), ("mohawk", "mohawk"), ("mane", "mane"), ("braid", "braid"),
+    ("topknot", "tuft"), ("quiff", "tuft"), ("bun", "tuft"), ("buns", "buns"), ("mohawk", "mohawk"), ("mane", "mane"), ("braid", "braid"),
     ("plait", "braid"), ("hibiscus", "flower"), ("blossom", "flower"), ("flower", "flower"), ("flowers", "flower"), ("rose", "flower"),
     ("lily", "flower"), ("orchid", "flower"), ("carnation", "flower"), ("bow", "bow"), ("ribbon", "bow"),
     # on the fleece, and in the air around
     ("moonsandstars", "starspots"), ("mushrooms", "mushrooms"), ("pinecone", "scales"), ("circuit", "circuits"),
+    ("peonies", "flowers"), ("waves", "waves"), ("moons", "moons"), ("mist", "mist"), ("dew", "dew"), ("cord", "cord"),
     ("patches", "spots"), ("patched", "spots"), ("spotted", "spots"), ("spots", "spots"), ("sprinkles", "sprinkles"),
     ("confetti", "confetti"), ("petals", "confetti"), ("pixels", "pixels"), ("drops", "drops"), ("lights", "lights"),
     ("swirl", "sparks"), ("bubbles", "bubbles"), ("aura", "sparks"), ("sparkles", "sparks"), ("stars", "sparks"), ("aurora", "sparks"),
     ("constellation", "sparks"), ("whirlwind", "whirlwind"), ("planets", "planets"), ("notes", "sparks"),
     ("leaves", "leaves"), ("fern", "leaves"), ("seaweed", "leaves"),
     ("tail", "tail"), ("tails", "tail"), ("fins", "fins"), ("thrusters", "fins"), ("star", "star"),
+    # Named on their own, but part of the hat they follow: wear.py reads them from the look.
+    ("gem", None), ("tassels", None), ("camellia", None),
 ]
 # Hats: one to a head. The ones in COVER hide the curls on top.
 HATS = {"toadstool", "lilypad", "eggshell", "thundercloud", "bubble", "helmet", "tophat", "bucket", "beanie", "flightcap", "chef",
@@ -107,7 +115,20 @@ COVER = {"helmet", "bucket", "beanie", "flightcap", "cap", "hood", "toadstool", 
 # it: (piece, detail) -> the name it is kept under on that piece.
 ABSORB = {("helmet", "wings"): "wings", ("cap", "wings"): "wings", ("helmet", "visor"): "visor", ("toadstool", "spots"): "spots",
           ("wings", "tail"): "tails", ("monocle", "chain"): "chain", ("antlers", "leaves"): "leaves", ("cape", "starspots"): "stars",
-          ("cape", "sparks"): "stars", ("eggshell", "tophat"): "hat", ("headphones", "fins"): "fins", ("cape", "bow"): "bow", ("shield", "flower"): "lily"}
+          ("cape", "sparks"): "stars", ("eggshell", "tophat"): "hat", ("headphones", "fins"): "fins", ("cape", "bow"): "bow", ("shield", "flower"): "lily",
+          ("top", "flowers"): "flowers", ("top", "waves"): "waves", ("top", "moons"): "moons", ("top", "fleurs"): "fleurs", ("top", "drape"): "drape",
+          ("cone", "moons"): "moons", ("tophat", "moons"): "moons", ("widehat", "buckle"): "buckle", ("tuft", "cord"): "cord",
+          ("bracers", "sparks"): "stars", ("leafglider", "dew"): "dew"}
+# A pattern or a trimming: it exists only on the piece named before it.
+MOTIFS = {"flowers", "waves", "moons", "fleurs", "drape", "buckle", "cord", "dew"}
+# "A teal mask and long scarf" is a teal scarf too: something worn, named
+# after "and" with no article of its own and only a word for how it is, takes
+# the colour of the piece it is paired with.
+PLAIN = {"long", "short", "big", "small", "little", "wide", "curled", "curly", "bushy", "woolly", "matching"}
+WORN = {"scarf", "sash", "pants", "top", "cape", "skirt", "socks", "bowtie", "collar", "moustache", "beard", "brows", "bow"}
+# Words that are a piece only as the last word of their clause ("a pearl on
+# the brow"); before a noun they are a colour ("pearl curls").
+NOUN_ONLY = {"pearl"}
 # The roster's `extra` (the classic game's one accessory) is put on only when
 # the look names nothing that already does its job.
 EXTRA = {"helmet": HATS, "cap": HATS | {"visor", "headband"}, "flightcap": HATS, "sunglasses": {"shades", "goggles", "visor", "monocle", "weldmask"},
@@ -125,6 +146,8 @@ HINTS = {
     "astral": dict(traits=dict(tuft2="#ff8ad8", wool2="#b08aff")),
     "bram": dict(traits=dict(muzzle="#f6f4f0"), add=[dict(piece="blaze", colour="#f6f4f0")]),   # a Jacob's black-and-white face   # rainbow-galaxy curls: pink and violet through the blue
     "sorbet": dict(traits=dict(tuft="#ff8fb0", wool2="#b5dd9a")),   # three scoops: lemon, strawberry on top, pistachio through it
+    "ryoku": dict(traits=dict(horn="#8a5c3a", hornstripe="light")),  # short brown ridged horns (the jade is his swirl's)
+    "zephyr": dict(add=[dict(piece="facepatch", colour="#7a4a2a")]),  # one of the brown patches is round an eye
     # A robot's body: white plates with yellow panels, legs and all.
     "orbit": dict(add=[dict(piece="top", colour="#f6f4f0", second="#ffd23f", clause="robot armour", ctx="a white-and-yellow robot body armour")]),
 }
@@ -196,7 +219,7 @@ def find_piece(words):
     for kw, pc in PIECES:
         kws = kw.split()
         for i in range(len(words) - len(kws) + 1):
-            if words[i:i + len(kws)] == kws:
+            if words[i:i + len(kws)] == kws and not (kw in NOUN_ONLY and i + len(kws) < len(words)):
                 return pc, i, len(kws)
     return None, 0, 0
 
@@ -213,8 +236,10 @@ def read_look(text, extra=None):
             if not piece:
                 continue
             a, b = colour_near(words, i, n)
-            if a is None and len(words) == 1 and last_colour[0]:
-                a, b = last_colour      # "a teal mask and scarf": the scarf is teal too
+            if a is None and last_colour[0] and (len(words) == 1 or (piece in WORN and n == 1 and i == len(words) - 1 and all(w in PLAIN for w in words[:i]))):
+                a, b = last_colour      # "a teal mask and long scarf": the scarf is teal too
+            if piece == "tophat" and words[i] == "hat" and ("wizard" in text.lower() or "bent" in words or "pointed" in words):
+                piece = "cone"          # a wizard's hat
             if piece == "mask":
                 piece = "ninjamask" if "ninja" in text.lower() else ("eyemask" if "muzzle" in ctx else "ninjamask")
             if piece == "star":
@@ -223,6 +248,8 @@ def read_look(text, extra=None):
                 piece = "carried"
             if main and (main["piece"], piece) in ABSORB:
                 main["mods"][ABSORB[(main["piece"], piece)]] = a or True
+                continue
+            if piece in MOTIFS:
                 continue
             if main and main["piece"] in HATS and piece in ("goggles",):
                 pass  # goggles on a cap: kept, and worn up on it (wear.py looks at the hat)
@@ -265,7 +292,8 @@ def traits(p, parts):
     m = re.search(r"((?:[a-z-]+ ){0,4})horns", look)
     if m:
         w = m.group(1)
-        t["horns"] = ("four" if re.search(r"\bfour\b", w) else "spiral" if "spiral" in w else "big" if re.search(r"\b(big|huge)\b", w)
+        t["horns"] = ("four" if re.search(r"\bfour\b", w) else "spiral" if "spiral" in w else "bull" if re.search(r"\bbull\b", w)
+                      else "big" if re.search(r"\b(big|huge)\b", w)
                       else "small" if re.search(r"\b(small|short|swept)\b", w) else "nub" if re.search(r"\b(little|tiny)\b", w) else "ram")
         t["horn"] = horn_colour(look, p["horn"])
         if re.search(r"striped|ridged|lava|cracked", w):
@@ -283,6 +311,11 @@ def traits(p, parts):
         t["tuft"] = COLOURS[m.group(2)]
         if m.group(1) in COLOURS:
             t["tuft"], t["tuft2"] = COLOURS[m.group(1)], COLOURS[m.group(2)]
+    # A mane grows out of the curls on top: they are its colour.
+    for pat in (r"([a-z]+) (?:swept )?mane\b", r"mane of ([a-z]+) curls"):
+        m = re.search(pat, look)
+        if m and m.group(1) in COLOURS:
+            t["tuft"] = COLOURS[m.group(1)]
     m = re.search(r"([a-z]+) streak", look)
     if m and m.group(1) in COLOURS:
         t["tuft2"] = COLOURS[m.group(1)]
