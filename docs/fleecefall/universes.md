@@ -112,9 +112,9 @@ and a cape is cut to the garment under it, not to the fleece. A scarf can fly
 out behind like a cape, end in a patchwork bib, or be knotted at the shoulder
 with its tassels laid on the chest; a shawl is a short cape with a scalloped
 hem and a long fringe, and a sash goes behind it. What floats round a pilot
-(petals, planets, a galaxy swirl, a leaf to glide under) and what it rides (a
-board, a macaron, a lotus, a cup of bubble tea to stand in, a paper plane) is
-built too; a vehicle is not.
+(petals, planets, a galaxy swirl, a leaf to glide under, a paper plane beside
+the head) and what it rides (a board, a macaron, a lotus, a cup of bubble tea
+to stand in) is built too; a vehicle is not.
 
 Three things a look can say about the fleece itself. A robot's body is not
 cloth: the fleece comes off and a closed shell takes its place, with a ring
