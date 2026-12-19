@@ -15,10 +15,10 @@
 // seen and never paid again. Classic results are reported by the device, so
 // by the trust rules only guests are paid for them in Wool; a signed-in player
 // gets the stamps, badges and levels, and the server pays them for finishes.
-import { N_ } from "./strings.js?v=4163687e5bdf";
-import { pay } from "./rules.js?v=5acae3008cf5";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
+import { pay } from "./rules.js?v=e11751440f80";
 import { sheep } from "../../src/save/catalog.js?v=e8ffea0d21b5";
-import { districts, destinations } from "./data.js?v=db8095002ab8";
+import { districts, destinations } from "./data.js?v=4c56041ea397";
 
 // Draft D7 rates (docs/save/passport.md). Change them here.
 export const rates = Object.freeze({ mission: 5000, stamp: 2500, egg: 3000, crystal: 3000, level: 1000 });

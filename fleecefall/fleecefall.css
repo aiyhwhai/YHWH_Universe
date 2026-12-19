@@ -2163,6 +2163,12 @@ code.mint {
 .stamp.on { opacity: 1; background: #ffcc3326; outline: 1px solid #ffcc3388; }
 .stamp b { color: var(--gold); font-size: 1.2em; }
 .stamp small { display: block; opacity: 0.8; }
+/* A long word wraps inside its stamp at large text sizes instead of pushing the panel sideways. */
+.stamp > span:not(.sr) { min-width: 0; overflow-wrap: anywhere; }
+/* Stamps with a hint under the name (Lowfold's Golden Bells): wider, and the hint stays readable before the stamp is earned. */
+.stamps.wide { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+.stamps.wide .stamp { align-items: flex-start; opacity: 1; }
+.stamps.wide .stamp:not(.on) b { opacity: 0.6; }
 
 /* ---- Star map search (D5) ------------------------------------------------------- */
 /* In the title row, so it never sits over an island's pin. */

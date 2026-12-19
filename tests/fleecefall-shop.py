@@ -206,6 +206,9 @@ with sync_playwright() as pw:
     pp.wait_for_selector('.passportTop')
     body = pp.inner_text('#panelBody')
     assert '1/22' in body and '2/12' in body and 'Starlight rescue' in body and '1/8' in body, body[:400]
+    # Lowfold's Golden Bells have their stamps here too: none yet, each with its hint.
+    assert '0/10\nGolden Bells' in body and 'Golden Bells of Lowfold' in body and 'Find all ten' in body and 'In the market square' in body, body
+    assert pp.locator('#panelBody .stamps.wide .stamp').count() == 10 and pp.locator('#panelBody .stamps.wide .stamp.on').count() == 0
     assert pp.locator('.stamp.on').count() >= 3
     pp.screenshot(path=os.path.join(shots, 'passport.png')) if shots else None
     print('Passport: classic stamps, missions and eggs come home once, and the panel shows them')

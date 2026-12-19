@@ -23,8 +23,12 @@ day: six fares are taken aboard and set down by stops at their kerbs, a bump
 drops a stitch, and its medal pays Wool and opens no chapter. And The
 Runaround is taken at the Patrol's kennel: Sergeant Sheltie's rookies herd a
 runner who sits still, a hundred points a time, the door stays shut until the
-drill is over, and the results count the herds and pay for the finish. No page
-errors anywhere.
+drill is over, and the results count the herds and pay for the finish. The
+Golden Bells are stamps: a sheep that walks up to the market square's bell
+takes it and a message names it, the pause card tells where the nearest one
+still to find hangs, a car takes the tenth by touching it, which makes its
+driver Lowfold's bell-ringer with a horn that rings like a bell, and the
+city's card and the Passport panel show all ten. No page errors anywhere.
 Serve the repository root, then run
 python tests/fleecefall-lowfold.py http://localhost:8021/"""
 import json
@@ -608,12 +612,28 @@ with sync_playwright() as pw:
     wait(page, 'fleecefall.play.state.info.chime === 9')
     wait(page, 'document.querySelector("#play .pHint").textContent.includes("Golden Bell")')
     snap(page, 'own-chime')
+    # That bell hangs a few steps from the fountain, on its side towards the
+    # sea, where it can be seen. A sheep that walks up to it takes it: the
+    # count goes up, a message names the bell, and it is a stamp from now on.
+    assert page.evaluate('fleecefall.save.progress.lowfold.bells') == [2], 'the one from the roof walk'
+    page.evaluate('fleecefall.play.teleport(-27, -17)')
+    wait(page, 'fleecefall.save.progress.lowfold.bells.includes(9)')
+    wait(page, '(window.__toasts || []).some((line) => line.startsWith("Market Bell | "))')
+    assert heard(page, 'Market Bell', 'Golden Bell 2 of 10 · A new stamp in your passport'), toasts(page)
+    i = info(page)
+    assert i['bells'] == 2 and not i['ringer'], i
+    snap(page, 'bell-found')
     # The pause card says what the pilot's own things do here.
     page.keyboard.press('Escape')
     page.wait_for_selector('#panel:not([hidden]) [data-play="resume"]')
     card = page.inner_text('#panel')
     for text in ['Merino RS', 'Comet runners', 'You run faster', 'Petal bells', 'Storm fins']:
         assert text in card, (text, card)
+    # And, in free roam, how the Golden Bells stand: the count, and the
+    # passport's hint for the nearest one still to find.
+    for text in ['Golden Bells 2/10', 'Nearest to find: Long Roof Bell. On a long roof in Old Fold, two blocks from the lamb pen towards the sea.']:
+        assert text in card, (text, card)
+    snap(page, 'bell-pause')
     page.click('[data-play="resume"]')
     wait(page, 'document.querySelector("#panel").hidden')
     # Sheep Devil keeps watch in front of Brimstone Mill, and has a word for a
@@ -766,6 +786,74 @@ with sync_playwright() as pw:
     assert '8 of 8 chapters' in card and 'The wool trade is free' in card, card
     assert page.locator('#panel [data-play-start][disabled]').count() == 0
 
+    # The Golden Bells' passport stamps. The card counts the two found so far.
+    assert '2/10 Golden Bells' in card and 'Bell-ringer' not in card, card
+    # Eight are in the passport now (the save). Sound captions are on, and
+    # every caption is kept as it shows: one lives 2.3 s.
+    page.evaluate("""() => {
+        const s = fleecefall.save;
+        s.progress.lowfold = { ...s.progress.lowfold, bells: [0, 1, 2, 3, 4, 5, 7, 9] };
+        s.settings.captions = true;
+        window.cuesSeen = [];
+        new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => cuesSeen.push(n.textContent)))).observe(document.querySelector('#cues'), { childList: true });
+    }""")
+    page.evaluate('fleecefall.play.start("lowfold", "roam")')
+    in_game(page, 'roam')
+    i = info(page)
+    assert i['bells'] == 8 and not i['ringer'] and i['car'] is None, i
+    # A horn is still a horn.
+    page.keyboard.press('h')
+    wait(page, 'cuesSeen.some((c) => c.includes("Boing"))')
+    assert not page.evaluate('cuesSeen.some((c) => c.includes("A bell rings"))'), page.evaluate('cuesSeen')
+    # The ninth on foot, where the road turns round Ridge Park: a bell rings.
+    page.evaluate('fleecefall.play.teleport(-160, -158.5)')
+    wait(page, 'fleecefall.save.progress.lowfold.bells.includes(6)')
+    wait(page, '(window.__toasts || []).some((line) => line.startsWith("Far Corner Bell | "))')
+    wait(page, 'cuesSeen.some((c) => c.includes("A bell rings"))')
+    i = info(page)
+    assert i['bells'] == 9 and not i['ringer'], i
+    assert not page.evaluate('(window.__toasts || []).some((line) => line.includes("Bell-ringer"))'), toasts(page)
+    # The tenth from a car: a Hop car driven to the end of the quay takes the
+    # bell there by touching it, and its driver is Lowfold's bell-ringer.
+    page.evaluate('fleecefall.play.teleport(-8.5, -30, 0)')
+    time.sleep(0.5)
+    page.keyboard.press('e')
+    wait(page, 'fleecefall.play.state.info.car === "hop"')
+    page.evaluate('fleecefall.play.teleport(160, 168.8, 0)')
+    wait(page, 'fleecefall.play.state.info.ringer')
+    assert page.evaluate('fleecefall.save.progress.lowfold.bells') == list(range(10))
+    wait(page, '(window.__toasts || []).some((line) => line.startsWith("Bell-ringer of Lowfold | "))')
+    assert heard(page, 'Quay Bell', 'Golden Bell 10 of 10 · A new stamp in your passport'), toasts(page)
+    assert heard(page, 'Bell-ringer of Lowfold', 'your horn rings like a bell'), toasts(page)
+    wait(page, 'cuesSeen.some((c) => c.includes("Victory fanfare"))')
+    assert info(page)['bells'] == 10 and info(page)['car'] == 'hop', info(page)
+    snap(page, 'bell-ringer')
+    # From now on the horn rings like a bell.
+    page.evaluate('cuesSeen.length = 0')
+    page.keyboard.press('h')
+    wait(page, 'cuesSeen.some((c) => c.includes("A bell rings"))')
+    assert not page.evaluate('cuesSeen.some((c) => c.includes("Boing"))'), page.evaluate('cuesSeen')
+    # The pause card and the city's card say so.
+    page.keyboard.press('Escape')
+    page.wait_for_selector('#panel:not([hidden]) [data-play="resume"]')
+    card = page.inner_text('#panel')
+    assert 'Golden Bells 10/10' in card and "All ten found. You are Lowfold's bell-ringer" in card and 'Nearest to find' not in card, card
+    page.click('[data-play="leave"]')
+    wait(page, '!fleecefall.play.state')
+    page.wait_for_selector('#panel:not([hidden]) [data-play-start="roam"]')
+    card = page.inner_text('#panel')
+    assert '10/10 Golden Bells · Bell-ringer' in card, card
+    snap(page, 'bell-card')
+    # And the passport holds all ten stamps, each with the hint that says where its bell hangs.
+    page.goto(ff + '?passport')
+    page.wait_for_selector('.passportTop')
+    card = page.inner_text('#panel')
+    for text in ['10/10\nGolden Bells', 'Golden Bells of Lowfold', "All ten found. You are Lowfold's bell-ringer, and your horn rings like a bell.",
+                 'Quay Bell', 'At the end of the quay behind Brimstone Mill, in the bottom right corner of the map.', 'Market Bell', 'Ramp Bell']:
+        assert text in card, (text, card)
+    assert page.locator('#panel .stamps.wide .stamp').count() == 10 and page.locator('#panel .stamps.wide .stamp.on').count() == 10
+    snap(page, 'bell-passport')
+
     assert not errors, errors
-    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, its later jobs (Loft Run, Harbour Drop and Devil\'s Due), a Flock Taxi shift of six fares, and The Runaround\'s drill to its results')
+    print('Lowfold: Skyport, Groundlift, walk, Hop car, Wool Express to results and back, CartoonSheep stunts, a roof walk in three universes, the pilot\'s own car and gear, The Wool Run told on the radio, the results and the card, its later jobs (Loft Run, Harbour Drop and Devil\'s Due), a Flock Taxi shift of six fares, The Runaround\'s drill to its results, and the Golden Bells\' passport stamps up to the bell-ringer')
     browser.close()

@@ -38,9 +38,27 @@ The rates are `rates` in `fleecefall/src/passport.js`.
   `crystals`, `classicXp`, `xp`, `levels`) is an unknown section to older
   builds, which keep it untouched.
 
+## Lowfold's Golden Bells
+
+The ten Golden Bells of Lowfold's free roam (`docs/fleecefall/lowfold.md`)
+have stamps of their own in the panel: a tile with the count and a section,
+*Golden Bells of Lowfold*, with each bell's name and the hint that says
+where it hangs, found or not. They are not part of the `passport` section
+of the save and nothing about them is synced from the classic game: the
+panel reads the bells' numbers from `save.progress.lowfold.bells`
+(`bellsFound` in `fleecefall/src/lowfold-bells.js`). They pay no Wool to
+anyone, guest or signed in, so there is no rate for them above. All ten
+make the player Lowfold's bell-ringer, which the panel says in place of the
+section's first line.
+
 ## Tests
 
 `tests/passport.test.mjs` covers first payment, the migration baseline (T30),
 signed-in players, XP and levels, and medals and stamps in one sync.
 `tests/fleecefall-shop.py` checks the same in the browser: a stamp and an egg
-found later in the classic game pay once and show in the Passport panel.
+found later in the classic game pay once and show in the Passport panel,
+where a player who has never been to Lowfold sees its ten bells unstamped,
+each with its hint. `tests/fleecefall-lowfold.test.mjs` checks every bell's
+stamp against the city (each hint is true of where its bell hangs), and
+`tests/fleecefall-lowfold.py` finds bells in the browser and opens the
+panel with all ten.

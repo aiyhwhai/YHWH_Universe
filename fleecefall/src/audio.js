@@ -1,6 +1,6 @@
 // Small synthesised sound effects. Off until the player turns sound on, as in
 // the classic game; every sound also has a visual cue (J6), listed in `cues`.
-import { N_ } from "./strings.js?v=4163687e5bdf";
+import { N_ } from "./strings.js?v=e1ea479dd7dc";
 let ctx = null, master = null, on = false, volume = 0.8;
 function ensure() {
   if (ctx) return ctx;
@@ -69,6 +69,8 @@ const sounds = {
   hit: () => (noise({ dur: 0.06, gain: 0.4, freq: 2400 }), tone(300, { dur: 0.08, type: "triangle", gain: 0.3 })),
   miss: () => tone(240, { dur: 0.3, type: "sine", gain: 0.25, slide: 0.6 }),
   win: () => [523, 784, 1047, 1568].forEach((f, i) => tone(f, { at: i * 0.11, dur: 0.4, type: "triangle", gain: 0.3 })),
+  // Lowfold: a Golden Bell found, and the bell-ringer's horn. One strike, its overtones fading first.
+  bell: () => [1047, 2093, 3136].forEach((f, i) => tone(f, { dur: 0.9 - i * 0.25, type: "sine", gain: 0.3 / (i + 1) })),
 };
 // J6: what a player who cannot hear sees for each sound. `seen` names the
 // picture that already carries the cue; `caption` is also shown as a sound
@@ -96,6 +98,7 @@ export const cues = Object.freeze({
   hit: { seen: N_("The ball changes direction"), caption: N_("Ball struck") },
   miss: { seen: N_("A message says what was missed"), caption: N_("Missed"), warn: true },
   win: { seen: N_("A big message and confetti"), caption: N_("Victory fanfare") },
+  bell: { seen: N_("A message names the Golden Bell, or the sheep nearby hop aside"), caption: N_("A bell rings") },
 });
 export const soundNames = () => Object.keys(sounds);
 let onCue = null;
