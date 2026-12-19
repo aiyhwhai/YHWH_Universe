@@ -100,16 +100,16 @@ display text. Colours are wool / face / horn. The battle move is what the pilot 
 
 | # | Name | ID | Look (traits to keep in every art style) | Colours | Personality | Battle move | Earned by |
 |---|---|---|---|---|---|---|---|
-| 081 | Taffy | `taffy` | Pink candy-floss curls with swirl candies, mint overalls, stretching a ribbon of striped taffy | `#FFB0D0` / `#F7D9BC` / `#FFD23F` | Sticky-sweet and bouncy | Bloom · Taffy Stretch · slow | Bronze rank in the Speed district |
-| 082 | Sorbet | `sorbet` | Layered ice-cream wool in lemon, strawberry and pistachio, a waffle-cone hat, a red bow tie, a cherry-topped sundae | `#FFE680` / `#F7D9BC` / `#FF6A88` | Melts hearts, never the sundae | Mist · Brain Freeze · stun | Bronze rank in the Sport district |
-| 083 | Mac | `mac` | Ginger curls, a yellow cap, a blue scarf, a cream varsity jacket, surfing on a giant red macaron | `#E8963A` / `#F7D9BC` / `#FF4A5A` | Rides anything that rolls | Bloom · Macaron Bounce · echo | Bronze rank in the Sky district |
-| 084 | Truffle | `truffle` | Chocolate curls with curled horns, a moustache, a chef's hat and whites, a whisk and a bowl of molten chocolate | `#7A4A2E` / `#F3CFA8` / `#E8C890` | A perfectionist with a sweet tooth | Bloom · Ganache Swirl · drain | Bronze rank in the Story district |
-| 085 | Boba | `boba` | Cream curls dotted with tapioca pearls, peeking out of a taro bubble tea with a straw | `#FFF0D8` / `#F7D9BC` / `#B890E0` | Pops up when you least expect it | Mist · Pearl Pop · stun | A bronze medal in Trick shots |
-| 086 | Pogo | `pogo` | A red curly mop, a brown face, a teal headband, a yellow-and-teal tracksuit with a bolt, bouncing on a pogo stick | `#E8282E` / `#6B4A36` / `#3FC8C0` | Cannot sit still, will not sit still | Spark · Pogo Bounce · stun | Silver rank in the Speed district |
-| 087 | Tempo | `tempo` | Lilac-and-pink swept curls, orange headphones, a purple bomber jacket, scratching a neon DJ deck | `#C8A0F0` / `#F7D9BC` / `#FF8A2A` | Keeps the whole island dancing | Spark · Bass Drop · stun | Silver rank in the Sky district |
-| 088 | Riff | `riff` | Cream wool with a hot-pink mohawk, curled horns, ear rings, a studded black vest, a lime flying-V guitar | `#FFF0E6` / `#6B4A3A` / `#9A9AA8` | Turns every lap into an encore | Spark · Power Chord · burst | Gold rank in the Speed district |
-| 089 | Aria | `aria` | Golden waves with an orchid, a brown face, pearls, a purple sequinned gown, a vintage microphone, golden notes | `#F2D07A` / `#6B4A3A` / `#E0B0F0` | Sings the stars awake | Mist · High Note · echo | Gold rank in the Story district |
-| 090 | Tambor | `tambor` | Cream curls, a brown face with gold star freckles, a plumed shako, a red marching-band jacket with gold, a drum | `#FFF0DC` / `#6B4A3A` / `#F2C640` | Leads every parade | Spark · Drumroll · stun | Gold rank in the Sky district |
+| 081 | Taffy | `taffy` | Pink candy-floss curls with two swirl lollipops and wrapped sweets, pink-and-white candy-cane ram horns, pink sparkling eyes with lashes, freckles, mint overalls with peppermint buttons, stretching a ribbon of striped taffy | `#FFB0D0` / `#F7D9BC` / `#FFD23F` | Sticky-sweet and bouncy | Bloom · Taffy Stretch · slow | Bronze rank in the Speed district |
+| 082 | Sorbet | `sorbet` | Ice-cream wool in three scoops, lemon curls on the head, strawberry shoulders and a pistachio body, a waffle-cone hat on dripping icing with sprinkles, happy closed eyes, a cherry earring, a striped bow tie, a cherry-topped sundae with wafers | `#FFE680` / `#F7D9BC` / `#FF6A88` | Melts hearts, never the sundae | Mist · Brain Freeze · stun | Bronze rank in the Sport district |
+| 083 | Mac | `mac` | Ginger curls with a long forelock, a yellow cap worn backwards, bold brows, a blue scarf streaming in the wind, a cream bomber jacket with red ribbing, one hoof pointing ahead, surfing on a giant red macaron with two small ones flying | `#E8963A` / `#F7D9BC` / `#FF4A5A` | Rides anything that rolls | Bloom · Macaron Bounce · echo | Bronze rank in the Sky district |
+| 084 | Truffle | `truffle` | Chocolate curls, caramel-striped ram horns, a curled handlebar moustache, a tall chef's hat, double-breasted whites with chocolate buttons, a pink neckerchief, a whisk trailing a ribbon of chocolate, a copper bowl of molten chocolate | `#7A4A2E` / `#F3CFA8` / `#E8C890` | A perfectionist with a sweet tooth | Bloom · Ganache Swirl · drain | Bronze rank in the Story district |
+| 085 | Boba | `boba` | Cream curls dotted with tapioca pearls, a leaf sprout on top, big sparkling brown eyes with lashes, brown ears, standing in a cup of taro bubble tea with cream swirls, a fat orange straw, splashes of tea | `#FFF0D8` / `#F7D9BC` / `#B890E0` | Pops up when you least expect it | Mist · Pearl Pop · stun | A bronze medal in Trick shots |
+| 086 | Pogo | `pogo` | A red curly mop with a tuft on top, a brown face with a cream muzzle, laughing closed eyes, two front teeth, ears standing up, a teal-and-white striped headband, a yellow tracksuit with a teal chest panel, a white bolt and striped sleeves, bouncing on a pogo stick | `#E8282E` / `#6B4A36` / `#3FC8C0` | Cannot sit still, will not sit still | Spark · Pogo Bounce · stun | Silver rank in the Speed district |
+| 087 | Tempo | `tempo` | Lilac curls swept to one side with a hot-pink streak, eyes squeezed shut, tongue out, orange headphones with teal rings, a purple bomber jacket, one hoof on the headphones and one scratching a teal DJ deck with neon pads, music notes | `#C8A0F0` / `#F7D9BC` / `#FF8A2A` | Keeps the whole island dancing | Spark · Bass Drop · stun | Silver rank in the Sky district |
+| 088 | Riff | `riff` | Cream wool with a tall hot-pink mohawk, silver ridged ram horns, a brown face with laughing closed eyes, silver ear rings, a studded black vest, a lime flying-V guitar | `#FFF0E6` / `#6B4A3A` / `#9A9AA8` | Turns every lap into an encore | Spark · Power Chord · burst | Gold rank in the Speed district |
+| 089 | Aria | `aria` | Golden curls with a side lock and a purple orchid, a brown face with lilac eyelids and long lashes, pearl earrings and two strands of pearls, a magenta sequinned gown with a lilac sash, a vintage microphone on its stand, golden notes | `#F2D07A` / `#6B4A3A` / `#E0B0F0` | Sings the stars awake | Mist · High Note · echo | Gold rank in the Story district |
+| 090 | Tambor | `tambor` | Cream curls, a brown face with gold star freckles, big brown eyes, a teal shako with a black peak, gold cord and a rainbow plume, a red marching-band jacket with gold epaulettes and white straps, a red snare drum with gold ropes, two drumsticks, confetti | `#FFF0DC` / `#6B4A3A` / `#F2C640` | Leads every parade | Spark · Drumroll · stun | Gold rank in the Sky district |
 
 ## Islanders & cosmic legends · 091–100
 
@@ -172,13 +172,13 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 - `manta`, `halo` and `orbit` are also vehicle or class names in the garage. Pilot and vehicle IDs live in
   separate lists, so they do not clash.
 - The art arrives in batches of ten by gallery group (`art/fleecefall/sheep/gallery.py`, then one file per
-  batch: `gallery_b2.py` to `gallery_b6.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
+  batch: `gallery_b2.py` to `gallery_b7.py`). Batch 1, pilots 021 to 030 (RocketSheep to Mochi), batch 2,
   pilots 031 to 040 (Blaze to Pip), batch 3, pilots 041 to 050 (Mare to Gale), batch 4, pilots 051 to 060
-  (Axle to Tachyon), batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep), and
-  batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), have landed: each is a Blender
-  model with its phone version and a wardrobe portrait. Sheep Devil (101) came on his own after batch 6
-  (`lowfold.py`). Until a later pilot's batch lands it flies as the simple placeholder sheep in its own
-  colours.
+  (Axle to Tachyon), batch 5, pilots 061 to 070 (Sporeling to Flicker, the ten new Wild Flock sheep),
+  batch 6, pilots 071 to 080 (Kiri to Zephyr, the heroes and adventurers), and batch 7, pilots 081 to 090
+  (Taffy to Tambor, the sweet shop and the band), have landed: each is a Blender model with its phone
+  version and a wardrobe portrait. Sheep Devil (101) came on his own after batch 6 (`lowfold.py`). Until a
+  later pilot's batch lands it flies as the simple placeholder sheep in its own colours.
 - In Blender, Nova (029) is named Streak, so it never mixes with the Wild Flock's Supernova (`nova`); Crown of
   Lyra, Cinder Regent and The Night Weaver are Lyra, Cinder and Weaver, and WallSheep is Wallsheep.
 - Some pieces stay in the stills and out of the game models, where they would hide the jetpack or only work
@@ -190,10 +190,14 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   raindrops, Bramble's acorns, Dune's swirl of sand, Nori's bubbles, Opaline's opal shell, Cumulus's gust and
   leaves, Crackle's egg and Flicker's trail of lights; and from the heroes and adventurers, Kiri's mist and
   leaves, Tsubaki's petals, Sumi's stroke of ink, Ryoku's jade swirl, Lotus's orbs, lotus and petals, Orion's
-  galaxy, Fernwick's and Zephyr's blown leaves, and Morel's moth and flying page. In the game they keep
-  what they hold and wear: rackets, cues, skates, helmets, Vinyl's holographic wrap, Vesper's trophy, Rivet's
-  spanner, Puddle's umbrella, Gloam's star, Nori's starfish, Tsubaki's fans, Sumi's brush, Fernwick's map,
-  Iona's shield, Morel's spellbook and Zephyr's leaf glider.
+  galaxy, Fernwick's and Zephyr's blown leaves, and Morel's moth and flying page; and from the sweet shop
+  and the band, Sorbet's puff tail, Mac's macarons and their crumbs, Truffle's ribbon of chocolate, Boba's
+  splashes of tea, Pogo's pogo stick, Tempo's and Aria's music notes, the foot of Aria's microphone stand and
+  Tambor's confetti. In the game they keep what they hold and wear: rackets, cues, skates, helmets, Vinyl's
+  holographic wrap, Vesper's trophy, Rivet's spanner, Puddle's umbrella, Gloam's star, Nori's starfish,
+  Tsubaki's fans, Sumi's brush, Fernwick's map, Iona's shield, Morel's spellbook, Zephyr's leaf glider,
+  Taffy's ribbon of taffy, Sorbet's sundae, Truffle's whisk and bowl, Boba's cup and straw, Tempo's deck,
+  Riff's guitar, Aria's microphone and Tambor's drum and sticks.
 - The racing flock's vehicles are not modelled yet: Drift's car, Piston's rally truck, Wooldart's jet dart and
   Rivet's turbine on its toolbox. Drift holds her steering wheel and Rivet her spanner instead.
 - Toru's portrait shows him standing with his board rather than mid-wipeout, and Rose's fleece is cream under
@@ -228,6 +232,25 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
   lighter game colours. The portraits are lit bright and soft, and the game's film look darkens a deep colour
   to near black, so Sumi's navy kimono, Morel's purple robe and the dark faces of Kiri, Lotus and Iona are a
   step lighter in the game models than in the portraits (the style guide's lighting section has the rule).
+- Two of the sweet shop ride their set pieces in the portraits only: Mac surfs a giant macaron and Pogo
+  bounces on a pogo stick, and both stand on their own hooves in the game. Boba stays in the cup of bubble
+  tea in the game too, straw and all: the cup is worn round the middle, with the legs out through its base.
+  Sorbet's puff tail stays in the portrait: it sits where the jetpack goes.
+- Six of the sweet shop and the band follow their reference art where it shows more than three colours can
+  say: Sorbet's fleece is three scoops (lemon curls on the head, strawberry shoulders, a pistachio body),
+  Boba's ears are brown, Pogo's brown face has a cream muzzle, Tempo's lilac curls carry a hot-pink streak,
+  Riff's mohawk is hot pink over cream wool, and Aria's hair is a deeper gold than her fleece. Pale fleeces
+  run a little deeper in Blender than in their colour rows, so they hold their colour in the portraits' pale
+  light. The colour rows, which the game reads, are unchanged.
+- The four brown faces (Pogo, Riff, Aria, Tambor) are deeper and warmer in the portraits than their colour
+  rows, which the stage's bright light would wash out to grey. In the game models they are a step lighter
+  than in the portraits, like batch 6's dark faces, and so are Truffle's cocoa fleece, Tempo's purple
+  jacket, Riff's black vest, Aria's gown and orchid, and Tambor's red jacket, teal shako and drum.
+- A pilot can also be built a little differently for the game than for its portrait, where slimming would
+  spoil a small part: Pogo's cream muzzle is a thin part of its own in the game model (a slimmed face cannot
+  hold the edge between two colours), Aria's pearls and Truffle's coat buttons are built with fewer faces and
+  kept whole, and Taffy's swirl lollipops and wrapped sweets are built lighter so her phone version stays
+  within its budget.
 - Pip (040) is the youngest and the smallest: he flies at 0.88 of the others' size.
 
 ![Gallery batch 1, pilots 021 to 030: the game models in three.js and their Blender portraits](style/pilots-batch-1.jpg)
@@ -241,5 +264,7 @@ and none is sold. Wardrobe groups follow the gallery: Starters, Wild Flock (twel
 ![Gallery batch 5, pilots 061 to 070: the game models in three.js and their Blender portraits](style/pilots-batch-5.jpg)
 
 ![Gallery batch 6, pilots 071 to 080: the game models under the game's own light and their Blender portraits](style/pilots-batch-6.jpg)
+
+![Gallery batch 7, pilots 081 to 090: the game models under the game's own light and their Blender portraits](style/pilots-batch-7.jpg)
 
 ![Sheep Devil, pilot 101: his Blender portrait, four sides of the model, and the game model in the game itself: worn on the home island from the front and from the back with the rocket pack on his cape, at Brimstone Mill in Lowfold, and at the wheel of his van in Devil's Due](style/pilot-sheep-devil.jpg)
