@@ -5,7 +5,7 @@
 # decides how that becomes geometry and a material in its universe:
 #
 #   CartoonSheep  rounded and inflated, saturated colour, flat materials
-#   Hand of YHWH  wobbly and lopsided, pigment colours, matte, ink strokes
+#   Hand of YHWH  clean shapes drawn to a point, flat cel colour, brush strokes of ink
 #   The Real Sheep  fine geometry, natural colour, physically based materials
 import math, random
 from mathutils import Vector, noise
@@ -124,63 +124,102 @@ class CartoonKit(Kit):
 class HandKit(Kit):
     key = "hand-of-yhwh"
     prefix = "HY"
-    INK = "#2a2546"
-    # The pigment box: every colour is pulled toward its nearest pigment, then
-    # softened toward the paper, so the whole world shares one palette.
-    PIGMENTS = ["#e8d9b5", "#c9a25b", "#b5653a", "#a63d40", "#d98c8c", "#e3b6c7", "#8e6c9e", "#5a6aa8", "#4f8fb5", "#8fb8c4",
-                "#6f9a6b", "#a8b97c", "#e2c25e", "#f1e3c2", "#3c3b52", "#7a5a45", "#f4efe1", "#cf7c4a", "#9fc2a0"]
+    INK = "#0f0d18"
+    lift = None
 
     def col(self, h, cls="base"):
-        if cls in ("ink",):
+        if cls == "ink":
             return self.INK
-        if cls in ("shine",):
-            return "#fffaf0"
-        c = hex3(h)
-        best = min(self.PIGMENTS, key=lambda p: sum((a - b) ** 2 for a, b in zip(hex3(p), c)))
-        out = mix(h, best, 0.45)
-        hh, s, v = hsv(out)
-        out = from_hsv(hh, s * 0.82, min(0.97, v * 0.98 + 0.02))
-        return mix(out, "#f4ecd8", 0.08)
+        if cls == "shine":
+            return "#ffffff"
+        if cls in ("glass", "bubble", "mist", "eye", "glow"):
+            return h
+        # Cel paint: one flat colour to a shape, clean and strong. A pale
+        # colour stays pale (white wool is white: the shade drawn on it does
+        # the rest), a dark one keeps its hue and never greys.
+        hh, s, v = hsv(h)
+        if self.lift:
+            # Colours given as pigments (the set pieces'): up to paint first.
+            s, v = min(1.0, s * self.lift[0]), min(1.0, v * self.lift[1])
+        s = min(1.0, s * 1.14 + (0.03 if s > 0.1 else 0))
+        v = min(1.0, v * 1.03 + 0.02)
+        return from_hsv(hh, s, v)
 
     def material(self, h, cls="base"):
         h = self.col(h, cls)
         if cls == "ink":
             return mat("HY ink", self.INK, rough=1.0, kind="ink")
         if cls == "glass":
-            return mat(f"HY glass {h}", h, rough=0.4, alpha=0.45, kind="glass")
+            return mat(f"HY glass {h}", h, rough=0.2, alpha=0.4, kind="glass")
         if cls == "bubble":
-            # A bubble round the whole head: a wash thin enough to see the face through.
-            return mat(f"HY bubble {h}", h, rough=0.4, alpha=0.16, kind="glass")
+            # A bubble round the whole head: clear enough to see the face through.
+            return mat(f"HY bubble {h}", h, rough=0.2, alpha=0.16, kind="glass")
         if cls == "mist":
             return mat(f"HY mist {h}", h, rough=1.0, alpha=0.5, kind="glass")
-        if cls in ("glow",):
+        if cls == "glow":
             return mat(f"HY glow {h}", h, rough=1.0, emit=h, emit_s=1.2, kind="glow")
-        return mat(f"HY {cls} {h}", h, rough=0.95, kind=cls)
+        return mat(f"HY {cls} {h}", h, rough=0.8, kind=cls)
 
     def bevel(self, size):
-        return min(size) * 0.06
-
-    def finish(self, o, cls="base", amt=1.0):
-        if cls in ("ink", "shine"):
-            return o
-        # Hand-cut: subdivide lightly and wobble, so nothing is quite true.
-        dims = max(o.dimensions) if o.dimensions.length > 0 else 1.0
-        s = self.rnd.random() * 100
-        if o.modifiers:
-            apply(o)
-        freeze(o)
-        jitter(o, amount=0.018 * dims * amt, scale=2.2 / max(0.05, dims), seed=s)
-        return o
+        return min(size) * 0.1
 
     def stroke(self, n, pts, width=0.02, on=None, h=None, res=None):
-        """A ribbon of ink lying on a surface (on = object to hug)."""
+        """A brush stroke of ink lying on a surface (on = object to hug): it
+        swells in the middle and runs out to a point at each end."""
         nf = None
         if on is not None:
             def nf(p, on=on):
                 ok, loc, nrm, _ = on.closest_point_on_mesh(world_matrix(on).inverted() @ p)
                 return (world_matrix(on).to_3x3() @ nrm).normalized() if ok else Vector((0, 0, 1))
-        wfn = (lambda t, w=width: w * (0.35 + 0.65 * math.sin(math.pi * min(1, max(0, t))) ** 0.6))
+        wfn = (lambda t, w=width: w * (0.2 + 0.8 * math.sin(math.pi * min(1, max(0, t))) ** 0.6))
         o = ribbon(self._name(n), self.material(self.INK, "ink") if h is None else self.material(h, "paint"), pts, width=wfn, normal_fn=nf, res=res or self._n(6, 3))
+        return o
+
+    def second(self, h, k=0.14):
+        """A second tone of a colour, for the locks of a fleece or the spikes
+        of a head of hair. The game inks a line where two flat colours meet:
+        this one is far enough from the first for the pen to part them, and
+        near enough to be the same wool. A light colour goes a little darker
+        and cooler, a dark one lighter."""
+        c = [math.sqrt(x) for x in srgb(h)]
+        if sum(c) / 3 > 0.5:
+            c = [max(0.0, x - k * w) for x, w in zip(c, (1.15, 1.05, 0.78))]
+        else:
+            c = [min(1.0, x + k * w) for x, w in zip(c, (1.0, 1.0, 1.1))]
+        return to_hex([12.92 * x if x <= 0.0031308 else 1.055 * x ** (1 / 2.4) - 0.055 for x in (v * v for v in c)])
+
+    def lock(self, n, h, root, tip, r, bend=None, cls="wool", sides=6, res=3):
+        """A pointed lock of wool or hair from root to tip: full a little way
+        up from the root and drawn out to a point. bend moves its middle."""
+        root, tip = Vector(root), Vector(tip)
+        mid = (root + tip) / 2 + (Vector(bend) if bend is not None else Vector((0, 0, 0)))
+        rad = lambda t, r=r: r * min(1.0, 0.62 + 1.5 * t) * (1 - t) ** 0.85 + 0.0015
+        return tube(self._name(n), self.material(h, cls), [root, mid, tip], rad, res=self._n(res, 2), sides=self._n(sides, 5))
+
+    def burst(self, n, h, loc, r, scale=(1, 1, 1), cls="wool", fine=False, turn=0.0):
+        """A tuft of wool as it is drawn: a ball that breaks into points all
+        round, each swept a little the same way."""
+        o = ico(self._name(n), self.material(h, cls), (0, 0, 0), 1.0, 3 if fine else 2)
+        me = o.data
+        q = Matrix.Rotation(turn, 3, "Z") @ Matrix.Rotation(0.55, 3, "X")
+        sx, sy, sz = scale if hasattr(scale, "__len__") else (scale, scale, scale)
+        # The twelve corners of the solid are the points; what lies between
+        # them (a finer ball has more) falls back toward the ball.
+        deg = [0] * len(me.vertices)
+        for e in me.edges:
+            for i in e.vertices:
+                deg[i] += 1
+        tips = [v.co.normalized() for v in me.vertices if deg[v.index] == 5]
+        for v in me.vertices:
+            d = v.co.normalized()
+            near = max(d.dot(t) for t in tips)
+            k = max(0.0, (near - 0.86) / 0.14) ** 1.3
+            # Swept: a point leans round the ball's own axis as it rises.
+            lean = Vector((0, 0, 1)).cross(d) * 0.34 * k
+            w = q @ (d * (0.74 + 0.62 * k) + lean)
+            v.co = Vector((w.x * sx, w.y * sy, w.z * sz)) * r
+        me.update()
+        o.location = Vector(loc)
         return o
 
 

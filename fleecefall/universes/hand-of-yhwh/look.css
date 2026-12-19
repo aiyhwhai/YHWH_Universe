@@ -1,8 +1,9 @@
-/* Hand of YHWH interface: an ink-wash sketchbook. Titles in Caveat, text in
-   Patrick Hand (both re-point the game's own font names), panels and chips
-   painted in deep indigo ink with cream paper lettering, wobbly hand-cut
-   borders, and a golden-ochre primary like a gouache dab. Loaded only in
-   this universe. */
+/* Hand of YHWH interface: a comic page. Titles in Bangers, text in Comic Neue
+   Bold (both re-point the game's own font names). The page is black, as it
+   is between the panels of a comic. What you can press is a white panel with
+   a black border and a hard shadow; what tells you something is a yellow
+   caption box; what is said to you is a speech balloon. Yellow is also what
+   is chosen. Loaded only in this universe. */
 @font-face {
   font-family: "Lilita One";
   src: url("../../../assets/fleecefall/universes/fonts/hand-title.woff2") format("woff2");
@@ -16,26 +17,44 @@
   font-display: swap;
 }
 html[data-universe="hand-of-yhwh"] {
-  --ink: #2a2546;
-  --night: #2a2546;
-  --panel: #2a2546f2;
-  --line: #f3ead677;
-  --text: #f8f1e1;
-  --soft: #e2d8c2;
-  --gold: #e8b64a;
-  --pink: #e38aa8;
-  --mint: #8fd0ad;
-  --sky: #9cc0ea;
+  --ink: #0f0d18;
+  --night: #16132a;
+  --panel: #0f0d18f7;
+  --line: #fffdf63d;
+  --line-strong: #fffdf680;
+  --text: #fffdf6;
+  --soft: #d4d6ee;
+  --gold: #ffd91a;
+  --pink: #ff7aa8;
+  --mint: #55e6a9;
+  --sky: #6cc0ff;
+  --primary-top: #ffe14a;
+  --primary-bottom: #ffd91a;
+  --hud-glass: #fffdf6;
+  --hud-glass-hover: #fff3a6;
+  --scrim: #0f0d18d9;
+  --scrim-strong: #0f0d18f0;
+  --paper: #fffdf6;
+  --track: #0f0d18cc;
+  /* Boxes, not pills, and shadows as a printer lays them: flat and offset. */
+  --r-pill: 4px;
+  --r-card: 4px;
+  --r-toast: 4px;
+  --shadow-1: 3px 3px 0 #0f0d18;
+  --shadow-2: 5px 5px 0 #0f0d18;
+  --lift: 0 0 #0000;
 }
 [data-universe="hand-of-yhwh"] body {
-  background: #f3ead6;
-  font-size: calc(17px * var(--scale));
+  background: #1b50d8;
 }
 [data-universe="hand-of-yhwh"] h2,
 [data-universe="hand-of-yhwh"] h3 {
-  font-weight: 700;
-  font-size: 1.3em;
+  letter-spacing: 0.04em;
 }
+
+/* Panels: white paper, black border. Inside one the tokens turn over, so
+   everything the game writes there in its light colours is written in ink,
+   and its accents in ink of that colour. */
 [data-universe="hand-of-yhwh"] .chip,
 [data-universe="hand-of-yhwh"] .round,
 [data-universe="hand-of-yhwh"] .ghost,
@@ -43,58 +62,468 @@ html[data-universe="hand-of-yhwh"] {
 [data-universe="hand-of-yhwh"] #builder button,
 [data-universe="hand-of-yhwh"] #starmap button,
 [data-universe="hand-of-yhwh"] .lesson,
-[data-universe="hand-of-yhwh"] .toast {
-  background: #2a2546e0;
-  color: var(--text);
-  border: 2px solid #f3ead6cc;
-  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-  box-shadow: 2px 3px 0 #2a254666;
+[data-universe="hand-of-yhwh"] .toast,
+[data-universe="hand-of-yhwh"] #goal,
+[data-universe="hand-of-yhwh"] #prompt {
+  --text: #0f0d18;
+  --soft: #45425c;
+  --line: #0f0d1838;
+  --line-strong: #0f0d1870;
+  --gold: #7a4b00;
+  --mint: #066540;
+  --pink: #b0124f;
+  --sky: #0f4bb5;
+  --wool: #0f0d18;
+  --coral: #b3122b;
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  text-shadow: none;
 }
 [data-universe="hand-of-yhwh"] .chip:hover,
 [data-universe="hand-of-yhwh"] .round:hover,
+[data-universe="hand-of-yhwh"] .ghost:hover,
 [data-universe="hand-of-yhwh"] #panel button:hover,
 [data-universe="hand-of-yhwh"] #builder button:hover,
 [data-universe="hand-of-yhwh"] #starmap button:hover {
-  background: #403a66;
+  background: #fff3a6;
 }
-[data-universe="hand-of-yhwh"] .lesson.done {
-  background: #2f6b52e0;
+[data-universe="hand-of-yhwh"] .chip:active,
+[data-universe="hand-of-yhwh"] .round:active,
+[data-universe="hand-of-yhwh"] .primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #0f0d18;
 }
+[data-universe="hand-of-yhwh"] button:focus-visible,
+[data-universe="hand-of-yhwh"] a:focus-visible,
+[data-universe="hand-of-yhwh"] summary:focus-visible,
+[data-universe="hand-of-yhwh"] [tabindex]:focus-visible {
+  outline-color: #ffd91a;
+}
+/* The one thing to press next: a shout, in the title's lettering. */
 [data-universe="hand-of-yhwh"] .primary {
-  background: #e8b64a !important;
-  color: var(--ink) !important;
-  border: 2px solid var(--ink) !important;
-  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px !important;
+  background: #ffd91a !important;
+  color: #0f0d18 !important;
+  border: 3px solid #0f0d18 !important;
+  box-shadow: 4px 4px 0 #0f0d18, 0 0 0 2px #fffdf6;
+  font: 400 calc(19px * var(--scale)) / 1.2 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
+[data-universe="hand-of-yhwh"] .primary:hover {
+  background: #ffe86b !important;
+}
+[data-universe="hand-of-yhwh"] #panel button.danger {
+  background: #ff3b5c !important;
+  color: #0f0d18;
+}
+/* (The game writes two of its links in a colour of their own.) */
+[data-universe="hand-of-yhwh"] a.ghost {
+  color: #0f0d18 !important;
+}
+/* A link is written on the page itself, not on a panel. */
+[data-universe="hand-of-yhwh"] .linkish {
+  --sky: #6cc0ff;
+  color: #6cc0ff;
+  border: 0;
+}
+
+/* What is chosen is yellow, framed in white. */
+[data-universe="hand-of-yhwh"] .pilots button[aria-pressed="true"],
+[data-universe="hand-of-yhwh"] .item[aria-pressed="true"],
+[data-universe="hand-of-yhwh"] .shopGrid button[aria-pressed="true"],
+[data-universe="hand-of-yhwh"] .universeCard[aria-pressed="true"],
+[data-universe="hand-of-yhwh"] #cats button[aria-selected="true"],
+[data-universe="hand-of-yhwh"] #panelBody .tabs button[aria-selected="true"] {
+  background: #ffd91a !important;
+  color: #0f0d18;
+  border-color: #0f0d18;
+  outline: 0;
+  box-shadow: 0 0 0 3px #fffdf6, 5px 5px 0 3px #0f0d18;
+}
+[data-universe="hand-of-yhwh"] .pilots button[aria-pressed="true"]:focus-visible,
+[data-universe="hand-of-yhwh"] .item[aria-pressed="true"]:focus-visible,
+[data-universe="hand-of-yhwh"] .shopGrid button[aria-pressed="true"]:focus-visible {
+  outline: 3px solid #ffd91a;
+  outline-offset: 5px;
+}
+[data-universe="hand-of-yhwh"] .toggle[aria-pressed="true"] {
+  background: #55e6a9 !important;
+}
+[data-universe="hand-of-yhwh"] .keycap.listening {
+  background: #6cc0ff !important;
+}
+[data-universe="hand-of-yhwh"] .item.poor .price {
+  color: #b3122b;
+}
+/* A tag is a stamp: paper in ink on the page, ink on paper inside a panel,
+   and a medal's own colour where it names one. */
+[data-universe="hand-of-yhwh"] .tag:not(.gold, .silver, .bronze, .soon) {
+  background: var(--text);
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] :is(.chip, .round, .ghost, #panel button, #builder button, #starmap button) .tag:not(.gold, .silver, .bronze, .soon) {
+  color: #fffdf6;
+}
+[data-universe="hand-of-yhwh"] .tag.gold {
+  background: #ffd91a;
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] .tag.silver {
+  background: #d9e1f2;
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] .tag.bronze {
+  background: #e39a5a;
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] .tag.soon {
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] kbd {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 2px solid #0f0d18;
+  border-bottom-width: 4px;
+  border-radius: 4px;
+}
+[data-universe="hand-of-yhwh"] #prompt kbd {
+  background: #0f0d18;
+  color: #fffdf6;
+}
+
+/* The page: black, in a white frame, with a printer's dots in one corner. */
 [data-universe="hand-of-yhwh"] #panel {
-  border: 2.5px solid #f3ead6cc;
-  border-radius: 18px 255px 18px 225px / 225px 18px 255px 18px;
-  box-shadow: 5px 7px 0 #2a254655, 0 20px 50px #2a254680;
-  /* Paper tooth showing through the ink wash. */
-  background-image: radial-gradient(#f3ead612 1px, transparent 1.3px);
-  background-size: 6px 6px;
+  border: 4px solid #fffdf6;
+  border-radius: 6px;
+  box-shadow: 0 0 0 4px #0f0d18, 12px 12px 0 4px #0f0d18b3;
+  background:
+    linear-gradient(135deg, #0f0d18 58%, #0f0d1800 100%),
+    radial-gradient(#fffdf63d 1.4px, #0000 1.8px) 0 0 / 9px 9px,
+    #0f0d18;
 }
-[data-universe="hand-of-yhwh"] .toast.big {
-  background: #e8b64af2;
-  color: var(--ink);
+[data-universe="hand-of-yhwh"] #panel h2 {
+  color: #ffd91a;
+  font-size: calc(32px * var(--scale));
+  text-shadow: 3px 3px 0 #e8203a;
 }
-[data-universe="hand-of-yhwh"] .placeName {
-  background: #2a2546d0;
-  border: 2px solid #f3ead6aa;
-  border-radius: 225px 18px 255px 18px / 18px 255px 18px 225px;
+[data-universe="hand-of-yhwh"] #panelBody h3 {
+  color: #ffd91a;
+}
+[data-universe="hand-of-yhwh"] .universeCard img {
+  border-radius: 2px;
+  border: 2px solid #0f0d18;
+}
+
+/* Captions: where you are, what a lesson asks. */
+[data-universe="hand-of-yhwh"] .placeName,
+[data-universe="hand-of-yhwh"] .lesson {
+  background: #ffd91a;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #0f0d18;
   text-shadow: none;
 }
+[data-universe="hand-of-yhwh"] .placeName {
+  letter-spacing: 0.05em;
+}
+[data-universe="hand-of-yhwh"] .lesson.done {
+  background: #55e6a9;
+}
 [data-universe="hand-of-yhwh"] #goal {
-  color: var(--ink);
-  text-shadow: 0 0 4px #f3ead6, 0 0 10px #f3ead6;
+  border-width: 2.5px;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #0f0d18;
 }
-[data-universe="hand-of-yhwh"] #goal b {
-  color: var(--ink);
-}
+/* Balloons: what the game says to you. */
+[data-universe="hand-of-yhwh"] .toast,
 [data-universe="hand-of-yhwh"] #prompt {
-  background: #f8f1e1f2;
-  border: 2px solid var(--ink);
-  border-radius: 225px 18px 255px 18px / 18px 255px 18px 225px;
+  border-radius: 22px;
+  box-shadow: 4px 4px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] .toast.big {
+  background: #ffd91a;
+  color: #0f0d18;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+  rotate: -2deg;
+}
+/* A place on the star map is a caption too; the one picked takes its own colour. */
+[data-universe="hand-of-yhwh"] .pin:not([aria-pressed="true"]) {
+  background: #fffdf6 !important;
+}
+[data-universe="hand-of-yhwh"] #mapCard button.found {
+  outline-color: #ffd91a;
+}
+
+/* Every box has corners: nothing here is a pill. */
+[data-universe="hand-of-yhwh"]
+  :is(
+    #panel button,
+    #builder button,
+    #starmap button,
+    a.ghost,
+    .chip,
+    .round,
+    .tag,
+    .gameCard,
+    .buildTop,
+    #selection,
+    .item .thumb,
+    #mapCard,
+    #mapFind,
+    #mapFound,
+    .codeCard,
+    #panelBody input,
+    #panelBody select,
+    #panelBody textarea,
+    .people li,
+    .board li,
+    .okNote,
+    #panelBody .warn,
+    #preview,
+    #pvSpin,
+    .tabs,
+    #cues span,
+    #netChip,
+    .diag,
+    .goal,
+    .cup,
+    .statGrid div,
+    .loomLog,
+    .loomLog li,
+    .focusClock,
+    .loomScreen,
+    .universeCard img,
+    .passportTop div,
+    .stamp,
+    .photoTop,
+    .photoBar,
+    .photoBar button:not(.shutter),
+    .photoShot,
+    .photoShot img,
+    #photoStatus,
+    .storyChapter,
+    .storyNew,
+    #skip
+  ) {
+  border-radius: 4px !important;
+}
+/* What is laid over the scene and is not a panel to press: black, framed in white. */
+[data-universe="hand-of-yhwh"] .buildTop,
+[data-universe="hand-of-yhwh"] #selection,
+[data-universe="hand-of-yhwh"] #mapCard,
+[data-universe="hand-of-yhwh"] #mapFound,
+[data-universe="hand-of-yhwh"] .photoTop,
+[data-universe="hand-of-yhwh"] .photoBar {
+  background: #0f0d18f5;
+  border: 3px solid #fffdf6;
+  box-shadow: 0 0 0 3px #0f0d18, 8px 8px 0 3px #0f0d1899;
+}
+[data-universe="hand-of-yhwh"] #mapFind {
+  background: #0f0d18f5;
+  border: 3px solid #fffdf6;
+}
+[data-universe="hand-of-yhwh"] .tray {
+  background: #0f0d18f5;
+  border-top: 4px solid #fffdf6;
+}
+/* In a game it is the same page. The game's name is a caption, each number a
+   panel of its own, what the game calls out is lettered across the picture,
+   and the countdown is a shout. (The games bring these rules with them, so
+   each is met here by name.) */
+[data-universe="hand-of-yhwh"] #play .pTitle {
+  background: #ffd91a;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #0f0d18;
+  padding: 5px 12px 6px;
+  font: 400 calc(18px * var(--scale)) / 1.15 var(--display);
+  letter-spacing: 0.05em;
+}
+[data-universe="hand-of-yhwh"] #play .pTitle small {
+  font: 700 calc(12px * var(--scale)) / 1.3 var(--body);
+  letter-spacing: 0;
+  opacity: 1;
+}
+[data-universe="hand-of-yhwh"] #play .pStats span,
+[data-universe="hand-of-yhwh"] #play .pHint,
+[data-universe="hand-of-yhwh"] #play .pPause,
+[data-universe="hand-of-yhwh"] #play .pPad button {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .pHint {
+  bottom: calc(46px + env(safe-area-inset-bottom));
+}
+[data-universe="hand-of-yhwh"] #play .pStats span small {
+  opacity: 1;
+  color: #45425c;
+}
+[data-universe="hand-of-yhwh"] #play .pStats span.hot {
+  background: #ff6b7d;
+}
+[data-universe="hand-of-yhwh"] #play .pStats span.good {
+  background: #55e6a9;
+}
+[data-universe="hand-of-yhwh"] #play .pStats span:is(.hot, .good) small {
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .pPause:hover {
+  background: #fff3a6;
+}
+[data-universe="hand-of-yhwh"] #play .pPad button {
+  border-radius: 50%;
+}
+[data-universe="hand-of-yhwh"] #play .pPad button.on {
+  background: #ffd91a;
+}
+[data-universe="hand-of-yhwh"] #play .pBar {
+  height: 16px;
+  border: 3px solid #0f0d18;
+  border-radius: 3px;
+  background: #2b2842;
+  box-shadow: 3px 3px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .pBar i {
+  background: #ffd91a;
+}
+[data-universe="hand-of-yhwh"] #play .pMap {
+  border: 3px solid #fffdf6;
+  border-radius: 4px;
+  background: #0f0d18e6;
+  box-shadow: 0 0 0 3px #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .pCall,
+[data-universe="hand-of-yhwh"] #play .pCount {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 0.16em #0f0d18;
+  paint-order: stroke fill;
+}
+[data-universe="hand-of-yhwh"] #play .pCall {
+  color: #fffdf6;
+  text-shadow: 0.07em 0.07em 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .pCount {
+  color: #ffd91a;
+  -webkit-text-stroke-width: 0.1em;
+  text-shadow: 0.05em 0.05em 0 #0f0d18, 0.09em 0.09em 0 #e8203a;
+}
+/* Wild Flock's turn: a panel across the foot of the page, and four boxes to choose from. */
+[data-universe="hand-of-yhwh"] #play .wildUi {
+  background: #0f0d18f5;
+  border: 3px solid #fffdf6;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px #0f0d18, 8px 8px 0 3px #0f0d1899;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .who b {
+  font: 400 calc(18px * var(--scale)) / 1.2 var(--display);
+  letter-spacing: 0.05em;
+  color: #ffd91a;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .hp {
+  height: 12px;
+  border: 2px solid #fffdf6;
+  border-radius: 2px;
+  background: #2b2842;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .hp i {
+  background: #55e6a9;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .hp.low i {
+  background: #ff6b7d;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .acts button {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px #fffdf6;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .acts button:hover:not(:disabled, .power, .catch) {
+  background: #fff3a6;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .acts button.power {
+  background: #ff7aa8;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .acts button.catch {
+  background: #ffd91a;
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .wildUi .acts button :is(small, kbd) {
+  opacity: 1;
+}
+/* Lyra's Lantern: what can be aimed at is labelled; the tip is a balloon. */
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeTargets button,
+[data-universe="hand-of-yhwh"] #play .lyraUi #templeTip {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+  border-radius: 4px;
+  box-shadow: 3px 3px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeTargets button.lit {
+  background: #55e6a9;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi #templeTip {
+  border-radius: 22px;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeControls {
+  background: #0f0d18f5;
+  border: 3px solid #fffdf6;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeControls button {
+  background: #fffdf6;
+  color: #0f0d18;
+  border: 3px solid #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeControls [data-cmd="fire"] {
+  background: #ff7aa8;
+}
+[data-universe="hand-of-yhwh"] #play .lyraUi .templeControls [data-cmd="tool"] {
+  background: #55e6a9;
+}
+/* Touch: the stick and the two buttons, inked. */
+[data-universe="hand-of-yhwh"] #stick {
+  background: #fffdf64d;
+  border: 3px solid #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #stick i {
+  background: #fffdf6;
+  border: 3px solid #0f0d18;
+  box-shadow: 2px 2px 0 #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #jumpBtn,
+[data-universe="hand-of-yhwh"] #useBtn {
+  border: 3px solid #0f0d18;
+  box-shadow: 4px 4px 0 #0f0d18;
+  color: #0f0d18;
+}
+[data-universe="hand-of-yhwh"] #jumpBtn {
+  background: #fffdf6;
+}
+[data-universe="hand-of-yhwh"] #useBtn {
+  background: #ffd91a;
+}
+[data-universe="hand-of-yhwh"] #fuel {
+  height: 11px;
+  border: 2px solid #0f0d18;
+  border-radius: 2px;
+  background: #2b2842;
+}
+[data-universe="hand-of-yhwh"] #fuel i {
+  background: #ffd91a;
+}
+/* While the game loads: the burst behind a title page. */
+[data-universe="hand-of-yhwh"] #boot {
+  background: repeating-conic-gradient(from 0deg at 50% 42%, #1b50d8 0 7deg, #2a67ee 7deg 12deg);
 }

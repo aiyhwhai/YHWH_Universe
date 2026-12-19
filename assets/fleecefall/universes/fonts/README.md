@@ -8,6 +8,6 @@ License 1.1 (https://openfontlicense.org), from Google Fonts, subset to Latin.
 | File | Family | Universe | Copyright |
 | --- | --- | --- | --- |
 | cartoon.woff2 | Fredoka | CartoonSheep | The Fredoka Project Authors |
-| hand-title.woff2 | Caveat | Hand of YHWH (titles) | The Caveat Project Authors |
-| hand-text.woff2 | Patrick Hand | Hand of YHWH (text) | Patrick Wagesreiter |
+| hand-title.woff2 | Bangers | Hand of YHWH (titles) | The Bangers Project Authors |
+| hand-text.woff2 | Comic Neue Bold | Hand of YHWH (text) | The Comic Neue Project Authors |
 | real.woff2 | Inter | The Real Sheep | The Inter Project Authors |

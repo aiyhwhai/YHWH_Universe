@@ -10,7 +10,7 @@
 // of the map, which is drawn with the sea at the bottom. `quarter` and `roof`
 // say the same in a form tests/fleecefall-lowfold.test.mjs checks against the
 // city itself.
-import { N_ } from "./strings.js?v=e1ea479dd7dc";
+import { N_ } from "./strings.js?v=410b006c0d88";
 
 export const bellStamps = Object.freeze(
   [

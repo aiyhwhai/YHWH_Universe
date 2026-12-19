@@ -4,8 +4,8 @@
 # horns, legs). They report anchors (where the eyes, crown, ears, horns, neck
 # and back are), and the signature pieces in acc() are placed from those
 # anchors with the universe's own kit, so a party hat is a toy cone in
-# CartoonSheep, a wobbly paper cone in Hand of YHWH and a foil card cone in
-# The Real Sheep.
+# CartoonSheep, a flat-coloured cone for the pen to ink in Hand of YHWH and a
+# foil card cone in The Real Sheep.
 import math, os, random, zlib
 from mathutils import Vector, Matrix, Euler, noise
 from common import *
@@ -195,149 +195,325 @@ def cartoon_sheep(C, S):
 
 
 # ---------------------------------------------------------------------------
-# Hand of YHWH: an egg on stick legs, scribbled curls, dot eyes and brows.
+# Hand of YHWH: the hero of a shonen manga, on four legs. A deep chest and a
+# clean, smooth fleece that breaks into pointed locks at the ruff, along the
+# belly and at the tail, with a few brush marks for the curls; sturdy legs in
+# dark hooves under a cuff of wool; a big head with spiked hair swept up and
+# back and pointed ears; and the eyes of the genre: tall, cut straight across
+# the top by a heavy lid, a big iris in two tones with two glints, under thick
+# brows set low toward the nose. A small smirk.
 # ---------------------------------------------------------------------------
 def hand_sheep(C, S):
     P = {"head": [], "body": []}
     wool, face, horn = C["wool"], C["face"], C["horn"]
     rnd = random.Random(seed_of(C["id"], 7))
-    B = V(0, 0.04, 1.06)
-    body = sphere("wool", S.material(wool, "wool"), B, 1, (0.56, 0.7, 0.5), (0.12, 0, 0.04), seg=40, ring=24)
-    freeze(body)
-    # Bumpy fleece: rounded cells, like a child's cloud drawing.
-    off = rnd.random() * 50
+    legc = C.get("legs", face)
+    ink = S.INK
+    lean = S.detail < 1
+    # The fleece's second tone: its locks are drawn in it, so that the pen
+    # parts them from the fleece they lie on.
+    wool2 = S.second(wool)
+    B, bs = V(0, 0.06, 0.98), V(0.5, 0.68, 0.45)
+    core = sphere("wool", S.material(wool, "wool"), B, 1, tuple(bs), seg=S._n(32, 22), ring=S._n(18, 12))
+    freeze(core)
+    for v in core.data.vertices:
+        # From an egg: deep in the chest, and carried high in front.
+        t = -(v.co.y - B.y) / bs.y
+        k = 1 + 0.1 * t
+        v.co = V(B.x + (v.co.x - B.x) * k, v.co.y, B.z + (v.co.z - B.z) * k + 0.05 * t)
+    core.data.update()
+    P["body"].append(core)
 
-    def bump(co, n):
-        c = co * 6.0 + V(off, 0, 0)
-        return 0.05 * (abs(noise.noise(c)) * 1.6 - 0.25) + 0.015 * noise.noise(co * 14)
-    subsurf(body, 1)
-    displace_noise(body, fn=bump)
-    jitter(body, 0.03, 1.5, off)
-    decimate(body, 4200)
-    P["body"].append(body)
-    # Scribble curls drawn onto the wool.
-    for i in range(48):
-        u = rnd.uniform(-0.6, 0.95)
+    def squash(o, origin, axis, k):
+        """o made thinner along axis by k, about origin: a cone into a blade."""
+        ax = V(*axis).normalized()
+        for v in o.data.vertices:
+            v.co = v.co - ax * ((v.co - origin).dot(ax) * (1 - k))
+        o.data.update()
+        return o
+
+    def on_wool(sx, sy, sz):
+        """The fleece where the line from its middle toward (sx, sy, sz), a
+        point of the unit ball, leaves it: (point, normal)."""
+        d = V(sx * bs.x, sy * bs.y, sz * bs.z).normalized()
+        ok, p, n = surface_point(core, B + d * 3, -d, 6)
+        return (p, n) if ok else (None, None)
+
+    def lock(at, flow, length, r, lift=0.3, bend=0.22, name="curl", colour=None):
+        """A lock rooted on the fleece at `at` (see on_wool), lying the way
+        `flow` runs and lifting off the fleece toward its point."""
+        p, n = on_wool(*at)
+        if p is None:
+            return
+        f = V(*flow)
+        f = f - n * f.dot(n)
+        if f.length < 1e-4:
+            return
+        f = f.normalized()
+        o = S.lock(name, colour or wool2, p - n * (r * 0.3) - f * (r * 0.45), p + f * length + n * (length * lift), r, bend=n * (length * bend))
+        # A tuft lies flat on the fleece: broad across, thin through.
+        squash(o, p, n, 0.5)
+        # Where it lies on the fleece: what clothes cover there, they cover of it (wear._strip_hidden).
+        o["ff_on"] = [c for q in (p, p + f * (length * 0.5), p + f * (length * 0.9)) for c in q]
+        P["body"].append(o)
+
+    # The ruff: a mane of broad locks round the chest, each laid over the next.
+    n_ruff = 15
+    for i in range(n_ruff):
+        ph = math.radians(-165 + 330 * i / (n_ruff - 1))
+        big = i % 2 == 0
+        L = (0.4 if big else 0.31) * rnd.uniform(0.92, 1.08)
+        # Swept back along the body more than out from it: seen from the front
+        # they are the fleece's ragged edge, not a ring of thorns.
+        lock((0.79 * math.sin(ph), -0.615, 0.79 * math.cos(ph)), (math.sin(ph) * 0.8, 1.3, math.cos(ph) * 0.8), L, 0.2 if big else 0.17, lift=0.22, bend=0.2)
+    # Along the belly, each side: a fringe that hangs down and back.
+    for s in (-1, 1):
+        for j, sy in enumerate((-0.3, -0.02, 0.26, 0.52)):
+            L = (0.24, 0.2, 0.25, 0.21)[j] * rnd.uniform(0.92, 1.08)
+            lock((s * 0.7, sy, -0.6), (s * 0.18, 0.72, -0.62), L, 0.115, lift=0.2, bend=0.22)
+    # The tail: a flame of wool, low enough to clear the pack.
+    if C.get("tailpuff", True):
+        lock((0, 0.985, -0.16), (0, 1, 0.1), 0.4, 0.15, lift=0.0, bend=0.12)
+        for s in (-1, 1):
+            lock((s * 0.2, 0.96, -0.12), (s * 0.55, 0.8, 0.12), 0.27, 0.115, lift=0.1, bend=0.16)
+        lock((0, 0.93, -0.38), (0, 0.8, -0.55), 0.23, 0.11, lift=0.1, bend=0.16)
+    # Curls, as a brush marks them: a few short hooked strokes on the fleece.
+    for i in range(S._n(15, 9)):
+        sy, sz = rnd.uniform(-0.25, 0.8), rnd.uniform(-0.3, 0.85)
         a = rnd.uniform(0, math.tau)
-        d = V(math.cos(a) * math.sqrt(1 - u * u) * 0.56, math.sin(a) * math.sqrt(1 - u * u) * 0.7, u * 0.5)
-        if d.z < -0.25:
-            continue
-        ok, p, n = surface_point(body, B + d * 2.2, -d, 5)
-        if not ok:
+        sx = math.sqrt(max(0.0, 1 - min(1.0, sy * sy + sz * sz))) * (1 if i % 2 else -1)
+        p, n = on_wool(sx, sy, sz)
+        if p is None:
             continue
         t1 = n.cross(V(0, 0, 1) if abs(n.z) < 0.9 else V(1, 0, 0)).normalized()
         t2 = n.cross(t1)
-        r = rnd.uniform(0.045, 0.08)
-        pts = []
-        turns = rnd.uniform(1.3, 1.9)
-        for k in range(14):
-            tt = k / 13
-            ang = tt * turns * math.tau + rnd.random() * 0.2
-            rr = r * (0.25 + 0.75 * tt)
-            pts.append(p + n * 0.012 + (t1 * math.cos(ang) + t2 * math.sin(ang)) * rr)
-        st = S.stroke("curl", pts, 0.012, on=body, res=2 if S.detail < 1 else None)
+        r = rnd.uniform(0.04, 0.062)
+        pts = [p + n * 0.007 + (t1 * math.cos(a + q) + t2 * math.sin(a + q)) * r for q in (0.0, 0.7, 1.4, 2.1, 2.8, 3.4)]
+        st = S.stroke("curl", pts, 0.02, on=core, res=2 if lean else 3)
         if st:
             P["body"].append(st)
-    # Long thin legs, a little bent, with blot hooves.
+    # Legs: sturdy, set a little wide, in dark hooves under a cuff of wool.
     legs4 = []
-    for x, y in ((0.24, -0.34), (-0.22, -0.3), (0.21, 0.38), (-0.24, 0.36)):
-        k = rnd.uniform(-0.04, 0.04)
-        pts = [V(x, y, 0.75), V(x + k, y + 0.03, 0.42), V(x - k * 0.5, y, 0.1)]
-        legs4.append(dict(pts=pts, r=0.042))
-        P["body"].append(S.tube("leg", C.get("legs", face), pts, lambda t: 0.042 - 0.01 * t, cls="skin", sides=8))
-        P["body"].append(S.sphere("hoof", shade(C.get("legs", face), 1, 0.6), (x - k * 0.5, y - 0.03, 0.055), 0.07, (1, 1.3, 0.7), cls="hoof", seg=12, ring=8))
-    # Head: a long bean leaning forward.
-    H = V(0, -0.72, 1.52)
-    # A lighter face than the legs, so the ink features read on it.
-    face_l = mix(face, "#e9dcc4", C.get("facelight", 0.42))
-    head = S.sphere("face", face_l, H, 1, (0.23, 0.3, 0.22), (-0.45, 0, 0), cls="skin")
+    hoofc = mix(shade(legc, 1, 0.42), ink, 0.35)
+    for sx, y0, y1 in ((1, -0.3, -0.37), (-1, -0.3, -0.37), (1, 0.38, 0.45), (-1, 0.38, 0.45)):
+        top, knee, foot = V(sx * 0.2, y0, 0.74), V(sx * 0.212, (y0 + y1) / 2 + (0.03 if y0 > 0 else -0.012), 0.42), V(sx * 0.225, y1, 0.14)
+        legs4.append(dict(pts=[top, knee, foot], r=0.075))
+        P["body"].append(S.tube("leg", legc, [top, knee, foot], lambda t: 0.09 - 0.032 * t, cls="skin", sides=10, res=4))
+        P["body"].append(S.cyl("hoof", hoofc, foot + V(0, -0.014, -0.07), 0.092, 0.14, 0.066, cls="hoof", seg=14))
+        # The cuff: a crown of points turned down over the hoof.
+        n_c = 6
+        bm = bmesh.new()
+        ring0 = [bm.verts.new(foot + V(math.cos(i / (2 * n_c) * math.tau) * 0.068, math.sin(i / (2 * n_c) * math.tau) * 0.068, 0.085)) for i in range(2 * n_c)]
+        ring1 = [bm.verts.new(foot + V(math.cos(i / (2 * n_c) * math.tau), math.sin(i / (2 * n_c) * math.tau), 0) * (0.125 if i % 2 else 0.098) + V(0, 0, -0.045 if i % 2 else 0.035)) for i in range(2 * n_c)]
+        ring2 = [bm.verts.new(foot + V(math.cos(i / (2 * n_c) * math.tau) * 0.06, math.sin(i / (2 * n_c) * math.tau) * 0.06, 0.0)) for i in range(2 * n_c)]
+        for i in range(2 * n_c):
+            j = (i + 1) % (2 * n_c)
+            bm.faces.new((ring0[i], ring0[j], ring1[j], ring1[i]))
+            bm.faces.new((ring1[i], ring1[j], ring2[j], ring2[i]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        P["body"].append(mesh_obj(S._name("cuff"), bm, S.material(wool2, "wool")))
+
+    # ---- head -----------------------------------------------------------------
+    H, hs = V(0, -0.66, 1.56), V(0.345, 0.325, 0.315)
+    # A lighter face than the legs, so the ink of brow and mouth reads on it.
+    face_l = mix(face, "#f1e3cd", C.get("facelight", 0.42))
+    head = S.sphere("face", face_l, H, 1, tuple(hs), cls="skin", seg=30, ring=18)
+    freeze(head)
+    for v in head.data.vertices:
+        # Narrower toward the chin.
+        t = max(0.0, (H.z - v.co.z) / hs.z)
+        v.co.x = H.x + (v.co.x - H.x) * (1 - 0.13 * t * t)
+    head.data.update()
     P["head"].append(head)
-    if C.get("muzzle"):
-        # A muzzle of another colour: the tip of the same bean, wobble and
-        # all, a hair proud of the face, so the ink of nose and mouth still
-        # lies on top. (A true ellipsoid would sink into the wobbled face.)
-        muz = shell(head, "muzzle", S.material(C["muzzle"], "skin"), H, 1.02)
-        cut(muz, (0, -0.86, 1.42), (0, -1, -0.62))
-        P["head"].append(muz)
+    M, ms = V(0, H.y - 0.235, H.z - 0.125), V(0.19, 0.165, 0.135)
+    muz = S.sphere("muzzle", C.get("muzzle") or mix(face_l, "#fff6e6", 0.5), M, 1, tuple(ms), cls="skin", seg=20, ring=12)
+    nose_at = V(0, M.y - ms.y * 0.9, M.z + ms.z * 0.45)
+    P["head"] += [muz, S.sphere("nose", "#3b2130", nose_at, 1, (0.058, 0.034, 0.04), cls="nose", seg=12, ring=8)]
+
+    def on_muzzle(x, z, lift=0.006):
+        hit, _ = hit_any([muz, head], (x, H.y - 3, z), (0, 1, 0), 6)
+        return V(x, (hit.y if hit else M.y - ms.y) - lift, z)
+    mz = M.z - ms.z * 0.36
+    mean = C.get("mean")
+    if mean:
+        # A villain's smirk: flat, with one corner hitched up.
+        smile = [on_muzzle(-0.1, mz + 0.004), on_muzzle(-0.045, mz - 0.002), on_muzzle(0.0, mz - 0.004), on_muzzle(0.055, mz + 0.01), on_muzzle(0.112, mz + 0.056)]
+    else:
+        smile = [on_muzzle(-0.092, mz + 0.03), on_muzzle(-0.048, mz - 0.002), on_muzzle(0.0, mz - 0.012), on_muzzle(0.055, mz + 0.004), on_muzzle(0.106, mz + 0.048)]
+    P["head"].append(S.tube("mouth", ink, smile, lambda t: 0.004 + 0.0095 * math.sin(math.pi * t) ** 0.7, cls="ink", sides=5, res=3))
+    P["head"].append(S.tube("lip", ink, [on_muzzle(0, nose_at.z - 0.034), on_muzzle(0, mz - 0.008)], 0.0055, cls="ink", sides=5, res=2))
+
+    # Eyes. Each is drawn in flat layers lying on the face, one before the
+    # other: a line of ink round the white, the white, the iris, the shadow the
+    # lid throws on its top, a lighter crescent in its bottom, the pupil, two
+    # glints. A plane cuts them all straight across where the lid comes down,
+    # lower toward the nose, and the lid is inked along the cut, heavy, with a
+    # flick at the outer corner.
     eyes = []
+    ew, eh = 0.1, 0.138
+    slope = 0.44 if mean else 0.1
+    lidz = eh * (0.26 if mean else 0.64)
+    lens = lambda name, colour, cls, c, r, rot, seg=16, ring=8: sphere(S._name(name), S.material(colour, cls), c, 1, r, rot, seg=S._n(seg, 12), ring=S._n(ring, 8))
+    wears_brows = any(q["piece"] == "brows" for q in C.get("parts", []))
     for s in (-1, 1):
-        ex = s * 0.1
-        eyes.append(V(ex, -0.88, 1.63))
-        # The eye lies on the face where a line from the front meets it (the
-        # bean leans back, so a fixed depth would bury the eye in the head).
-        ok, q, n = surface_point(head, (ex, -3, 1.632), (0, 1, 0), 6)
-        if ok:
-            eyes[-1] = q.copy()
-        if ok and s in C.get("shut", ()):
-            # A shut eye: one happy arc of ink.
-            P["head"].append(S.stroke("shut", [q + V(-0.05, 0.004, 0.016) + n * 0.012, q + V(0, 0, -0.014) + n * 0.014, q + V(0.05, 0.004, 0.016) + n * 0.012], 0.022, on=head))
-            continue
-        if ok:
-            # A lens lying on the face with the pupil painted on it: white for
-            # most, coloured and glowing a little for lit eyes.
-            rot = n.to_track_quat("-Y", "Z").to_euler()
-            dot = sphere("eyedot", S.material(C["sclera"], "glow") if C.get("sclera") else S.material("#fffaf0", "shine"), q - n * 0.004, 1, (0.066, 0.02, 0.074), rot, seg=20, ring=12)
-            pup = sphere("pupil", S.material(S.INK, "ink"), q + n * 0.011 + V(s * 0.008, 0, -0.004), 1, (0.013, 0.01, 0.052) if C.get("slit") else (0.03, 0.01, 0.03), rot, seg=14, ring=8)
-            P["head"] += [dot, pup]
-            if C.get("mean"):
-                # A scowl, drawn the way a child draws one: the top of the
-                # eye cut off on a slant, low toward the nose, and a heavy
-                # brow inked along the cut.
-                t = V(s * 0.9, 0, 0.44)
-                t = (t - n * t.dot(n)).normalized()
-                up = n.cross(t)
-                up = up if up.z > 0 else -up
-                p0 = q + up * 0.02
-                for o in (dot, pup):
-                    cut(o, p0, -up)
-                lift = (0.009, 0.022, 0.022, 0.009)
-                P["head"].append(S.stroke("brow", [p0 + t * u + n * lift[i] + up * 0.008 for i, u in enumerate((-0.092, -0.03, 0.035, 0.1))], 0.042, on=head))
+        ex, ez = s * 0.142, H.z + 0.04
+        ok, q, n = surface_point(head, (ex, H.y - 3, ez), (0, 1, 0), 6)
+        yaw = math.atan2(n.x, -n.y) * 0.85
+        fwd, right, up = V(math.sin(yaw), -math.cos(yaw), 0), V(math.cos(yaw), math.sin(yaw), 0), V(0, 0, 1)
+        rot = (0, 0, yaw)
+        c0 = q - fwd * 0.036
+        at = lambda lx, ly, lz, c0=c0, right=right, fwd=fwd, up=up: c0 + right * lx + fwd * ly + up * lz
+        eyes.append(q + fwd * 0.014)
+
+        def on_face(lx, lz, lift=0.007, white=True, s=s, at=at, fwd=fwd, c0=c0):
+            """The front of the eye's white at (lx, lz), or of the face where
+            that stands before it."""
+            f = 0.05 * math.sqrt(max(0.0, 1 - min(1.0, (lx / ew) ** 2 + (lz / eh) ** 2))) if white else -1.0
+            hit, _ = hit_any([head], at(lx, 1.0, lz), -fwd, 3)
+            if hit is not None:
+                f = max(f, (hit - c0).dot(fwd))
+            return at(lx, f + lift, lz)
+        if s in C.get("shut", ()):
+            # A shut eye, shut the happy way: one thick arch of ink.
+            arch = [on_face(s * o * ew, lz, white=False) for o, lz in ((-1.05, -0.03), (-0.55, 0.028), (0.0, 0.05), (0.6, 0.03), (1.12, -0.028))]
+            P["head"].append(S.tube("lash", ink, arch, lambda t: 0.007 + 0.016 * math.sin(math.pi * t) ** 0.7, cls="ink", sides=6, res=3))
         else:
-            P["head"].append(sphere("eyedot", S.material("#fffaf0", "shine"), (ex, -0.875, 1.64), 1, (0.062, 0.035, 0.07), seg=20, ring=12))
-            P["head"].append(sphere("pupil", S.material(S.INK, "ink"), (ex + s * 0.012, -0.905, 1.632), 1, (0.03, 0.03, 0.03), seg=14, ring=8))
-        # A brow, raised and a bit uneven: the character is in the brows.
-        bh = 1.72 + (0.02 if s > 0 else 0)
-        if not C.get("mean"):
-            P["head"].append(S.stroke("brow", [V(ex - s * 0.05, -0.87, bh - 0.01), V(ex, -0.885, bh + 0.02), V(ex + s * 0.055, -0.875, bh + 0.005)], 0.016, on=head))
-    P["head"].append(sphere("nose", S.material(S.INK, "ink"), (0, -1.0, 1.45), 1, (0.035, 0.02, 0.022), seg=14, ring=8))
-    smile = [V(-0.05, -0.99, 1.38), V(0, -1.0, 1.36), V(0.04, -0.99, 1.385)]
-    if C.get("mean"):
-        smile = [V(-0.055, -0.99, 1.362), V(0, -1.0, 1.366), V(0.05, -0.99, 1.395)]
-    # The smile lies on the face too.
-    for q in smile:
-        ok, hit, _ = surface_point(head, (q.x, -3, q.z), (0, 1, 0), 6)
-        if ok:
-            q.y = hit.y - 0.012
-    P["head"].append(S.stroke("mouth", smile, 0.012, on=head))
-    # Wool tuft, scribbled: the pilot's own, or the colour its look names for
-    # the top; none under a hat that covers it.
-    if C.get("tuft", wool):
-        tuft = sphere("tuft", S.material(C.get("tuft", wool), "wool"), (0.02, -0.66, 1.76), 1, (0.17, 0.17, 0.1), **(dict(seg=22, ring=12) if S.detail < 1 else {}))
-        freeze(tuft)
-        displace_noise(tuft, fn=lambda co, n: 0.03 * abs(noise.noise(co * 9)))
-        P["head"].append(tuft)
-        for i in range(5):
-            a = i * 1.3
-            c = V(0.02 + math.cos(a) * 0.07, -0.66 + math.sin(a) * 0.06, 1.82)
-            P["head"].append(S.stroke("tuftcurl", [c + V(math.cos(t) * 0.035 * (0.3 + t / 6), math.sin(t) * 0.035 * (0.3 + t / 6), 0.01) for t in [k * 0.55 for k in range(12)]], 0.01, on=tuft))
-        if C.get("tuft2"):
-            for q, r in ((V(0.09, -0.72, 1.8), 0.055), (V(-0.06, -0.62, 1.85), 0.06), (V(0.1, -0.58, 1.82), 0.05)):
-                P["head"].append(S.sphere("curl", C["tuft2"], q, r, cls="wool", seg=14, ring=8))
-    # Floppy leaf ears, one up and one down.
+            ic = C["iris"] if C["look"] != "crazy" else ("#43a8ff" if s < 0 else "#ff63b4")
+            ix, iz, iw, ih = -s * 0.008, -0.006, ew * 0.7, eh * 0.78
+            slit = C.get("slit")
+            layers = [lens("eyeline", ink, "ink", at(0, -0.006, 0), (ew + 0.011, 0.05, eh + 0.011), rot),
+                      lens("eyewhite", C.get("sclera", "#ffffff"), "glow" if C.get("eyeglow") else "eye", c0, (ew, 0.05, eh), rot, 18, 10),
+                      lens("iris", ic, "eye", at(ix, 0.03, iz), (iw, 0.03, ih), rot),
+                      cut(lens("irisdark", mix(ic, ink, 0.55), "eye", at(ix, 0.0335, iz), (iw, 0.03, ih), rot), at(0, 0, iz + ih * 0.1), up),
+                      cut(lens("irislight", mix(ic, "#ffffff", 0.55), "eye", at(ix, 0.0345, iz), (iw * 0.86, 0.03, ih * 0.86), rot, 14, 8), at(0, 0, iz - ih * 0.4), -up),
+                      lens("pupil", "#120a1e", "eye", at(ix, 0.049, iz + 0.004), (iw * 0.2, 0.02, ih * 0.74) if slit else (iw * 0.44, 0.02, ih * 0.47), rot, 12, 8)]
+            keep = right * (s * slope) - up
+            for o in layers:
+                # The line round the white runs a little higher: under the lid's own ink.
+                P["head"].append(cut(o, at(0, 0, lidz + (0.012 if o is layers[0] else 0.0)), keep))
+            glint = lambda name, lx, lz, r, ly: sphere(S._name(name), S.material("#ffffff", "shine"), at(lx, ly, lz), 1, (r, 0.012, r * 1.12), rot, seg=10, ring=6)
+            P["head"] += [glint("shine", ix + 0.034, iz + 0.04 - (0.03 if mean else 0.0), 0.03 if not mean else 0.024, 0.058), glint("shine", ix - 0.03, iz - 0.052, 0.014, 0.054)]
+            # The lid: from the inner corner along the cut, out past the outer corner and up in a flick.
+            lid = [on_face(s * o * ew, lidz + slope * o * ew + up_, 0.008) for o, up_ in ((-1.1, -0.004), (-0.55, 0.004), (0.0, 0.006), (0.55, 0.004), (1.0, 0.0), (1.36, 0.036))]
+            wide = 0.03 if mean else 0.022
+            P["head"].append(S.tube("lid", ink, lid, lambda t, wide=wide: 0.006 + wide * min(1.0, 0.45 + 1.4 * t) * (1 - max(0.0, t - 0.72) / 0.28) ** 1.1, cls="ink", sides=6, res=3))
+        if not mean and not wears_brows:
+            # A brow: heavy, set low toward the nose, lighter where it lifts away.
+            bz = lidz + 0.058 if s not in C.get("shut", ()) else 0.118
+            brow = [on_face(s * o * ew, bz + dz, 0.008, white=False) for o, dz in ((-1.02, 0.0), (-0.3, 0.024), (0.5, 0.034), (1.22, 0.022))]
+            P["head"].append(S.tube("brow", ink, brow, lambda t: 0.021 * (1 - t) ** 0.7 + 0.004, cls="ink", sides=6, res=3))
+
+    # Ears: pointed, held out and back.
+    ears = []
     for s in (-1, 1):
-        droop = 0.6 if s > 0 else 0.1
-        P["head"].append(S.sphere("ear", face_l, (s * 0.24, -0.6, 1.66), 1, (0.17, 0.05, 0.07), (0, s * droop, s * 0.3), cls="skin", **S.lean(20, 11)))
-    A = dict(H=H, hs=V(0.23, 0.3, 0.22), eyes=eyes, er=0.06, fy=min(e.y for e in eyes) - 0.012, nose=V(0, -1.0, 1.45), mouth=V(0, smile[1].y, 1.37), crown=V(0, -0.66, 1.84), brow=V(0, -0.88, 1.74),
-             ears=[V(-0.26, -0.6, 1.66), V(0.26, -0.6, 1.66)], hornb=[V(-0.13, -0.58, 1.72), V(0.13, -0.58, 1.72)], neck=V(0, -0.5, 1.3), B=B, bs=V(0.6, 0.74, 0.54),
-             back=V(0, 0.5, 1.3), top=V(0, 0.0, 1.56), tail=V(0, 0.74, 1.18), body=body, headobj=head, scale=0.7, face=(H, V(0.23, 0.3, 0.22), (-0.45, 0, 0)),
-             # The bean leans back and its eyes sit high: a hat goes on the back of the head, tipped up at the front.
-             hat=dict(c=V(0, -0.68, 1.67), rx=0.19, ry=0.19, h=0.15, tilt=-0.37), legs4=legs4)
+        base = H + V(s * hs.x * 0.84, 0.035, hs.z * 0.06)
+        tip = base + V(s * 0.29, 0.11, 0.075)
+        ears.append(H + V(s * (hs.x + 0.03), 0.04, 0.05))
+        P["head"].append(squash(S.lock("ear", S.second(face_l, 0.1), base - V(s * 0.05, 0, 0), tip, 0.1, bend=V(0, 0, 0.045), cls="skin", sides=8), base, (-s * 0.25, 1, 0), 0.42))
+        P["head"].append(squash(S.lock("earin", "#ff9fb5", base + V(s * 0.02, -0.03, -0.004), tip - (tip - base) * 0.24 + V(0, -0.03, -0.006), 0.058, bend=V(0, 0, 0.03), cls="skin", sides=6), base, (-s * 0.25, 1, 0), 0.3))
+
+    # Hair: the pilot's own wool (or the colour its look names for the top),
+    # worn as the genre wears it: a cap over the top and back of the head that
+    # breaks into spikes, a fan of them swept up and back from the crown, more
+    # behind, and three locks falling over the brow. None under a hat. A look
+    # that names a way of wearing it gets that instead of the fan: a mohawk's
+    # crest, a quiff standing off the brow, a topknot, a mane combed back and
+    # down the neck. (A bun, buns or a corded topknot are pieces of their own,
+    # and sit on hair left flat for them.)
+    hairc = C.get("tuft", wool)
+    if hairc:
+        hstyle, acc = "crown", None
+        for q in C.get("parts", []):
+            words = (q.get("clause") or "").split()
+            if q["piece"] == "mohawk":
+                hstyle, acc = "mohawk", q.get("colour")
+            elif q["piece"] == "mane" and "curls" not in words:
+                hstyle = "swept" if "swept" in words else "mane"
+            elif q["piece"] == "tuft":
+                named = [w for w in ("quiff", "topknot") if w in words and "cord" not in q.get("mods", {})]
+                hstyle, acc = (named[0], q.get("colour")) if named else ("flat", None)
+            elif q["piece"] == "buns":
+                hstyle = "flat"
+        if hstyle in ("mohawk", "quiff", "topknot"):
+            # The colour the look names is the crest's; the rest is the fleece.
+            acc, hairc = acc or hairc, wool
+            acc2 = S.second(acc)
+        hair2 = (C.get("tuft2") if hstyle in ("crown", "mane", "swept") else None) or S.second(hairc)
+        cap = shell(head, S._name("hair"), S.material(hairc, "wool"), H, 1.07)
+        P["head"].append(cut(cap, H + V(0, -hs.y * 0.3, hs.z * 0.56), V(0, 0.52, 1)))
+
+        def hl(colour, root, tip, r, bend, sides=8, flat=None):
+            o = S.lock("hair", colour, H + V(*root), H + V(*tip), r, bend=V(*bend), sides=sides)
+            if flat:
+                squash(o, H + V(*root), flat[0], flat[1])
+            P["head"].append(o)
+        # Low hair (inside a helmet, under a halo's reach): shorter spikes.
+        g = C.get("hair", 1.0)
+        jit = lambda: rnd.uniform(0.92, 1.08)
+        crown = ((-1.12, 0.3, 0.115), (-0.56, 0.42, 0.14), (0.0, 0.52, 0.155), (0.56, 0.44, 0.14), (1.12, 0.32, 0.115))
+        behind = ((-0.18, 0.1, 0.3), (0.0, -0.03, 0.36), (0.18, 0.1, 0.3))
+        brow = ((-0.16, 0.16, -0.075), (0.02, 0.26, 0.04), (0.18, 0.15, 0.085))
+        # How far the fan is combed back, and how much longer the hair behind is.
+        comb, long = {"swept": (1.0, 1.45), "mane": (0.3, 1.45)}.get(hstyle, (0.0, 1.0))
+        if hstyle == "mohawk":
+            # A crest of blades from the brow to the nape, the sides cropped to the cap.
+            crown, behind, brow = (), (), ()
+            for i, (b, L) in enumerate(((-0.62, 0.26), (-0.22, 0.4), (0.2, 0.5), (0.62, 0.46), (1.02, 0.38), (1.4, 0.27))):
+                L = L * jit() * g
+                root = (0, math.sin(b) * hs.y * 0.82, math.cos(b) * hs.z * 0.86)
+                hl(acc2 if i % 2 else acc, root, (0, root[1] + math.sin(b + 0.3) * L, root[2] + math.cos(b + 0.3) * L), 0.135, (0, 0.03, 0.02), flat=((1, 0, 0), 0.5))
+        elif hstyle == "quiff":
+            # One big lock standing up off the brow and curling forward, a
+            # smaller one at each side of it; the fan behind it kept low.
+            crown, brow = tuple((a, L * 0.6, r * 0.9) for a, L, r in crown), ()
+            hl(acc, (0.0, -hs.y * 0.5, hs.z * 0.76), (0.04, -hs.y * 1.22, hs.z * (0.76 + 1.2 * g)), 0.17, (0, 0.11, 0.1 * g), sides=9)
+            for sx in (-1, 1):
+                hl(acc2, (sx * 0.135, -hs.y * 0.44, hs.z * 0.74), (sx * 0.23, -hs.y * 0.95, hs.z * (0.74 + 0.82 * g)), 0.12, (0, 0.07, 0.06 * g))
+        elif hstyle == "topknot":
+            # Tied up on the crown: a bunch of spikes out of a band.
+            crown = ()
+            top = V(0, 0.03, hs.z * 0.92)
+            for i, (dx, dy, L) in enumerate(((-0.14, 0.04, 0.34), (0.0, -0.03, 0.47), (0.14, 0.07, 0.36), (0.0, 0.16, 0.3))):
+                hl(acc2 if i % 2 else acc, tuple(top), (dx, top.y + dy, top.z + L * jit() * g), 0.1, (dx * 0.5, dy * 0.5, 0.0))
+            P["head"].append(S.sphere("hairtie", "#e5302a", H + top + V(0, 0, 0.055), 1, (0.082, 0.082, 0.04), cls="fabric", seg=14, ring=8))
+        elif hstyle == "flat":
+            crown = ()
+        # The crown: five big spikes swept up and back, the whole fan leaning a little to one side.
+        tilt = 0.16
+        for i, (a, L, r) in enumerate(crown):
+            a2, L = a + tilt, L * jit() * g * (1 + 0.18 * comb)
+            root = (math.sin(a) * hs.x * 0.56, 0.02, hs.z * 0.8 * math.cos(a * 0.62))
+            tip = (root[0] + math.sin(a2) * L * 0.86, root[1] + 0.24 * g + L * (0.1 + 0.55 * comb), root[2] + L * math.cos(a2 * 0.55) * (1 - 0.5 * comb))
+            hl(hair2 if i % 2 else hairc, root, tip, r, (0, -0.09 * g * (1 - comb), (0.03 + 0.09 * comb) * g), flat=((0, 1, 0.25), 0.72))
+        # Behind: three more, pointing back.
+        for i, (x, z, L) in enumerate(behind):
+            L = L * jit() * g * long
+            root = (x, hs.y * 0.76, hs.z * 0.3 + z)
+            hl(hairc if i % 2 else hair2, root, (x * 1.55, root[1] + L, root[2] + 0.08 * g - (0.06 if x == 0 else 0)), 0.115, (0, 0.0, 0.06 * g))
+        if long > 1:
+            # A mane: four long locks from the back of the head, lying down the neck.
+            for i, (x, z, L) in enumerate(((-0.25, 0.02, 0.4), (-0.09, -0.08, 0.5), (0.09, -0.08, 0.52), (0.25, 0.02, 0.4))):
+                L = L * jit()
+                root = (x, hs.y * 0.7, hs.z * 0.05 + z)
+                hl(hair2 if i % 2 else hairc, root, (x * 1.5, root[1] + L * 0.93, root[2] - L * 0.3), 0.13, (0, 0.03, 0.09))
+        # Over the brow: three flat locks, the middle one longest, falling between the eyes.
+        for i, (x, L, dx) in enumerate(brow):
+            root = (x, -hs.y * 0.6, hs.z * 0.8)
+            ok, hit, hn = surface_point(head, H + V(x + dx, -3, hs.z * 0.8 - L), (0, 1, 0), 6)
+            tip = (hit - H + V(0, -0.03, 0)) if ok else V(x + dx, -hs.y - 0.03, hs.z * 0.8 - L)
+            hl(hairc if i % 2 else hair2, root, tuple(tip), 0.1, (0, -0.07, 0.03), sides=7, flat=((0, 1, -0.5), 0.6))
+    A = dict(H=H, hs=hs, eyes=eyes, er=0.118, fy=min(e.y for e in eyes) - 0.006, nose=nose_at, mouth=V(0, smile[2].y, mz), crown=H + V(0, 0.0, hs.z + 0.07), brow=V(0, H.y - hs.y * 0.8, H.z + hs.z * 0.6),
+             ears=ears, hornb=[H + V(-0.216, 0.083, 0.208), H + V(0.216, 0.083, 0.208)], neck=V(0, -0.44, 1.27), B=B, bs=bs,
+             back=V(0, 0.48, 1.16), top=V(0, 0.06, 1.44), tail=V(0, 0.74, 0.94), body=core, headobj=head, scale=0.84, face=(H, hs, (0, 0, 0)),
+             # Where a hat sits: the rim's centre and half-widths, the dome's height, the rim's tilt (wear.py).
+             hat=dict(c=H + V(0, 0.01, 0.208), rx=0.288, ry=0.28, h=0.195, tilt=0.0), legs4=legs4, seatz=1.17)
+    u = hs.x / 0.41
 
     def ram(s, k):
-        b = A["hornb"][0 if s < 0 else 1]
-        pts = [b, b + V(s * 0.08, 0.02, 0.07) * k, b + V(s * 0.16, 0.08, 0.03) * k, b + V(s * 0.17, 0.05, -0.06) * k, b + V(s * 0.12, 0.0, -0.04) * k]
-        return pts, (lambda t: (0.04 * (1 - t) + 0.014 * t) * (1 + (k - 1) * 0.8))
-    grow_horns(S, C, A, P, ram, 0.56, sides=8)
+        b = A["hornb"][1]
+        pts = [b + V(*q) * (u * k) for q in ((0, 0, -0.02), (0.14, 0.06, 0.17), (0.32, 0.18, 0.14), (0.4, 0.22, -0.06), (0.3, 0.12, -0.23), (0.2, 0.02, -0.17))]
+        return (pts if s > 0 else mirror_pts(pts)), (lambda t: (0.105 * (1 - t) + 0.032 * t) * u * (1 + (k - 1) * 0.8))
+    grow_horns(S, C, A, P, ram, u, cls="horn" if C["look"] != "god" else "gold", sides=10, res=5)
     return P, A
 
 
@@ -922,7 +1098,9 @@ def devil(S, A, C, P, style):
             fall = bs.z * 0.55 * max(0.0, (v - 0.72) / 0.28) ** 2
             r = (_grid(R, u, v) + off) * (1 + 0.035 * math.sin(th * 7) * abs(th) / tmax)
             return V(math.sin(th) * r, y + 0.05 * bs.y * max(0.0, (v - 0.72) / 0.28), B.z + math.cos(th) * r - fall)
-        sheet_ = S.sheet("cape", black, cape, nu * 2, nv * 2, 0.018 * f)
+        # (Hand of YHWH draws it with half the squares: a flat black needs no more.)
+        fine = 1 if style == "hand" else 2
+        sheet_ = S.sheet("cape", black, cape, nu * fine, nv * fine, 0.018 * f)
         body.append(sheet_)
         over.append(sheet_)
         # The high collar: a fan standing behind the head.
@@ -973,6 +1151,9 @@ def build(style, sid):
     S.keep = {c.lower() for c in C.get("keep", ())}
     S.rich = True
     S.detail = C.get("detail", 1.0)
+    if style == "hand":
+        # Flat colour and a drawn line ask less of a round shape than light does.
+        S.detail = min(S.detail, 0.85)
     P, A = fn(C, S)
     acc(S, A, C, P, style)
     # The pack seat, from the wool alone (accessories don't count): the back's

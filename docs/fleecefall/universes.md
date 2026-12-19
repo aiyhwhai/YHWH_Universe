@@ -9,7 +9,7 @@ uploaded), like the graphics setting.
 | --- | --- | --- | --- |
 | `rocketsheep` | The RocketSheep | The original | Nothing: the game as built. Loads no extra code. |
 | `cartoonsheep` | CartoonSheep | Cel-shaded | Toon ramp with two hard bands and a rim band, thick violet outlines from depth and colour edges that thin with distance, saturated flat colour, a bright day sky with cotton clouds, outlined cartoon puffs, Fredoka lettering and sticker-style buttons. Chibi pilots with giant eyes. |
-| `hand-of-yhwh` | Hand of YHWH | Hand-drawn | Watercolour washes with wobbly light/shade edges, pigment granulation and pooling, pencil hatching in shade, an ink line that boils at 8 fps (still under reduced motion), paper grain, fibres and a warm vignette, a painted paper sky, ink-scribble puffs, Caveat and Patrick Hand lettering on an ink-wash sketchbook interface. Egg-shaped pilots with scribbled curls and stick legs. |
+| `hand-of-yhwh` | Hand of YHWH | Hand-drawn anime | Ink and cel: a hand-drawn shonen anime on a comic page. Flat colour in two tones with a hard edge between them that breaks into halftone dots, and a third, deeper tone under things. A black line like a brush pen's, heavy round a shape and fine inside it, that swells and thins along its length, is drawn with a finer nib far off, and is redrawn twelve times a second (held still under reduced motion). White focus lines that streak in from the edge of the frame when the view moves fast (none under reduced motion). A painted sky: deep blue, with hard-edged summer clouds standing on the horizon and a floor of cloud below. Puffs of smoke drawn as inked, scalloped clouds. Bangers and Comic Neue lettering on an interface laid out as a comic page: black between the panels, white boxes with black borders and hard offset shadows to press, yellow caption boxes for what tells you something, speech balloons for what is said to you, and in a game a yellow caption for its name, a box for each number and a shouted countdown. Its pilots are drawn as the genre draws a hero: spiked hair in the pilot's own colour (or the mohawk, quiff, topknot or swept-back mane its look names), large eyes built in flat layers under a heavy inked lid, a mane of swept-back locks round the chest, a flame of wool for a tail and cuffs of points over dark hooves. Portraits and the card are drawn the same way, each portrait on a panel of focus lines in the pilot's own colour. The style is the universe's own: no character, costume or emblem of any show or comic is copied. |
 | `real-sheep` | The Real Sheep | Realistic 3D | Physical materials (fleece sheen, brushed and polished metal, clear-coated paint, wet eyes, glass), an image-based sky environment, AgX tone mapping, 4K soft shadows, bloom on hot parts, a gentle lens (vignette, corner fringe) and film grain, skies graded toward daylight, Inter lettering on a quiet frosted-glass overlay. Its pilots are half human, half sheep: they stand upright with human proportions, wear their lock-displaced fleece like a thick jumper over chest, shoulders and thighs, and have bare sheep-skin forearms and shins, hands with three fingers and a thumb tipped with hoof-horn nails, cloven hooves for feet, a sheep's muzzle and ears, ridged horns where the pilot has them, and forward-looking eyes with irises, brows and lips. They wear real clothes cut to that body: sleeves, trousers, skirts, hats that sit on the head. A pilot keeps more of its look's own colours than the graded land round it, so a red jacket reads as red. Ambient occlusion is baked in. |
 
 ## How it is built
@@ -38,6 +38,21 @@ uploaded), like the graphics setting.
   28 m, Hand of YHWH's ink line also needs a step in depth (`ffStep`): flat
   ground seen at a low angle (the end of a long street, the sea) changes
   depth as fast as a rim does, and was inked solid before.
+- Hand of YHWH draws in two steps. Each material writes its own flat colour
+  and, beside it in alpha, half the light that falls on it; what is painted
+  flat (an eye, a glint, ink, glow, a label) writes 1 there. The finish then
+  lays the tones from that light (shade under 0.6, dots across 0.13 either
+  side of it, the deep tone under 0.27) and inks the lines from depth and
+  from the flat colours, so a line falls where two colours meet and never
+  along the edge of a shadow. Its light is plain white (a sun of 2.4, a sky
+  of 1.5, and from the ground a grey half as bright): the tones do the
+  colouring, and a red thing falls into shade no sooner than a blue one.
+  While the scene is drawn that way, a see-through material (a marker's
+  beam, glass, a sheep's own shadow) mixes its colour in as usual and leaves
+  the light under it alone; one with a picture on it (a puff of smoke, a
+  label) is paint where the picture is solid. Mixed in the usual way, a beam
+  in front of a wall in shade filled the wall with dots. A builder
+  thumbnail, drawn without the finish, shades itself in the same two tones.
 - `fleecefall/universes/<id>/look.css`: the interface skin, scoped to
   `html[data-universe="<id>"]`. Its two `@font-face` rules re-point the
   game's own font names, so every label changes with no other CSS.

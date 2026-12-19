@@ -17,34 +17,34 @@
 // start, finish and leave, so a game that has it can be raced in live heats.
 // `start` is { event, ...options } from the game's event list.
 import { T, make } from "./models.js?v=1eea3ae24252";
-import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=d0ef7ad09166";
-import { N_ } from "./strings.js?v=e1ea479dd7dc";
-import { sfx } from "./audio.js?v=5a6e4ccd004c";
-import { games, districts, ranks, tierNames, economy } from "./data.js?v=4c56041ea397";
-import { finishRun, ff } from "./rules.js?v=e11751440f80";
+import { $, esc, fmt, t, openPanel, closePanel, panelOpen, toast, medalDots, setWool } from "./ui.js?v=c42bff08888d";
+import { N_ } from "./strings.js?v=410b006c0d88";
+import { sfx } from "./audio.js?v=655bde5407ca";
+import { games, districts, ranks, tierNames, economy } from "./data.js?v=25e6fcd8e395";
+import { finishRun, ff } from "./rules.js?v=11416bd45a5e";
 import { woolBalance, gameTier } from "../../src/save/schema.js?v=5febe2362a5f";
 import { reportStart, reportProgress, reportFinish, reportLeave } from "../../src/activity-feed.js?v=0f44afd7fdc8";
 import { heatEventsOf } from "../../src/live-heats.js?v=96c8b64d096f";
-import { storyState, newChapters } from "./story.js?v=9f331430b557";
-import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15a7b1ca1005";
-import * as woolRun from "./lowfold-story.js?v=f6b5d3490f11";
-import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=07c587f404ad";
+import { storyState, newChapters } from "./story.js?v=4bcd0579cc58";
+import { bellStamps, bellsFound } from "./lowfold-bells.js?v=15c906054d35";
+import * as woolRun from "./lowfold-story.js?v=7eba679a00ca";
+import { catalogue, eventOf, groups, options, locked } from "./play-events.js?v=fe3cecd66e64";
 
 // Each rebuilt game's module, loaded the first time it is played.
 export const modules = {
-  "fleece-speed": () => import("./game-speed.js?v=1069edea8d7c"),
-  "cloud-court": () => import("./game-court.js?v=55f7a450044a"),
-  "comet-wing": () => import("./game-wing.js?v=fd63ee0c6c1c"),
-  "lyras-lantern": () => import("./game-lyra.js?v=6faf7390e46f"),
-  "sunbreak-surf": () => import("./game-festival.js?v=313f39039670"),
-  "snowboard-downhill": () => import("./game-festival.js?v=313f39039670"),
-  "wild-flock": () => import("./game-wild.js?v=e57b5df0c2fd"),
-  "comet-capers": () => import("./game-capers.js?v=b9badaeca680"),
-  "rocket-circuit": () => import("./game-circuit.js?v=0d13ab8bf9db"),
-  "ring-rally": () => import("./game-sky.js?v=ab9ecbcbdbf0"),
-  "sky-mail": () => import("./game-sky.js?v=ab9ecbcbdbf0"),
-  "comet-chase": () => import("./game-sky.js?v=ab9ecbcbdbf0"),
-  lowfold: () => import("./game-lowfold.js?v=9da186ab6e48"),
+  "fleece-speed": () => import("./game-speed.js?v=af5c59304dae"),
+  "cloud-court": () => import("./game-court.js?v=6d42bd6def35"),
+  "comet-wing": () => import("./game-wing.js?v=a28a8f847430"),
+  "lyras-lantern": () => import("./game-lyra.js?v=b72755375e65"),
+  "sunbreak-surf": () => import("./game-festival.js?v=d7fcb95d545d"),
+  "snowboard-downhill": () => import("./game-festival.js?v=d7fcb95d545d"),
+  "wild-flock": () => import("./game-wild.js?v=87544e80493e"),
+  "comet-capers": () => import("./game-capers.js?v=c900c36a70c0"),
+  "rocket-circuit": () => import("./game-circuit.js?v=0284b3398342"),
+  "ring-rally": () => import("./game-sky.js?v=e8614f2ff7d3"),
+  "sky-mail": () => import("./game-sky.js?v=e8614f2ff7d3"),
+  "comet-chase": () => import("./game-sky.js?v=e8614f2ff7d3"),
+  lowfold: () => import("./game-lowfold.js?v=80dc55a6acdc"),
 };
 export const isRebuilt = (game) => !!modules[game] && !!catalogue[game];
 
